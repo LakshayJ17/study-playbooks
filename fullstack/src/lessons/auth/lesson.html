@@ -1,0 +1,256 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>Authentication</b> asks "who are you?". <b>Authorisation</b> asks "what are you allowed to do?". A login system proves the first once, then gives the browser something to show on every later request: a <b>session cookie</b> or a <b>token</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Visiting a big office: at reception you show your ID card and they check it against the visitor list. That is authentication. They hand you a visitor badge that works until 6 pm. At each door a scanner reads the badge and decides whether you may enter that floor. That is authorisation, and it happens again and again, at every door.</p>
+  <svg viewBox="0 0 600 170" width="100%" role="img" aria-label="Reception checks your ID once (authentication) and gives you a badge (a session or token). Each door checks the badge and decides which floors you may enter (authorisation).">
+    <rect class="d-box" x="10" y="40" width="170" height="80" rx="10"/>
+    <text class="d-text" x="95" y="70" text-anchor="middle">Reception</text>
+    <text class="d-muted" x="95" y="90" text-anchor="middle">checks your ID, once</text>
+    <text class="d-muted" x="95" y="106" text-anchor="middle">authentication</text>
+    <line class="d-arrow" x1="185" y1="80" x2="225" y2="80"/>
+    <rect class="d-hl" x="230" y="40" width="140" height="80" rx="10"/>
+    <text class="d-text" x="300" y="70" text-anchor="middle">Badge</text>
+    <text class="d-muted" x="300" y="90" text-anchor="middle">session or token</text>
+    <text class="d-muted" x="300" y="106" text-anchor="middle">valid until 6 pm</text>
+    <line class="d-arrow" x1="375" y1="80" x2="415" y2="80"/>
+    <rect class="d-box" x="420" y="40" width="170" height="80" rx="10"/>
+    <text class="d-text" x="505" y="70" text-anchor="middle">Every door</text>
+    <text class="d-muted" x="505" y="90" text-anchor="middle">may this badge enter?</text>
+    <text class="d-muted" x="505" y="106" text-anchor="middle">authorisation</text>
+    <text class="d-muted" x="300" y="150" text-anchor="middle">no badge or expired: 401 · badge fine but wrong floor: 403</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>Authentication vs authorisation</h3>
+  <table class="mini">
+    <tr><th></th><th>Authentication</th><th>Authorisation</th></tr>
+    <tr><td>Question</td><td>who are you?</td><td>what may you do?</td></tr>
+    <tr><td>Checked</td><td>at login, then the session or token on each request</td><td>on every action, after authentication</td></tr>
+    <tr><td>Fails with</td><td><b>401</b> Unauthorized</td><td><b>403</b> Forbidden</td></tr>
+    <tr><td>Example</td><td>email and password, OTP, Login with Google</td><td>only admins delete products; you see only your own orders</td></tr>
+  </table>
+  <p>The playground runs both checks for one API: "show order 501". Asha owns it, Ravi is an admin, Meera is another customer. Run it, then make Meera an admin.</p>
+  <textarea data-play="js" data-name="Try it: 401, 403 or 200?">
+// 401 = we do not know who you are. 403 = we know you, and the answer is no.
+const users = {
+  "token-asha": { id: 1, name: "Asha", role: "customer" },
+  "token-ravi": { id: 2, name: "Ravi", role: "admin" },
+  "token-meera": { id: 3, name: "Meera", role: "customer" }
+};
+const orders = { 501: { id: 501, ownerId: 1, total: 899 } };
+
+function authenticate(token) {          // who are you?
+  return users[token] || null;
+}
+
+function canViewOrder(user, order) {    // what may you do?
+  return user.role === "admin" || order.ownerId === user.id;
+}
+
+function getOrder(token, orderId) {
+  const user = authenticate(token);
+  if (!user) return "401 Unauthorized: log in first";
+  const order = orders[orderId];
+  if (!order) return "404 Not Found";
+  if (!canViewOrder(user, order)) return "403 Forbidden: not your order";
+  return `200 OK: order ${order.id}, total ₹${order.total}, viewed by ${user.name}`;
+}
+
+console.log("no token:", getOrder(undefined, 501));
+console.log("Asha:    ", getOrder("token-asha", 501));
+console.log("Ravi:    ", getOrder("token-ravi", 501));
+console.log("Meera:   ", getOrder("token-meera", 501));
+  </textarea>
+  <p>Checking "is this your order?" on the server for every request is essential. Hiding a button in the app is not security: anyone can call the API directly. Missing ownership checks, which OWASP calls <b>broken access control</b>, are one of the most common real-world security bugs (see <a href="#lesson-web-security">Web Security Basics</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Storing passwords: never the password itself</h3>
+  <p>Databases leak: a backup is left public, an old laptop is lost. If your users table holds plain passwords, every account is gone at once, and because people reuse passwords, their email and bank accounts too. So you never store the password. You store a <b>hash</b>: the output of a one-way function. You can compute it from the password, but not the password from it. At login you hash what the user typed and compare.</p>
+  <p>Not every hash is good enough:</p>
+  <ul>
+    <li>Fast hashes such as MD5, SHA-1 and SHA-256 are built for speed. An attacker with a graphics card can try billions of guesses a second against a stolen table.</li>
+    <li>Without anything extra, two users with the password <code>india123</code> get the same hash, so cracking one cracks both, and attackers can use huge precomputed tables of common passwords.</li>
+  </ul>
+  <p>The fix has two parts. A <b>salt</b> is a random value, different for every user, mixed in before hashing and stored next to the hash. It is not secret; its job is to make equal passwords give different hashes and make precomputed tables useless. And a <b>slow password hash</b> such as <b>bcrypt</b>, <b>scrypt</b> or <b>argon2</b> (argon2id is the current first choice in the OWASP guidance) is deliberately expensive, with a cost setting you can raise as computers get faster. One check taking a fraction of a second is fine for a login and terrible for an attacker trying millions.</p>
+  <p>A bcrypt value carries everything needed to check it later: <code>$2b$12$</code> (algorithm and cost), then 22 characters of salt, then 31 characters of hash. Cost 12 means 2<sup>12</sup> = 4,096 rounds of its expensive step, and each +1 doubles the work. In Spring:</p>
+  <pre data-snip="java">import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+PasswordEncoder encoder = new BCryptPasswordEncoder(12);   // cost 12
+
+String stored = encoder.encode("india123");            // save this string in the users table
+boolean ok = encoder.matches("india123", stored);      // at login: true
+boolean bad = encoder.matches("india12", stored);      // false</pre>
+  <p>In Node.js the <code>bcrypt</code> package does the same with <code>await bcrypt.hash(password, 12)</code> and <code>await bcrypt.compare(typed, stored)</code>. The lab uses Node's built-in <code>scrypt</code>, so it needs no packages.</p>
+</section>
+
+<section class="part">
+  <h3>Remembering the login: sessions</h3>
+  <p>HTTP forgets everything between requests, so after a good password the server must give the browser a "badge". The classic badge is a <b>session</b>:</p>
+  <ol class="steps">
+    <li>The browser sends <code>POST /login</code> with email and password (always over HTTPS).</li>
+    <li>The server checks the password hash, makes a long random <b>session id</b>, and stores <code>session 4f9c… → user 7</code> in memory, a database or Redis.</li>
+    <li>It answers with <code>Set-Cookie: sid=4f9c…; HttpOnly; Secure; SameSite=Lax</code>.</li>
+    <li>The browser sends <code>Cookie: sid=4f9c…</code> automatically with every later request to that site.</li>
+    <li>The server looks the id up, finds user 7, and carries on. To log out, it deletes the session row; the cookie becomes worthless.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>Cookie flag</th><th>What it does</th></tr>
+    <tr><td><code>HttpOnly</code></td><td>page JavaScript cannot read the cookie, so a script injected by an attacker cannot steal it</td></tr>
+    <tr><td><code>Secure</code></td><td>sent only over HTTPS</td></tr>
+    <tr><td><code>SameSite=Lax</code> or <code>Strict</code></td><td>not sent with most requests started by other websites, which blocks most cross-site request forgery (CSRF)</td></tr>
+    <tr><td><code>Max-Age</code></td><td>how long the browser keeps it</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Remembering the login: JWTs</h3>
+  <p>A <b>JWT</b> (JSON Web Token, often said "jot") is a different kind of badge. Instead of a random id that points to data on the server, the token itself carries the facts, such as "user u1, role user, valid until 00:15", plus a <b>signature</b> that proves the server wrote them. The server checks the signature and the expiry, and needs no lookup.</p>
+  <ol class="steps">
+    <li>After a good password, the server builds the claims and signs them with a secret only it knows.</li>
+    <li>The app keeps the token and sends it on each request: <code>Authorization: Bearer eyJhbGci…</code>.</li>
+    <li>Any server that has the key checks the signature and <code>exp</code>, then trusts the claims.</li>
+  </ol>
+  <p>A JWT has three parts joined by dots: <b>header.payload.signature</b>. The player decodes the token that Lab 06 creates. Change the clock to <code>1795911400</code> to see it expire, or paste a token of your own.</p>
+  <div data-tracer="auth"></div>
+  <p>Notice what the player could do without any secret: read everything. The signature stops people <b>changing</b> a token, not <b>reading</b> it. With <b>HS256</b> one shared secret both signs and checks. With <b>RS256</b> a private key signs and a public key checks, which suits many services that must check tokens but should not be able to create them. A careful server also insists on the one algorithm it expects; old libraries that trusted the token's own <code>alg</code> could be fooled by <code>"alg": "none"</code>.</p>
+  <p>In Express, with the popular <code>jsonwebtoken</code> package, authentication and authorisation become two small middlewares:</p>
+  <pre data-snip="javascript" data-name="auth.js">const jwt = require("jsonwebtoken");
+
+function requireLogin(req, res, next) {                 // authentication: 401
+  const header = req.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "Log in first" });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    next();
+  } catch (err) {
+    res.status(401).json({ error: "Invalid or expired token" });
+  }
+}
+
+function requireRole(role) {                            // authorisation: 403
+  return (req, res, next) =&gt; {
+    if (req.user.role !== role) return res.status(403).json({ error: "Not allowed" });
+    next();
+  };
+}
+
+app.delete("/api/products/:id", requireLogin, requireRole("admin"), deleteProduct);</pre>
+</section>
+
+<section class="part">
+  <h3>Sessions or JWT?</h3>
+  <table class="mini">
+    <tr><th></th><th>Session cookie</th><th>JWT</th></tr>
+    <tr><td>Where the login lives</td><td>on the server (memory, database, Redis)</td><td>inside the token, signed</td></tr>
+    <tr><td>Checking a request</td><td>one lookup by session id</td><td>check the signature and expiry; no lookup</td></tr>
+    <tr><td>Log out or ban a user now</td><td>easy: delete the session</td><td>hard: the token works until it expires</td></tr>
+    <tr><td>Size on every request</td><td>a short id</td><td>often several hundred bytes</td></tr>
+    <tr><td>Many servers</td><td>they need a shared session store</td><td>any server with the key can check it</td></tr>
+    <tr><td>Main browser risk</td><td>CSRF, since cookies are sent automatically (SameSite helps)</td><td>theft by injected script if kept in localStorage</td></tr>
+    <tr><td>Good fit</td><td>a website and its API on the same domain</td><td>mobile apps, APIs called by other services, microservices</td></tr>
+  </table>
+  <p>The playground shows the biggest difference, logging out. With a session the server forgets you and the cookie dies at once. A token keeps working until its <code>exp</code>, even after the user pressed "log out", because the server keeps no record to delete.</p>
+  <textarea data-play="js" data-name="Try it: logging out, sessions vs tokens">
+// SESSIONS: the server remembers who is logged in.
+const sessions = new Map();
+let counter = 0;
+function loginWithSession(userId) {
+  const sid = "sid-" + (++counter);   // real apps: 32 random bytes
+  sessions.set(sid, { userId });
+  return sid;                         // sent to the browser in Set-Cookie
+}
+function whoBySession(sid) {
+  if (!sessions.has(sid)) return "401 not logged in";
+  return "200 user " + sessions.get(sid).userId;
+}
+
+const sid = loginWithSession(7);
+console.log("session, a request:        ", whoBySession(sid));
+sessions.delete(sid);   // logout = forget the session
+console.log("session, after logout:     ", whoBySession(sid));
+
+// TOKENS: the server remembers nothing; the token carries the facts.
+// (A real JWT is also signed, so nobody can change them. See Lab 06.)
+const issue = (userId, now) => ({ sub: userId, exp: now + 15 * 60 });
+function whoByToken(token, now) {
+  if (now >= token.exp) return "401 token expired";
+  return "200 user " + token.sub;
+}
+
+const t0 = 1000;   // a clock in seconds
+const token = issue(7, t0);
+console.log("token, a request:          ", whoByToken(token, t0));
+console.log("token, 1 min after logout: ", whoByToken(token, t0 + 60), "<- still works");
+console.log("token, 16 min later:       ", whoByToken(token, t0 + 16 * 60));
+  </textarea>
+</section>
+
+<section class="part">
+  <h3>Refresh tokens</h3>
+  <p>Short tokens are safer (a stolen one soon stops working), but nobody wants to log in every 15 minutes. So the login gives two tokens:</p>
+  <ul>
+    <li>An <b>access token</b>: short-lived (for example 15 minutes), sent with every API call.</li>
+    <li>A <b>refresh token</b>: long-lived (for example 7 to 30 days), a random value the server stores (hashed, like a password). It is sent to one endpoint only, such as <code>POST /auth/refresh</code>, ideally in an HttpOnly cookie.</li>
+  </ul>
+  <ol class="steps">
+    <li>An API call answers 401 because the access token expired.</li>
+    <li>The app quietly calls <code>/auth/refresh</code>. The server checks the refresh token in its database.</li>
+    <li>The server returns a new access token and a <b>new</b> refresh token, and marks the old refresh token as used. This is <b>rotation</b>.</li>
+    <li>The app repeats the original call. The user noticed nothing.</li>
+    <li>If a used refresh token ever comes back, someone has a stolen copy, so the server cancels that whole chain and the user must log in again.</li>
+  </ol>
+  <p>Logout now has a real meaning: delete the refresh token on the server. The access token dies by itself within minutes.</p>
+</section>
+
+<section class="part">
+  <h3>"Login with Google": OAuth 2.0 and OpenID Connect</h3>
+  <p><b>OAuth 2.0</b> is a standard for letting an app act for a user at another service without ever seeing that user's password. <b>OpenID Connect</b> (OIDC) is a thin layer on top that also tells the app who the user is, through an <b>ID token</b>, which is a JWT. "Login with Google" uses both, with the <b>authorisation code flow</b>:</p>
+  <ol class="steps">
+    <li>The user taps "Login with Google" on your site.</li>
+    <li>The browser is sent to Google's sign-in page with your app's id, the address to come back to, the scopes you want (<code>openid email profile</code>), and a random <code>state</code> value.</li>
+    <li>The user signs in on Google's page and agrees. Your site never sees the Google password.</li>
+    <li>Google sends the browser back to your address with a short-lived, one-time <b>code</b> and the same <code>state</code>.</li>
+    <li>Your server checks that <code>state</code> matches, then sends the code directly to Google, server to server, with your app's secret.</li>
+    <li>Google answers with an <b>ID token</b> (who the user is) and an <b>access token</b> (for calling Google APIs, if you asked for any).</li>
+    <li>Your server checks the ID token: Google's signature, that <code>aud</code> is your app id, and <code>exp</code>. Then it finds or creates the user and starts your own session or issues your own tokens.</li>
+  </ol>
+  <p>Apps that cannot keep a secret, such as mobile apps and single-page apps, add <b>PKCE</b>: they send a hash of a random value in step 2, and the value itself in step 5, so a stolen code is useless to anyone else. Use a well-tested library (Spring Security, Passport, Auth.js) rather than writing these steps yourself.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab does everything by hand with <code>node:crypto</code>, so nothing is magic. It stores two passwords with scrypt and a random salt, signs an HS256 JWT, verifies it, and catches four attacks: an edited payload, a guessed secret, <code>alg: none</code> and an expired token.</p>
+  <div data-lab="06_jwt"></div>
+  <div class="callout note"><b>A first look: where should a browser keep tokens?</b> <code>localStorage</code> is simple and survives a refresh, but any script on the page can read it, so one injected script (XSS) can steal it. A variable in memory is harder to steal but is lost on refresh. An <code>HttpOnly; Secure; SameSite</code> cookie cannot be read by scripts at all, but the browser sends it automatically, so you need CSRF protection. A common choice for a single-page app: the access token in memory and the refresh token in an HttpOnly cookie; for a classic website, plain session cookies. <a href="#lesson-security-deep">Security in Depth</a> covers the details.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Authentication vs authorisation?"</b> Who you are versus what you may do; 401 versus 403; one example each.</li>
+    <li><b>"How do you store passwords?"</b> Never plain or encrypted (encryption can be reversed). A slow, salted hash such as bcrypt or argon2, compared at login. Explain what the salt is for.</li>
+    <li><b>"Sessions or JWT? How do you log out with JWT?"</b> Give two or three rows of the trade-off table, then: short access tokens, rotating refresh tokens deleted at logout, a denylist if you must cut access at once.</li>
+    <li><b>"What is inside a JWT? Is it encrypted?"</b> header.payload.signature, base64url, readable by anyone; the signature only proves it is unchanged. For "Login with Google", walk through the code flow and say that OIDC adds the ID token.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Plain, encrypted or fast-hashed passwords.</b> Use bcrypt, scrypt or argon2 with a salt. MD5 and SHA-256 alone are not password hashes.</li>
+    <li><b>Secrets in the JWT payload.</b> Anyone can decode it. Put only an id, a role and times in it.</li>
+    <li><b>Trusting the token without full checks.</b> Fix the algorithm on the server, verify the signature, then check <code>exp</code> (and <code>aud</code>, <code>iss</code> for tokens from others).</li>
+    <li><b>A weak or committed signing secret.</b> "secret" or a value in Git lets anyone mint admin tokens. Use 32 or more random bytes from an environment variable.</li>
+    <li><b>Long-lived access tokens.</b> A token valid for 30 days that cannot be revoked is a 30-day key for whoever steals it.</li>
+    <li><b>Telling attackers which part was wrong.</b> "No such user" versus "wrong password" reveals which emails have accounts. Say "invalid email or password", and rate-limit logins (429).</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "401: who are you? 403: not you. Hash passwords slowly with salt; a JWT is signed, not secret."</div>
+</section>

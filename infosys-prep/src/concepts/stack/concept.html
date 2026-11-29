@@ -1,0 +1,152 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A stack is a pile where you can only touch the top: the last thing you put in is the first thing you take out.</p>
+  <p>People call this <b>LIFO</b>, short for Last In, First Out. A stack is useful whenever the most recent unfinished thing must be dealt with first.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a pile of plates in the college canteen. A clean plate goes on the <b>top</b>. A student takes a plate from the <b>top</b>.
+  Nobody pulls a plate out of the middle. That is the whole idea.</p>
+  <svg viewBox="0 0 360 180" width="100%" role="img" aria-label="A stack of three boxes holding 5, 3 and 8. The value 8 is on top. A new value is pushed onto the top and the top value is popped off.">
+    <rect x="130" y="130" width="100" height="30" rx="4" class="d-box"/>
+    <text x="180" y="150" text-anchor="middle" font-size="15" class="d-text">5</text>
+    <rect x="130" y="96" width="100" height="30" rx="4" class="d-box"/>
+    <text x="180" y="116" text-anchor="middle" font-size="15" class="d-text">3</text>
+    <rect x="130" y="62" width="100" height="30" rx="4" class="d-amber"/>
+    <text x="180" y="82" text-anchor="middle" font-size="15" class="d-text">8</text>
+    <text x="240" y="82" font-size="12" class="d-muted">&#8592; top</text>
+    <text x="180" y="176" text-anchor="middle" font-size="12" class="d-muted">bottom (put in first)</text>
+    <line x1="80" y1="20" x2="160" y2="56" class="d-arrow"/>
+    <line x1="160" y1="56" x2="148" y2="56" class="d-arrow"/>
+    <line x1="160" y1="56" x2="155" y2="45" class="d-arrow"/>
+    <text x="20" y="20" font-size="13" class="d-text">push(7)</text>
+    <line x1="200" y1="56" x2="280" y2="20" class="d-arrow"/>
+    <line x1="280" y1="20" x2="268" y2="19" class="d-arrow"/>
+    <line x1="280" y1="20" x2="274" y2="30" class="d-arrow"/>
+    <text x="290" y="24" font-size="13" class="d-text">pop()</text>
+  </svg>
+  <p>A stack has only three moves, and each one takes the same tiny time, O(1):</p>
+  <table class="mini">
+    <tr><th>Move</th><th>What it does</th><th>Python</th><th>Java</th></tr>
+    <tr><td>push</td><td>put on top</td><td><code>stack.append(x)</code></td><td><code>stack.push(x)</code></td></tr>
+    <tr><td>pop</td><td>remove the top</td><td><code>stack.pop()</code></td><td><code>stack.pop()</code></td></tr>
+    <tr><td>peek</td><td>look at the top</td><td><code>stack[-1]</code></td><td><code>stack.peek()</code></td></tr>
+  </table>
+  <p>In Python a plain list is the stack (<code>stack = []</code>). In Java use <code>ArrayDeque&lt;Character&gt; stack = new ArrayDeque&lt;&gt;();</code> for characters, as the template does (<code>ArrayDeque&lt;Integer&gt;</code> for numbers). The older <code>Stack</code> class also works but is slower.</p>
+  <p><b>The monotonic stack picture.</b> People stand in a line, all facing the stage on the right. Each person wants to know:
+  "Who is the first person to my right who is taller than me?" Walk along the line from left to right. Keep a group of people who are
+  <i>still waiting</i> for their answer. When a tall person arrives, everyone shorter in that waiting group has found their answer and leaves.
+  The waiting group is a stack, and it always stays sorted (tallest at the bottom). "Monotonic" just means "always sorted in one direction".</p>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p><b>Task 1: are the brackets balanced?</b> Every opening bracket must be closed by the right partner, in the right order.</p>
+  <ol class="steps">
+    <li>Read the string from left to right.</li>
+    <li>An opening bracket <code>( [ {</code> goes on the stack. It waits there for its partner.</li>
+    <li>A closing bracket must match the bracket on <b>top</b> of the stack. If it matches, pop. If it does not match, or the stack is empty, the answer is NO.</li>
+    <li>At the end, the stack must be empty. Anything left over was never closed.</li>
+  </ol>
+  <p>Worked example with <code>{[()]}</code>:</p>
+  <table class="mini">
+    <tr><th>Read</th><th>Action</th><th>Stack after (top on the right)</th></tr>
+    <tr><td><code>{</code></td><td>push</td><td><code>{</code></td></tr>
+    <tr><td><code>[</code></td><td>push</td><td><code>{ [</code></td></tr>
+    <tr><td><code>(</code></td><td>push</td><td><code>{ [ (</code></td></tr>
+    <tr><td><code>)</code></td><td>top is <code>(</code>, match, pop</td><td><code>{ [</code></td></tr>
+    <tr><td><code>]</code></td><td>top is <code>[</code>, match, pop</td><td><code>{</code></td></tr>
+    <tr><td><code>}</code></td><td>top is <code>{</code>, match, pop</td><td>empty, so YES</td></tr>
+  </table>
+  <p>Why a stack? The bracket opened <i>last</i> must be closed <i>first</i>. That is exactly last in, first out.</p>
+
+  <p><b>Task 2: next greater element (monotonic stack).</b> For each number, find the first bigger number to its right, or -1.</p>
+  <ol class="steps">
+    <li>Keep a stack of <b>indexes</b> that are still waiting for a bigger number.</li>
+    <li>For each new number <code>x</code>: while the number on top of the stack is smaller than <code>x</code>, pop it. Its answer is <code>x</code>.</li>
+    <li>Push the index of <code>x</code>. It now waits too.</li>
+    <li>Whatever is left on the stack at the end never found a bigger number. Its answer stays -1.</li>
+  </ol>
+  <p>Example <code>[2, 1, 5, 3]</code>: 2 waits. 1 is not bigger than 2, so 1 waits too. 5 arrives: it is bigger than 1 and 2, so both get the answer 5.
+  3 waits. The end: 5 and 3 never saw a bigger number. Answer <code>[5, 5, -1, -1]</code>.</p>
+<pre>def next_greater(a):
+    ans = [-1] * len(a)
+    stack = []                      # indexes still waiting for a bigger number
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] &lt; x:
+            ans[stack.pop()] = x    # x is the first bigger number for that index
+        stack.append(i)
+    return ans</pre>
+  <p>It looks like a loop inside a loop, but it is O(n). Each index is pushed once and popped at most once, so the total work is at most 2n.
+  The full problem with all three languages is here: <a href="#problem-next-greater">Next Greater Element</a>.</p>
+  <div class="callout note"><b>Queues and deques</b> A <b>queue</b> is the line at a ticket counter: first in, first out (FIFO). It powers BFS in
+  <a href="#concept-graphs">Graphs</a>. Use <code>collections.deque</code> in Python, <code>ArrayDeque</code> in Java.
+  A <b>deque</b> lets you add and remove at both ends. It is the tool for "maximum of every window" in
+  <a href="#concept-sliding-window">Sliding Window</a>.</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>Type your own brackets. Try <code>([)]</code> or <code>(()</code> to see the two ways a string can fail.</p>
+  <div data-tracer="stack"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>This program reads one string of brackets <code>s</code> (up to 10<sup>6</sup> characters) and prints <code>YES</code> if it is balanced and <code>NO</code> if it is not.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>{[()]}</pre></div>
+    <div><b>Output</b><pre>YES</pre></div>
+  </div>
+  <p class="why"><b>Why YES?</b> This is the worked example in Task 1: every closer matched the top, and the stack was empty at the end. The player starts with the same string.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>Here <code>n</code> is the length of the string. Each character is pushed or popped once.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"balanced", "valid brackets", "matching"</span><span class="tech">push openers, pop on a matching closer</span></li>
+    <li><span class="clue">"next greater", "next smaller", "previous greater"</span><span class="tech">monotonic stack of indexes</span></li>
+    <li><span class="clue">"how many days until a warmer day", "stock span"</span><span class="tech">monotonic stack, answer is a distance between indexes</span></li>
+    <li><span class="clue">"remove adjacent equal pairs", "collisions"</span><span class="tech">compare each new item with the top</span></li>
+    <li><span class="clue">"undo", "go back", "most recent first"</span><span class="tech">a plain stack</span></li>
+    <li><span class="clue">"evaluate the expression", "postfix"</span><span class="tech">a stack of numbers</span></li>
+    <li><span class="clue">"in the order they arrive", "level by level"</span><span class="tech">a queue, not a stack</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> If you need to look at items in the middle, use an array. If the first item in should be the first out, use a queue.
+  If you need the smallest item at any time, use a heap (priority queue).</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>need</code> hold?</b> The opening bracket that the current closer <code>ch</code> must meet. For <code>ch = ')'</code>, <code>need</code> is <code>'('</code>. Python looks it up in the dict: <code>partner[')']</code> is <code>'('</code>. Java gets it from the <code>? :</code> chain. In <code>{[()]}</code>, the 4th character is <code>)</code>, <code>need</code> is <code>(</code>, and the top is <code>(</code>, so we pop.</p>
+  <p><b>Why compare only with the top, when the right opener may be lower down?</b> Take <code>([)]</code>. After <code>(</code> and <code>[</code>, the stack is <code>( [</code>. Then <code>)</code> arrives: its <code>need</code> is <code>(</code>, which is in the stack, but <code>[</code> is above it and still open. Closing <code>(</code> now would leave <code>[</code> crossing it, so the answer is NO.</p>
+  <p><b>Why test <code>not stack</code> (Java: <code>stack.isEmpty()</code>) before looking at the top?</b> For the input <code>]</code> the stack is empty. Python's <code>stack[-1]</code> would crash with an <code>IndexError</code>. Java's <code>peek()</code> would give <code>null</code>, and comparing <code>null</code> with a <code>char</code> crashes with a <code>NullPointerException</code>. The <code>or</code> (Java: <code>||</code>) stops as soon as the first part is true, so the top is only read when there is one.</p>
+  <p><b>Where is the "top" in Java's <code>ArrayDeque</code>?</b> At the front. <code>push</code> adds at the front, and <code>peek</code> and <code>pop</code> use the front. So after pushing <code>{</code>, <code>[</code>, <code>(</code>, printing the deque shows <code>[(, [, {]</code>, top first. That is the reverse of the Python list <code>['{', '[', '(']</code>, but both have <code>(</code> on top.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Popping an empty stack.</b> Always check it is not empty first. In Python, <code>pop()</code> on an empty list raises an <code>IndexError</code>. In Java, <code>pop()</code> on an empty <code>ArrayDeque</code> throws an exception.</li>
+    <li><b>Forgetting the final check.</b> <code>((</code> never fails during the loop. Only the "is the stack empty at the end?" check catches it.</li>
+    <li><b>Storing values when you need positions.</b> For "how many days until..." you need the distance, so store indexes.</li>
+    <li><b>&lt; versus &le; with duplicates.</b> "Strictly greater" pops only smaller values. "Greater or equal" also pops equal values. Read the question carefully.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Next smaller element:</b> flip the comparison to <code>a[top] &gt; x</code>.</li>
+    <li><b>Previous greater element:</b> same left-to-right walk, but pop while <code>a[top] &le; x</code>. After popping, the index left on top (if any) is the answer for the current number.</li>
+    <li><b>Remove adjacent duplicates</b> (<code>abbaca</code> becomes <code>ca</code>): push each character, but pop instead when it equals the top.</li>
+    <li><b>Min stack:</b> keep a second stack holding the smallest value so far at every level.</li>
+    <li><b>Balanced brackets:</b> push openers, pop on a closer and check that the pair matches. See <a href="#problem-balanced-brackets">Balanced Brackets</a>.</li>
+    <li><b>Largest rectangle in a histogram:</b> find the nearest shorter bar on each side with a monotonic stack. See <a href="#problem-histogram-rectangle">Largest Rectangle in a Histogram</a>.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> Plates: last on, first off. A tall arrival answers everyone shorter who is waiting.</div>
+</section>

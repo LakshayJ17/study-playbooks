@@ -1,0 +1,155 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A small toolkit of number ideas (GCD, primes, divisors, remainders, fast power and number bases) solves many questions that look like puzzles.</p>
+  <p>You do not need advanced maths for Infosys. You need these seven tools, and the habit of trying small numbers by hand first.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p><b>GCD is tiling a floor.</b> You have a 48 &times; 18 floor and want the biggest square tiles that cover it exactly. Cut off the biggest squares you can (18 &times; 18).
+  Two fit, leaving a 12 &times; 18 strip. In that strip cut a 12 &times; 12 square, leaving 12 &times; 6. Two 6 &times; 6 squares fill that exactly.
+  So 6 &times; 6 tiles cover the whole floor, and gcd(48, 18) = 6.</p>
+  <svg viewBox="0 0 360 158" width="100%" role="img" aria-label="A 48 by 18 rectangle split into two 18 by 18 squares, one 12 by 12 square, and two 6 by 6 squares, showing that gcd of 48 and 18 is 6.">
+    <rect x="10" y="10" width="126" height="126" class="d-hl"/>
+    <rect x="136" y="10" width="126" height="126" class="d-hl"/>
+    <rect x="262" y="10" width="84" height="84" class="d-amber"/>
+    <rect x="262" y="94" width="42" height="42" class="d-ok"/>
+    <rect x="304" y="94" width="42" height="42" class="d-ok"/>
+    <text x="73" y="78" text-anchor="middle" font-size="14" class="d-text">18 &times; 18</text>
+    <text x="199" y="78" text-anchor="middle" font-size="14" class="d-text">18 &times; 18</text>
+    <text x="304" y="57" text-anchor="middle" font-size="13" class="d-text">12 &times; 12</text>
+    <text x="283" y="119" text-anchor="middle" font-size="12" class="d-text">6</text>
+    <text x="325" y="119" text-anchor="middle" font-size="12" class="d-text">6</text>
+    <text x="178" y="148" text-anchor="middle" font-size="11" class="d-muted">48 &times; 18: the last 6 &times; 6 squares fit exactly, so gcd = 6</text>
+  </svg>
+  <p><b>Modulo is a clock.</b> On a 12-hour clock, 10 o'clock plus 5 hours is 3 o'clock, because <code>15 % 12 = 3</code>. When a question says
+  "print the answer modulo 10<sup>9</sup>+7", it means the answer is too big to print, so print where it lands on a clock with 1,000,000,007 hours.</p>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p><b>1. GCD by Euclid.</b> Rule: <code>gcd(a, b) = gcd(b, a % b)</code>, and <code>gcd(a, 0) = a</code>.</p>
+  <table class="mini">
+    <tr><th>a</th><th>b</th><th>a % b</th></tr>
+    <tr><td>48</td><td>18</td><td>12</td></tr>
+    <tr><td>18</td><td>12</td><td>6</td></tr>
+    <tr><td>12</td><td>6</td><td>0, so the answer is 6</td></tr>
+  </table>
+  <p>Why it works: any number that divides both a and b also divides <code>a - b</code>, <code>a - 2b</code>, and so on, so it divides the remainder <code>a % b</code>.
+  The pair gets smaller fast: even for numbers near 10<sup>18</sup> it never needs more than about 90 steps (most pairs need far fewer).
+  <b>LCM</b> (smallest common multiple) = <code>a / g * b</code>, where <code>g</code> is the gcd. Example: lcm(48, 18) = 48 / 6 &times; 18 = 8 &times; 18 = 144. Divide first, so the middle value stays small.</p>
+
+  <p><b>2. Divisors pair up around &radic;n.</b> The divisors of 36 come in pairs: 1 &times; 36, 2 &times; 18, 3 &times; 12, 4 &times; 9, 6 &times; 6. After 6 (= &radic;36) the pairs only repeat, flipped.
+  So to list all divisors, test <code>i</code> only while <code>i * i &le; n</code>. Each <code>i</code> that divides gives two divisors, <code>i</code> and <code>n / i</code>.
+  A number is <b>prime</b> if no <code>i</code> from 2 to &radic;n divides it. For n = 10<sup>12</sup> that is only 10<sup>6</sup> checks.</p>
+<pre>def is_prime(n):
+    if n &lt; 2:
+        return False
+    i = 2
+    while i * i &lt;= n:         # only up to the square root
+        if n % i == 0:
+            return False
+        i += 1
+    return True</pre>
+
+  <p><b>3. Sieve of Eratosthenes</b> (all primes up to n at once). Write 2 to n. Take the first number not crossed out (2): it is prime, so cross out its multiples.
+  Take the next one not crossed out (3) and repeat. Stop when <code>i * i &gt; n</code>.</p>
+  <div class="cells"><span class="ok">2</span><span class="ok">3</span><span class="dim">4</span><span class="ok">5</span><span class="dim">6</span><span class="ok">7</span><span class="dim">8</span><span class="dim">9</span><span class="dim">10</span><span class="ok">11</span><span class="dim">12</span><span class="ok">13</span><span class="dim">14</span><span class="dim">15</span><span class="dim">16</span><span class="ok">17</span><span class="dim">18</span><span class="ok">19</span><span class="dim">20</span><span class="dim">21</span><span class="dim">22</span><span class="ok">23</span><span class="dim">24</span><span class="dim">25</span><span class="dim">26</span><span class="dim">27</span><span class="dim">28</span><span class="ok">29</span><span class="dim">30</span></div>
+  <div class="cells-cap">2 to 30 after the sieve: green numbers are prime, grey ones were crossed out</div>
+  <p>Start crossing at <code>i * i</code> (for 5, start at 25): smaller multiples like 10, 15 and 20 were already crossed by 2 and 3. The sieve takes about O(n log log n), which is nearly O(n).</p>
+
+  <p><b>4. Modulo rules</b> with <code>MOD = 10<sup>9</sup> + 7</code> (the code's name for it):</p>
+  <table class="mini">
+    <tr><th>Operation</th><th>Safe way</th></tr>
+    <tr><td>add</td><td><code>(a + b) % MOD</code></td></tr>
+    <tr><td>multiply</td><td><code>(a * b) % MOD</code>, with a and b already below <code>MOD</code> (use <code>long</code> in Java)</td></tr>
+    <tr><td>subtract</td><td><code>((a - b) % MOD + MOD) % MOD</code>, because Java gives negative remainders</td></tr>
+    <tr><td>divide</td><td>never divide directly; multiply by <code>pow(b, MOD - 2, MOD)</code> (the modular inverse, valid because <code>MOD</code> is prime)</td></tr>
+  </table>
+  <p>Take <code>% MOD</code> after <b>every</b> addition and multiplication, not only at the end. Otherwise the number overflows long before the end.</p>
+
+  <p><b>5. Fast power.</b> To get 3<sup>13</sup>, write 13 in binary: <code>1101</code> = 8 + 4 + 1. So 3<sup>13</sup> = 3<sup>8</sup> &middot; 3<sup>4</sup> &middot; 3<sup>1</sup>.
+  Squaring gives 3<sup>1</sup> = 3, 3<sup>2</sup> = 9, 3<sup>4</sup> = 81, 3<sup>8</sup> = 6561. Multiply the ones whose bit is on: 3 &middot; 81 &middot; 6561 = 1,594,323.
+  That is about 30 steps for an exponent of 10<sup>9</sup>, instead of 10<sup>9</sup> multiplications. Python has it built in: <code>pow(a, b, MOD)</code>. The template writes it by hand as <code>power(base, exp, mod)</code>, so you can see the steps and the Java version can do the same.</p>
+
+  <p><b>6. Number bases.</b> To write <code>n</code> in base <code>k</code>, keep dividing by k and collect the remainders, then read them backwards.
+  10 in base 4: <code>10 = 2 &times; 4 + 2</code>, then <code>2 = 0 &times; 4 + 2</code>, so the digits are <code>22</code>. Check: 2 &times; 4 + 2 = 10.
+  This exact idea solves <a href="#problem-min-base">Smallest Base with Identical Digits</a>.</p>
+
+  <p><b>7. Digits of a number.</b> <code>n % 10</code> is the last digit and <code>n // 10</code> (Java: <code>n / 10</code>) removes it.
+  Loop until n is 0 to sum the digits, count them, or build the reversed number.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>Watch Euclid's algorithm shrink the pair until the remainder is 0. Try two big numbers, or two neighbours like 89 and 55.</p>
+  <div data-tracer="math"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>This program reads <code>a b n</code> and prints four lines: gcd(a, b), lcm(a, b), how many primes are &le; n (with a sieve), and a<sup>b</sup> mod 10<sup>9</sup>+7 (with fast power). It expects a and b from 1 to 10<sup>9</sup> and n up to 10<sup>6</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>48 18 30</pre></div>
+    <div><b>Output</b><pre>6
+144
+10
+171755684</pre></div>
+  </div>
+  <p class="why"><b>Why these four lines?</b> gcd(48, 18) = 6 (the Euclid table above), lcm = 48 / 6 &times; 18 = 144, there are 10 primes up to 30 (the green cells in the sieve picture), and 48<sup>18</sup> mod 10<sup>9</sup>+7 = 171755684.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(log b + n log log n)</span><span>Space: O(n) for the sieve</span></p>
+  <p>Euclid and fast power each take about log steps; the sieve over n numbers is the biggest part.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"largest number that divides all", "split into equal groups"</span><span class="tech">GCD (of the whole list, one by one; see <a href="#problem-equal-pieces">Equal Pieces</a>)</span></li>
+    <li><span class="clue">"when will both happen together again", "repeat in sync"</span><span class="tech">LCM</span></li>
+    <li><span class="clue">"count primes up to n", many prime checks</span><span class="tech">sieve once, then look up</span></li>
+    <li><span class="clue">"is n prime", "divisors of n", n up to 10<sup>12</sup></span><span class="tech">loop i while i * i &le; n</span></li>
+    <li><span class="clue">"print the answer modulo 10<sup>9</sup>+7"</span><span class="tech">% after every + and &times;</span></li>
+    <li><span class="clue">a<sup>b</sup> with a huge b</span><span class="tech">fast power</span></li>
+    <li><span class="clue">"in base k", "binary", "octal"</span><span class="tech">repeated division by the base</span></li>
+    <li><span class="clue">"sum of digits", "reverse the number", "palindrome number"</span><span class="tech"><code>% 10</code> and <code>// 10</code> in a loop</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> Avoid floating point for big integers. Java's <code>Math.sqrt</code> / <code>Math.pow</code> and Python's <code>math.sqrt</code> / <code>math.pow</code> return doubles and can be off by one for large values. Use integer loops like <code>i * i &lt;= n</code>. In Python, <code>math.isqrt(n)</code>, <code>a ** b</code> and <code>pow(a, b, MOD)</code> on integers are exact.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>The gcd loop changed a and b. Why does <code>a // g * b</code> still use 48 and 18?</b> The function <code>gcd(a, b)</code> works on its own copies. Inside it the pair goes (48, 18), (18, 12), (12, 6), (6, 0) and it returns 6, but the <code>a</code> and <code>b</code> in <code>main</code> are still 48 and 18. So the lcm line computes 48 // 6 * 18 = 8 * 18 = 144 (Java writes <code>a / g * b</code>).</p>
+  <p><b>Why does the sieve's loop stop when <code>i * i &gt; n</code>, yet 7, 11 and 29 still count as primes?</b> For n = 30, <code>i</code> runs 2, 3, 4, 5 and stops at 6, because 6 * 6 = 36 &gt; 30. Every non-prime up to 30 has a factor of 5 or less (for example 28 = 2 &times; 14), so it is already crossed out by then. The primes above 5 are never used for crossing, but nobody crosses them either, so their cells in <code>is_prime</code> (Java: <code>isPrime</code>) are still <code>True</code>. The last step counts those cells: Python's <code>sum(is_prime)</code> counts each <code>True</code> as 1, and Java's <code>count</code> loop does the same, giving 10.</p>
+  <p><b>What do <code>exp &amp; 1</code> and <code>exp &gt;&gt;= 1</code> do in <code>power</code>?</b> <code>exp &amp; 1</code> is the last binary digit of <code>exp</code>: 1 if it is odd. <code>exp &gt;&gt;= 1</code> drops that digit, the same as <code>exp // 2</code>. For 3<sup>13</sup> (13 is 1101 in binary):</p>
+  <table class="mini">
+    <tr><th>step</th><th><code>exp</code></th><th><code>exp &amp; 1</code></th><th><code>result</code> after</th><th><code>base</code> after</th></tr>
+    <tr><td>1</td><td>13 (1101)</td><td>1</td><td>1 &times; 3 = 3</td><td>9</td></tr>
+    <tr><td>2</td><td>6 (110)</td><td>0</td><td>3 (unchanged)</td><td>81</td></tr>
+    <tr><td>3</td><td>3 (11)</td><td>1</td><td>3 &times; 81 = 243</td><td>6561</td></tr>
+    <tr><td>4</td><td>1 (1)</td><td>1</td><td>243 &times; 6561 = <b>1594323</b></td><td>(not needed)</td></tr>
+  </table>
+  <p><b>Why are <code>result</code> and <code>base</code> <code>long</code> in Java?</b> Both stay below <code>MOD</code>, about 10<sup>9</sup>, but <code>result * base</code> can reach about 10<sup>18</sup> before the <code>% mod</code>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>; a <code>long</code> holds up to about 9.2 &times; 10<sup>18</sup>, so the product fits.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Overflow before the modulo.</b> In Java, <code>a * b</code> with two <code>int</code>s overflows before <code>%</code> runs. Store them as <code>long</code>.</li>
+    <li><b>LCM as <code>a * b / g</code>.</b> The product can overflow even when the LCM fits. Write <code>a / g * b</code>.</li>
+    <li><b>Negative remainders.</b> In Java, <code>-3 % 5</code> is <code>-3</code>. Fix it with <code>((x % MOD) + MOD) % MOD</code>. Python already gives 2. Division differs too: Java's <code>-7 / 2</code> is <code>-3</code>, but Python's <code>-7 // 2</code> is <code>-4</code> (it always rounds down).</li>
+    <li><b>Sieve edges.</b> Make the array <code>n + 1</code> long, and mark 0 and 1 as not prime.</li>
+    <li><b>Dividing a reduced number.</b> Once you have taken % m, ordinary division gives wrong answers. Use the modular inverse.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Prime factorisation:</b> divide n by each i (while <code>i * i &le; n</code>) as long as it divides; whatever is left above 1 is a prime factor too.</li>
+    <li><b>GCD of an array:</b> start with <code>g = a[0]</code>, then <code>g = gcd(g, a[i])</code> for each i.</li>
+    <li><b>nCr modulo a prime:</b> precompute factorials and use the modular inverse for the division.</li>
+    <li><b>Divisor counts for many numbers:</b> sieve-style: for each i, add 1 to every multiple of i.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> gcd(a, b) = gcd(b, a % b). Divisors pair up around &radic;n. Mod after every step.</div>
+</section>

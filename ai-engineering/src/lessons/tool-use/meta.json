@@ -1,0 +1,21 @@
+{
+  "id": "tool-use",
+  "title": "Tool Use",
+  "part": "build",
+  "order": 160,
+  "minutes": 45,
+  "short": "Let the model ask your code to run functions, such as a calculator or a lookup, and answer with real results instead of guesses.",
+  "labs": ["14_tool_use"],
+  "revise": {
+    "idea": "A tool is a name, a description and an input schema. The model replies with tool_use blocks (stop_reason \"tool_use\"), your code runs the functions, and you send every tool_result, with the same tool_use_id, back in one user message. Loop until stop_reason is end_turn, with a round limit.",
+    "remember": "calculator(\"23 * 17\") = 391 with a safe ast parser, never eval. Two calls of 700/100 and 900/80 tokens on Opus 5.5 cost $0.0048 + $0.0052 = $0.0100."
+  },
+  "quiz": [
+    {"q": "The model's reply has two <code>tool_use</code> blocks. How many user messages do you send back?", "a": "<b>One</b>, holding two <code>tool_result</code> blocks, each with the <code>tool_use_id</code> it answers."},
+    {"q": "Why not run the calculator with <code>eval(expression)</code>?", "a": "The expression is model output, so it is untrusted. <code>eval</code> runs any Python, for example <code>__import__('os').remove(...)</code>. A small parser that only allows numbers and + - * / cannot do harm."},
+    {"q": "Call 1 uses 700 input + 100 output tokens and call 2 uses 900 input + 80 output, on Opus 5.5. What does the whole question cost?", "a": "700 × $4/1M + 100 × $20/1M = $0.0048. 900 × $4/1M + 80 × $20/1M = $0.0052. Total <b>$0.0100</b>."},
+    {"q": "Why is call 2's input bigger than call 1's?", "a": "The API is stateless, so call 2 sends everything again: the tools, the question, the model's tool_use reply and the tool results."},
+    {"q": "What happens if a <code>tool_result</code> carries an id that no <code>tool_use</code> block has?", "a": "The API rejects the request with a 400 error. Every result must answer a tool_use from the previous assistant message."},
+    {"q": "You want Opus 5.5 to always call your search tool. Can you set <code>tool_choice</code> to <code>{\"type\": \"any\"}</code>?", "a": "No, Opus 5.5 rejects forced tool choice. Leave it on auto and say in the prompt when to use the tool; then check whether a tool_use block came back."}
+  ]
+}

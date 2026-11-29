@@ -1,0 +1,123 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get a list of <code>n</code> numbers sorted from small to big, and a <b>target</b> number. The target may appear several
+  times. Print the index (counting from 0) of its <b>first</b> appearance, or <code>-1</code> if it is not there.</p>
+  <p>Input format used by the code: <code>n</code> and <code>target</code>, then the <code>n</code> sorted numbers, which the code keeps in the list <code>a</code>.
+  Limits: 1 &le; n &le; 10<sup>6</sup>, and every number is between &minus;10<sup>9</sup> and 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>7 2
+1 2 2 2 3 4 5</pre></div>
+    <div><b>Output</b><pre>1</pre></div>
+  </div>
+  <p class="why"><b>Why 1?</b> The 2s sit at indexes 1, 2 and 3. The first one is at index 1. For <code>1 3 5 7</code> with target 4 the answer is -1, because 4 is missing.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>sorted array</td><td>we can throw away half of the list with one comparison</td></tr>
+    <tr><td>first occurrence</td><td>finding <i>a</i> 2 is not enough; keep looking to the left</td></tr>
+    <tr><td>-1 if absent</td><td>remember the best answer found so far, starting at -1</td></tr>
+  </table>
+  <p>Think of finding a word in a printed dictionary. You open it in the middle. If your word comes earlier in the alphabet,
+  you ignore the whole right half. Each look cuts the pages in half, so even a 1,000-page dictionary needs only about 10 looks.</p>
+  <div class="cells"><span>1</span><span class="ans">2</span><span class="win">2</span><span class="win">2</span><span>3</span><span>4</span><span>5</span></div>
+  <div class="cells-cap">Three 2s. We want the green one, the leftmost.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"sorted"</span><span class="tech">binary search is almost always the intended idea</span></li>
+    <li><span class="clue">"first" / "leftmost" / "lower bound"</span><span class="tech">on a match, save it and keep searching left</span></li>
+    <li><span class="clue">"last" / "rightmost"</span><span class="tech">on a match, save it and keep searching right</span></li>
+    <li><span class="clue">n up to 10<sup>6</sup>, many queries</span><span class="tech">O(log n) per query instead of O(n)</span></li>
+  </ul>
+  <p>See <a href="#concept-binary-search">Binary Search</a> for the general idea and for "binary search on the answer".</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Walk from the left and stop at the first number equal to the target. That is <code>O(n)</code>, which is fine for one
+  query. It becomes too slow when there are many queries on a big list, and the question exists to test binary search, so the
+  interviewer will expect <code>O(log n)</code>.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Set <code>lo = 0</code>, <code>hi = n - 1</code> and <code>ans = -1</code>. The target, if present, lies between <code>lo</code> and <code>hi</code>.</li>
+    <li>While <code>lo &le; hi</code>, look at the middle index <code>mid = (lo + hi) / 2</code>.</li>
+    <li>If <code>a[mid]</code> equals the target: save <code>ans = mid</code>, then move <code>hi = mid - 1</code> to look for an even earlier one.</li>
+    <li>If <code>a[mid]</code> is smaller than the target: the answer is to the right, so <code>lo = mid + 1</code>.</li>
+    <li>If <code>a[mid]</code> is bigger: the answer is to the left, so <code>hi = mid - 1</code>.</li>
+    <li>When <code>lo</code> passes <code>hi</code>, print <code>ans</code>.</li>
+  </ol>
+  <p>On the sample (<code>a = 1 2 2 2 3 4 5</code>, <code>target = 2</code>) the loop runs three times:</p>
+  <table class="mini">
+    <tr><th><code>lo</code></th><th><code>hi</code></th><th><code>mid</code></th><th><code>a[mid]</code></th><th>what the code does</th><th><code>ans</code> after</th></tr>
+    <tr><td>0</td><td>6</td><td>3</td><td>2</td><td>equal: save it, then <code>hi = 2</code></td><td>3</td></tr>
+    <tr><td>0</td><td>2</td><td>1</td><td>2</td><td>equal: save it, then <code>hi = 0</code></td><td>1</td></tr>
+    <tr><td>0</td><td>0</td><td>0</td><td>1</td><td>1 &lt; 2: <code>lo = 1</code></td><td>1</td></tr>
+  </table>
+  <p>Now <code>lo = 1</code> is bigger than <code>hi = 0</code>, so the loop stops and the code prints <code>ans = 1</code>.</p>
+  <div class="callout tip"><b>Why this works</b> Every step keeps the first target inside <code>lo..hi</code> or already saved in
+  <code>ans</code>. When we find a match we do not stop, because an earlier copy could sit to its left. The range halves every time,
+  so it ends after about <code>log<sub>2</sub> n</code> steps: 20 steps for a million numbers.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="first-occurrence"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: search for the boundary (lower bound).</b> Instead of looking for the target itself, look for the first index whose value is at least the target.
+  Keep <code>lo</code> and <code>hi</code> so that this boundary always lies between them, with <code>hi = n</code> meaning "after the last number". If
+  <code>a[mid] &lt; target</code>, the boundary is to the right (<code>lo = mid + 1</code>); otherwise <code>mid</code> itself may be it (<code>hi = mid</code>).
+  When <code>lo</code> meets <code>hi</code>, check whether the target really sits there.</p>
+  <table class="mini">
+    <tr><th><code>lo</code></th><th><code>hi</code></th><th><code>mid</code></th><th><code>a[mid]</code></th><th>move</th></tr>
+    <tr><td>0</td><td>7</td><td>3</td><td>2</td><td>not smaller than 2: <code>hi = 3</code></td></tr>
+    <tr><td>0</td><td>3</td><td>1</td><td>2</td><td>not smaller than 2: <code>hi = 1</code></td></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1 &lt; 2: <code>lo = 1</code></td></tr>
+  </table>
+  <p>Now <code>lo = hi = 1</code>, and <code>a[1]</code> is 2, the target, so it prints 1. For target 4 in <code>1 3 5 7</code> the boundary is index 2, but
+  <code>a[2]</code> is 5, so it prints -1.</p>
+  <p class="cx"><span>Time: O(log n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits just as well: about 20 steps for a million numbers. There is no <code>ans</code> to keep, and the same loop answers "where would the target go?",
+  which many questions need. It is what Python's <code>bisect.bisect_left</code> does. The first way is easier to adapt to "last occurrence".</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why keep going after a match?</b> The first match is often not the first copy. On the sample the very first <code>mid</code> is 3, and
+  <code>a[3]</code> is a 2, but there are 2s at indexes 1 and 2 as well. Saving <code>ans = 3</code> and moving <code>hi</code> to 2 keeps looking on the left,
+  and the next match improves <code>ans</code> to 1.</p>
+  <p><b>Why <code>while lo &lt;= hi</code> and not <code>lo &lt; hi</code>?</b> When <code>lo</code> equals <code>hi</code>, one index is still unchecked.
+  In the last row of the table above, <code>lo = hi = 0</code>, and index 0 still has to be looked at. With <code>lo &lt; hi</code> the loop would skip it, which
+  matters when the first copy sits right there: for <code>2 2 3</code> and target 2, the answer 0 would be missed.</p>
+  <p><b>Why does <code>ans</code> start at <code>-1</code>?</b> It is only changed when <code>a[mid]</code> equals the target. For <code>1 3 5 7</code> and target 4
+  that never happens, so <code>ans</code> is still -1 at the end, which is exactly what we must print.</p>
+  <p><b>Why does Java write <code>lo + (hi - lo) / 2</code> while Python writes <code>(lo + hi) // 2</code>?</b> They give the same number: for <code>lo = 0</code>,
+  <code>hi = 6</code> both give 3. In Java, <code>lo + hi</code> can overflow <code>int</code> when both are above about 10<sup>9</sup>; the other form never adds them.
+  Python integers never overflow, and <code>//</code> is Python's whole-number division.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Stopping at the first match.</b> On the sample, plain binary search checks index 3 first, finds a 2 there and stops. It prints 3 instead of 1.</li>
+    <li><b>Infinite loop.</b> Always move <code>lo = mid + 1</code> or <code>hi = mid - 1</code>, never <code>lo = mid</code>, with the <code>lo &le; hi</code> loop.</li>
+    <li><b>Overflow in <code>mid</code>.</b> In Java with huge indexes, write <code>lo + (hi - lo) / 2</code> instead of <code>(lo + hi) / 2</code>.</li>
+    <li><b>Unsorted input.</b> Binary search only works on sorted data. If the question does not promise sorting, sort first or do not use it.</li>
+  </ul>
+</section>

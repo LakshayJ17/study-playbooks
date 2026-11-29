@@ -1,0 +1,137 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An <b>eval</b> is a fixed set of test cases with the right answers written down, run automatically against your AI system, so every change is judged by a score and a list of failures instead of by a feeling.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Before a placement test you do not decide you are ready because you solved two questions you liked. You sit a full mock paper, mark it against the answer key and write down the score. After a week of practice you sit the <i>same kind</i> of paper again and compare. An eval is that mock paper for your AI feature.</p>
+  <p>Two things make this necessary for language models. Their outputs vary: the same prompt can give a slightly different answer each time. And small changes have side effects: adding one sentence to a prompt to fix one case can quietly break three others you were not looking at. "It looked fine on two examples" is not evidence.</p>
+  <svg viewBox="0 0 640 166" width="100%" role="img" aria-label="The eval loop. Test cases with their right answers go into your system. A grader marks each output pass or fail. A report shows the score and which cases changed. Then you change one thing and run all the cases again.">
+    <rect class="d-box" x="20" y="30" width="126" height="60" rx="8"/>
+    <text class="d-text" x="83" y="56" text-anchor="middle">Test cases</text>
+    <text class="d-muted" x="83" y="75" text-anchor="middle">inputs + answers</text>
+    <rect class="d-hl" x="178" y="30" width="126" height="60" rx="8"/>
+    <text class="d-text" x="241" y="56" text-anchor="middle">Your system</text>
+    <text class="d-muted" x="241" y="75" text-anchor="middle">prompt + model</text>
+    <rect class="d-box" x="336" y="30" width="126" height="60" rx="8"/>
+    <text class="d-text" x="399" y="56" text-anchor="middle">Grader</text>
+    <text class="d-muted" x="399" y="75" text-anchor="middle">pass or fail each</text>
+    <rect class="d-ok" x="494" y="30" width="126" height="60" rx="8"/>
+    <text class="d-text" x="557" y="56" text-anchor="middle">Report</text>
+    <text class="d-muted" x="557" y="75" text-anchor="middle">score + changes</text>
+    <line class="d-arrow" x1="147" y1="60" x2="175" y2="60"/>
+    <path class="d-arrow" d="M 169 55 L 175 60 L 169 65"/>
+    <line class="d-arrow" x1="305" y1="60" x2="333" y2="60"/>
+    <path class="d-arrow" d="M 327 55 L 333 60 L 327 65"/>
+    <line class="d-arrow" x1="463" y1="60" x2="491" y2="60"/>
+    <path class="d-arrow" d="M 485 55 L 491 60 L 485 65"/>
+    <path class="d-arrow" d="M 557 91 L 557 128 L 241 128 L 241 93"/>
+    <path class="d-arrow" d="M 236 99 L 241 93 L 246 99"/>
+    <text class="d-muted" x="399" y="152" text-anchor="middle">change one thing, then run every case again</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>The simplest score is <b>accuracy</b>: the share of cases that pass. If 8 of 10 cases pass, accuracy = 8 ÷ 10 = <b>80%</b>.</p>
+  <p>Now a real comparison. A college help desk wants to sort student tickets into <i>fees</i>, <i>exams</i>, <i>hostel</i> or <i>other</i>. Version 1 looks for one keyword per label, checking "exam" first, then "hostel", then "fee". Version 2 adds more keywords (refund, charge, mess, room, marks, re-evaluation) and checks money words first. Both run on the same 10 cases:</p>
+  <table class="mini">
+    <tr><th>#</th><th>Ticket</th><th>Expected</th><th>v1</th><th>v2</th></tr>
+    <tr><td>1</td><td>I paid my semester fee twice, please return the extra amount.</td><td>fees</td><td>fees&nbsp;✓</td><td>fees&nbsp;✓</td></tr>
+    <tr><td>2</td><td>When will the end-semester exam timetable come out?</td><td>exams</td><td>exams&nbsp;✓</td><td>exams&nbsp;✓</td></tr>
+    <tr><td>3</td><td>The fan in my hostel room is not working.</td><td>hostel</td><td>hostel&nbsp;✓</td><td>hostel&nbsp;✓</td></tr>
+    <tr><td>4</td><td>How do I apply for re-evaluation of my maths paper?</td><td>exams</td><td>other&nbsp;✗</td><td>exams&nbsp;✓</td></tr>
+    <tr><td>5</td><td>Can I pay the hostel fee in two parts?</td><td>fees</td><td>hostel&nbsp;✗</td><td>fees&nbsp;✓</td></tr>
+    <tr><td>6</td><td>My library card is lost.</td><td>other</td><td>other&nbsp;✓</td><td>other&nbsp;✓</td></tr>
+    <tr><td>7</td><td>Mess food made me sick before my exam.</td><td>hostel</td><td>exams&nbsp;✗</td><td>hostel&nbsp;✓</td></tr>
+    <tr><td>8</td><td>Which room is my exam in?</td><td>exams</td><td>exams&nbsp;✓</td><td>hostel&nbsp;✗</td></tr>
+    <tr><td>9</td><td>Phone charger stolen from my hostel room.</td><td>hostel</td><td>hostel&nbsp;✓</td><td>fees&nbsp;✗</td></tr>
+    <tr><td>10</td><td>(empty ticket)</td><td>other</td><td>other&nbsp;✓</td><td>other&nbsp;✓</td></tr>
+  </table>
+  <div class="formula">v1: 7 of 10 = 70%
+v2: 8 of 10 = 80%
+
+v2 fixed  3 cases (4, 5, 7)
+v2 broke  2 cases (8, 9)
+check:    7 + 3 - 2 = 8</div>
+  <p>The total went up by one case, but that one number hides two <b>regressions</b>: cases that used to pass and now fail. Case 8 broke because "room" now means hostel, even in "which room is my exam in". Case 9 broke because "charge" was found inside "charger". Without the per-case table you would never know.</p>
+  <p class="why">Be careful with small test sets. With 10 cases, one case is worth 10 percentage points, so 70% against 80% is a difference of a single ticket. With 50 cases each one is worth 2 points. A small eval still catches regressions; it just cannot prove that one version is better by a few percent.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player grades both versions case by case and keeps a running score. Add your own line, such as <code>Refund status for my withdrawal | fees</code>, or <code>Is the exam fee refundable? | exams</code> to find a case that fits two labels.</p>
+  <div data-tracer="evals"></div>
+</section>
+
+<section class="part">
+  <h3>Building a test set</h3>
+  <ol class="steps">
+    <li><b>Start with 20 to 50 real cases.</b> Take them from real tickets, logs or questions people actually asked, not from what you imagine they ask.</li>
+    <li><b>Write the right answer before you run anything,</b> so the system's output cannot nudge your idea of "correct".</li>
+    <li><b>Add edge cases on purpose:</b> an empty input, a very long one, typos, a mix of English and Hindi, a ticket that fits two labels, a question the documents cannot answer.</li>
+    <li><b>Keep it fixed.</b> Compare versions only on the same cases. Save the test set in a file under version control.</li>
+    <li><b>Grow it from failures.</b> Every bug a user reports becomes a new case, so it can never come back unnoticed.</li>
+  </ol>
+  <p>If you tune a prompt by looking at the same cases you report, the score flatters you. Keep some cases aside that you never look at while tuning, and report on those.</p>
+</section>
+
+<section class="part">
+  <h3>Graders: how to mark an answer</h3>
+  <p>A <b>grader</b> decides whether one output passes. Use the simplest one that fits:</p>
+  <table class="mini">
+    <tr><th>Grader</th><th>Use it when</th><th>Example</th></tr>
+    <tr><td>Exact match</td><td>There is one right label or value.</td><td>Ticket label must equal "fees".</td></tr>
+    <tr><td>Contains or regex</td><td>A key fact must appear, wording may vary.</td><td>The answer must mention "Rs 750", or match a date pattern.</td></tr>
+    <tr><td>Numeric tolerance</td><td>The answer is a number from a calculation.</td><td>|answer - 4.5| ≤ 0.01.</td></tr>
+    <tr><td>Run the code</td><td>The output is code or structured data.</td><td>Generated code passes the unit tests; the JSON parses and fits the schema.</td></tr>
+    <tr><td>LLM-as-judge</td><td>Open-ended text where rules cannot decide.</td><td>"Does every fact in the answer have a citation that supports it? Answer yes or no, with one sentence of reason."</td></tr>
+    <tr><td>Human review</td><td>Writing the rubric, checking the judge, final sign-off.</td><td>A teacher marks 30 answers by hand.</td></tr>
+  </table>
+  <p><b>LLM-as-judge</b> means asking a model to grade an answer against a <b>rubric</b>, a short list of clear criteria. It is useful, but judges have known biases:</p>
+  <ul>
+    <li><b>Position bias.</b> Shown two answers, a judge may prefer whichever comes first. Judge twice with the order swapped.</li>
+    <li><b>Length bias.</b> Longer answers can look better. Ask about specific criteria ("cites a source", "states the deadline"), not "which is better".</li>
+    <li><b>Self-preference.</b> A model may rate text written by itself, or a similar model, more kindly. Check the judge against human marks on a sample before trusting it.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Regression tests, offline and online</h3>
+  <p>A <b>regression test</b> is running the whole eval before every change, to the prompt, the model, the retrieval or the code, and comparing case by case with the last run. Many teams make it a required step: if accuracy drops, or a case that passed now fails, the change does not ship until someone has looked.</p>
+  <p><b>Offline evals</b> run on your fixed test set before release. <b>Online evals</b> watch the real system after release: thumbs up and down, how often users ask the same thing again in other words, a sample of real conversations graded by a judge or a person, plus cost and response time. Offline evals stop known problems; online evals find new ones, which then become new test cases.</p>
+  <p><b>Evals for RAG.</b> Measure the two halves separately. <b>Retrieval recall@k</b>: is the right chunk in the top k? (17 of 20 questions = 85%.) <b>Faithfulness</b>: is every claim in the answer supported by the source it cites? A RAG app can fail either way, and the fix is different. See <a href="#lesson-rag">RAG</a>.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab is a complete small eval harness: the 10 cases, both versions, an exact-match grader, the per-case table and the list of fixed and broken cases. It runs offline. Add <code>--model</code> to send the same 10 tickets to a model as well and grade its answers with the same grader: free on a local model by default, or on Claude with <code>--model --claude</code>.</p>
+  <div data-lab="19_eval_harness"></div>
+  <pre data-snip="bash">python3 19_eval_harness.py --model</pre>
+  <p>Read the table, not only the score. A small local model may get some tickets right that the keyword rules miss and miss others that they get right; the per-case table shows exactly which. It is the same comparison you would make before moving a real app to a cheaper model.</p>
+  <p>Many teams start exactly like this: a list of cases and a loop, often run with <code>pytest</code> so it fits into normal testing. Open-source tools such as promptfoo and Inspect add reports, caching, parallel runs and LLM judges once the test set grows.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Every prompt change.</b> Run the eval before and after. See <a href="#lesson-prompting">Prompt Engineering</a>.</li>
+    <li><b>Choosing a model or effort level.</b> Does a cheaper model keep the same accuracy on your cases? The eval answers it with numbers. See <a href="#lesson-production">Shipping to Production</a>.</li>
+    <li><b>Tuning RAG and agents.</b> Chunk size, top-k, reranking and agent step budgets are all choices that an eval should settle. See <a href="#lesson-agents">Agents</a>.</li>
+    <li><b>Before fine-tuning.</b> You cannot tell whether fine-tuning helped without a fixed test set. See <a href="#lesson-fine-tuning">Fine-Tuning</a>.</li>
+    <li><b>Interviews.</b> "How do you know your LLM feature works?" Describe the test set, the graders, and the per-case comparison.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Trusting the average.</b> 80% can hide new failures. Always read the cases that changed.</li>
+    <li><b>Changing the cases and the system together.</b> Then the two scores are not comparable. Change one thing at a time.</li>
+    <li><b>Grading by eye.</b> "Looks good" drifts with your mood. Write the expected answer or the rubric first.</li>
+    <li><b>An unchecked judge.</b> If nobody compared the LLM judge with human marks, its score is a guess.</li>
+    <li><b>Only easy cases.</b> A test set without edge cases passes until the first real user arrives.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Same cases every time, score every change, read every failure."</div>
+</section>

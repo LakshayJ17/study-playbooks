@@ -1,0 +1,301 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A system design interview is judged less on the final picture than on the path to it: clear requirements, honest numbers, a simple design that meets them, and trade-offs you can defend. A fixed method keeps you on that path under pressure.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>An architect asked to "design a house" does not start by drawing a staircase. They ask how many people will live there, the budget, the plot size and whether parents will visit. Then a rough floor plan. Only then the plumbing and the wiring, and only where it matters.</p>
+  <p>System design is the same order: <b>requirements → numbers → interfaces → data → boxes → deep dives → trade-offs</b>. Candidates with 2 to 8 years of experience often know every component and still struggle, because they jump to the staircase (Kafka, sharding) before anyone agreed what the house is for.</p>
+</section>
+
+<section class="part">
+  <h3>The method at a glance</h3>
+  <p>Rough time budget for a 45 to 60 minute round. Write the step names in a corner of the whiteboard so both of you can see where you are.</p>
+  <ol class="steps">
+    <li><b>Clarify requirements</b> (about 5 minutes): what it must do, how well, and what is out of scope.</li>
+    <li><b>Estimate</b> (about 5 minutes): users, requests per second, storage, bandwidth.</li>
+    <li><b>API</b> (about 5 minutes): the main endpoints and what they return.</li>
+    <li><b>Data model</b> (about 5 minutes): the main tables or documents and their keys.</li>
+    <li><b>High-level design</b> (about 10 minutes): boxes and arrows that satisfy the requirements, with a read path and a write path.</li>
+    <li><b>Deep dives</b> (10 to 15 minutes): the two or three hardest parts, usually chosen with the interviewer.</li>
+    <li><b>Bottlenecks and trade-offs</b> (about 5 minutes): what breaks first, what you would monitor, what you would do differently at 10 times the scale.</li>
+  </ol>
+  <p>The rest of the lesson walks through every step with one worked example: <b>the home feed of a photo-sharing app</b>, the kind of question asked of mid-level and senior engineers.</p>
+</section>
+
+<section class="part">
+  <h3>Step 1: clarify requirements</h3>
+  <p><b>Functional requirements</b> describe what the system does. <b>Non-functional requirements</b> describe how well: latency, availability, consistency, durability, scale, cost, security. Ask, then write down what you agreed:</p>
+  <table class="mini">
+    <tr><th>Functional (in scope)</th><th>Non-functional (agreed targets)</th></tr>
+    <tr><td>Upload a photo with a caption</td><td>10 million daily active users, mostly on phones</td></tr>
+    <tr><td>Follow and unfollow users</td><td>Home feed loads fast: aim for under about 200 ms on the server at the 99th percentile</td></tr>
+    <tr><td>Home feed: photos from people I follow, newest first</td><td>Feed may be a few seconds stale (eventual consistency is fine)</td></tr>
+    <tr><td>Like a photo</td><td>A photo, once accepted, is never lost (high durability)</td></tr>
+    <tr><td><i>Out of scope:</i> comments, search, stories, messages, ads, ranking</td><td>Highly available: the feed should load even if a part is down</td></tr>
+  </table>
+  <p>Questions worth asking in almost any design: How many users, and where in the world? What is the read to write ratio? Which operations must be strongly consistent? What latency is acceptable? Is there a cost limit? Saying "out of scope" explicitly is a skill: it shows you can protect a 45-minute budget.</p>
+  <p>The <b>99th percentile</b> (p99) latency means 99 out of 100 requests are at least this fast. Averages hide the slow tail; seniors talk in percentiles (see <a href="#lesson-observability">Performance and Observability</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Step 2: back-of-the-envelope estimates</h3>
+  <p>A <b>back-of-the-envelope estimate</b> is a quick calculation with round numbers, good to within a factor of two or so. Its only purpose is to drive decisions: do we need a cache, a CDN, more than one database? Numbers worth carrying in your head:</p>
+  <div class="formula">seconds in a day        86,400   (≈ 100,000 for quick sums)
+1 million per day       ≈ 12 per second
+1 KB = 10³ bytes   1 MB = 10⁶   1 GB = 10⁹   1 TB = 10¹²   1 PB = 10¹⁵
+1 byte = 8 bits, so 1 GB/s = 8 Gbit/s</div>
+  <p>Rough, widely quoted orders of magnitude for latency (exact values depend on the hardware, but the ratios are what matter):</p>
+  <table class="mini">
+    <tr><th>Operation</th><th>Roughly</th></tr>
+    <tr><td>Read from main memory</td><td>about 100 nanoseconds</td></tr>
+    <tr><td>Random read from an SSD</td><td>about 100 microseconds (1,000 × memory)</td></tr>
+    <tr><td>Network round trip inside one data centre</td><td>about 0.5 milliseconds</td></tr>
+    <tr><td>Network round trip between continents</td><td>about 100 to 200 milliseconds</td></tr>
+  </table>
+  <p><b>The photo feed, worked fully.</b> Assumptions, said out loud: 10 million daily users; each views 20 photos a day; 1 in 10 users uploads one photo a day; a stored photo with its resized copies is about 500 KB; the busiest hour runs at 3 times the average rate (the <b>peak factor</b>; pick one and say it, since a sale or a cricket final can be far spikier).</p>
+  <div class="formula">reads per day    = 10,000,000 users × 20         = 200,000,000
+average read QPS = 200,000,000 ÷ 86,400          ≈ 2,315
+peak read QPS    = 2,315 × 3                     ≈ 6,944   ("about 7,000")
+
+uploads per day  = 10,000,000 × 0.1              = 1,000,000
+average writes   = 1,000,000 ÷ 86,400            ≈ 11.6 per second
+peak writes      = 11.6 × 3                      ≈ 35 per second
+read : write     = 200,000,000 ÷ 1,000,000       = 200 : 1
+
+photo storage    = 1,000,000 × 500 KB            = 500 GB per day
+per year         = 500 GB × 365                  = 182.5 TB
+five years       = 182.5 TB × 5                  ≈ 0.9 PB
+
+peak egress      = 6,944 × 500 KB                ≈ 3.47 GB/s ≈ 28 Gbit/s
+
+metadata         = 1,000,000 rows × about 1 KB   = 1 GB per day ≈ 365 GB per year</div>
+  <p>Now <b>read the numbers</b>, the step many candidates skip:</p>
+  <ul>
+    <li><b>200 : 1 reads to writes.</b> Read-heavy. Precompute feeds, cache aggressively, add read replicas.</li>
+    <li><b>About 0.9 PB of photos.</b> Photos go to object storage, never into the database.</li>
+    <li><b>About 28 Gbit/s at peak.</b> A CDN must serve the photo bytes; our servers should only hand out URLs.</li>
+    <li><b>35 uploads per second.</b> Upload volume is easy. The hidden cost is the <i>fan-out</i> of each upload into followers' feeds, covered in the deep dive.</li>
+    <li><b>About 365 GB of metadata a year.</b> One well-sized relational database with replicas holds this for a while; plan sharding by user id for later years.</li>
+  </ul>
+  <p>Server count follows the same way, from a measured number. If a load test showed one API server handles, say, 1,000 feed requests a second, about 7,000 at peak needs 7 servers, plus spare capacity for a failure and a deploy: 9 or 10.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player does the arithmetic for any inputs. Try a URL shortener (100 million users, 1 read a day each, writes 0.01 per user, 0.5 KB per object), or put the peak factor at 10 for a flash sale and watch the bandwidth line.</p>
+  <div data-tracer="sd-method"></div>
+</section>
+
+<section class="part">
+  <h3>Step 3: the API</h3>
+  <p>A few endpoints are enough; they fix the contract between the app and the backend and expose design choices early.</p>
+  <pre data-snip="bash" data-name="Photo feed API">POST   /v1/uploads                → 200 { uploadUrl, objectKey }   (a pre-signed URL)
+PUT    {uploadUrl}                (photo bytes go straight to object storage)
+POST   /v1/photos                 { objectKey, caption }  → 201 { photoId }
+GET    /v1/feed?limit=20&amp;cursor=… → 200 { items: [...], nextCursor }
+PUT    /v1/follows/{userId}       → 204   (follow; repeating it changes nothing)
+DELETE /v1/follows/{userId}       → 204
+PUT    /v1/photos/{id}/like       → 204
+DELETE /v1/photos/{id}/like       → 204</pre>
+  <ul>
+    <li><b>Pre-signed URL.</b> The API server returns a short-lived signed URL, and the phone uploads the bytes directly to object storage. Our servers never carry 500 KB bodies, which keeps them small and cheap.</li>
+    <li><b>Idempotency.</b> Follow and like use <code>PUT</code>, so a retried request does nothing new. <code>POST /v1/photos</code> accepts an <code>Idempotency-Key</code> header, so a retry after a timeout does not create a duplicate photo.</li>
+    <li><b>Cursor pagination.</b> The feed returns a <code>nextCursor</code> (for example, the id of the last photo shown) instead of using page numbers. The playground shows why.</li>
+  </ul>
+  <p>With page numbers (offset), a photo posted while you scroll pushes everything down one place, and you see a photo twice. With a cursor ("older than the last id I saw"), the page boundary does not move. Run it, then try posting two new photos instead of one.</p>
+  <textarea data-play="js" data-name="Try it: offset versus cursor paging">
+// The feed, newest first. Ids are time-sortable: bigger means newer.
+const feed = [109, 108, 107, 106, 105, 104, 103, 102, 101];
+const SIZE = 3;
+
+// Offset paging: "skip page × 3, take 3"
+const byOffset = page => feed.slice(page * SIZE, page * SIZE + SIZE);
+// Cursor paging: "take 3 that are older than the last id I saw"
+const byCursor = lastId => feed.filter(id => id < lastId).slice(0, SIZE);
+
+const page1 = byOffset(0);
+console.log('Page 1:', page1);
+
+feed.unshift(110);     // a friend posts while you are reading page 1
+
+console.log('Offset page 2:', byOffset(1), '<- 107 again');
+console.log('Cursor page 2:', byCursor(page1[page1.length - 1]));
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Step 4: the data model</h3>
+  <p>Write the main tables with their keys, and say which queries they serve. In this SQL box, the sample shop's customers play the users. The query builds Asha's (user 1) feed at read time. Then add <code>AND p.created_at &lt; '2026-11-21 13:05'</code> to the <code>WHERE</code> line: that is the cursor fetching the next page.</p>
+  <textarea data-sql data-name="Try it: photos, follows and a feed query">
+CREATE TABLE photos (
+  id         INTEGER PRIMARY KEY,     -- a time-sortable 64-bit id in real life
+  user_id    INTEGER NOT NULL,
+  object_key TEXT NOT NULL,           -- where the bytes live in object storage
+  caption    TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE follows (
+  follower_id INTEGER NOT NULL,
+  followee_id INTEGER NOT NULL,
+  PRIMARY KEY (follower_id, followee_id)
+);
+CREATE INDEX idx_photos_user_time ON photos (user_id, created_at);
+
+INSERT INTO follows VALUES (1, 2), (1, 3), (1, 5), (2, 1), (3, 1);
+INSERT INTO photos VALUES
+ (1, 2, 'p/1.jpg', 'Marine Drive at dusk', '2026-11-20 18:10'),
+ (2, 3, 'p/2.jpg', 'Chandni Chowk food',   '2026-11-21 13:05'),
+ (3, 4, 'p/3.jpg', 'Cubbon Park',          '2026-11-21 08:30'),
+ (4, 5, 'p/4.jpg', 'Marina beach',         '2026-11-22 07:45'),
+ (5, 2, 'p/5.jpg', 'Office view',          '2026-11-22 10:00'),
+ (6, 1, 'p/6.jpg', 'Pune rain',            '2026-11-22 16:20');
+
+-- Asha's home feed, built when she asks for it ("fan-out on read")
+SELECT p.id, c.name AS author, p.caption, p.created_at
+FROM follows f
+JOIN photos p    ON p.user_id = f.followee_id
+JOIN customers c ON c.id = p.user_id
+WHERE f.follower_id = 1
+ORDER BY p.created_at DESC
+LIMIT 20;
+</textarea>
+  <ul>
+    <li><b>Ids.</b> A single auto-increment counter becomes a bottleneck across many database servers. Many systems use 64-bit time-sortable ids instead, in the style of Twitter's Snowflake: 41 bits of milliseconds, 10 bits of machine number, 12 bits of sequence. Each machine makes ids alone, and sorting by id is sorting by time.</li>
+    <li><b>Index.</b> <code>(user_id, created_at)</code> serves "latest photos of this user" without scanning the table (<a href="#lesson-indexes-transactions">Indexes and Transactions</a>).</li>
+    <li><b>Follows</b> is the big table. As an example: 10 million users following 200 people each is 2 billion rows. You would also index <code>(followee_id, follower_id)</code> to answer "who follows this user?", which the fan-out needs.</li>
+    <li><b>Feed cache.</b> For each user, a list of the newest few hundred photo ids, for example a Redis list. Raw ids for 500 entries × 8 bytes × 10 million users is 40 GB; Redis keeps extra bookkeeping per entry, so plan for a cluster, or keep lists only for recently active users.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Step 5: the high-level design</h3>
+  <svg viewBox="0 0 640 330" width="100%" role="img" aria-label="High-level design of the photo feed. The mobile app downloads photo bytes from a CDN, which reads from object storage. API calls go through a load balancer to stateless API servers. The API servers sign uploads to object storage, write photo and follow rows to the metadata database, read feeds from the feed cache, and publish new-photo events to a queue. Workers read the queue, make resized copies and fan out new photo ids into each follower's list in the feed cache.">
+    <rect class="d-box" x="10" y="150" width="100" height="56" rx="8"/>
+    <text class="d-text" x="60" y="173.5" text-anchor="middle">Mobile app</text>
+    <text class="d-muted" x="60" y="192.5" text-anchor="middle">the client</text>
+    <rect class="d-box" x="140" y="30" width="122" height="50" rx="8"/>
+    <text class="d-text" x="201" y="50.5" text-anchor="middle">CDN</text>
+    <text class="d-muted" x="201" y="69.5" text-anchor="middle">photo bytes</text>
+    <rect class="d-box" x="140" y="150" width="122" height="56" rx="8"/>
+    <text class="d-text" x="201" y="183" text-anchor="middle">Load balancer</text>
+    <rect class="d-amber" x="290" y="30" width="150" height="50" rx="8"/>
+    <text class="d-text" x="365" y="50.5" text-anchor="middle">Object storage</text>
+    <text class="d-muted" x="365" y="69.5" text-anchor="middle">originals + sizes</text>
+    <rect class="d-hl" x="290" y="150" width="150" height="56" rx="8"/>
+    <text class="d-text" x="365" y="173.5" text-anchor="middle">API servers</text>
+    <text class="d-muted" x="365" y="192.5" text-anchor="middle">upload, feed, follow</text>
+    <rect class="d-amber" x="290" y="270" width="150" height="50" rx="8"/>
+    <text class="d-text" x="365" y="290.5" text-anchor="middle">Metadata DB</text>
+    <text class="d-muted" x="365" y="309.5" text-anchor="middle">photos, follows</text>
+    <rect class="d-box" x="480" y="30" width="150" height="50" rx="8"/>
+    <text class="d-text" x="555" y="50.5" text-anchor="middle">Queue</text>
+    <text class="d-muted" x="555" y="69.5" text-anchor="middle">new-photo events</text>
+    <rect class="d-hl" x="480" y="150" width="150" height="56" rx="8"/>
+    <text class="d-text" x="555" y="173.5" text-anchor="middle">Workers</text>
+    <text class="d-muted" x="555" y="192.5" text-anchor="middle">resize, fan-out</text>
+    <rect class="d-ok" x="480" y="270" width="150" height="50" rx="8"/>
+    <text class="d-text" x="555" y="290.5" text-anchor="middle">Feed cache</text>
+    <text class="d-muted" x="555" y="309.5" text-anchor="middle">photo ids per user</text>
+    <line class="d-arrow" x1="112" y1="160" x2="138" y2="84"/>
+    <path class="d-arrow" d="M 140.5 92.2 L 138 84 L 131 89"/>
+    <line class="d-arrow" x1="112" y1="178" x2="138" y2="178"/>
+    <path class="d-arrow" d="M 131 183 L 138 178 L 131 173"/>
+    <line class="d-arrow" x1="264" y1="55" x2="288" y2="55"/>
+    <path class="d-arrow" d="M 281 60 L 288 55 L 281 50"/>
+    <line class="d-arrow" x1="264" y1="178" x2="288" y2="178"/>
+    <path class="d-arrow" d="M 281 183 L 288 178 L 281 173"/>
+    <line class="d-arrow" x1="365" y1="148" x2="365" y2="82"/>
+    <path class="d-arrow" d="M 370 89 L 365 82 L 360 89"/>
+    <line class="d-arrow" x1="442" y1="154" x2="478" y2="76"/>
+    <path class="d-arrow" d="M 479.6 84.5 L 478 76 L 470.5 80.3"/>
+    <line class="d-arrow" x1="365" y1="208" x2="365" y2="268"/>
+    <path class="d-arrow" d="M 360 261 L 365 268 L 370 261"/>
+    <line class="d-arrow" x1="442" y1="200" x2="478" y2="276"/>
+    <path class="d-arrow" d="M 470.5 271.8 L 478 276 L 479.5 267.5"/>
+    <line class="d-arrow" x1="555" y1="82" x2="555" y2="148"/>
+    <path class="d-arrow" d="M 550 141 L 555 148 L 560 141"/>
+    <line class="d-arrow" x1="555" y1="208" x2="555" y2="268"/>
+    <path class="d-arrow" d="M 550 261 L 555 268 L 560 261"/>
+  </svg>
+  <p><b>Write path</b> (upload):</p>
+  <ol class="steps">
+    <li>The app asks an API server for a pre-signed URL and uploads the photo straight to object storage.</li>
+    <li>It calls <code>POST /v1/photos</code>. The API server writes the photo row to the metadata database and publishes a "new photo" event to the queue, then answers 201.</li>
+    <li>Workers take the event, make the resized copies, look up the uploader's followers and push the photo id onto each follower's list in the feed cache.</li>
+  </ol>
+  <p><b>Read path</b> (feed):</p>
+  <ol class="steps">
+    <li>The app calls <code>GET /v1/feed</code>. An API server reads the user's list of photo ids from the feed cache.</li>
+    <li>It loads the details for those ids (caption, author, like count) from a cache in front of the metadata database, in one batch.</li>
+    <li>It returns CDN URLs; the app downloads the photo bytes from the CDN.</li>
+  </ol>
+  <p>API servers are <b>stateless</b>, so the load balancer can add or remove them freely. Everything that must survive a crash lives in object storage, the database or the queue.</p>
+</section>
+
+<section class="part">
+  <h3>Step 6: deep dives</h3>
+  <p><b>Deep dive 1: how feeds are built.</b> This is the heart of the question.</p>
+  <table class="mini">
+    <tr><th>Approach</th><th>How</th><th>Good</th><th>Bad</th></tr>
+    <tr><td><b>Fan-out on write</b> (push)</td><td>On upload, add the photo id to every follower's feed list</td><td>Reading a feed is one fast cache read</td><td>One upload by an account with millions of followers means millions of writes</td></tr>
+    <tr><td><b>Fan-out on read</b> (pull)</td><td>On feed request, query recent photos of everyone I follow and merge (the SQL above)</td><td>No write cost; always fresh</td><td>Slow when I follow hundreds of people; heavy load on every read</td></tr>
+    <tr><td><b>Hybrid</b></td><td>Push for normal accounts; pull for a few very large accounts and merge at read time</td><td>Fast reads, bounded write cost</td><td>Two code paths to build and test</td></tr>
+  </table>
+  <p>Put numbers on it. With 1 million uploads a day and, for example, 200 followers each, push means 200 million feed inserts a day, about 2,300 a second on average and 7,000 at peak. A Redis cluster handles that. But one account with 50 million followers turns one upload into 50 million inserts. That is why large systems use the hybrid: above a follower threshold (a tuning choice, such as a hundred thousand), skip the push and merge that account's recent photos at read time.</p>
+  <p><b>Deep dive 2: the photo pipeline.</b> Uploads go to object storage by pre-signed URL. The queue event triggers workers that create, for example, a thumbnail and a medium size. If a worker crashes, the event is delivered again, so the work must be <b>idempotent</b>: writing the same resized file twice is harmless. The CDN caches every size; photos never change after upload, so they can be cached for a very long time.</p>
+  <p><b>Deep dive 3: likes on a viral photo.</b> Updating one counter row thousands of times a second makes that row a <b>hot spot</b>, since every update waits for a lock on the same row. Options: buffer likes in the cache and write the total every few seconds; or split the counter into several rows (a <b>sharded counter</b>) and add them up on read. The displayed count may lag slightly, which the requirements allow.</p>
+</section>
+
+<section class="part">
+  <h3>Step 7: bottlenecks and trade-offs</h3>
+  <ul>
+    <li><b>Feed cache failure.</b> If the Redis cluster is lost, fall back to fan-out on read from the database, protected by rate limits, and rebuild lists in the background. Users get slower feeds, not errors. Redis replicas reduce how often this happens.</li>
+    <li><b>Database growth.</b> Shard metadata by <code>user_id</code>, so a user's photos live on one shard and "latest photos of user X" touches one machine (<a href="#lesson-db-scaling">Databases at Scale</a>).</li>
+    <li><b>Queue backlog.</b> If workers fall behind, feeds become stale but nothing is lost. Monitor queue lag and add workers automatically.</li>
+    <li><b>Consistency.</b> A new photo appears in followers' feeds a few seconds late, which we agreed is fine. The uploader, though, should see their own photo at once (<b>read-your-own-writes</b>): merge their own latest photos into their feed on read.</li>
+    <li><b>Cost.</b> At this scale, CDN egress and storage are often the largest bills. Compressing to modern image formats and keeping fewer sizes saves real money.</li>
+    <li><b>At 10 times the scale:</b> multiple regions, feeds kept per region, and photos replicated across regions.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>How to talk in the interview</h3>
+  <ul>
+    <li><b>Think aloud.</b> The interviewer grades your reasoning, and they can only grade what they hear.</li>
+    <li><b>State assumptions as assumptions.</b> "I will assume 10 million daily users; tell me if that is far off."</li>
+    <li><b>Check in at each step.</b> "That is my high-level design. Shall I go deeper into feed generation or the upload pipeline?"</li>
+    <li><b>Name trade-offs in one breath:</b> "I choose X because of Y; the cost is Z, which is acceptable because of requirement W."</li>
+    <li><b>Start simple, then evolve.</b> Draw the version that works for today's numbers, then show what changes at 10 times the scale. Do not open with sharding and Kafka.</li>
+    <li><b>Use the numbers you computed.</b> "28 Gbit/s at peak, so photo bytes must go through a CDN" is the sentence that separates senior answers.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>What is being tested:</b> structured thinking, sensible numbers, knowing the standard building blocks and, above all, judgement about trade-offs. There is no single correct design.</li>
+    <li><b>A strong answer</b> has written requirements, an estimate that changes a decision, a clear read path and write path, and at least one deep dive with numbers.</li>
+  </ul>
+  <p>Likely follow-up questions:</p>
+  <ul>
+    <li><b>"A user with 50 million followers posts. What happens?"</b> Explain why pure push breaks (50 million writes for one post) and describe the hybrid with a follower threshold.</li>
+    <li><b>"The feed cache cluster goes down. What do users see?"</b> Slower feeds built by pull from the database, protected by rate limits; lists rebuilt in the background; replicas to make it rare.</li>
+    <li><b>"How do you paginate a feed that keeps changing?"</b> A cursor on a time-sortable id, never an offset.</li>
+    <li><b>"How would you count likes on a viral photo?"</b> Buffer and batch, or a sharded counter; accept a slightly stale count.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Designing before asking.</b> Ten minutes into Kafka, the interviewer reveals there are 5,000 users.</li>
+    <li><b>Numbers that change nothing.</b> An estimate that never leads to a decision is wasted time. Always say what it implies.</li>
+    <li><b>Storing images in the database.</b> Object storage plus a CDN, with only the key in the database.</li>
+    <li><b>Offset pagination on a live feed.</b> Duplicates and gaps as new items arrive; use a cursor.</li>
+    <li><b>Silent single points of failure.</b> One database with no replica, one Redis with no fallback. Name them yourself before the interviewer does.</li>
+    <li><b>Buzzword boxes.</b> Every box needs a reason tied to a requirement or a number.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Ask, count, contract, store, draw, dive, defend."</div>
+</section>

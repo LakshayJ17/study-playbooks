@@ -1,0 +1,123 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A greedy algorithm makes the choice that looks best <i>right now</i> and never changes its mind. It is usually "sort the items by the right key, then take them one by one while it is allowed".</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>There is one seminar hall and many club meetings want it today. Each meeting has a start and an end time. You want to allow as <b>many meetings</b> as possible, with no two overlapping.</p>
+  <p>Which meeting should get the hall first? Not the one that starts earliest (it might run all day). Not the shortest one either. The smart rule: <b>the one that ends earliest</b>. It frees the hall the soonest, leaving the most time for everyone else.</p>
+  <svg viewBox="0 0 520 178" width="100%" role="img" aria-label="Six meetings on a timeline from 0 to 9; the four that end earliest without clashing are taken">
+    <line class="d-line" x1="40" y1="156" x2="510" y2="156"/>
+    <text class="d-muted" x="40" y="172" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="190" y="172" font-size="11" text-anchor="middle">3</text>
+    <text class="d-muted" x="340" y="172" font-size="11" text-anchor="middle">6</text>
+    <text class="d-muted" x="490" y="172" font-size="11" text-anchor="middle">9</text>
+    <rect class="d-ok" x="90" y="10" width="50" height="18" rx="4"/><text class="d-text" x="148" y="24" font-size="12">(1,2) take</text>
+    <rect class="d-ok" x="190" y="34" width="50" height="18" rx="4"/><text class="d-text" x="248" y="48" font-size="12">(3,4) take</text>
+    <rect class="d-bad" x="40" y="58" width="300" height="18" rx="4"/><text class="d-text" x="348" y="72" font-size="12">(0,6) clashes</text>
+    <rect class="d-ok" x="290" y="82" width="100" height="18" rx="4"/><text class="d-text" x="398" y="96" font-size="12">(5,7) take</text>
+    <rect class="d-ok" x="440" y="106" width="50" height="18" rx="4"/><text class="d-text" x="432" y="120" font-size="12" text-anchor="end">(8,9) take</text>
+    <rect class="d-bad" x="290" y="130" width="200" height="18" rx="4"/><text class="d-text" x="282" y="144" font-size="12" text-anchor="end">(5,9) clashes</text>
+  </svg>
+  <p>Sorted by end time (ties by start time), we take (1,2), (3,4), skip (0,6), take (5,7), skip (5,9), take (8,9). That is <b>4 meetings</b>, the best possible.</p>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <ol class="steps">
+    <li><b>Find the key.</b> Ask: "what makes an item the safest one to pick first?" (ends earliest, cheapest, weakest, biggest value per kg...).</li>
+    <li><b>Sort</b> the items by that key.</li>
+    <li><b>Walk</b> through them once. Take an item if it fits the rules; otherwise skip it (or stop, if nothing later can fit either).</li>
+    <li>Keep a small amount of state: the end time of the last taken meeting, the money left, the current experience...</li>
+  </ol>
+  <p><b>Worked example.</b> Meetings <code>(1,2) (3,4) (0,6) (5,7) (8,9) (5,9)</code>. A meeting may start at the exact moment the previous one ends. <code>last_end</code> (Java: <code>lastEnd</code>) is the end time of the last meeting taken, and <code>count</code> is how many we have taken.</p>
+  <table class="mini">
+    <tr><th>Meeting (sorted by end, ties by start)</th><th><code>last_end</code></th><th><code>start &gt;= last_end</code>?</th><th><code>count</code></th></tr>
+    <tr><td>(1,2)</td><td>−∞</td><td>yes, take</td><td>1</td></tr>
+    <tr><td>(3,4)</td><td>2</td><td>3 &ge; 2, take</td><td>2</td></tr>
+    <tr><td>(0,6)</td><td>4</td><td>0 &lt; 4, skip</td><td>2</td></tr>
+    <tr><td>(5,7)</td><td>4</td><td>5 &ge; 4, take</td><td>3</td></tr>
+    <tr><td>(5,9)</td><td>7</td><td>5 &lt; 7, skip</td><td>3</td></tr>
+    <tr><td>(8,9)</td><td>7</td><td>8 &ge; 7, take</td><td>4</td></tr>
+  </table>
+  <div class="callout tip"><b>How to know greedy is right: the swap test</b> Imagine some perfect plan that does <i>not</i> start with the earliest-ending meeting. Swap its first meeting for the earliest-ending one. The new meeting ends no later, so it cannot clash with anything the old plan did next. The plan is still valid and has the same count. So starting greedily never loses. If you can argue "swapping in the greedy choice never hurts", greedy is safe. This is called the <b>exchange argument</b>.</div>
+  <div class="callout warn"><b>When greedy fails</b> Coins <code>1, 3, 4</code>, make amount <code>6</code> with the fewest coins. Greedy takes the biggest coin first: 4, then 1, then 1, which is <b>3 coins</b>. But 3 + 3 is only <b>2 coins</b>. Taking 4 felt best but blocked a better answer later. When a choice now can ruin choices later, switch to <a href="#concept-dp">Dynamic Programming</a>. Quick check: try 2–3 small examples by hand before trusting a greedy rule.</div>
+  <p><b>Sorting with your own rule (comparators).</b></p>
+<pre># Python: sort pairs by end time, then by start time
+meetings.sort(key=lambda m: (m[1], m[0]))
+
+// Java: sort long[][] by end time, then by start time
+Arrays.sort(meetings, (x, y) -&gt; x[1] != y[1] ? Long.compare(x[1], y[1]) : Long.compare(x[0], y[0]));</pre>
+  <p>In Java, prefer <code>Long.compare(x, y)</code> (or <code>Integer.compare</code> for <code>int</code>) over <code>x − y</code>: subtraction can overflow for large values.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <div data-tracer="sorting-greedy"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>Task (activity selection): read <code>n</code>, then <code>n</code> pairs <code>start end</code> into the list <code>meetings</code>. Print the maximum number of meetings that can use one room with no overlap. A meeting may start exactly when the previous one ends. Limits: n up to 10<sup>5</sup>, times from &minus;10<sup>9</sup> to 2 &times; 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+1 2
+3 4
+0 6
+5 7
+8 9
+5 9</pre></div>
+    <div><b>Output</b><pre>4</pre></div>
+  </div>
+  <p class="why"><b>Why 4?</b> These are the six meetings of the worked example: (1,2), (3,4), (5,7) and (8,9) fit together. The player runs the same meetings.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>Sorting is the expensive part. The walk after it is a single pass.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"in any order", "you may rearrange"</span><span class="tech">you are free to sort first</span></li>
+    <li><span class="clue">"maximum number of tasks / meetings / items"</span><span class="tech">sort by the smallest cost or earliest end, take while possible</span></li>
+    <li><span class="clue">"non-overlapping intervals", "one room", "schedule"</span><span class="tech">sort by end time</span></li>
+    <li><span class="clue">"merge overlapping intervals"</span><span class="tech">sort by start time, extend the current block</span></li>
+    <li><span class="clue">"minimum number of platforms / rooms"</span><span class="tech">sort arrivals and departures, sweep</span></li>
+    <li><span class="clue">"largest number formed", "arrange to maximize"</span><span class="tech">sort with a custom comparator</span></li>
+    <li><span class="clue">"each item can be used at most k times", "minimum count to reach <i>at least</i> a total"</span><span class="tech">take the biggest first (going over is allowed; for an <i>exact</i> total like coin change, see the warning above)</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> A cheap choice now can block a much better choice later (coin change with odd coins, 0/1 knapsack). If a small hand example breaks your rule, use <a href="#concept-dp">DP</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>key=lambda m: (m[1], m[0])</code> mean?</b> Each meeting <code>m</code> is a pair (start, end), so <code>m[1]</code> is its end and <code>m[0]</code> its start. The sort compares the pairs (end, start): first by end, and only on a tie by start. (5,7) has key (7, 5), so it comes before (5,9) with key (9, 5) and (8,9) with key (9, 8); those two tie on 9, and start 5 &lt; 8 puts (5,9) first. The Java comparator does the same: compare <code>x[1]</code>, and only if they are equal compare <code>x[0]</code>.</p>
+  <p><b>Why sort by end time and not by start time?</b> Sorted by start, (0,6) comes first and is taken. It blocks (1,2), (3,4), (5,7) and (5,9), and only (8,9) fits after it: 2 meetings. Sorted by end, we get 4.</p>
+  <p><b>Why <code>start &gt;= last_end</code> and not <code>&gt;</code>?</b> A meeting may start the moment the last one ends. For (1,3), (3,5), (5,7), (7,9), <code>&gt;=</code> takes all 4. With <code>&gt;</code>, 3 &gt; 3 is false, so (3,5) and (7,9) are skipped and we get only 2.</p>
+  <p><b>Why does <code>last_end</code> start at minus infinity?</b> Before anything is taken there is no "last end", and the first meeting must always fit. Any start is &gt;= minus infinity, so (1,2) is taken. Java uses <code>Long.MIN_VALUE</code>, the smallest <code>long</code>, for the same job. After that, <code>last_end</code> holds the end of the last meeting taken: 2, then 4, then 7, then 9.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Sorting by the wrong key.</b> For "maximum meetings", sorting by start time or by length gives wrong answers. Test the key on a small example.</li>
+    <li><b>Breaking pairs apart.</b> Sort the (start, end) pairs together, not the two lists separately.</li>
+    <li><b>Strict vs non-strict.</b> Read whether touching is allowed: "start &ge; last end" or "start &gt; last end". The statement decides.</li>
+    <li><b>Custom order on a plain <code>int[]</code> in Java.</b> <code>Arrays.sort(int[])</code> only sorts ascending and takes no comparator. For descending order, use an <code>Integer[]</code> with <code>Collections.reverseOrder()</code>, or sort ascending and walk from the end.</li>
+    <li><b>Comparator overflow</b> in Java: <code>a − b</code> can overflow for big values, so use <code>Integer.compare(a, b)</code>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Monster quest:</b> sort monsters by power, fight while experience allows. See <a href="#problem-monster">Monster Quest</a>.</li>
+    <li><b>Minimum exercises to get tired:</b> sort by energy drained, biggest first, each used at most twice. See <a href="#problem-exercises">Minimum Exercises</a>.</li>
+    <li><b>Minimum platforms:</b> sort arrivals and departures, count trains present at once. See <a href="#problem-platforms">Minimum Platforms</a>.</li>
+    <li><b>Merge intervals:</b> sort by start; extend the last merged interval while the next one overlaps it. See <a href="#problem-merge-intervals">Merge Overlapping Intervals</a>.</li>
+    <li><b>Best day to buy and sell:</b> remember the cheapest price so far and try selling at every later price. See <a href="#problem-stock-profit">Best Day to Buy and Sell</a>.</li>
+    <li><b>Fractional knapsack:</b> sort by value per kg, take whole items, then a fraction of the next. (The 0/1 version needs DP.)</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Sort smart, take greedy, and test the rule on a tiny example."</div>
+</section>

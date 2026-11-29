@@ -1,0 +1,103 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get one word. Squeeze it like this: every <b>run</b> of the same letter next to each other is written as that letter followed by how many times it repeats.
+  <code>aaabbc</code> becomes <code>a3b2c1</code>.</p>
+  <p>The exact output rule used here:</p>
+  <ul>
+    <li>Go through the word from left to right, one run at a time. A run ends where a different letter starts.</li>
+    <li>Write the letter, then the length of the run as a number. Always write the number, <b>even when it is 1</b>.</li>
+    <li>A letter that comes back later starts a new run: <code>aabaa</code> becomes <code>a2b1a2</code>, not <code>a4b1</code>.</li>
+    <li>A run of 10 or more letters gets a number with several digits: twelve a's become <code>a12</code>.</li>
+  </ul>
+  <p>Input format used by the code: one word of lowercase letters, no spaces. In the code it is <code>s</code>. Limits: 1 &le; length of the word &le; 10<sup>5</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>aaabbcaa</pre></div>
+    <div><b>Output</b><pre>a3b2c1a2</pre></div>
+  </div>
+  <p class="why"><b>Why a3b2c1a2?</b> The word splits into four runs: <code>aaa</code>, <code>bb</code>, <code>c</code>, <code>aa</code>. They become a3, b2, c1 and a2.
+  The last two a's are a run of their own, because the c separates them from the first three.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>compress the string</td><td>replace each run of equal letters by (letter, run length)</td></tr>
+    <tr><td>consecutive / adjacent repeats</td><td>only letters <b>next to each other</b> are counted together</td></tr>
+    <tr><td>the count</td><td>a whole number, possibly 2 or more digits long</td></tr>
+  </table>
+  <div class="cells"><span class="win">a</span><span class="win">a</span><span class="win">a</span><span class="ok">b</span><span class="ok">b</span><span class="cur">c</span><span class="win">a</span><span class="win">a</span></div>
+  <div class="cells-cap">the four runs of the sample: aaa, bb, c, aa</div>
+  <p>Think of counting people as they get off a bus in groups of the same team shirt: "three red, two blue, one green, two red".
+  When a red shirt comes after the green one, you start a new count. You do not go back and add it to the first red group.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"consecutive" / "repeated characters next to each other"</span><span class="tech">walk runs: one pointer marks the start, another finds the end</span></li>
+    <li><span class="clue">"a3b2c1" in the example</span><span class="tech">run-length encoding: letter then length</span></li>
+    <li><span class="clue">length up to 10<sup>5</sup></span><span class="tech">build the answer in a list or <code>StringBuilder</code>, not with <code>+</code> in a loop</span></li>
+  </ul>
+  <p>No special technique is needed: one careful walk over the word. This is a "basics" question, so the marks are in the details:
+  counts of 10 or more, runs that come back, and building the answer fast. See <a href="#concept-complexity">Speed Limits (Big-O)</a> for why one walk over 10<sup>5</sup> letters is instant.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>The direct walk below is already the best method; every letter must be read once anyway. The slow version people write by accident is the same walk with the answer glued together by
+  <code>out = out + piece</code> in Java. Each <code>+</code> copies the whole answer so far, so a word like <code>abab...</code> of 10<sup>5</sup> letters copies about 10<sup>10</sup> characters.
+  A <code>StringBuilder</code> (Java) or a list joined at the end (Python) avoids that.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Start with <code>i = 0</code>, the first place of the first run, and an empty answer <code>out</code>.</li>
+    <li>Set <code>j = i</code>. Move <code>j</code> right while <code>s[j]</code> is the same letter as <code>s[i]</code>.</li>
+    <li>Now <code>j</code> stands on the first different letter (or just past the end). The run is places <code>i</code> to <code>j &minus; 1</code>, so it has <code>j &minus; i</code> letters.</li>
+    <li>Add the letter <code>s[i]</code> and the number <code>j &minus; i</code> to <code>out</code>.</li>
+    <li>Set <code>i = j</code> and repeat until <code>i</code> reaches the end. Print <code>out</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>run</th><th><code>i</code></th><th><code>j</code> stops at</th><th>letter <code>s[i]</code></th><th><code>j &minus; i</code></th><th><code>out</code> after</th></tr>
+    <tr><td>1</td><td>0</td><td>3 (a 'b')</td><td>a</td><td>3</td><td>a3</td></tr>
+    <tr><td>2</td><td>3</td><td>5 (a 'c')</td><td>b</td><td>2</td><td>a3b2</td></tr>
+    <tr><td>3</td><td>5</td><td>6 (an 'a')</td><td>c</td><td>1</td><td>a3b2c1</td></tr>
+    <tr><td>4</td><td>6</td><td>8 (the end)</td><td>a</td><td>2</td><td>a3b2c1a2</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> Each run starts exactly where the previous one stopped, so no letter is skipped and none is counted twice.
+  <code>j</code> stops at the first letter that differs, so each run is as long as possible, which is what "a run" means.</div>
+  <div class="callout note"><b>Memory hook</b> "<code>i</code> holds the start, <code>j</code> runs to the end, write the letter and <code>j &minus; i</code>."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="string-compression"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why is the run length <code>j &minus; i</code> and not <code>j &minus; i + 1</code>?</b> When <code>j</code> stops, it stands on the first letter that is <i>not</i> part of the run.
+  In the sample the first run has <code>i = 0</code> and <code>j</code> stops at 3, the 'b'. The run is places 0, 1 and 2: that is 3 &minus; 0 = 3 letters.</p>
+  <p><b>Why <code>str(j - i)</code> in Python, and <code>out.append(j - i)</code> in Java?</b> The count must be written as a number in digits. Python cannot add a number to a list of strings, so <code>str</code> turns 12 into <code>"12"</code>.
+  Java's <code>StringBuilder.append</code> of an <code>int</code> writes its digits for you. Be careful not to add the count to a <code>char</code>: in Java <code>'a' + 3</code> is the number 100, not "a3".</p>
+  <p><b>Why does the inner loop check <code>j &lt; n</code> first?</b> For the last run, <code>j</code> walks off the end of the word. Checking <code>j &lt; n</code> before <code>s[j]</code> stops the loop before it reads a place that does not exist
+  (in the sample, place 8 of an 8-letter word).</p>
+  <p><b>Is this two loops, so O(n<sup>2</sup>)?</b> No. <code>j</code> only moves forward, and <code>i</code> jumps straight to <code>j</code>. Over the whole program <code>j</code> moves 8 times for 8 letters, so the work is about <code>n</code> steps.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Counting each letter in the whole word.</b> That gives <code>a5b2c1</code> for the sample. The question wants runs: <code>a3b2c1a2</code>.</li>
+    <li><b>Single-digit counts.</b> Writing the count as one character breaks at 10: ten z's must become <code>z10</code>.</li>
+    <li><b>Forgetting the last run.</b> A loop that writes a run only when it sees a <i>different</i> letter never writes the final run, because nothing different comes after it.</li>
+    <li><b>Read the output rule.</b> Some versions leave out a count of 1 (<code>abc</code> stays <code>abc</code>), and some print the original word if the compressed one is not shorter. Follow the statement you are given.</li>
+  </ul>
+</section>

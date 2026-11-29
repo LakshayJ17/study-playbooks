@@ -1,0 +1,20 @@
+{
+  "id": "react-hooks",
+  "title": "React Hooks, Effects and Data Fetching",
+  "part": "frontend",
+  "order": 130,
+  "minutes": 55,
+  "short": "useState, useEffect and useRef in depth: dependencies, cleanup, the stale-closure trap, fetching with loading and error states, forms and React Router.",
+  "labs": [],
+  "revise": {
+    "idea": "Hooks let a component ask React to remember things between renders. useState stores values that redraw the screen; useEffect runs side work after rendering, again when a dependency changes, with a cleanup before the next run; useRef keeps a value without causing a re-render.",
+    "remember": "count = 0 and three setCount(count + 1) calls give 1, because each uses the snapshot 0; three setCount(c => c + 1) calls give 3. fetch does not reject on a 404: check res.ok."
+  },
+  "quiz": [
+    {"q": "What does the empty array mean in <code>useEffect(fn, [])</code>?", "a": "Run the effect once, after the first render, and run its cleanup when the component is removed. With no array it runs after every render; with <code>[userId]</code> it runs after the first render and again whenever <code>userId</code> changes."},
+    {"q": "<code>count</code> is 0. A click handler calls <code>setCount(count + 1)</code> three times. What is <code>count</code> after the re-render, and how would you get 3?", "a": "<b>1</b>. All three calls use the same snapshot, 0, so each asks for 0 + 1. Use the updater form <code>setCount(c =&gt; c + 1)</code>, which always receives the latest value, to get 3."},
+    {"q": "<code>fetch(\"/api/users/99\")</code> gets a 404 from the server. Does the <code>.catch</code> run?", "a": "No. <code>fetch</code> only rejects when the request could not be made at all (no network, cancelled). A 404 or 500 still resolves. Check <code>res.ok</code> and throw an error yourself."},
+    {"q": "You need to remember a <code>setInterval</code> id so a Stop button can clear it. useState or useRef?", "a": "<b>useRef</b>. The id must survive re-renders, but it is never shown on screen, and changing a ref does not cause a re-render."},
+    {"q": "Why is <code>useEffect(async () =&gt; { … }, [])</code> a mistake?", "a": "An async function always returns a Promise, but React expects an effect to return nothing or a cleanup function. Define an async function inside the effect and call it, or use <code>.then()</code>."}
+  ]
+}

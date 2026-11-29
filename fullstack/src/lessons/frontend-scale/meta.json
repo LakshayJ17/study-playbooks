@@ -1,0 +1,20 @@
+{
+  "id": "frontend-scale",
+  "title": "Frontend at Scale: Rendering, State and Performance",
+  "part": "senior",
+  "order": 380,
+  "minutes": 75,
+  "short": "Where the HTML is made (CSR, SSR, SSG, ISR, streaming), how Core Web Vitals are measured and improved, and how caching, state choices, memoisation and virtualisation keep a big app fast.",
+  "labs": [],
+  "revise": {
+    "idea": "Pick the rendering strategy by how fresh and how personal the page is; measure LCP, INP and CLS on real phones; then ship less JavaScript, smaller images and fewer re-renders, and cache what never changes.",
+    "remember": "Good thresholds at the 75th percentile: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1. Hashed assets get max-age=31536000, immutable; HTML gets no-cache."
+  },
+  "quiz": [
+    {"q": "You deploy a fix to <code>app.js</code>, which was served with <code>Cache-Control: max-age=31536000, immutable</code>. How do users get the new code?", "a": "The build gives the new file a new name, such as <code>app.4b1c9e.js</code>, and the HTML points to it. The HTML is served with <code>no-cache</code>, so the browser revalidates it, sees the new name and downloads the new file. The old file is simply never asked for again."},
+    {"q": "A component calls <code>useMemo(() =&gt; slow(n), [{ n }])</code>. How often does <code>slow</code> run?", "a": "On <b>every</b> render. The dependency is a new object each time, and React compares dependencies with <code>Object.is</code>, so they never match. Use <code>[n]</code>."},
+    {"q": "A list has 10,000 rows of 40 px in an 800 px window, with an overscan of 5 rows. How many rows are in the DOM when scrolled to 4,000 px?", "a": "The first visible row is 4000 ÷ 40 = 100, and 800 ÷ 40 = 20 rows fit. With 5 extra on each side: rows 95 to 124, so <b>30</b> rows instead of 10,000."},
+    {"q": "A cookie banner appears 2 seconds after load and pushes the article down. Which Core Web Vital suffers and what is the fix?", "a": "<b>CLS</b> (layout shift). Reserve the banner's space from the start, or show it as an overlay that does not move other content."},
+    {"q": "An SSR page shows its content in 0.8 s, but buttons do nothing until 3 s. What is happening?", "a": "The HTML arrived early, but the JavaScript still has to download, run and <b>hydrate</b> (attach event handlers). Fixes: send less JavaScript, split it by route, hydrate the important parts first, or render parts as server-only components."}
+  ]
+}

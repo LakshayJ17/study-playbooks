@@ -1,0 +1,139 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>Q</code> questions (queries). Each query gives two numbers, <code>L</code> and <code>R</code>.
+  For each query, print <b>how many prime numbers lie from L to R</b>, counting L and R themselves.</p>
+  <p>A prime is a whole number bigger than 1 that divides only by 1 and by itself: 2, 3, 5, 7, 11, 13, and so on. 1 is <b>not</b> prime.</p>
+  <ul>
+    <li><code>1 &le; Q &le; 10<sup>5</sup></code></li>
+    <li><code>1 &le; L &le; R &le; 10<sup>6</sup></code></li>
+  </ul>
+  <p>Input format used by the code: <code>Q</code> on the first line, then <code>Q</code> lines with <code>L R</code>.
+  Print one answer per line, in the same order as the queries. In the code these are <code>q</code>, <code>l</code> and <code>r</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4
+1 10
+6 20
+14 16
+13 13</pre></div>
+    <div><b>Output</b><pre>4
+5
+0
+1</pre></div>
+  </div>
+  <p class="why"><b>Why 4, 5, 0, 1?</b> From 1 to 10 the primes are 2, 3, 5, 7: four of them. From 6 to 20 they are 7, 11, 13, 17, 19: five.
+  14, 15 and 16 are not prime (14 = 2 &times; 7, 15 = 3 &times; 5, 16 = 2 &times; 8), so that range has 0. The last range holds only 13, which is prime, so 1.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Question says</th><th>It really means</th></tr>
+    <tr><td>up to 10<sup>5</sup> queries</td><td>many questions about the <b>same</b> numbers, so work done once can be shared by all of them</td></tr>
+    <tr><td>how many primes from l to r</td><td>(primes from 1 to r) minus (primes from 1 to l &minus; 1)</td></tr>
+    <tr><td>r at most 10<sup>6</sup></td><td>one array with 10<sup>6</sup> + 1 boxes fits easily in memory</td></tr>
+  </table>
+  <p>Picture a long road with a milestone at every number. At each milestone a board says how many primes you have passed so far.
+  To know how many primes lie from 6 to 20, read the board at 20 (8 primes passed) and the board at 5, just before the range (3 primes passed).
+  The answer is 8 &minus; 3 = 5. You never walk the road again.</p>
+  <table class="mini">
+    <tr><th>x</th><td>0</td><td>1</td><td><b>2</b></td><td><b>3</b></td><td>4</td><td><b>5</b></td><td>6</td><td><b>7</b></td><td>8</td><td>9</td><td>10</td></tr>
+    <tr><th>prime?</th><td>no</td><td>no</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+    <tr><th>count[x]</th><td>0</td><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+  </table>
+  <p>The count only goes up at a prime. To answer "from 4 to 9", take <code>count[9] &minus; count[3] = 4 &minus; 2 = 2</code> (the primes 5 and 7).</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"q queries", q up to 10<sup>5</sup></span><span class="tech">do the heavy work once, then answer each query fast</span></li>
+    <li><span class="clue">"how many primes", numbers up to 10<sup>6</sup></span><span class="tech">Sieve of Eratosthenes: all primes up to n in one go</span></li>
+    <li><span class="clue">"how many ... from l to r"</span><span class="tech">prefix count: <code>count[r] &minus; count[l &minus; 1]</code></span></li>
+    <li><span class="clue">values up to 10<sup>6</sup>, not 10<sup>12</sup></span><span class="tech">an array indexed by the number itself is fine</span></li>
+  </ul>
+  <p>Two tools join here. The sieve from <a href="#concept-math">Math</a> tells us which numbers are prime. The running total from
+  <a href="#concept-prefix-sum">Prefix Sums</a> turns "how many in a range" into one subtraction. It is the odometer idea again, but we
+  add 1 for each prime instead of adding the numbers themselves.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For each query, walk x from l to r and test each x with the &radic;x divisor loop. One query can cover 10<sup>6</sup> numbers,
+  and one test can take up to 1,000 divisions. With 10<sup>5</sup> queries that is hopeless.</p>
+  <p>A better middle step: sieve once, then count the primes in each range with a loop. That is still up to 10<sup>6</sup> steps per query,
+  so 10<sup>5</sup> &times; 10<sup>6</sup> = 10<sup>11</sup> steps in total. Too slow. Both versions earn partial marks when q and r are small,
+  so write one first if you are stuck.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Read all the queries first. Let <code>n</code> be the biggest r. We never need primes above n.</li>
+    <li><b>Sieve:</b> make <code>is_prime</code> (Java: <code>isPrime</code>) with n + 1 boxes, all set to 1 ("maybe prime"). Set boxes 0 and 1 to 0.</li>
+    <li>For i = 2, 3, 4, ... while <code>i &times; i &le; n</code>: if box i still says 1, then i is prime. Cross out (set to 0) its multiples
+      <code>i&times;i, i&times;i + i, i&times;i + 2i, ...</code> up to n.</li>
+    <li><b>Count:</b> <code>count[0] = 0</code>, and for x from 1 to n, <code>count[x] = count[x &minus; 1] + is_prime[x]</code>.</li>
+    <li>For each query, print <code>count[r] &minus; count[l &minus; 1]</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> <code>count[r]</code> is the number of primes from 1 to r. <code>count[l &minus; 1]</code> is the number
+  of primes from 1 to l &minus; 1, which are exactly the primes <i>before</i> our range. Take them away and only the primes from l to r are left.
+  The sieve is right because every number that is not prime, like 91 = 7 &times; 13, has a prime factor p with p &times; p &le; the number
+  (here 7 &times; 7 = 49 &le; 91). So it gets crossed out when i reaches p.</div>
+  <div class="callout note"><b>The one fast Python line</b> In Python the sieve uses
+  <code>is_prime[i * i::i] = bytes(len(range(i * i, n + 1, i)))</code>. Read it in small pieces with i = 3 and n = 20:
+  <ul>
+    <li><code>bytearray([1]) * (n + 1)</code> made n + 1 boxes that each hold 1. A bytearray uses one byte per box, so 10<sup>6</sup> boxes take about 1 MB.</li>
+    <li><code>is_prime[9::3]</code> means "start at box 9, then every 3rd box to the end": boxes 9, 12, 15, 18.</li>
+    <li><code>len(range(9, 21, 3))</code> counts those boxes: 4. <code>bytes(4)</code> is four zeros.</li>
+    <li>So the line writes 0 into boxes 9, 12, 15 and 18 at once. Python does this inside its fast built-in code, many times faster
+      than a <code>for j in range(...)</code> loop written in Python. Java's plain inner loop is already fast, so the Java code keeps the loop.</li>
+  </ul></div>
+  <div class="callout note"><b>Memory hook</b> "Sieve once, count once, subtract per query."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>The grid shows the numbers 0 to the biggest r in rows of ten. Red numbers are being crossed out now, grey ones are crossed out, and green ones are prime.
+  After the sieve, each number gets its <code>count</code> written under it, and every query becomes one subtraction.</p>
+  <div data-tracer="prime-queries"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: a sorted list of primes and binary search.</b> Run the same sieve, but instead of the <code>count</code> array, collect the primes into a list <code>primes</code>, which comes out sorted. The primes from <code>l</code> to <code>r</code> sit next to each other in that list. <code>bisect_left(primes, l)</code> says how many primes are smaller than <code>l</code>, and <code>bisect_right(primes, r)</code> says how many are at most <code>r</code>. The answer is the difference.</p>
+  <p>For the sample, <code>primes</code> = 2, 3, 5, 7, 11, 13, 17, 19 (positions 0 to 7).</p>
+  <table class="mini">
+    <tr><th>query</th><th><code>bisect_left(primes, l)</code></th><th><code>bisect_right(primes, r)</code></th><th>answer</th></tr>
+    <tr><td>1 10</td><td>0 (none smaller than 1)</td><td>4 (2, 3, 5, 7)</td><td>4 &minus; 0 = 4</td></tr>
+    <tr><td>6 20</td><td>3 (2, 3, 5)</td><td>8 (all of them)</td><td>8 &minus; 3 = 5</td></tr>
+    <tr><td>14 16</td><td>6 (up to 13)</td><td>6 (up to 13)</td><td>6 &minus; 6 = 0</td></tr>
+    <tr><td>13 13</td><td>5 (up to 11)</td><td>6 (up to 13)</td><td>6 &minus; 5 = 1</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n log log n + q log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits: up to 10<sup>6</sup> there are 78,498 primes, so each binary search takes about 17 steps. Prefer it when you also need the primes themselves, for example "print the primes from l to r": they are the slice <code>primes[3:8]</code> for the query 6 20. The Java version writes its own small binary search, <code>countBelow</code>.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why read all the queries before sieving?</b> The sieve must reach the biggest <code>r</code>, and we only know it after reading every query. In the sample the biggest <code>r</code> is 20, so <code>n = 20</code> and the arrays need just 21 boxes instead of 10<sup>6</sup> + 1.</p>
+  <p><b>Why does crossing out start at <code>i * i</code> and not at <code>2 * i</code>?</b> With i = 3, the multiple 6 = 2 &times; 3 was already crossed out when i was 2. The first multiple of 3 that no smaller prime has touched is 9 = 3 &times; 3. For i = 5 it is 25, because 10, 15 and 20 are already gone.</p>
+  <p><b>Why does the outer loop stop once <code>i * i &gt; n</code>?</b> For n = 20 the loop runs for i = 2, 3, 4 and stops at 5, because 5 &times; 5 = 25 &gt; 20. Every non-prime up to 20 has a factor no bigger than 4, like 15 = 3 &times; 5 (crossed out when i was 3), so nothing is left to cross out.</p>
+  <p><b>How can <code>count[x - 1] + is_prime[x]</code> add a yes/no?</b> In Python each box of <code>is_prime</code> holds the number 1 (prime) or 0 (not prime), so adding it adds 1 exactly at a prime: <code>count[7] = count[6] + 1 = 3 + 1 = 4</code>, <code>count[8] = count[7] + 0 = 4</code>. Java's <code>boolean</code> cannot be added, so the Java code writes <code>(isPrime[x] ? 1 : 0)</code>, which turns true into 1 and false into 0.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Off by one.</b> Subtract <code>count[l &minus; 1]</code>, not <code>count[l]</code>. For l = r = 13, <code>count[13] &minus; count[13] = 0</code> is wrong; the answer is 1.</li>
+    <li><b>Calling 1 a prime.</b> Set boxes 0 and 1 to "not prime" before the sieve. The test "1 1" must print 0.</li>
+    <li><b>Sieving inside every query.</b> Run the sieve once, before the queries. Doing it per query costs 10<sup>5</sup> sieves.</li>
+    <li><b>Array too short.</b> Make both arrays n + 1 long, so that <code>count[n]</code> and <code>count[0]</code> both exist. <code>count[0]</code> is needed when l = 1.</li>
+    <li><b>Slow output.</b> Collect the answers and print them once (<code>'\n'.join</code> in Python, a <code>StringBuilder</code> in Java), instead of 10<sup>5</sup> separate prints.</li>
+  </ul>
+</section>

@@ -1,0 +1,114 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> numbers. Print the <b>second largest different value</b>: the biggest number that is <i>smaller</i> than the largest one.
+  If there is no such number (there is only one number, or all the numbers are equal), print <code>-1</code>.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers (the array <code>a</code>).
+  Limits: 1 &le; n &le; 10<sup>5</sup>, 1 &le; each number &le; 10<sup>9</sup>. Because every number is at least 1, the answer -1 can never be confused with a real value.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+10 35 1 12 35 1</pre></div>
+    <div><b>Output</b><pre>12</pre></div>
+  </div>
+  <p class="why"><b>Why 12?</b> The largest value is 35. It appears twice, but a copy of 35 does not count as "second largest", because we want a <b>different</b> value.
+  The biggest value below 35 is 12.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>second largest</td><td>the largest value strictly <b>below</b> the maximum</td></tr>
+    <tr><td>distinct</td><td>copies of the maximum are ignored</td></tr>
+    <tr><td>if none, print -1</td><td>n = 1, or every number is the same</td></tr>
+  </table>
+  <p>Think of a race where two runners can tie. The gold medal goes to the best time. If two runners tie for gold, the silver still goes to the next <i>different</i> time.
+  We keep two medal holders as we watch the runners one by one: <code>first</code> (gold so far) and <code>second</code> (silver so far).</p>
+  <div class="cells"><span>10</span><span class="ans">35</span><span>1</span><span class="ok">12</span><span class="ans">35</span><span>1</span></div>
+  <div class="cells-cap">The two 35s are the largest. 12 is the largest value below them.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"second largest"</span><span class="tech">keep the top two values while walking once</span></li>
+    <li><span class="clue">"distinct" / duplicates allowed</span><span class="tech">a copy of the largest must not become the second</span></li>
+    <li><span class="clue">"print -1 if it does not exist"</span><span class="tech">start <code>second</code> at -1 and print it as it is</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one pass; sorting also fits</span></li>
+  </ul>
+  <p>No special technique: one loop and two variables, the same habit as finding the maximum. See <a href="#concept-complexity">Speed limits</a> for why one pass is instant.
+  The general form, "the k-th largest", is in <a href="#problem-kth-largest">K-th Largest Element</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Sort the numbers, then walk back from the end past every copy of the largest; the first smaller number is the answer (or -1 if you fall off the start).
+  Sorting 10<sup>5</sup> numbers is about 1.7 million steps, so it passes. The usual slip is to print <code>a[n - 2]</code> right after sorting: on the sample that is the second 35, not 12.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Start with <code>first = -1</code> and <code>second = -1</code> ("none yet").</li>
+    <li>Walk the numbers. If <code>x &gt; first</code>, we have a new largest: the old largest becomes the runner-up (<code>second = first</code>), then <code>first = x</code>.</li>
+    <li>Else, if <code>x &lt; first</code> and <code>x &gt; second</code>, then <code>x</code> is a better runner-up: <code>second = x</code>.</li>
+    <li>Else (<code>x</code> equals <code>first</code>, or is not bigger than <code>second</code>), nothing changes.</li>
+    <li>Print <code>second</code>. It is still -1 if no value below the largest was ever seen.</li>
+  </ol>
+  <p>On the sample:</p>
+  <table class="mini">
+    <tr><th><code>x</code></th><th>which case</th><th><code>first</code></th><th><code>second</code></th></tr>
+    <tr><td>10</td><td>bigger than <code>first</code> (-1)</td><td>10</td><td>-1</td></tr>
+    <tr><td>35</td><td>bigger than <code>first</code> (10): 10 drops to second</td><td>35</td><td>10</td></tr>
+    <tr><td>1</td><td>not bigger than <code>second</code></td><td>35</td><td>10</td></tr>
+    <tr><td>12</td><td>between: below 35, above 10</td><td>35</td><td><b>12</b></td></tr>
+    <tr><td>35</td><td>equal to <code>first</code>: a copy, ignored</td><td>35</td><td>12</td></tr>
+    <tr><td>1</td><td>not bigger than <code>second</code></td><td>35</td><td>12</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> After each step, <code>first</code> is the largest value seen so far and <code>second</code> is the largest value seen so far that is below <code>first</code>.
+  A new largest pushes the old one down to second, which keeps both facts true. A value between them replaces second. Anything else cannot change either fact.</div>
+  <div class="callout note"><b>Memory hook</b> "New gold? Old gold gets silver. Tie with gold? No medal."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="second-largest"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: two passes.</b> Pass 1 finds the largest value, <code>first</code>. Pass 2 looks only at numbers strictly below <code>first</code> and keeps the biggest of them in <code>second</code>.
+  Each pass is a plain "find the maximum" loop, so there is no case where you must remember to shift <code>first</code> into <code>second</code>.</p>
+  <table class="mini">
+    <tr><th>pass</th><th>what it does on <code>10 35 1 12 35 1</code></th><th>result</th></tr>
+    <tr><td>1</td><td>the maximum of all six numbers</td><td><code>first</code> = 35</td></tr>
+    <tr><td>2</td><td>skips both 35s; the maximum of 10, 1, 12, 1</td><td><code>second</code> = 12</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits: 2 &times; 10<sup>5</sup> steps. Prefer it if the one-pass rules feel slippery; it is very hard to get wrong. The one-pass version helps when the numbers can be read only once.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>second = first</code> come before <code>first = x</code>?</b> When <code>x</code> = 35 arrives, <code>first</code> is 10. Doing <code>second = first</code> first saves 10 as the runner-up.
+  If you wrote <code>first = x</code> first, <code>first</code> would already be 35, and <code>second = first</code> would make second 35 too. The 10 would be lost.</p>
+  <p><b>Why does the second test need <code>x &lt; first</code>?</b> Take the second 35. It is not bigger than <code>first</code> (35), so the first test fails. Without <code>x &lt; first</code>,
+  the test <code>x &gt; second</code> (35 &gt; 12) would pass and set second to 35, and the program would print 35. The check keeps copies of the largest out.</p>
+  <p><b>Why is -1 safe as "none yet"?</b> Every number is at least 1, so any real number beats -1 on the first comparison, and printing -1 at the end can only mean "no answer".
+  If the numbers could be 0 or negative, you would need a separate flag, or Python <code>None</code>, instead.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Sorting and printing <code>a[n - 2]</code>.</b> Sorted, the sample is <code>1 1 10 12 35 35</code>, and <code>a[n - 2]</code> is 35, a copy of the largest.</li>
+    <li><b>Counting a copy of the largest.</b> In <code>5 5 5</code> there is no second value: the answer is -1, not 5.</li>
+    <li><b>Starting both at 0 or at the first number.</b> Starting <code>second</code> at <code>a[0]</code> breaks when <code>a[0]</code> is the largest, as in <code>35 12</code>. Start at "none".</li>
+    <li><b>Forgetting n = 1.</b> One number has no second value: print -1.</li>
+  </ul>
+</section>

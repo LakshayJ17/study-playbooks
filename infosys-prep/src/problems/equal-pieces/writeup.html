@@ -1,0 +1,99 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get a string <code>s</code>. First you may <b>rearrange its letters</b> in any order you like. Then you cut it into
+  pieces that are <b>all exactly the same</b>. Print the <b>largest number of pieces</b> you can get.</p>
+  <p>Input format used by the code: the string <code>s</code> on one line, made of lowercase letters, with 1 &le; length &le; 2 &times; 10<sup>5</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>abccdcabacda</pre></div>
+    <div><b>Output</b><pre>2</pre></div>
+  </div>
+  <p class="why"><b>Why 2?</b> The string has four a's, two b's, four c's and two d's. Rearrange it to <code>aabccdaabccd</code> and cut it into
+  <code>aabccd | aabccd</code>. Three pieces is impossible: the two b's cannot be shared equally among three pieces. Other samples:
+  <code>zzzzz</code> gives 5 (five pieces of "z") and <code>ababcc</code> gives 2 (<code>abc | abc</code>).</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Statement says</th><th>It really means</th></tr>
+    <tr><td>rearrange in any order</td><td>positions do not matter, only how many of each letter</td></tr>
+    <tr><td>identical pieces</td><td>each piece gets the same number of a's, the same number of b's, ...</td></tr>
+    <tr><td>largest number of pieces</td><td>the biggest number that divides every letter count</td></tr>
+  </table>
+  <p>Think of packing sweets into identical gift bags. You have 4 laddoos, 2 barfis, 4 jalebis and 2 pedas
+  (that is the sample). Every bag must look the same, so the number of bags must divide 4, 2, 4 and 2. The biggest such number is 2.
+  That is the <b>greatest common divisor (gcd)</b> of the counts.</p>
+  <div class="cells"><span class="win">a:4</span><span class="win">b:2</span><span class="win">c:4</span><span class="win">d:2</span><span class="ans">gcd = 2</span></div>
+  <div class="cells-cap">Letter counts for "abccdcabacda". Each of the 2 pieces gets a,a,b,c,c,d.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"rearrange the characters"</span><span class="tech">only the letter counts matter: use a frequency map</span></li>
+    <li><span class="clue">"equal" or "identical" groups</span><span class="tech">the group count must divide every count</span></li>
+    <li><span class="clue">"maximum number of groups"</span><span class="tech">gcd of all the counts</span></li>
+  </ul>
+  <p>Counting letters is <a href="#concept-hashing">Hashing</a>. Splitting counts into equal shares is the
+  <a href="#concept-math">gcd idea from Math</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every piece count <code>p</code> from the string length down to 1, and check whether <code>p</code> divides every letter count.
+  The first one that works is the answer. That is O(length &times; 26), fast enough here, and a good backup if you forget gcd.
+  The gcd way is shorter and cleaner.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Count how many times each letter <code>ch</code> appears, in <code>count</code>.</li>
+    <li>Start with <code>pieces = 0</code>.</li>
+    <li>For every count <code>c</code>, set <code>pieces = gcd(pieces, c)</code>. (gcd(0, c) is c, so the first count just becomes the start.)</li>
+    <li>Print <code>pieces</code>.</li>
+  </ol>
+  <p>On the sample, the counts are a: 4, b: 2, c: 4, d: 2, and <code>pieces</code> changes like this:</p>
+  <table class="mini">
+    <tr><th>letter</th><th><code>c</code></th><th><code>pieces</code> before</th><th><code>gcd(pieces, c)</code></th></tr>
+    <tr><td>a</td><td>4</td><td>0</td><td>gcd(0, 4) = 4</td></tr>
+    <tr><td>b</td><td>2</td><td>4</td><td>gcd(4, 2) = 2</td></tr>
+    <tr><td>c</td><td>4</td><td>2</td><td>gcd(2, 4) = 2</td></tr>
+    <tr><td>d</td><td>2</td><td>2</td><td>gcd(2, 2) = <b>2</b></td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> If there are <code>p</code> identical pieces, each letter's count is split evenly
+  among them, so <code>p</code> divides every count. Any number that divides every count also works: give each piece
+  <code>count / p</code> copies of each letter. The largest number dividing all counts is their gcd.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="equal-pieces"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>pieces</code> start at 0 and not at 1?</b> gcd(1, anything) is 1, so starting at 1 would always print 1.
+  gcd(0, c) is c, so 0 is a "blank" start: after the first letter <code>pieces</code> is simply that letter's count, 4 on the sample.</p>
+  <p><b>How does <code>count[ch]++</code> work in Java?</b> A Java <code>char</code> is also a number, its character code: <code>'a'</code> is 97 and
+  <code>'d'</code> is 100. So <code>count</code> is a row of 256 boxes, and <code>count[ch]++</code> adds 1 to the box with that number. On the sample,
+  <code>count['a']</code> (box 97) ends at 4 and <code>count['b']</code> (box 98) at 2. Python uses a dictionary instead, with the letter itself as the key:
+  <code>count = {'a': 4, 'b': 2, 'c': 4, 'd': 2}</code>.</p>
+  <p><b>Why does only the Java loop have <code>if (c &gt; 0)</code>?</b> The Java array has a box for all 256 characters, and 252 of them stay 0 on the sample.
+  The Python dictionary only holds letters that really appear, so it has no zeros to skip. A 0 would not change the gcd anyway (gcd(2, 0) = 2), but skipping it keeps
+  the loop about real letters only.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Taking the minimum count instead of the gcd.</b> For counts 4 and 6 the minimum is 4, but 4 does not divide 6. The gcd is 2.</li>
+    <li><b>Including letters that never appear.</b> A count of 0 would be harmless in gcd, but skip it anyway so the logic stays clear.</li>
+    <li><b>No gcd for plain ints in Java.</b> Python has <code>math.gcd</code>, but in Java you write your own 3-line gcd (as the code does). It always works.</li>
+  </ul>
+</section>

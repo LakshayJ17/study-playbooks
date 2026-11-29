@@ -1,0 +1,160 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A <b>neuron</b> multiplies each input by a weight, adds them up with a bias, and passes the result through a simple bend called an <b>activation</b>. Put many neurons side by side to get a <b>layer</b>, stack layers, train every weight with gradient descent, and you have a <b>neural network</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of one member of a hiring panel. They look at a few things about a candidate (marks, projects, how the interview went) and care about each by a different amount. They add it all up, add their own leaning (some are generous, some are strict), and if the total is high enough they say "yes".</p>
+  <p>That is one neuron: the things they look at are the <b>inputs</b>, how much they care about each is a <b>weight</b>, their leaning is the <b>bias</b>, and the "only speak up when the total is high enough" rule is the <b>activation</b>.</p>
+  <p>A neural network is a panel of panels. The first row of people each look for one thing. The next row listens to the first row instead of the candidate, and combines their opinions into something more subtle. Nobody tells each person what to look for; training finds it.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>One neuron with two inputs <code>[1, 0.5]</code>, weights <code>[0.8, −0.4]</code> and bias <code>0.1</code>.</p>
+  <p><b>Step 1: the weighted sum.</b> Multiply each input by its weight, add, then add the bias. Call the result z.</p>
+  <div class="formula">z = 1 × 0.8 + 0.5 × (−0.4) + 0.1
+  = 0.8 − 0.2 + 0.1
+  = 0.7</div>
+  <p><b>Step 2: the activation.</b> Two common choices:</p>
+  <ul>
+    <li><b>ReLU</b> keeps positive numbers and turns negative ones into 0: ReLU(0.7) = 0.7, but ReLU(−0.7) = 0.</li>
+    <li><b>Sigmoid</b> squashes any number into the range 0 to 1, handy for "how likely is yes":</li>
+  </ul>
+  <div class="formula">sigmoid(z) = 1 ÷ (1 + e^(−z))
+           = 1 ÷ (1 + e^(−0.7))
+           = 1 ÷ (1 + 0.497)
+           ≈ 0.668</div>
+  <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Inputs 1 and 0.5 are multiplied by weights 0.8 and minus 0.4, added with bias 0.1 to give z equals 0.7, which goes through a sigmoid to give 0.668.">
+    <text class="d-muted" x="70" y="22" text-anchor="middle">input 1</text>
+    <circle class="d-box" cx="70" cy="55" r="24"/>
+    <text class="d-text" x="70" y="60" text-anchor="middle">1</text>
+    <circle class="d-box" cx="70" cy="145" r="24"/>
+    <text class="d-text" x="70" y="150" text-anchor="middle">0.5</text>
+    <text class="d-muted" x="70" y="188" text-anchor="middle">input 2</text>
+    <line class="d-line" x1="94" y1="58" x2="263" y2="98"/>
+    <line class="d-line" x1="94" y1="142" x2="263" y2="118"/>
+    <text class="d-muted" x="150" y="60">× 0.8</text>
+    <text class="d-muted" x="140" y="160">× (−0.4)</text>
+    <text class="d-muted" x="295" y="40" text-anchor="middle">weighted sum</text>
+    <text class="d-muted" x="295" y="62" text-anchor="middle">+ bias 0.1</text>
+    <circle class="d-hl" cx="295" cy="108" r="32"/>
+    <text class="d-text" x="295" y="113" text-anchor="middle">z = 0.7</text>
+    <text class="d-muted" x="295" y="162" text-anchor="middle">0.8 − 0.2 + 0.1</text>
+    <line class="d-arrow" x1="327" y1="108" x2="378" y2="108"/>
+    <rect class="d-box" x="380" y="86" width="120" height="44" rx="6"/>
+    <text class="d-text" x="440" y="113" text-anchor="middle">sigmoid</text>
+    <text class="d-muted" x="440" y="152" text-anchor="middle">(ReLU would give 0.7)</text>
+    <line class="d-arrow" x1="500" y1="108" x2="545" y2="108"/>
+    <text class="d-text" x="552" y="113">0.668</text>
+  </svg>
+  <p><b>Why bend at all?</b> Without an activation, two layers in a row are still one weighted sum. If one layer doubles its input and the next one triples it, together they just multiply by 6: still a straight line. The bend is what lets stacked layers draw curves and corners.</p>
+  <p><b>A layer is a matrix multiplication.</b> A layer of 2 neurons looking at the same 2 inputs is just two weighted sums. Each one is a dot product of the input with that neuron's weights (see <a href="#lesson-vectors">Vectors</a>). Write the weights as rows of a table, a <b>matrix</b>, and the whole layer is one matrix multiplication plus the biases. For the hidden layer used below, with input <code>[1, 1]</code>:</p>
+  <div class="formula">weights           input    biases     z         ReLU
+[ 1  1 ]    ×    [ 1 ]  +  [  0 ]  =  [ 2 ]  →  [ 2 ]     neuron h1
+[ 1  1 ]         [ 1 ]     [ −1 ]     [ 1 ]     [ 1 ]     neuron h2</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player runs one forward pass through that small network: each weighted sum, each activation, then the output. The sample weights compute XOR (explained next); try the inputs <code>0 1</code> and <code>0 0</code>, or switch the activation to <code>sigmoid</code>.</p>
+  <div data-tracer="neural-networks"></div>
+</section>
+
+<section class="part">
+  <h3>Why one neuron is not enough: XOR</h3>
+  <p><b>XOR</b> ("exclusive or") is 1 when exactly one of two inputs is 1. Picture the four inputs as corners of a square. One neuron with a threshold splits the square with a single straight line: one side means 1, the other side means 0. No single straight line can put (0, 1) and (1, 0) on one side and (0, 0) and (1, 1) on the other.</p>
+  <svg viewBox="0 0 640 285" width="100%" role="img" aria-label="Left: the four XOR points with one straight line; the point (1, 1) ends up on the wrong side. Right: two parallel lines make a band; the two points with output 1 sit inside the band and the two with output 0 sit outside.">
+    <line class="d-arrow" x1="40" y1="90" x2="200" y2="250"/>
+    <circle class="d-box" cx="80" cy="210" r="16"/>
+    <text class="d-text" x="80" y="215" text-anchor="middle">0</text>
+    <circle class="d-ok" cx="240" cy="210" r="16"/>
+    <text class="d-text" x="240" y="215" text-anchor="middle">1</text>
+    <circle class="d-ok" cx="80" cy="50" r="16"/>
+    <text class="d-text" x="80" y="55" text-anchor="middle">1</text>
+    <circle class="d-bad" cx="240" cy="50" r="16"/>
+    <text class="d-text" x="240" y="55" text-anchor="middle">0</text>
+    <text class="d-muted" x="80" y="244" text-anchor="middle">(0, 0)</text>
+    <text class="d-muted" x="240" y="244" text-anchor="middle">(1, 0)</text>
+    <text class="d-muted" x="80" y="24" text-anchor="middle">(0, 1)</text>
+    <text class="d-muted" x="240" y="24" text-anchor="middle">(1, 1)</text>
+    <text class="d-muted" x="160" y="276" text-anchor="middle">one line: (1, 1) ends up on the wrong side</text>
+    <line class="d-arrow" x1="370" y1="90" x2="530" y2="250"/>
+    <line class="d-arrow" x1="466" y1="26" x2="594" y2="154"/>
+    <circle class="d-box" cx="410" cy="210" r="16"/>
+    <text class="d-text" x="410" y="215" text-anchor="middle">0</text>
+    <circle class="d-ok" cx="570" cy="210" r="16"/>
+    <text class="d-text" x="570" y="215" text-anchor="middle">1</text>
+    <circle class="d-ok" cx="410" cy="50" r="16"/>
+    <text class="d-text" x="410" y="55" text-anchor="middle">1</text>
+    <circle class="d-box" cx="570" cy="50" r="16"/>
+    <text class="d-text" x="570" y="55" text-anchor="middle">0</text>
+    <text class="d-muted" x="410" y="244" text-anchor="middle">(0, 0)</text>
+    <text class="d-muted" x="570" y="244" text-anchor="middle">(1, 0)</text>
+    <text class="d-muted" x="410" y="24" text-anchor="middle">(0, 1)</text>
+    <text class="d-muted" x="570" y="24" text-anchor="middle">(1, 1)</text>
+    <text class="d-muted" x="490" y="276" text-anchor="middle">two lines: the 1s sit in the band between them</text>
+  </svg>
+  <p>Two layers can do it. The hidden neurons from the matrix above each draw one line, and the output neuron combines them as <code>output = 1 × h1 − 2 × h2</code>. Here h1 counts how many inputs are on, and h2 only fires when both are on:</p>
+  <table class="mini">
+    <tr><th>Input</th><th>h1 = ReLU(x1 + x2)</th><th>h2 = ReLU(x1 + x2 − 1)</th><th>Output h1 − 2 × h2</th><th>XOR</th></tr>
+    <tr><td>0, 0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>0, 1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+    <tr><td>1, 0</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+    <tr><td>1, 1</td><td>2</td><td>1</td><td>0</td><td>0</td></tr>
+  </table>
+  <p>The lab also trains a single sigmoid neuron on XOR. After 2,000 rounds it gives up and answers 0.5 for all four inputs, a loss of 0.693: the best a single straight line can do is "no idea".</p>
+</section>
+
+<section class="part">
+  <h3>Training: pass the blame backwards</h3>
+  <p>Those XOR weights were chosen by hand. Normally we start from small random weights and use <a href="#lesson-gradient-descent">gradient descent</a> on every weight and bias at once. The loss is the cross-entropy from <a href="#lesson-softmax">the softmax lesson</a>.</p>
+  <p>The hard part is the gradient for weights deep inside the network. <b>Backpropagation</b> finds them by passing the blame backwards. Start at the output: it was too high by some amount. Each hidden neuron gets a share of that blame in proportion to the weight connecting it to the output. Each weight into a hidden neuron then gets a share of that neuron's blame in proportion to the input it carried.</p>
+  <p>The maths behind "shares of blame" is the <b>chain rule</b>: slopes along a path multiply. If nudging a hidden value by 1 moves the output by 3, and nudging a weight by 1 moves that hidden value by 2, then nudging the weight by 1 moves the output by 3 × 2 = 6. One backward pass collects these products for every weight.</p>
+  <p>The lab trains a 2-3-1 network (2 inputs, 3 hidden neurons, 1 output) on XOR this way, from random weights with a fixed seed. One <b>epoch</b> means one pass over all four examples.</p>
+  <table class="mini">
+    <tr><th>Epoch</th><th>0</th><th>250</th><th>500</th><th>1000</th><th>2000</th></tr>
+    <tr><td>Loss</td><td>0.6923</td><td>0.2623</td><td>0.0216</td><td>0.0067</td><td>0.0028</td></tr>
+  </table>
+  <p>It starts near 0.693 (random weights give about 0.5 for everything) and ends predicting 0.000, 0.997, 0.998 and 0.006 for the four inputs: XOR, learned from examples.</p>
+</section>
+
+<section class="part">
+  <h3>Counting parameters, and why GPUs</h3>
+  <p>Every weight and every bias is one <b>parameter</b>, one knob. Our 2-3-1 network has 2 × 3 + 3 = 9 in the hidden layer and 3 × 1 + 1 = 4 in the output: 13 in total.</p>
+  <p>A 28 × 28 pixel image of a handwritten digit has 784 pixels. A layer from those 784 inputs to 128 neurons has:</p>
+  <div class="formula">weights: 784 × 128 = 100,352
+biases:        128
+total:     100,480 parameters</div>
+  <p>Language models have billions of parameters; open models are often named by size, such as 7B for 7 billion. At 2 bytes per parameter (a common 16-bit format), 7 billion parameters need 14 GB of memory just to load.</p>
+  <p>Running that one 784-to-128 layer on one image takes 100,352 multiply-adds, and none of them depends on another. A CPU has a handful to a few dozen cores. A <b>GPU</b> has thousands of small cores built to do many multiply-adds at the same moment. That is why neural networks are trained and run on GPUs and similar chips.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab works the single neuron, runs the hand-built XOR network, counts parameters, then trains the 2-3-1 network with backpropagation written out in plain Python.</p>
+  <div data-lab="05_tiny_network"></div>
+  <p>In real projects you would use PyTorch: <code>torch.nn.Linear(784, 128)</code> creates exactly the 100,480-parameter layer above, and <code>loss.backward()</code> runs backpropagation for every weight.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Transformers.</b> An LLM is a deep stack of layers like these, with attention layers in between. See <a href="#lesson-attention">Attention and the transformer</a>.</li>
+    <li><b>Embeddings.</b> The vectors you use for search come out of a neural network's layers. See <a href="#lesson-embeddings">Embeddings</a>.</li>
+    <li><b>Model size and cost.</b> Parameter count tells you how much memory a model needs and roughly how much work each token takes, which matters when you pick or host a model. See <a href="#lesson-production">Shipping to production</a>.</li>
+    <li><b>Fine-tuning.</b> Fine-tuning nudges a trained network's weights with your own examples; LoRA nudges only a small add-on. See <a href="#lesson-fine-tuning">Fine-tuning and LoRA</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Leaving out the activation.</b> Without it, ten layers are no better than one: they collapse into a single weighted sum and cannot solve XOR.</li>
+    <li><b>Starting all weights at zero.</b> Every hidden neuron then computes the same thing and gets the same blame, so they stay identical forever. Start from small random numbers.</li>
+    <li><b>Forgetting the biases when counting.</b> 784 × 128 is 100,352; the layer has 100,480 parameters with its 128 biases.</li>
+    <li><b>Taking "neuron" literally.</b> The name comes from a loose idea about brain cells. An artificial neuron is just multiply, add, bend.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Multiply, add, bend. Stack the layers, then pass the blame back."</div>
+</section>

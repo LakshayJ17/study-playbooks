@@ -1,0 +1,114 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> numbers, and each one is <code>0</code>, <code>1</code> or <code>2</code>. Sort them so that all the 0s come first, then the 1s, then the 2s.
+  Do it in <b>one pass</b> over the list, without a library sort and without a second list.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers (the array <code>a</code>). Print the sorted numbers on one line.
+  Limits: 1 &le; n &le; 10<sup>5</sup>. (On LeetCode this is "Sort Colors": 0, 1 and 2 stand for red, white and blue.)</p>
+  <div class="sample">
+    <div><b>Input</b><pre>7
+1 2 0 2 1 0 1</pre></div>
+    <div><b>Output</b><pre>0 0 1 1 1 2 2</pre></div>
+  </div>
+  <p class="why"><b>Why?</b> There are two 0s, three 1s and two 2s. Sorted, the two 0s go first, then the three 1s, then the two 2s.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>only 0, 1 and 2</td><td>three groups; inside a group the order does not matter</td></tr>
+    <tr><td>one pass</td><td>look at each number about once and put it in its group right away</td></tr>
+    <tr><td>in place</td><td>move numbers by swapping inside <code>a</code>; no second list</td></tr>
+  </table>
+  <p>Think of sorting laundry into three piles with only one shelf. You keep a growing pile of 0s at the left end and a growing pile of 2s at the right end.
+  Whatever lands between them is a 1. A pointer <code>mid</code> walks through the unsorted middle and throws each item to its pile.</p>
+  <div class="cells"><span class="ok">0</span><span class="ok">0</span><span class="win">1</span><span class="win">1</span><span class="cur">?</span><span>?</span><span class="dim">2</span><span class="dim">2</span></div>
+  <div class="cells-cap">The four zones during the pass: 0s (green), 1s (teal), not checked yet (from mid to hi), 2s (grey).</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"only 0s, 1s and 2s"</span><span class="tech">three zones; three pointers <code>lo</code>, <code>mid</code>, <code>hi</code></span></li>
+    <li><span class="clue">"in one pass", "in place"</span><span class="tech">swap each number into its zone as you meet it</span></li>
+    <li><span class="clue">"without the library sort"</span><span class="tech">counting (Way 2) or the Dutch National Flag pass</span></li>
+  </ul>
+  <p>This is a three-way version of <a href="#concept-two-pointers">Two Pointers</a>: the zone edges <code>lo</code> and <code>hi</code> move inwards while <code>mid</code> scans.
+  With only two values (say 0 and non-0) the same idea is <a href="#problem-move-zeroes">Move Zeroes</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Call the built-in sort: Python <code>a.sort()</code>, Java <code>Arrays.sort(a)</code>. It is O(n log n), about 1.7 million steps for 10<sup>5</sup> numbers, so it would pass on speed.
+  But the question asks for one pass without a library sort, and interviewers want to see the pass below.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Start with <code>lo = 0</code>, <code>mid = 0</code>, <code>hi = n - 1</code>. Rule: <code>a[0 .. lo-1]</code> are 0s, <code>a[lo .. mid-1]</code> are 1s, <code>a[hi+1 .. n-1]</code> are 2s,
+    and <code>a[mid .. hi]</code> is not checked yet. At the start, everything is unchecked.</li>
+    <li>While <code>mid &le; hi</code>, look at <code>a[mid]</code>:</li>
+    <li>If it is <b>0</b>: swap <code>a[lo]</code> and <code>a[mid]</code>, then move both <code>lo</code> and <code>mid</code> right. The 0 joins the 0 zone.</li>
+    <li>If it is <b>1</b>: just move <code>mid</code> right. The 1 zone grows by one.</li>
+    <li>If it is <b>2</b>: swap <code>a[mid]</code> and <code>a[hi]</code>, then move <code>hi</code> left. Do <b>not</b> move <code>mid</code>: the number that came from <code>hi</code> has not been checked.</li>
+  </ol>
+  <p>On the sample <code>1 2 0 2 1 0 1</code>:</p>
+  <table class="mini">
+    <tr><th>step</th><th><code>a[mid]</code></th><th>action</th><th><code>a</code> after</th><th><code>lo</code>, <code>mid</code>, <code>hi</code></th></tr>
+    <tr><td>1</td><td>1</td><td><code>mid</code> moves</td><td>1 2 0 2 1 0 1</td><td>0, 1, 6</td></tr>
+    <tr><td>2</td><td>2</td><td>swap with <code>a[6]</code>, <code>hi</code> moves</td><td>1 1 0 2 1 0 2</td><td>0, 1, 5</td></tr>
+    <tr><td>3</td><td>1</td><td><code>mid</code> moves</td><td>1 1 0 2 1 0 2</td><td>0, 2, 5</td></tr>
+    <tr><td>4</td><td>0</td><td>swap with <code>a[0]</code>, <code>lo</code> and <code>mid</code> move</td><td>0 1 1 2 1 0 2</td><td>1, 3, 5</td></tr>
+    <tr><td>5</td><td>2</td><td>swap with <code>a[5]</code>, <code>hi</code> moves</td><td>0 1 1 0 1 2 2</td><td>1, 3, 4</td></tr>
+    <tr><td>6</td><td>0</td><td>swap with <code>a[1]</code>, <code>lo</code> and <code>mid</code> move</td><td>0 0 1 1 1 2 2</td><td>2, 4, 4</td></tr>
+    <tr><td>7</td><td>1</td><td><code>mid</code> moves; now <code>mid</code> = 5 &gt; <code>hi</code> = 4, stop</td><td>0 0 1 1 1 2 2</td><td>2, 5, 4</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> Every step keeps the four-zone rule true and shrinks the unchecked part <code>a[mid .. hi]</code> by one (either <code>mid</code> goes up or <code>hi</code> goes down).
+  When it is empty, only the 0, 1 and 2 zones are left, in that order: the list is sorted. The 0 swap is safe because <code>a[lo]</code> is always a 1 (or the same place as <code>mid</code>).</div>
+  <div class="callout note"><b>Memory hook</b> "0 goes left and both step; 1 steps; 2 goes right and mid waits."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="sort-colors"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: count, then rewrite.</b> Pass 1 counts how many 0s, 1s and 2s there are in <code>count[0]</code>, <code>count[1]</code>, <code>count[2]</code>.
+  Pass 2 writes <code>count[0]</code> zeros from the start, then <code>count[1]</code> ones, then <code>count[2]</code> twos.</p>
+  <table class="mini">
+    <tr><th>value</th><td>0</td><td>1</td><td>2</td></tr>
+    <tr><th><code>count[value]</code> on the sample</th><td>2</td><td>3</td><td>2</td></tr>
+    <tr><th>written to places</th><td>0, 1</td><td>2, 3, 4</td><td>5, 6</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits (2 &times; 10<sup>5</sup> steps) and is the easiest to get right. It uses two passes instead of one, so it does not meet a strict "one pass" rule,
+  and it works only because the values are plain numbers (it would not carry along extra data attached to each item).</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>mid</code> move after swapping a 0, but not after swapping a 2?</b> In step 4, <code>a[lo]</code> was a 1 from the teal zone. After the swap that 1 sits at <code>mid</code>,
+  and a 1 is fine there, so <code>mid</code> can move on. In step 2, the number that came back from <code>a[6]</code> was a 1 we had never looked at. It could have been a 0 or a 2, so <code>mid</code> must stay and check it.</p>
+  <p><b>Why is the loop <code>mid &lt;= hi</code> and not <code>mid &lt; hi</code>?</b> When <code>mid</code> = <code>hi</code>, one number is still unchecked. In step 6 above, <code>mid</code> = <code>hi</code> = 4,
+  and that last number still had to be looked at (it was a 1). With <code>&lt;</code> it would be skipped; for an input like <code>1 0</code> that leaves the list unsorted.</p>
+  <p><b>What is "Dutch National Flag"?</b> The flag of the Netherlands has three bands (red, white, blue). The problem was named after it by the computer scientist Edsger Dijkstra: arrange three kinds of items into three bands.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Moving <code>mid</code> after swapping a 2.</b> The new <code>a[mid]</code> is unchecked. On <code>1 2 0</code>, the 2 swaps with the 0; if <code>mid</code> then moves on, that 0 is never checked
+    and the output is <code>1 0 2</code>.</li>
+    <li><b>Stopping at <code>mid &lt; hi</code>.</b> The last unchecked number is never looked at.</li>
+    <li><b>Starting <code>hi</code> at <code>n</code>.</b> <code>hi</code> is the last <i>unchecked</i> place, <code>n - 1</code>; <code>a[n]</code> does not exist.</li>
+  </ul>
+</section>

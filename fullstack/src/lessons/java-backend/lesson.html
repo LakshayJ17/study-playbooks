@@ -1,0 +1,330 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Backend Java is mostly small data classes, a few interfaces, the right collection for each job, and streams that filter and add up lists. Learn these well and Spring code becomes easy to read.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of the back office of a small shop. Three kinds of register sit on the desk.</p>
+  <ul>
+    <li>A <b>queue book</b>: orders written one below the other, in the order they came. The same customer can appear twice. This is a <b>List</b>.</li>
+    <li>A <b>guest list</b>: each name appears once, however many times the person visits. This is a <b>Set</b>.</li>
+    <li>A <b>phone book</b>: look up a name, get a number, straight away. This is a <b>Map</b> (key to value).</li>
+  </ul>
+  <svg viewBox="0 0 600 220" width="100%" role="img" aria-label="Three columns. List holds Asha, Rahul, Asha, Sana at positions 0 to 3. Set holds Asha, Rahul, Sana once each. Map holds Asha to 2, Rahul to 2, Sana to 1.">
+    <text class="d-text" x="20" y="24">List</text>
+    <text class="d-muted" x="20" y="42">keeps order and repeats</text>
+    <rect class="d-box" x="20" y="56" width="170" height="32" rx="6"/><text class="d-text" x="32" y="77">0   Asha</text>
+    <rect class="d-box" x="20" y="96" width="170" height="32" rx="6"/><text class="d-text" x="32" y="117">1   Rahul</text>
+    <rect class="d-amber" x="20" y="136" width="170" height="32" rx="6"/><text class="d-text" x="32" y="157">2   Asha (again)</text>
+    <rect class="d-box" x="20" y="176" width="170" height="32" rx="6"/><text class="d-text" x="32" y="197">3   Sana</text>
+
+    <text class="d-text" x="215" y="24">Set</text>
+    <text class="d-muted" x="215" y="42">each item once</text>
+    <rect class="d-hl" x="215" y="56" width="170" height="32" rx="6"/><text class="d-text" x="227" y="77">Asha</text>
+    <rect class="d-hl" x="215" y="96" width="170" height="32" rx="6"/><text class="d-text" x="227" y="117">Rahul</text>
+    <rect class="d-hl" x="215" y="136" width="170" height="32" rx="6"/><text class="d-text" x="227" y="157">Sana</text>
+
+    <text class="d-text" x="410" y="24">Map</text>
+    <text class="d-muted" x="410" y="42">key → value</text>
+    <rect class="d-ok" x="410" y="56" width="170" height="32" rx="6"/><text class="d-text" x="422" y="77">Asha → 2 orders</text>
+    <rect class="d-ok" x="410" y="96" width="170" height="32" rx="6"/><text class="d-text" x="422" y="117">Rahul → 2 orders</text>
+    <rect class="d-ok" x="410" y="136" width="170" height="32" rx="6"/><text class="d-text" x="422" y="157">Sana → 1 order</text>
+  </svg>
+  <p>Almost every backend task is one of these: keep things in order, remove repeats, or find something by its key.</p>
+</section>
+
+<section class="part">
+  <h3>The sample data</h3>
+  <p>The whole lesson, and its lab, uses these six orders from our sample shop. Keep this table in view; every result below can be checked by hand against it.</p>
+  <table class="mini">
+    <tr><th>id</th><th>customer</th><th>amount (Rs)</th><th>status</th></tr>
+    <tr><td>101</td><td>Asha</td><td>950</td><td>delivered</td></tr>
+    <tr><td>102</td><td>Rahul</td><td>1059</td><td>delivered</td></tr>
+    <tr><td>103</td><td>Asha</td><td>1999</td><td>shipped</td></tr>
+    <tr><td>104</td><td>Sana</td><td>1299</td><td>cancelled</td></tr>
+    <tr><td>105</td><td>Vikram</td><td>1347</td><td>delivered</td></tr>
+    <tr><td>106</td><td>Rahul</td><td>1199</td><td>placed</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Classes, interfaces and records</h3>
+  <p>A <b>class</b> is a blueprint: it lists the data (fields) and the actions (methods). An <b>object</b> is one thing built from it with <code>new</code>.</p>
+  <pre data-snip="java" data-name="Customer.java">public class Customer {
+    private final int id;        // final: set once, never changed
+    private String city;
+
+    public Customer(int id, String city) {
+        this.id = id;
+        this.city = city;
+    }
+
+    public int getId() { return id; }
+    public String getCity() { return city; }
+    public void moveTo(String newCity) { this.city = newCity; }
+}</pre>
+  <p>An <b>interface</b> is a promise: "anything of this type can do these things". It says <i>what</i>, not <i>how</i>. Each class that <code>implements</code> it fills in the how.</p>
+  <pre data-snip="java" data-name="PaymentMethod.java">public interface PaymentMethod {
+    String name();
+    int fee(int amount);
+}
+
+class Card implements PaymentMethod {
+    public String name() { return "Card"; }
+    public int fee(int amount) { return amount * 2 / 100; }   // 2 percent
+}
+
+class Upi implements PaymentMethod {
+    public String name() { return "UPI"; }
+    public int fee(int amount) { return 0; }
+}</pre>
+  <p>For order 101 (Rs 950), <code>new Card().fee(950)</code> is 950 × 2 / 100 = <b>19</b>, and <code>new Upi().fee(950)</code> is <b>0</b>. Code that only knows <code>PaymentMethod</code> works with both. This is why Spring code is full of interfaces: you can swap the real class for a fake one in a test.</p>
+  <p>A <b>record</b> (Java 16 and newer, so any Java 17 project) is a short way to write a class that only carries data. One line gives you the constructor, the read methods, <code>equals</code>, <code>hashCode</code> and <code>toString</code>.</p>
+  <pre data-snip="java" data-name="Order.java">public record Order(int id, String customer, int amount, String status) {}
+
+Order o = new Order(101, "Asha", 950, "delivered");
+o.amount();     // 950   (no "get" in front for records)
+o.toString();   // Order[id=101, customer=Asha, amount=950,
+                //       status=delivered]</pre>
+  <p class="why">Interface or abstract class? An interface describes a role, and a class can implement many interfaces. An <b>abstract class</b> can also hold shared fields and code, but a class can extend only one. Start with an interface; reach for an abstract class when several classes truly share code and state.</p>
+</section>
+
+<section class="part">
+  <h3>Collections: List, Set and Map</h3>
+  <p>Java's <b>collections</b> are ready-made containers in <code>java.util</code>. Write the variable with the interface type and choose the class on the right: <code>List&lt;Order&gt; orders = new ArrayList&lt;&gt;();</code>. Then you can change the class later without touching the rest of the code.</p>
+  <p>Worked on our six orders:</p>
+  <div class="formula">List of customer names   [Asha, Rahul, Asha, Sana, Vikram, Rahul]   6 items
+Set of the same names    [Asha, Rahul, Sana, Vikram]                4 items
+Map name → order count   {Asha=2, Rahul=2, Sana=1, Vikram=1}</div>
+  <p>Which one to choose depends on the operation you do most. <b>O(1)</b> means "the same small cost however big the collection is"; <b>O(n)</b> means "grows with the number of items"; <b>O(log n)</b> is in between (for 10 lakh items, about 20 steps).</p>
+  <table class="mini">
+    <tr><th>Class</th><th>Main operations and cost</th><th>Use it when</th></tr>
+    <tr><td><code>ArrayList</code></td><td><code>get(i)</code> O(1), <code>add</code> at end O(1) on average, <code>contains</code> O(n), remove from the middle O(n)</td><td>the default list</td></tr>
+    <tr><td><code>LinkedList</code></td><td>add or remove at the ends O(1), <code>get(i)</code> O(n)</td><td>rarely; <code>ArrayDeque</code> is usually better</td></tr>
+    <tr><td><code>ArrayDeque</code></td><td>add or remove at either end O(1)</td><td>a queue or a stack</td></tr>
+    <tr><td><code>HashSet</code></td><td><code>add</code>, <code>contains</code>, <code>remove</code> O(1) on average; no order</td><td>"have I seen this before?"</td></tr>
+    <tr><td><code>LinkedHashSet</code></td><td>like HashSet, keeps the order items were added</td><td>unique items, stable output</td></tr>
+    <tr><td><code>TreeSet</code></td><td>O(log n); always sorted</td><td>sorted unique items</td></tr>
+    <tr><td><code>HashMap</code></td><td><code>get</code>, <code>put</code> O(1) on average; no order</td><td>find by key, such as by id</td></tr>
+    <tr><td><code>LinkedHashMap</code></td><td>like HashMap, keeps insertion order</td><td>ordered output, simple caches</td></tr>
+    <tr><td><code>TreeMap</code></td><td>O(log n); keys always sorted</td><td>sorted reports, "nearest key"</td></tr>
+    <tr><td><code>PriorityQueue</code></td><td><code>offer</code>, <code>poll</code> O(log n); <code>peek</code> O(1)</td><td>always take the smallest (or largest) next</td></tr>
+  </table>
+  <p>A sense of size: checking whether an email is in an <code>ArrayList</code> of 1 lakh emails may compare up to 1 lakh strings. In a <code>HashSet</code> it is usually one hash and one or two comparisons.</p>
+  <p><b>Ready-made unchangeable lists.</b> <code>List.of(1, 2, 3)</code>, <code>Set.of(...)</code> and <code>Map.of(...)</code> create small collections that cannot be changed. They are perfect for constants and test data.</p>
+</section>
+
+<section class="part">
+  <h3>equals and hashCode</h3>
+  <p><code>==</code> asks "is this the very same object in memory?". <code>equals</code> asks "do these two objects mean the same thing?". A plain class that does not override <code>equals</code> falls back to <code>==</code>.</p>
+  <p>A <b>HashMap</b> uses both methods. It calls <code>hashCode()</code> to pick a <b>bucket</b> (a slot in its inner array), then calls <code>equals()</code> inside that bucket. Here is the bug that follows when a key class forgets them:</p>
+  <pre data-snip="java" data-name="CartBug.java">class BrokenKey {                       // no equals, no hashCode
+    final int customerId, productId;
+    BrokenKey(int c, int p) { customerId = c; productId = p; }
+}
+
+Map&lt;BrokenKey, Integer&gt; cart = new HashMap&lt;&gt;();
+// customer 1 wants 2 of product 3
+cart.put(new BrokenKey(1, 3), 2);
+cart.get(new BrokenKey(1, 3));     // null, not 2</pre>
+  <svg viewBox="0 0 600 210" width="100%" role="img" aria-label="The put call and the get call use two different BrokenKey objects. They get different identity hash codes, so put stores the entry in bucket 1 while get looks in bucket 3, finds nothing and returns null.">
+    <rect class="d-box" x="10" y="35" width="220" height="40" rx="6"/>
+    <text class="d-text" x="22" y="60">put  new BrokenKey(1, 3)</text>
+    <rect class="d-box" x="10" y="125" width="220" height="40" rx="6"/>
+    <text class="d-text" x="22" y="150">get  new BrokenKey(1, 3)</text>
+    <line class="d-arrow" x1="230" y1="55" x2="398" y2="79"/>
+    <line class="d-line" x1="230" y1="145" x2="398" y2="163"/>
+    <text class="d-muted" x="250" y="106">two objects, two</text>
+    <text class="d-muted" x="250" y="121">different hash codes</text>
+    <rect class="d-box" x="400" y="20" width="190" height="34" rx="6"/><text class="d-muted" x="412" y="42">bucket 0</text>
+    <rect class="d-hl" x="400" y="62" width="190" height="34" rx="6"/><text class="d-text" x="412" y="84">bucket 1   (1, 3) → 2</text>
+    <rect class="d-box" x="400" y="104" width="190" height="34" rx="6"/><text class="d-muted" x="412" y="126">bucket 2</text>
+    <rect class="d-bad" x="400" y="146" width="190" height="34" rx="6"/><text class="d-text" x="412" y="168">bucket 3   empty</text>
+    <text class="d-muted" x="10" y="202">get() looks in the wrong bucket, finds nothing and returns null</text>
+  </svg>
+  <p>The fix is to override both methods so that they compare the values. The shortest way is a record, which does it for you:</p>
+  <pre data-snip="java">record CartKey(int customerId, int productId) {}
+
+cart.put(new CartKey(1, 3), 2);
+cart.get(new CartKey(1, 3));       // 2</pre>
+  <p>The <b>equals and hashCode contract</b> in one rule: if <code>a.equals(b)</code> is true, then <code>a.hashCode() == b.hashCode()</code> must be true. The reverse is not required: two different keys may share a hash code (a <b>collision</b>), and <code>equals</code> sorts them out inside the bucket.</p>
+  <div class="callout note"><b>A first look: how a HashMap stays fast</b> The map keeps an array of buckets and turns each key's hash code into an index into that array, so it jumps straight to one bucket instead of scanning everything. When the map gets about three-quarters full, it doubles the array and spreads the entries again. Since Java 8, a bucket that collects many colliding keys is turned into a small tree, so even a bad bucket stays quick. This is why <code>get</code> is O(1) on average.</div>
+</section>
+
+<section class="part">
+  <h3>Immutability</h3>
+  <p>An <b>immutable</b> object cannot change after it is built. <code>String</code> is the famous one: <code>"shop".toUpperCase()</code> returns a new string <code>"SHOP"</code> and leaves the old one alone.</p>
+  <p>Why backend developers like immutable objects:</p>
+  <ul>
+    <li>They are safe to share between threads, because nobody can change them halfway through a read.</li>
+    <li>They are safe as <code>HashMap</code> keys: the hash code can never change after you put them in.</li>
+    <li>They are easier to reason about: what you checked once stays true.</li>
+  </ul>
+  <p>How to make one: <code>final</code> fields, no setters, and copies of any lists you are given. Records already give you <code>final</code> fields, but a list inside a record can still be changed by whoever owns it, so copy it in the record's short (compact) constructor:</p>
+  <pre data-snip="java">public record Cart(String customer, List&lt;String&gt; items) {
+    public Cart {
+        items = List.copyOf(items);   // our own unchangeable copy
+    }
+}
+
+List&lt;Integer&gt; fixed = List.of(950, 1059);
+fixed.add(1347);   // throws UnsupportedOperationException</pre>
+</section>
+
+<section class="part">
+  <h3>Exceptions</h3>
+  <p>An <b>exception</b> is Java's way of saying "this step could not be done". Code that cannot handle it lets it fly up to a caller that can.</p>
+  <table class="mini">
+    <tr><th></th><th>Checked</th><th>Unchecked</th></tr>
+    <tr><td>Extends</td><td><code>Exception</code></td><td><code>RuntimeException</code></td></tr>
+    <tr><td>Compiler</td><td>forces you to catch it or write <code>throws</code></td><td>does not force anything</td></tr>
+    <tr><td>Examples</td><td><code>IOException</code>, <code>SQLException</code></td><td><code>NullPointerException</code>, <code>IllegalArgumentException</code></td></tr>
+    <tr><td>Usually means</td><td>an outside problem you can plan for (file missing, network down)</td><td>a bug or a broken rule (null value, bad input)</td></tr>
+  </table>
+  <p>Backend code usually defines its own unchecked exceptions with clear names, and one central place turns them into HTTP errors (you will see this in <a href="#lesson-spring-boot">Spring Boot</a>).</p>
+  <pre data-snip="java">public class OrderNotFoundException extends RuntimeException {
+    public OrderNotFoundException(int id) {
+        super("Order " + id + " not found");
+    }
+}</pre>
+  <p><b>try-with-resources.</b> Files, network sockets and database connections must always be closed, even when something fails. Put them in the brackets after <code>try</code> and Java closes them for you. Anything that implements <code>AutoCloseable</code> works.</p>
+  <pre data-snip="java">try (BufferedReader in = Files.newBufferedReader(Path.of("orders.csv"))) {
+    String header = in.readLine();
+    System.out.println(header);
+} catch (IOException e) {
+    System.out.println("Could not read the file: " + e.getMessage());
+}
+// "in" is closed here, whether readLine() worked or threw</pre>
+  <p>The order matters, and the lab prints it: when the body throws, the resource is closed <b>first</b>, then the <code>catch</code> block runs.</p>
+  <div class="callout note"><b>A first look: exceptions and transactions</b> In Spring, a method marked <code>@Transactional</code> runs inside a database transaction. By default the transaction is rolled back when an unchecked exception (or an <code>Error</code>) escapes, but <b>not</b> for a checked exception, which still commits. This surprises many developers; it is one more reason backend code prefers unchecked exceptions. More in <a href="#lesson-spring-internals">Spring Internals</a>.</div>
+</section>
+
+<section class="part">
+  <h3>Streams: filter, map, collect</h3>
+  <p>A <b>stream</b> passes the items of a collection through a pipeline of steps. You say <i>what</i> you want, and Java does the loop. Question: what is the total amount of the delivered orders?</p>
+  <pre data-snip="java">int deliveredTotal = orders.stream()
+        .filter(o -&gt; o.status().equals("delivered"))  // keep some
+        .mapToInt(Order::amount)      // each order becomes its amount
+        .sum();                       // 3356</pre>
+  <p>Here is what happens to each order, one by one:</p>
+  <table class="mini">
+    <tr><th>Order</th><th>status</th><th>filter: delivered?</th><th>map: amount</th></tr>
+    <tr><td>101</td><td>delivered</td><td>keep</td><td>950</td></tr>
+    <tr><td>102</td><td>delivered</td><td>keep</td><td>1059</td></tr>
+    <tr><td>103</td><td>shipped</td><td>drop</td><td></td></tr>
+    <tr><td>104</td><td>cancelled</td><td>drop</td><td></td></tr>
+    <tr><td>105</td><td>delivered</td><td>keep</td><td>1347</td></tr>
+    <tr><td>106</td><td>placed</td><td>drop</td><td></td></tr>
+  </table>
+  <div class="formula">sum = 950 + 1059 + 1347 = 3356</div>
+  <p>Two more you will write often: sorting and grouping.</p>
+  <pre data-snip="java">List&lt;Integer&gt; bigOrders = orders.stream()
+        .filter(o -&gt; o.amount() &gt; 1200)
+        .sorted(Comparator.comparingInt(Order::amount).reversed())
+        .map(Order::id)
+        .collect(Collectors.toList());              // [103, 105, 104]
+
+Map&lt;String, Integer&gt; spend = orders.stream()
+        .collect(Collectors.groupingBy(Order::customer, TreeMap::new,
+                 Collectors.summingInt(Order::amount)));
+// {Asha=2949, Rahul=2258, Sana=1299, Vikram=1347}</pre>
+  <p>Check one by hand: Asha has orders 101 and 103, so 950 + 1999 = 2949.</p>
+  <p>Steps like <code>filter</code>, <code>map</code> and <code>sorted</code> are <b>intermediate</b>: they only describe the work. Nothing runs until a <b>terminal</b> step such as <code>sum</code>, <code>collect</code>, <code>count</code> or <code>findFirst</code>. A stream can be used only once.</p>
+  <p>JavaScript arrays have the same <code>filter</code> and <code>map</code>, so you can practise the pipeline right here. Try changing <code>'delivered'</code> to <code>'placed'</code>, or <code>1200</code> to <code>1000</code>.</p>
+  <textarea data-play="js" data-name="Try it: the same pipeline in JavaScript">const orders = [
+  { id: 101, customer: 'Asha',   amount: 950,  status: 'delivered' },
+  { id: 102, customer: 'Rahul',  amount: 1059, status: 'delivered' },
+  { id: 103, customer: 'Asha',   amount: 1999, status: 'shipped' },
+  { id: 104, customer: 'Sana',   amount: 1299, status: 'cancelled' },
+  { id: 105, customer: 'Vikram', amount: 1347, status: 'delivered' },
+  { id: 106, customer: 'Rahul',  amount: 1199, status: 'placed' }
+];
+
+const deliveredTotal = orders
+  .filter(o => o.status === 'delivered')
+  .map(o => o.amount)
+  .reduce((sum, a) => sum + a, 0);
+console.log('delivered total:', deliveredTotal);
+
+const bigOrders = orders
+  .filter(o => o.amount > 1200)
+  .sort((a, b) => b.amount - a.amount)
+  .map(o => o.id);
+console.log('above 1200, biggest first:', bigOrders.join(', '));
+
+const spend = {};
+for (const o of orders) {
+  spend[o.customer] = (spend[o.customer] || 0) + o.amount;
+}
+console.log('spend per customer:', JSON.stringify(spend));</textarea>
+</section>
+
+<section class="part">
+  <h3>Optional</h3>
+  <p>Sometimes a search finds nothing. Returning <code>null</code> invites a <code>NullPointerException</code> later. An <b>Optional</b> is a small box that either holds one value or is empty, and it forces the caller to decide what to do when it is empty.</p>
+  <pre data-snip="java">Optional&lt;Order&gt; found = orders.stream()
+        .filter(o -&gt; o.id() == 104)
+        .findFirst();
+
+String status = found.map(Order::status).orElse("unknown");
+// "cancelled"
+Order order = found.orElseThrow(() -&gt; new OrderNotFoundException(104));
+
+Optional&lt;Order&gt; missing = orders.stream()
+        .filter(o -&gt; o.id() == 999)
+        .findFirst();
+missing.map(Order::status).orElse("unknown");   // "unknown"</pre>
+  <p>Good habits: return <code>Optional</code> from "find" methods (Spring Data's <code>findById</code> does exactly this); use <code>orElse</code>, <code>orElseThrow</code>, <code>map</code> or <code>ifPresent</code>; do not call <code>get()</code> without checking; do not use <code>Optional</code> for fields or method parameters.</p>
+</section>
+
+<section class="part">
+  <h3>Generics basics</h3>
+  <p><b>Generics</b> are the <code>&lt;Order&gt;</code> part in <code>List&lt;Order&gt;</code>. They tell the compiler what a container holds, so mistakes are caught before the program runs and you never need a cast.</p>
+  <pre data-snip="java">List&lt;Order&gt; orders = new ArrayList&lt;&gt;();
+orders.add("hello");          // compile error: a String is not an Order
+Order first = orders.get(0);  // no cast needed</pre>
+  <p>You can write your own generic types and methods. <code>T</code> is a placeholder that is filled in when you use it:</p>
+  <pre data-snip="java">public record Page&lt;T&gt;(List&lt;T&gt; items, int totalItems) {}
+
+public static &lt;T&gt; Page&lt;T&gt; firstPage(List&lt;T&gt; all, int size) {
+    List&lt;T&gt; first = all.subList(0, Math.min(size, all.size()));
+    return new Page&lt;&gt;(List.copyOf(first), all.size());
+}
+
+Page&lt;Order&gt; p1 = firstPage(orders, 2);
+// items: orders 101 and 102, totalItems: 6
+Page&lt;String&gt; p2 = firstPage(List.of("Asha", "Rahul"), 1);
+// items: [Asha], totalItems: 2</pre>
+  <p>You will also meet a <b>wildcard</b>: <code>List&lt;? extends Number&gt;</code> means "a list of some kind of number". You can read numbers from it, but you cannot add to it, because Java does not know the exact kind.</p>
+  <div class="callout note"><b>A first look: type erasure</b> Generics exist only while compiling. In the running program, a <code>new ArrayList&lt;String&gt;()</code> and a <code>new ArrayList&lt;Order&gt;()</code> are the same class, plain <code>ArrayList</code>; the compiler has already checked the types and removed them. That is why you cannot write <code>new T()</code> or check <code>x instanceof List&lt;String&gt;</code>.</div>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab runs every idea from this page on the six orders and prints each result, so you can compare it with the numbers above. Run it on a laptop with <code>java 04_java_collections.java</code>; no build tool is needed.</p>
+  <div data-lab="04_java_collections"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"How does a HashMap work?"</b> Buckets in an array; <code>hashCode</code> picks the bucket, <code>equals</code> finds the key inside it; collisions share a bucket; the array grows when about 75% full; crowded buckets become trees since Java 8. Then state the contract: equal objects must have equal hash codes.</li>
+    <li><b>"ArrayList or LinkedList? HashMap or TreeMap?"</b> Answer with the operation: <code>get(i)</code> is O(1) in ArrayList and O(n) in LinkedList; TreeMap keeps keys sorted at O(log n), HashMap is O(1) on average with no order.</li>
+    <li><b>"Checked or unchecked?"</b> Give the table, one example of each, and say why services usually throw unchecked exceptions with clear names.</li>
+    <li><b>"Why is String immutable?"</b> Safe sharing between threads, safe as a map key, and the JVM can reuse the same string literal (the string pool).</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>equals without hashCode.</b> The HashMap or HashSet looks in the wrong bucket and "loses" the key. Override both, or use a record.</li>
+    <li><b>Changing a key after putting it in a map.</b> Its hash code changes, so the map can no longer find it. Use immutable keys.</li>
+    <li><b>Removing items inside a for-each loop.</b> This throws <code>ConcurrentModificationException</code>. Use <code>list.removeIf(o -&gt; ...)</code> instead.</li>
+    <li><b>Comparing with ==.</b> Use <code>equals</code> for strings. Even <code>Integer</code> objects compare wrongly with <code>==</code> above 127, because only small values are cached.</li>
+    <li><b>Swallowing exceptions.</b> An empty <code>catch (Exception e) {}</code> hides the real problem. Log it, or let it fly to a handler.</li>
+    <li><b>Optional.get() without a check.</b> It throws on an empty Optional, which is the very thing Optional was meant to prevent.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "List keeps order, Set keeps one, Map finds by key; equal objects must share a hash."</div>
+</section>

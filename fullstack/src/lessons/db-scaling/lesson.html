@@ -1,0 +1,413 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">When one database server is not enough, you either <b>copy</b> the data to more machines so they can share the reads (replication), or <b>split</b> it so each machine holds and writes only a part (sharding). The CAP theorem tells you what you must give up when the network between those machines breaks.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A college library has one copy of a popular textbook and a long queue. The librarian makes photocopies and puts them on four desks. Now four students can read at once. That is <b>replication</b>. The catch: if a page is corrected, the correction goes into the master copy first and is copied to the desks later. For a while, some desks show the old page. That delay is <b>replication lag</b>.</p>
+  <p>Years later the library outgrows its building. Books are split across three buildings by author surname: A to H, I to P, Q to Z. Each building holds a third of the books and handles a third of the visitors. That is <b>sharding</b> (also called <b>partitioning</b>). The catch: if everyone suddenly wants books by authors starting with S, one building is packed and the others are empty. That is a <b>hot partition</b>.</p>
+</section>
+
+<section class="part">
+  <h3>When one database is not enough</h3>
+  <p>Do not jump to sharding. Walk up this ladder, cheapest step first, and stop as soon as the numbers work:</p>
+  <ol class="steps">
+    <li><b>Fix queries and indexes.</b> A missing index can turn a lookup of one row into a scan of millions. See <a href="#lesson-indexes-transactions">Indexes and Transactions</a>.</li>
+    <li><b>Cache hot reads</b> in Redis or in memory. See <a href="#lesson-caching-deep">Caching in Depth</a>.</li>
+    <li><b>Add read replicas.</b> Reads scale out. Writes do not.</li>
+    <li><b>Scale up:</b> a bigger machine. Simple, but there is a ceiling and it is still one machine.</li>
+    <li><b>Partition the data:</b> move old rows to an archive, or shard by a key. Writes and storage scale, but almost everything else becomes harder.</li>
+  </ol>
+  <p><b>A worked example.</b> Your shop gets 9,000 reads and 1,000 writes per second. Suppose, for this example, that one server handles about 5,000 queries per second. With a leader and 3 replicas sharing the reads, each machine serves 9,000 ÷ 4 = 2,250 reads, and every machine also handles the 1,000 writes (the leader runs them, the replicas replay them): about 3,250 in total. That fits.</p>
+  <p>Next year writes grow to 6,000 per second. Now no number of replicas helps, because <b>every replica must also apply every write</b>. The leader alone is over its limit. That is the moment for sharding: 3 shards would take about 2,000 writes each.</p>
+</section>
+
+<section class="part">
+  <h3>Replication: one leader, many followers</h3>
+  <p>The most common setup is <b>leader-follower</b> (also called primary-replica). One machine, the <b>leader</b>, accepts all writes. It records every change in its log: the <b>write-ahead log</b> (WAL) in PostgreSQL, the <b>binary log</b> in MySQL. The <b>followers</b> stream that log and replay the changes in the same order, so they end up with the same data.</p>
+  <svg viewBox="0 0 620 220" width="100%" role="img" aria-label="The app server sends writes to the leader. The leader sends its log to follower 1 and follower 2. The app sends reads to the followers.">
+    <rect class="d-box" x="20" y="24" width="110" height="52" rx="6"/>
+    <text class="d-text" x="75" y="55" text-anchor="middle">App server</text>
+    <line class="d-arrow" x1="130" y1="50" x2="228" y2="50"/>
+    <polyline class="d-arrow" points="221,44 228,50 221,56"/>
+    <text class="d-muted" x="179" y="40" text-anchor="middle">writes</text>
+    <rect class="d-hl" x="230" y="24" width="150" height="52" rx="6"/>
+    <text class="d-text" x="305" y="46" text-anchor="middle">Leader</text>
+    <text class="d-muted" x="305" y="64" text-anchor="middle">takes every write</text>
+    <line class="d-arrow" x1="380" y1="50" x2="468" y2="33"/>
+    <polyline class="d-arrow" points="460.8,29.5 468,33 462.6,38.9"/>
+    <line class="d-arrow" x1="380" y1="62" x2="468" y2="119"/>
+    <polyline class="d-arrow" points="465.3,111.5 468,119 460,119.6"/>
+    <text class="d-muted" x="410" y="102" text-anchor="middle">log</text>
+    <rect class="d-box" x="470" y="10" width="130" height="46" rx="6"/>
+    <text class="d-text" x="535" y="38" text-anchor="middle">Follower 1</text>
+    <rect class="d-box" x="470" y="96" width="130" height="46" rx="6"/>
+    <text class="d-text" x="535" y="124" text-anchor="middle">Follower 2</text>
+    <path class="d-line" d="M 75 76 V 178 H 535 V 146"/>
+    <polyline class="d-line" points="529,153 535,146 541,153"/>
+    <text class="d-muted" x="300" y="170" text-anchor="middle">reads (may be a little behind)</text>
+    <text class="d-muted" x="310" y="208" text-anchor="middle">Followers replay the leader's log a moment later. That delay is replication lag.</text>
+  </svg>
+  <p>The big choice is <b>when the leader says "saved"</b>:</p>
+  <table class="mini">
+    <tr><th></th><th>Synchronous</th><th>Asynchronous</th></tr>
+    <tr><td>Leader confirms the write when</td><td>a follower has the change too</td><td>the leader alone has it</td></tr>
+    <tr><td>Write latency</td><td>plus one round trip to the follower</td><td>lowest</td></tr>
+    <tr><td>Leader dies just after confirming</td><td>no confirmed write is lost</td><td>the last few writes can be lost</td></tr>
+    <tr><td>Follower is slow or down</td><td>writes wait, or stop</td><td>writes carry on</td></tr>
+  </table>
+  <p>Most real systems sit in between: <b>semi-synchronous</b> replication keeps one follower synchronous and the rest asynchronous. You never lose a confirmed write as long as that one follower survives, and one slow follower among many does not stall everything. PostgreSQL configures this with <code>synchronous_standby_names</code>; MySQL has a semi-synchronous plugin.</p>
+</section>
+
+<section class="part">
+  <h3>Replication lag and read-your-writes</h3>
+  <p>An asynchronous follower is usually only milliseconds behind. Under heavy write load, a big batch job or a long query on the follower, it can fall seconds or even minutes behind. Here is the classic bug, with numbers: Asha changes her city from Pune to Mumbai. The write goes to the leader at t = 0 ms. The follower applies it at t = 300 ms. Her browser reloads the profile at t = 50 ms and the read goes to the follower: she sees Pune and thinks the save failed.</p>
+  <p>Run the timeline, then change <code>LAG</code> to <code>2000</code> or the window in <code>read()</code> to <code>100</code> and see who gets stale data.</p>
+  <textarea data-play="js" data-name="Try it: replication lag">
+// One leader and one follower. The follower applies each write LAG ms after the leader.
+const LAG = 300;
+const writes = [{ t: 0, value: 'Mumbai' }];   // Asha moves from Pune to Mumbai at t = 0
+
+function valueAt(t, delay) {                  // what a copy shows at time t
+  let v = 'Pune';
+  for (const w of writes) if (t >= w.t + delay) v = w.value;
+  return v;
+}
+
+console.log('Asha saves her new city at t = 0 ms (on the leader).');
+for (const t of [50, 200, 400]) {
+  console.log(`t = ${t} ms   leader: ${valueAt(t, 0)}   follower: ${valueAt(t, LAG)}`);
+}
+
+// Read-your-writes rule: for 1 s after a user writes, send that user's reads to the leader.
+const lastWriteAt = { asha: 0 };
+function read(user, t) {
+  const recent = user in lastWriteAt && t - lastWriteAt[user] < 1000;
+  return recent ? 'leader, sees ' + valueAt(t, 0) : 'follower, sees ' + valueAt(t, LAG);
+}
+console.log('\nWith the read-your-writes rule:');
+for (const t of [50, 200, 1500]) console.log(`t = ${t} ms   Asha reads from the ${read('asha', t)}`);
+console.log(`t = 50 ms   Rahul reads from the ${read('rahul', 50)} (other users may briefly see old data)`);
+</textarea>
+  <p>Three standard fixes, from simplest to most precise:</p>
+  <ul>
+    <li><b>Read your own recent changes from the leader.</b> For example, for a second or two after a user writes, or always for pages such as "my profile" that only the owner edits.</li>
+    <li><b>Wait for the write's log position.</b> The leader returns the log position of the write (PostgreSQL calls it the <b>LSN</b>, log sequence number). The app remembers it, and a replica serves that user only once it has replayed past that position. Otherwise the app waits briefly or goes to the leader.</li>
+    <li><b>Monotonic reads.</b> Pin each user to one replica, for example by hashing the user id. Without this, a user can hit a fresh replica and then a lagging one, and see a comment appear and then disappear: time seems to go backwards.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Failover and its dangers</h3>
+  <p>When the leader dies, a follower must take over. <b>Failover</b> has three steps: detect the failure (usually missed heartbeats for some seconds), promote the most up-to-date follower, and point every client at the new leader. Tools such as Patroni for PostgreSQL, or a managed cloud database, automate this. Each step can go wrong:</p>
+  <ul>
+    <li><b>Lost writes.</b> With asynchronous replication, writes the old leader confirmed but never shipped are gone. If those rows had auto-increment ids and the new leader hands out the same ids again, a cache or another service that already saw the old rows now holds the wrong data.</li>
+    <li><b>Split brain.</b> The old leader was only slow, not dead, and comes back still thinking it is the leader. Two leaders accept writes and the data diverges. Systems prevent this with <b>fencing</b>: the new leader gets a higher term number, and storage or a coordination service (etcd, ZooKeeper) rejects anyone holding an older term.</li>
+    <li><b>The timeout trade-off.</b> A short heartbeat timeout fails over needlessly during a brief network blip; a long one means a longer outage when the leader really is dead.</li>
+  </ul>
+  <p><b>Other topologies.</b> <b>Multi-leader</b> replication (for example one leader per region) lets each region write locally, but two regions can change the same row at once, so you need conflict resolution: last-write-wins (simple, silently drops one change), merging rules in the app, or data types designed to merge (CRDTs). <b>Leaderless</b> replication, as in Cassandra, writes to several copies directly and uses quorums, covered below.</p>
+</section>
+
+<section class="part">
+  <h3>Read replicas in practice</h3>
+  <p>Read replicas are the cheapest way to scale a read-heavy app such as a product catalogue or a news feed. They are also useful for running heavy reports on a separate machine so they do not slow the leader, and for taking backups. Keep in mind:</p>
+  <ul>
+    <li>Every replica holds a full copy of the data and replays every write. Replicas never raise write capacity.</li>
+    <li>The app must decide, per query, whether slightly stale data is acceptable. A product listing can be a second old; a payment status straight after paying cannot.</li>
+    <li>Replica lag is a metric to watch and alert on, like CPU or disk.</li>
+  </ul>
+  <p>In Spring, a common pattern routes read-only transactions to a replica. This class picks the target for each new connection:</p>
+  <pre data-snip="java" data-name="ReadWriteRoutingDataSource.java">import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+public class ReadWriteRoutingDataSource extends AbstractRoutingDataSource {
+    @Override
+    protected Object determineCurrentLookupKey() {
+        return TransactionSynchronizationManager.isCurrentTransactionReadOnly()
+                ? "replica" : "primary";
+    }
+}</pre>
+  <p>You register two target data sources under the keys <code>"primary"</code> and <code>"replica"</code>, and mark read paths with <code>@Transactional(readOnly = true)</code>. One subtle detail: wrap the router in Spring's <code>LazyConnectionDataSourceProxy</code>, so the real connection is fetched only after the transaction has been marked read-only. Without it, the connection can be chosen too early and every query goes to the primary.</p>
+</section>
+
+<section class="part">
+  <h3>Sharding: range or hash</h3>
+  <p>Each <b>shard</b> holds a subset of the rows and is usually itself a leader with its own replicas. The column that decides where a row lives is the <b>shard key</b> (or partition key). There are two basic rules for turning a key into a shard:</p>
+  <table class="mini">
+    <tr><th></th><th>Range partitioning</th><th>Hash partitioning</th></tr>
+    <tr><td>Rule</td><td>key ranges: ids 1 to 1 lakh on shard 1, the next lakh on shard 2; or one shard per month</td><td><code>hash(key)</code> decides the shard</td></tr>
+    <tr><td>Range query ("orders from 1 to 7 August")</td><td>efficient: one or a few shards</td><td>must ask every shard</td></tr>
+    <tr><td>Even spread</td><td>only if keys arrive evenly; increasing keys all land on the newest range</td><td>even, given a good hash and many distinct keys</td></tr>
+    <tr><td>Seen in</td><td>HBase, MongoDB ranged sharding, Spanner, CockroachDB</td><td>Cassandra, DynamoDB, MongoDB hashed sharding, Redis Cluster</td></tr>
+  </table>
+  <p>The sample shop database has 10 orders from 6 customers. Shard them by <code>customer_id % 4</code> and count what each shard would hold. Then try <code>% 3</code>, or shard by <code>order_date</code> month to see range partitioning.</p>
+  <textarea data-sql data-name="Try it: hash-shard the orders">
+-- Hash sharding by customer: shard = customer_id % 4
+SELECT customer_id % 4 AS shard,
+       COUNT(*) AS orders,
+       GROUP_CONCAT(DISTINCT customer_id) AS customers
+FROM orders
+GROUP BY shard
+ORDER BY shard;
+</textarea>
+  <p>Shard 1 gets 4 orders and shard 3 gets 1: customer 1 alone placed 3 of the 10 orders. Even with a fair hash, a busy customer makes one shard busier. With millions of customers this averages out; with one huge customer it does not.</p>
+</section>
+
+<section class="part">
+  <h3>Choosing a shard key</h3>
+  <p>The shard key is the hardest decision to undo, so check it against five questions:</p>
+  <ol class="steps">
+    <li><b>Many distinct values?</b> Sharding the shop by <code>city</code> gives at most one shard per city, and Mumbai would be far bigger than Kolkata. <code>customer_id</code> has millions of values.</li>
+    <li><b>Even load, not just even data?</b> A key can be rare but very busy, such as one flash-sale product.</li>
+    <li><b>Does the main query include it?</b> With <code>customer_id</code>, "show my orders" goes to one shard. "All orders for product 5" must ask every shard; that is acceptable if it is rare or served from a separate copy built for it.</li>
+    <li><b>Does it keep related rows together?</b> Shard <code>orders</code> and <code>order_items</code> by the same <code>customer_id</code>. Then an order and its items live on one shard, so joins and transactions stay local. This is called <b>co-location</b>.</li>
+    <li><b>Is it increasing?</b> With range partitioning, an auto-increment id or a timestamp sends every new row to the last shard.</li>
+  </ol>
+  <p><b>Hot partitions.</b> Suppose, for example, a shard handles 10,000 operations a second and one cricket score key receives 40,000. Spreading keys better does not help, because it is one key. Options: cache it in front of the database; replicate it to many readers; or, for write-heavy counters, <b>salt</b> the key: write to <code>score#0</code> to <code>score#9</code> at random so the load spreads over up to 10 shards, and read all 10 and add them up.</p>
+  <p><b>What sharding costs.</b></p>
+  <ul>
+    <li><b>Scatter-gather queries.</b> A query without the shard key goes to every shard and waits for the slowest. If each shard is slow 1% of the time, a query touching 10 shards is slow 1 − 0.99<sup>10</sup> ≈ 9.6% of the time.</li>
+    <li><b>Cross-shard transactions.</b> Moving money between users on two shards needs two-phase commit or a saga. See <a href="#lesson-microservices">Microservices and Resilience</a>.</li>
+    <li><b>Unique ids.</b> One auto-increment counter no longer exists. Use UUIDs, or "Snowflake-style" ids built from a timestamp, a machine number and a per-machine counter, which stay roughly sorted by time.</li>
+    <li><b>Secondary indexes.</b> An index on email must either live on each shard (so a lookup by email asks all shards) or be a separate global index that is updated alongside the data.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Resharding: why hash mod N hurts</h3>
+  <p>The obvious rule is <code>shard = hash(key) % N</code>. It spreads keys evenly, but look what happens when you go from 4 shards to 5. A key stays put only if <code>k % 4</code> equals <code>k % 5</code>, which is true for just 4 out of every 20 numbers: <b>1 in 5 stays, 4 in 5 move</b>. Moving 80% of your data to add 20% capacity is a very expensive migration.</p>
+  <p>Run it on the 8 customers, then switch on the commented query at the bottom to count over 1,000 ids.</p>
+  <textarea data-sql data-name="Try it: who moves from 4 to 5 shards">
+-- Going from 4 to 5 shards with modulo hashing
+SELECT id, name,
+       id % 4 AS shard_with_4,
+       id % 5 AS shard_with_5,
+       CASE WHEN id % 4 = id % 5 THEN 'stays' ELSE 'moves' END AS result
+FROM customers;
+
+-- Over 1,000 ids: delete the two dashes at the start of the next two lines.
+-- (Only the last query's rows are shown.)
+-- WITH RECURSIVE k(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM k WHERE id < 1000)
+-- SELECT SUM(id % 4 <> id % 5) AS moved, COUNT(*) AS total FROM k;
+</textarea>
+  <p>Small ids 1, 2 and 3 stay by luck; over 1,000 ids exactly 800 move. Three standard ways out:</p>
+  <ul>
+    <li><b>Many fixed logical partitions.</b> Create, say, 1,024 partitions up front and map them to 4 machines (256 each). Adding a fifth machine moves whole partitions, about 205 of them, so only about a fifth of the data moves. Redis Cluster works this way with 16,384 hash slots.</li>
+    <li><b>Consistent hashing</b>, next section.</li>
+    <li><b>Automatic range splitting.</b> When a range grows too big or too busy, split it in two and move one half. HBase, Spanner, CockroachDB and DynamoDB do versions of this.</li>
+  </ul>
+  <p>Whatever the scheme, moving data on a live system follows the same recipe: copy the existing rows (backfill), keep copying new changes, verify, switch reads, switch writes, then delete the old copies.</p>
+</section>
+
+<section class="part">
+  <h3>Consistent hashing</h3>
+  <p>Picture the hash values bent into a circle, the <b>ring</b>. In many real systems it runs from 0 to 2<sup>32</sup> − 1; here it runs from 0 to 99. Each node is hashed to a point on the ring. Each key is hashed to a point too, and belongs to the <b>first node clockwise</b> from it, wrapping past 99 back to the start.</p>
+  <svg viewBox="0 0 640 320" width="100%" role="img" aria-label="Left: a ring with nodes A at 10, B at 35, C at 60 and D at 85. The key isha at 27 belongs to B, the next node clockwise. Right: the same ring with node E added at 50; only the arc from 35 to 50, which belonged to C, moves to E.">
+    <circle class="d-line" cx="160" cy="145" r="90"/>
+    <text class="d-muted" x="160" y="40" text-anchor="middle">0</text>
+    <circle class="d-hl" cx="212.9" cy="72.2" r="7"/>
+    <text class="d-text" x="226" y="60">A (10)</text>
+    <circle class="d-hl" cx="232.8" cy="197.9" r="7"/>
+    <text class="d-text" x="248" y="214">B (35)</text>
+    <circle class="d-hl" cx="107.1" cy="217.8" r="7"/>
+    <text class="d-text" x="94" y="238" text-anchor="end">C (60)</text>
+    <circle class="d-hl" cx="87.2" cy="92.1" r="7"/>
+    <text class="d-text" x="72" y="84" text-anchor="end">D (85)</text>
+    <path class="d-arrow" d="M 249.3 156.3 A 90 90 0 0 1 238.9 188.4"/>
+    <circle class="d-amber" cx="249.3" cy="156.3" r="4"/>
+    <text class="d-muted" x="262" y="152">isha (27)</text>
+    <text class="d-muted" x="160" y="140" text-anchor="middle">goes clockwise</text>
+    <text class="d-muted" x="160" y="156" text-anchor="middle">to the next node</text>
+
+    <circle class="d-line" cx="470" cy="145" r="90"/>
+    <text class="d-muted" x="470" y="40" text-anchor="middle">0</text>
+    <path class="d-arrow" d="M 542.8 197.9 A 90 90 0 0 1 470 235"/>
+    <circle class="d-hl" cx="522.9" cy="72.2" r="7"/>
+    <text class="d-text" x="536" y="60">A (10)</text>
+    <circle class="d-hl" cx="542.8" cy="197.9" r="7"/>
+    <text class="d-text" x="558" y="214">B (35)</text>
+    <circle class="d-hl" cx="417.1" cy="217.8" r="7"/>
+    <text class="d-text" x="404" y="238" text-anchor="end">C (60)</text>
+    <circle class="d-hl" cx="397.2" cy="92.1" r="7"/>
+    <text class="d-text" x="382" y="84" text-anchor="end">D (85)</text>
+    <circle class="d-ok" cx="470" cy="235" r="7"/>
+    <text class="d-text" x="470" y="262" text-anchor="middle">E (50)</text>
+    <text class="d-muted" x="470" y="140" text-anchor="middle">keys from 36 to 50</text>
+    <text class="d-muted" x="470" y="156" text-anchor="middle">move from C to E</text>
+    <text class="d-muted" x="160" y="300" text-anchor="middle">4 nodes</text>
+    <text class="d-muted" x="470" y="300" text-anchor="middle">add E: one arc moves, nothing else</text>
+  </svg>
+  <p>When node E joins at 50, it takes over only the arc between its neighbour B (35) and itself (50). Those keys used to belong to C, the next node clockwise. <b>No other key moves.</b> When a node leaves, its arc simply passes to the next node clockwise. With N nodes and evenly spread points, adding one node moves about 1 ÷ (N + 1) of the keys: 20% when going from 4 to 5, compared with 80% for modulo.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player places each key on the ring, then adds the new node and checks every key again. Try moving E to <code>E:5</code>, or adding a node <code>F:75</code> to the first box, and watch which keys move and where from.</p>
+  <div data-tracer="db-scaling"></div>
+</section>
+
+<section class="part">
+  <h3>Virtual nodes</h3>
+  <p>The player shows two weaknesses of the plain ring. With only a few points, the arcs have very different lengths, so some nodes own far more keys than others. And a new node relieves only one neighbour: E took keys from C alone.</p>
+  <p>The fix is <b>virtual nodes</b> (vnodes): each physical node is placed on the ring at many points, for example 100 to 256 of them, by hashing <code>"A#0"</code>, <code>"A#1"</code> and so on. Arcs now average out. A new node lands in many places at once and takes a small slice from every existing node. A machine twice as powerful can simply get twice as many points. Run this to see the spread of 10,000 keys over 4 nodes; a perfect split is 2,500 each.</p>
+  <textarea data-play="js" data-name="Try it: virtual nodes even out the load">
+// A consistent hash ring with V virtual nodes per server.
+function hash(s) {            // FNV-1a plus a final mix: a small, well-spread 32-bit hash
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return h >>> 0;
+}
+
+function buildRing(nodes, V) {
+  const points = [];
+  for (const n of nodes) for (let v = 0; v < V; v++) points.push({ pos: hash(n + '#' + v), node: n });
+  return points.sort((a, b) => a.pos - b.pos);
+}
+
+function owner(ring, key) {
+  const h = hash(key);
+  for (const p of ring) if (p.pos >= h) return p.node;   // first point clockwise
+  return ring[0].node;                                   // wrapped past the top
+}
+
+for (const V of [1, 10, 100]) {
+  const ring = buildRing(['A', 'B', 'C', 'D'], V);
+  const count = { A: 0, B: 0, C: 0, D: 0 };
+  for (let i = 0; i < 10000; i++) count[owner(ring, 'user:' + i)]++;
+  console.log(`${String(V).padStart(3)} virtual nodes each: ${JSON.stringify(count)}`);
+}
+console.log('A perfect split is 2500 each.');
+</textarea>
+  <p>Real systems also use the ring for <b>replication</b>: a key is stored on the first node clockwise and copied to the next one or two distinct nodes after it. Amazon's Dynamo design, Cassandra and many cache client libraries for memcached use consistent hashing with virtual nodes.</p>
+</section>
+
+<section class="part">
+  <h3>CAP, stated precisely</h3>
+  <p>CAP is often quoted as "pick two of three", which is misleading. The precise version, for a store with copies on several machines:</p>
+  <ul>
+    <li><b>C, consistency</b>, here means <b>linearizability</b>: every read sees the latest completed write, as if there were only one copy.</li>
+    <li><b>A, availability</b>, means every request that reaches a working node gets a real answer, not an error and not an endless wait.</li>
+    <li><b>P, partition tolerance</b>, means the system keeps running even if the network loses messages between nodes.</li>
+  </ul>
+  <p>Networks do break, so P is not optional. The theorem says: <b>while a partition lasts, each request must either wait or fail (keep C) or be answered with possibly stale data (keep A).</b> When the network is healthy, you can have both C and A.</p>
+  <svg viewBox="0 0 600 200" width="100%" role="img" aria-label="Mumbai copy has stock 4 after a sale; Chennai copy still has stock 5; the link between them is broken. Choosing C means Chennai refuses or waits. Choosing A means Chennai answers 5 and may oversell.">
+    <rect class="d-hl" x="20" y="20" width="210" height="64" rx="6"/>
+    <text class="d-text" x="125" y="46" text-anchor="middle">Mumbai copy</text>
+    <text class="d-muted" x="125" y="66" text-anchor="middle">stock = 4 (just sold one)</text>
+    <rect class="d-box" x="370" y="20" width="210" height="64" rx="6"/>
+    <text class="d-text" x="475" y="46" text-anchor="middle">Chennai copy</text>
+    <text class="d-muted" x="475" y="66" text-anchor="middle">stock = 5 (has not heard)</text>
+    <line class="d-line" x1="230" y1="52" x2="285" y2="52"/>
+    <line class="d-line" x1="315" y1="52" x2="370" y2="52"/>
+    <line class="d-line" x1="293" y1="44" x2="307" y2="60"/>
+    <line class="d-line" x1="307" y1="44" x2="293" y2="60"/>
+    <text class="d-muted" x="300" y="34" text-anchor="middle">link broken</text>
+    <rect class="d-box" x="20" y="118" width="270" height="64" rx="6"/>
+    <text class="d-text" x="155" y="144" text-anchor="middle">Keep C (CP)</text>
+    <text class="d-muted" x="155" y="164" text-anchor="middle">Chennai refuses or waits</text>
+    <rect class="d-amber" x="310" y="118" width="270" height="64" rx="6"/>
+    <text class="d-text" x="445" y="144" text-anchor="middle">Keep A (AP)</text>
+    <text class="d-muted" x="445" y="164" text-anchor="middle">Chennai answers 5, may oversell</text>
+  </svg>
+  <p><b>Examples.</b> etcd and ZooKeeper are CP: only the side with a majority of nodes can elect a leader and accept writes; the minority side returns errors. A bank ledger or a seat-booking system wants CP behaviour. A shopping cart is the classic AP case from Amazon's Dynamo paper: "add to cart" must always work, and two diverged carts are merged later. Like counts and DNS are AP too. Many stores are tunable: Cassandra with consistency level <code>ONE</code> behaves AP, while <code>QUORUM</code> reads and writes behave much more like CP, and then the minority side fails requests.</p>
+  <div class="callout warn"><b>Two different Cs</b> The C in CAP (every read sees the latest write) is not the C in ACID (the data obeys your rules, such as constraints and foreign keys). Interviewers like to check that you know the difference.</div>
+</section>
+
+<section class="part">
+  <h3>PACELC: the trade-off when nothing is broken</h3>
+  <p>CAP only talks about partitions, which are rare. Daniel Abadi's <b>PACELC</b> adds the everyday trade-off: <b>if</b> there is a <b>P</b>artition, choose <b>A</b> or <b>C</b>; <b>e</b>lse, choose <b>L</b>atency or <b>C</b>onsistency. Keeping copies in step costs a round trip on every write: often under a millisecond inside one data centre, and tens of milliseconds between regions.</p>
+  <table class="mini">
+    <tr><th>System (typical setup)</th><th>During a partition</th><th>Normal operation</th></tr>
+    <tr><td>Cassandra; DynamoDB with eventually consistent reads (its default)</td><td>A: keep answering</td><td>L: answer from the nearest copy</td></tr>
+    <tr><td>etcd, ZooKeeper (consensus)</td><td>C: minority side refuses</td><td>C: every write waits for a majority</td></tr>
+    <tr><td>PostgreSQL with a synchronous standby</td><td>C: commits wait</td><td>C: every commit waits for the standby</td></tr>
+  </table>
+  <p>So a full answer to "is this database consistent?" has two halves: what it does when the network splits, and what it costs per request when it does not.</p>
+</section>
+
+<section class="part">
+  <h3>Consistency models</h3>
+  <p>Between "always the latest" and "eventually the latest" there are useful promises in the middle:</p>
+  <table class="mini">
+    <tr><th>Model</th><th>The promise</th><th>Good for</th></tr>
+    <tr><td><b>Strong</b> (linearizable)</td><td>every read sees the latest completed write</td><td>balances, stock with hard limits, locks, leader election</td></tr>
+    <tr><td><b>Read-your-writes</b></td><td>you always see your own writes; others may lag</td><td>editing a profile, posting a comment</td></tr>
+    <tr><td><b>Monotonic reads</b></td><td>once you have seen a value, you never see an older one</td><td>feeds that must not jump backwards on refresh</td></tr>
+    <tr><td><b>Causal</b></td><td>if B was written in reply to A, everyone sees A before B</td><td>comment threads, chat</td></tr>
+    <tr><td><b>Eventual</b></td><td>if writes stop, all copies converge; until then reads may be stale</td><td>view counts, likes, recommendations</td></tr>
+  </table>
+  <p><b>Quorums.</b> Leaderless stores such as Cassandra keep N copies. A write waits for W of them to confirm, and a read asks R of them and takes the newest value. If <b>R + W &gt; N</b>, every read set overlaps every write set in at least one copy, so a read always includes the latest write. Check every possible combination below, then try <code>check(5, 1, 5)</code>.</p>
+  <textarea data-play="js" data-name="Try it: when do quorums overlap?">
+// N copies. A write lands on W of them; a read asks R of them.
+// Count the read sets that contain no copy with the latest write.
+function choose(n, k, start = 0, picked = [], out = []) {
+  if (picked.length === k) { out.push(picked.slice()); return out; }
+  for (let i = start; i < n; i++) { picked.push(i); choose(n, k, i + 1, picked, out); picked.pop(); }
+  return out;
+}
+
+function check(N, W, R) {
+  let total = 0, missed = 0;
+  for (const w of choose(N, W)) {
+    for (const r of choose(N, R)) {
+      total++;
+      if (!r.some(copy => w.includes(copy))) missed++;
+    }
+  }
+  const rule = R + W > N ? 'R + W > N' : 'R + W <= N';
+  console.log(`N=${N} W=${W} R=${R}  (${rule})  reads that miss the latest write: ${missed} of ${total}`);
+}
+
+check(3, 2, 2);
+check(3, 1, 1);
+check(3, 3, 1);
+check(5, 3, 3);
+check(5, 2, 2);
+</textarea>
+  <p>A common choice is N = 3, W = 2, R = 2: one copy can be down for both reads and writes. Quorums are not a full guarantee of linearizability, though: two writes racing each other, or a "sloppy quorum" that writes to stand-in nodes during a failure, can still produce surprises.</p>
+</section>
+
+<section class="part">
+  <h3>SQL or NoSQL at scale</h3>
+  <table class="mini">
+    <tr><th></th><th>Relational (PostgreSQL, MySQL)</th><th>NoSQL (DynamoDB, Cassandra, MongoDB)</th></tr>
+    <tr><td>Data model</td><td>tables, joins, constraints</td><td>items, wide rows or documents, shaped around the queries</td></tr>
+    <tr><td>Transactions</td><td>full ACID across any rows</td><td>easy within one item or partition; across many, limited or slower</td></tr>
+    <tr><td>Scaling writes</td><td>scale up, then shard by hand or with tools such as Vitess (MySQL) or Citus (PostgreSQL)</td><td>partitioning is built in: add nodes</td></tr>
+    <tr><td>Queries</td><td>any query you can write; joins and aggregates</td><td>fast by key; other access patterns need extra indexes or a copy of the data</td></tr>
+    <tr><td>Fits</td><td>orders, payments, anything relational that must be correct</td><td>huge volumes with simple, known access patterns</td></tr>
+  </table>
+  <p>A middle path, <b>distributed SQL</b> (Spanner, CockroachDB, YugabyteDB), shards automatically and still offers SQL and transactions across shards, paying with consensus round trips on writes. An honest default: start with PostgreSQL, add replicas and caching, and move a specific workload to a NoSQL store when its access pattern is simple and its scale demands it. Many companies run both.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab places 10,000 keys on 4 nodes, adds a fifth, and counts how many keys move with modulo hashing, with a plain ring and with a ring of 100 virtual nodes per server.</p>
+  <div data-lab="09_consistent_hashing"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Our database is slow and traffic will grow 10 times."</b> Walk the ladder in order: queries and indexes, caching, read replicas, scaling up, then sharding. Ask whether reads or writes are the problem, because replicas only help reads.</li>
+    <li><b>"How would you shard this?"</b> Name the shard key and justify it from the main access pattern, check cardinality and hot keys, co-locate related tables, and say how you would reshard later.</li>
+    <li><b>"Explain CAP."</b> It is about behaviour during a partition: refuse or wait (C) versus answer with possibly stale data (A). Add PACELC for normal operation, and that CAP's C is not ACID's C.</li>
+    <li><b>"How does consistent hashing work?"</b> Keys go clockwise to the next node; adding a node moves about 1 ÷ (N + 1) of the keys instead of most of them; virtual nodes even out the load.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "What happens to confirmed writes during failover with asynchronous replication?" (they can be lost; use semi-sync for data you cannot lose). "How do you handle one very hot key?" (cache, replicate, or salt it). "How do you generate unique ids across shards?" (UUIDs or Snowflake-style ids).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Sharding too early.</b> It makes joins, transactions, ids and migrations harder forever. Exhaust indexes, caching, replicas and bigger machines first.</li>
+    <li><b>Expecting replicas to scale writes.</b> Every replica applies every write. Replicas spread reads only.</li>
+    <li><b>Reading from a replica right after a write.</b> The user sees old data. Route their next reads to the leader or wait for the log position.</li>
+    <li><b>A timestamp or auto-increment key with range partitioning.</b> All new writes hit the last shard.</li>
+    <li><b>Using hash mod N and then adding a node.</b> About 80% of keys move going from 4 to 5. Plan for growth with logical partitions or consistent hashing.</li>
+    <li><b>Calling a distributed database "CA".</b> Partitions are not optional; the real question is what happens during one.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Replicas copy, shards split. When the network splits, pick C or A; when it does not, pick latency or consistency."</div>
+</section>

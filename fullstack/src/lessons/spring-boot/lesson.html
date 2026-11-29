@@ -1,0 +1,421 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Spring Boot lets you build a REST API by writing three small classes (a controller for HTTP, a service for the rules, a repository for the data) while Spring creates them, connects them and runs the web server for you.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a restaurant. The <b>waiter</b> takes your order and brings the plate; he does not cook. The <b>chef</b> follows the recipe and the kitchen's rules; she never talks to customers. The <b>store keeper</b> fetches rice and vegetables from the store room; he does not care what dish they become.</p>
+  <p>A Spring Boot API is built the same way, in <b>layers</b>. Each layer has one job and only talks to the layer next to it.</p>
+  <svg viewBox="0 0 600 390" width="100%" role="img" aria-label="Four stacked boxes joined by arrows: the browser sends GET /api/products/3 to the controller, which calls the service, which calls the repository, which reads the products table in the database. On the right, each layer is matched to a restaurant role: customer, waiter, chef, store keeper and store room.">
+    <rect class="d-box" x="20" y="10" width="250" height="50" rx="8"/>
+    <text class="d-text" x="34" y="32">Browser or mobile app</text>
+    <text class="d-muted" x="34" y="50">sends GET /api/products/3</text>
+    <line class="d-arrow" x1="145" y1="60" x2="145" y2="90"/>
+
+    <rect class="d-hl" x="20" y="90" width="250" height="50" rx="8"/>
+    <text class="d-text" x="34" y="112">Controller</text>
+    <text class="d-muted" x="34" y="130">@RestController · HTTP in and out</text>
+    <line class="d-arrow" x1="145" y1="140" x2="145" y2="170"/>
+    <text class="d-muted" x="156" y="160">findById(3)</text>
+
+    <rect class="d-hl" x="20" y="170" width="250" height="50" rx="8"/>
+    <text class="d-text" x="34" y="192">Service</text>
+    <text class="d-muted" x="34" y="210">@Service · business rules</text>
+    <line class="d-arrow" x1="145" y1="220" x2="145" y2="250"/>
+    <text class="d-muted" x="156" y="240">findById(3)</text>
+
+    <rect class="d-hl" x="20" y="250" width="250" height="50" rx="8"/>
+    <text class="d-text" x="34" y="272">Repository</text>
+    <text class="d-muted" x="34" y="290">talks to the database</text>
+    <line class="d-arrow" x1="145" y1="300" x2="145" y2="330"/>
+    <text class="d-muted" x="156" y="320">SELECT ... WHERE id = 3</text>
+
+    <rect class="d-amber" x="20" y="330" width="250" height="50" rx="8"/>
+    <text class="d-text" x="34" y="352">Database</text>
+    <text class="d-muted" x="34" y="370">the products table</text>
+
+    <text class="d-text" x="310" y="40">the customer</text>
+    <text class="d-text" x="310" y="120">the waiter</text>
+    <text class="d-text" x="310" y="200">the chef</text>
+    <text class="d-text" x="310" y="280">the store keeper</text>
+    <text class="d-text" x="310" y="360">the store room</text>
+  </svg>
+  <p>The answer travels back up the same way: a <code>Product</code> object comes out of the repository, the service hands it to the controller, and the controller sends it to the browser as JSON.</p>
+</section>
+
+<section class="part">
+  <h3>What Spring Boot gives you</h3>
+  <p><b>Spring</b> is a large Java framework. <b>Spring Boot</b> is the part that makes it quick to start: sensible defaults instead of pages of setup.</p>
+  <ul>
+    <li><b>Starters.</b> One dependency brings a whole feature. <code>spring-boot-starter-web</code> brings the web framework (Spring MVC), JSON support and a web server. Recent versions may also list it as <code>spring-boot-starter-webmvc</code>; the project generator picks the right name for you.</li>
+    <li><b>Auto-configuration.</b> Spring Boot looks at what is on the classpath and sets it up. Add the PostgreSQL driver and a database URL, and you get a connection pool without writing any setup code.</li>
+    <li><b>An embedded server.</b> The web server (Tomcat by default) lives inside your app. You run one file, <code>java -jar shop.jar</code>, and it listens on port 8080.</li>
+    <li><b>Production extras.</b> Health checks and metrics come from the Actuator starter, for example <code>/actuator/health</code>.</li>
+  </ul>
+  <p>You start a project at <a href="https://start.spring.io">start.spring.io</a> (Spring Initializr): choose Maven, Java 17 or newer, and the starters you need, then download a ready project. Its main class is tiny:</p>
+  <pre data-snip="java" data-name="ShopApplication.java">package com.example.shop;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ShopApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ShopApplication.class, args);
+    }
+}</pre>
+  <p><code>@SpringBootApplication</code> switches on three things: it marks the class as a source of configuration, turns on auto-configuration, and <b>scans</b> this package and every package below it for your classes.</p>
+</section>
+
+<section class="part">
+  <h3>Dependency injection, with a tiny example</h3>
+  <p>A service needs a repository. The simple way is to build it yourself with <code>new</code>:</p>
+  <pre data-snip="java">// Without dependency injection: the service builds its own repository
+public class ProductService {
+    private final ProductRepository repo =
+            new PostgresProductRepository();
+    // stuck with PostgreSQL forever, and a unit test
+    // would need a real database
+}</pre>
+  <p><b>Dependency injection</b> (DI) turns this around: the service only <i>asks</i> for a repository in its constructor, and someone else passes one in. That someone is your test, or Spring.</p>
+  <pre data-snip="java">// With constructor injection: the repository is passed in
+public class ProductService {
+    private final ProductRepository repo;
+
+    public ProductService(ProductRepository repo) {
+        this.repo = repo;
+    }
+}
+
+// In a unit test you pass a fake:
+ProductService s = new ProductService(new FakeProductRepository());</pre>
+  <p>In a Spring app you never call these constructors. At startup Spring finds your classes marked <code>@Service</code>, <code>@Repository</code>, <code>@RestController</code> or <code>@Component</code>, creates one object of each (a <b>bean</b>), sees that <code>ProductService</code>'s constructor needs a <code>ProductRepository</code>, and passes in the right bean. The place that holds all beans is the <b>application context</b>. Handing this control to the framework is called <b>inversion of control</b> (IoC).</p>
+  <p>When a class has just one constructor, Spring uses it automatically; you do not need <code>@Autowired</code> on it.</p>
+  <p>Here is the same idea in JavaScript so you can run it on your phone. Change the id from <code>3</code> to <code>99</code>, or write your own fake repository.</p>
+  <textarea data-play="js" data-name="Try it: constructor injection by hand">class InMemoryProductRepository {
+  constructor() {
+    this.rows = new Map([
+      [1, { id: 1, name: 'Java Basics (book)', price: 450 }],
+      [3, { id: 3, name: 'Wireless Mouse', price: 699 }]
+    ]);
+  }
+  findById(id) { return this.rows.get(id) || null; }
+}
+
+// for a unit test: always returns the same product
+class FakeRepository {
+  findById(id) { return { id, name: 'Test product', price: 100 }; }
+}
+
+class ProductService {
+  constructor(repo) { this.repo = repo; }  // passed in
+  salePrice(id) {
+    const p = this.repo.findById(id);
+    if (!p) throw new Error('Product ' + id + ' not found');
+    return Math.round(p.price * 0.9);         // 10% off
+  }
+}
+
+// The "wiring". In a Java app, Spring does this part for you.
+const realService = new ProductService(new InMemoryProductRepository());
+console.log('real repository, id 3:', realService.salePrice(3));
+
+const testService = new ProductService(new FakeRepository());
+console.log('fake repository, id 3:', testService.salePrice(3));
+
+try {
+  realService.salePrice(99);
+} catch (e) {
+  console.log('error:', e.message);
+}</textarea>
+  <p>The service code did not change at all between the real run and the test run. That is the whole point of DI.</p>
+</section>
+
+<section class="part">
+  <h3>One request through the layers</h3>
+  <p>Our shop has a <code>products</code> table. Follow <code>GET /api/products/3</code> from start to end:</p>
+  <ol class="steps">
+    <li>The browser sends <code>GET /api/products/3</code> to port 8080.</li>
+    <li>Spring's front desk, the <b>DispatcherServlet</b>, finds the controller method whose mapping matches <code>/api/products/{id}</code> and turns the text <code>"3"</code> into the number 3.</li>
+    <li>The controller calls <code>service.findById(3)</code>.</li>
+    <li>The service calls <code>repository.findById(3)</code>. If nothing comes back, it throws <code>ProductNotFoundException</code>.</li>
+    <li>The repository runs <code>SELECT ... FROM products WHERE id = 3</code> and gets one row.</li>
+    <li>The row becomes <code>Product(3, "Wireless Mouse", 699)</code>, travels back up, and Spring writes it as JSON: <code>{"id":3,"name":"Wireless Mouse","price":699}</code> with status <b>200</b>.</li>
+  </ol>
+  <p>Press play, then try <code>GET /api/products/99</code>, <code>GET /api/products</code>, or <code>POST /api/products</code> with a body such as <code>{"name": "", "price": -5}</code>.</p>
+  <div data-tracer="spring-boot"></div>
+</section>
+
+<section class="part">
+  <h3>The controller</h3>
+  <p>The controller is the only layer that knows about HTTP: paths, methods, status codes and JSON. Keep it thin; it should read the request, call the service and return the result.</p>
+  <pre data-snip="java" data-name="ProductController.java">package com.example.shop.product;
+
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    private final ProductService service;
+
+    // constructor injection
+    public ProductController(ProductService service) {
+        this.service = service;
+    }
+
+    @GetMapping                                  // GET /api/products
+    public List&lt;Product&gt; all() {
+        return service.findAll();
+    }
+
+    @GetMapping("/{id}")                         // GET /api/products/3
+    public Product one(@PathVariable long id) {
+        return service.findById(id);
+    }
+
+    @PostMapping                                 // POST /api/products
+    @ResponseStatus(HttpStatus.CREATED)          // 201, not 200
+    public Product create(@Valid @RequestBody NewProduct body) {
+        return service.create(body);
+    }
+}</pre>
+  <table class="mini">
+    <tr><th>Annotation</th><th>What it does</th></tr>
+    <tr><td><code>@RestController</code></td><td>this class answers HTTP requests, and return values are written as JSON (it is <code>@Controller</code> plus <code>@ResponseBody</code>)</td></tr>
+    <tr><td><code>@RequestMapping("/api/products")</code></td><td>a path prefix for every method in the class</td></tr>
+    <tr><td><code>@GetMapping</code>, <code>@PostMapping</code></td><td>this method handles GET or POST on that path (also <code>@PutMapping</code>, <code>@PatchMapping</code>, <code>@DeleteMapping</code>)</td></tr>
+    <tr><td><code>@PathVariable</code></td><td>takes a value from the path: <code>/api/products/3</code> gives <code>id = 3</code></td></tr>
+    <tr><td><code>@RequestParam</code></td><td>takes a value from the query string: <code>/api/products?maxPrice=500</code></td></tr>
+    <tr><td><code>@RequestBody</code></td><td>turns the JSON body into a Java object</td></tr>
+    <tr><td><code>@ResponseStatus</code></td><td>sets the status code of a successful answer</td></tr>
+  </table>
+  <p>When you need to choose the status or headers at run time, return a <code>ResponseEntity</code>, for example <code>ResponseEntity.status(HttpStatus.CREATED).body(saved)</code>.</p>
+</section>
+
+<section class="part">
+  <h3>The service and the data classes</h3>
+  <p>The service holds the rules and knows nothing about HTTP, so the same rules work for a web request, a scheduled job or a test.</p>
+  <pre data-snip="java" data-name="ProductService.java">package com.example.shop.product;
+
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ProductService {
+
+    private final ProductRepository repo;
+
+    public ProductService(ProductRepository repo) {
+        this.repo = repo;
+    }
+
+    public List&lt;Product&gt; findAll() {
+        return repo.findAll();
+    }
+
+    public Product findById(long id) {
+        return repo.findById(id)
+                   .orElseThrow(() -&gt; new ProductNotFoundException(id));
+    }
+
+    public Product create(NewProduct body) {
+        return repo.save(new Product(body.name(), body.price()));
+    }
+}</pre>
+  <pre data-snip="java" data-name="ProductNotFoundException.java">public class ProductNotFoundException extends RuntimeException {
+    public ProductNotFoundException(long id) {
+        super("Product " + id + " not found");
+    }
+}</pre>
+  <p>The JSON a client sends is described by a small record called a <b>DTO</b> (data transfer object). Keeping it separate from the database class means a client can never set fields like <code>id</code> by itself.</p>
+</section>
+
+<section class="part">
+  <h3>Validation with @Valid</h3>
+  <p>Never trust input. <b>Bean Validation</b> lets you write the rules as annotations on the DTO. Add the validation starter (<code>spring-boot-starter-validation</code>), then put <code>@Valid</code> before <code>@RequestBody</code>, as in the controller above.</p>
+  <pre data-snip="java" data-name="NewProduct.java">package com.example.shop.product;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+public record NewProduct(
+        @NotBlank @Size(max = 80) String name,
+        @Positive int price) {
+}</pre>
+  <p>Worked example: the body <code>{"name": "", "price": -5}</code> breaks two rules. Spring checks them <b>before</b> your controller method runs, so the method is never called. It throws a <code>MethodArgumentNotValidException</code> that lists both problems: <code>name</code> "must not be blank" and <code>price</code> "must be greater than 0".</p>
+  <table class="mini">
+    <tr><th>Annotation</th><th>Rule</th></tr>
+    <tr><td><code>@NotNull</code></td><td>must be present</td></tr>
+    <tr><td><code>@NotBlank</code></td><td>a string with at least one non-space character</td></tr>
+    <tr><td><code>@Size(min, max)</code></td><td>length of a string or size of a list</td></tr>
+    <tr><td><code>@Min</code>, <code>@Max</code>, <code>@Positive</code></td><td>number limits</td></tr>
+    <tr><td><code>@Email</code>, <code>@Pattern(regexp = "...")</code></td><td>the text must match a format</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Global error handling</h3>
+  <p>Without help, an unexpected exception becomes a <b>500</b> error with Spring Boot's default error body. You want clear answers instead: 404 for "not found", 400 for bad input. A class marked <code>@RestControllerAdvice</code> catches exceptions from every controller in one place.</p>
+  <pre data-snip="java" data-name="ApiErrors.java">// Shown together to save space; in a real project each public type goes in its own .java file.
+package com.example.shop;
+
+import com.example.shop.product.ProductNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.stream.Collectors;
+
+@RestControllerAdvice
+public class ApiErrors {
+
+    public record ApiError(int status, String message) {}
+
+    @ExceptionHandler(ProductNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiError notFound(ProductNotFoundException e) {
+        return new ApiError(404, e.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiError invalid(MethodArgumentNotValidException e) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .map(f -&gt; f.getField() + " " + f.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+        return new ApiError(400, message);
+    }
+}</pre>
+  <p>Now <code>GET /api/products/99</code> answers <b>404</b> with <code>{"status":404,"message":"Product 99 not found"}</code>, and the bad POST answers <b>400</b> with both problems listed. Recent Spring versions also have a built-in <code>ProblemDetail</code> class for a standard error format, if your team prefers it.</p>
+</section>
+
+<section class="part">
+  <h3>application.properties and profiles</h3>
+  <p>Settings live in <code>src/main/resources/application.properties</code>, one <code>key=value</code> per line, so you can change them without changing code.</p>
+  <pre data-snip="ini" data-name="application.properties">spring.application.name=shop
+server.port=8080
+spring.datasource.url=jdbc:postgresql://localhost:5432/shop
+spring.datasource.username=shop
+spring.datasource.password=${DB_PASSWORD}
+spring.jpa.show-sql=false
+shop.max-items-per-order=20</pre>
+  <p><code>${DB_PASSWORD}</code> means "read this from an environment variable", so the real password never goes into git.</p>
+  <p>A <b>profile</b> is a named set of extra settings, such as <code>dev</code> or <code>prod</code>. Spring reads <code>application.properties</code> first, then <code>application-dev.properties</code> on top when the <code>dev</code> profile is active.</p>
+  <pre data-snip="ini" data-name="application-dev.properties">spring.datasource.url=jdbc:postgresql://localhost:5432/shop_dev
+spring.jpa.show-sql=true
+logging.level.com.example.shop=DEBUG</pre>
+  <table class="mini">
+    <tr><th>Key</th><th>main file</th><th>dev file</th><th>value with dev active</th></tr>
+    <tr><td><code>server.port</code></td><td>8080</td><td>(not set)</td><td>8080</td></tr>
+    <tr><td><code>spring.jpa.show-sql</code></td><td>false</td><td>true</td><td>true</td></tr>
+    <tr><td><code>spring.datasource.url</code></td><td>.../shop</td><td>.../shop_dev</td><td>.../shop_dev</td></tr>
+  </table>
+  <pre data-snip="bash"># choose the profile when starting
+java -jar shop.jar --spring.profiles.active=dev
+
+# or with an environment variable
+SPRING_PROFILES_ACTIVE=prod java -jar shop.jar</pre>
+  <p>Read your own settings with <code>@Value("${shop.max-items-per-order}") int maxItems</code> in a constructor, or group several of them in a class marked <code>@ConfigurationProperties(prefix = "shop")</code>. Environment variables override the file: <code>SPRING_DATASOURCE_URL</code> replaces <code>spring.datasource.url</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Spring Data JPA repositories</h3>
+  <p>With the Spring Data JPA starter, you write the repository as an <b>interface only</b>. Spring writes the class for you at startup.</p>
+  <pre data-snip="java" data-name="Product.java">package com.example.shop.product;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "products")
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String name;
+    private int price;
+
+    protected Product() {}       // JPA needs an empty constructor
+
+    public Product(String name, int price) {
+        this.name = name;
+        this.price = price;
+    }
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public int getPrice() { return price; }
+}</pre>
+  <pre data-snip="java" data-name="ProductRepository.java">package com.example.shop.product;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface ProductRepository extends JpaRepository&lt;Product, Long&gt; {
+
+    List&lt;Product&gt; findByPriceLessThan(int price);
+
+    List&lt;Product&gt; findByNameContainingIgnoreCase(String text);
+}</pre>
+  <p>From <code>JpaRepository</code> you get <code>findAll</code>, <code>findById</code>, <code>save</code>, <code>deleteById</code>, <code>count</code> and paging for free. The two extra methods are <b>derived queries</b>: Spring reads the method name and writes the SQL. <code>findByPriceLessThan(500)</code> becomes roughly the query below. Run it on the sample shop, then change 500 to 1000.</p>
+  <textarea data-sql data-name="Try it: what findByPriceLessThan(500) runs">SELECT id, name, price
+FROM products
+WHERE price &lt; 500
+ORDER BY price;</textarea>
+  <p>Five products cost under Rs 500. How entities, relationships and the queries behind them really work is the subject of <a href="#lesson-orm-jpa">ORMs, JPA and the N+1 Problem</a>.</p>
+</section>
+
+<section class="part">
+  <h3>A first look: bean lifecycle and @Transactional</h3>
+  <div class="callout note"><b>Bean lifecycle</b> At startup Spring creates each bean once (one shared object is the default, called a <b>singleton</b>), passes in its dependencies, then calls any method you marked <code>@PostConstruct</code>. The bean lives until the app shuts down, when <code>@PreDestroy</code> methods run. Because one object serves every request at the same time, beans should not keep per-request data in fields.</div>
+  <div class="callout note"><b>@Transactional</b> Put <code>@Transactional</code> on a service method and all its database work becomes one transaction: everything is saved together, or, if an unchecked exception escapes, nothing is. Spring does this by wrapping your bean in a <b>proxy</b> that starts and ends the transaction around the call. One surprise: calling a <code>@Transactional</code> method from another method of the same class skips the proxy. The details are in <a href="#lesson-spring-internals">Spring Internals</a>.</div>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Spring Boot needs Maven or Gradle and downloads, so it cannot run inside this page. The lab builds the <b>same layered design with the JDK only</b>: the JDK's small built-in HTTP server plays the part of Spring MVC, plain classes play the controller, service and an in-memory repository, and <code>java.net.http.HttpClient</code> calls the API. It mirrors the structure of a Spring app; it does not use Spring.</p>
+  <table class="mini">
+    <tr><th>In Spring Boot</th><th>In the lab</th></tr>
+    <tr><td>Spring creates and injects the beans</td><td><code>main</code> calls the constructors by hand</td></tr>
+    <tr><td><code>@GetMapping</code>, <code>@PostMapping</code></td><td>an <code>if</code> on method and path</td></tr>
+    <tr><td><code>@RequestBody</code> (the Jackson library)</td><td>a tiny <code>parse</code> method</td></tr>
+    <tr><td><code>@Valid</code> with <code>@NotBlank</code>, <code>@Positive</code></td><td>a <code>validate</code> method</td></tr>
+    <tr><td><code>@RestControllerAdvice</code></td><td>one <code>try/catch</code> in the controller</td></tr>
+    <tr><td><code>JpaRepository</code></td><td>a <code>TreeMap</code> of products</td></tr>
+  </table>
+  <p>Each request prints which layer handled it, so the output reads like the steps above. The six calls return 200, 200, 404, 201, 400 and 200.</p>
+  <div data-lab="05_layered_api"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"What is dependency injection, and why constructor injection?"</b> Objects receive what they need instead of building it. Constructor injection makes the fields <code>final</code>, shows every dependency in one place, fails at startup if one is missing, and lets a test create the class with <code>new</code> and a fake.</li>
+    <li><b>"What does @SpringBootApplication do?"</b> Configuration, auto-configuration and component scanning of its own package and below.</li>
+    <li><b>"@Component, @Service, @Repository, @Controller: what is the difference?"</b> All of them make a bean. The names show the layer; <code>@Repository</code> also turns database exceptions into Spring's own <code>DataAccessException</code>, and <code>@RestController</code> writes return values as JSON.</li>
+    <li><b>"@PathVariable or @RequestParam?"</b> Path for which resource (<code>/products/3</code>), query parameters for filtering and paging (<code>?maxPrice=500&amp;page=2</code>).</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Field injection.</b> <code>@Autowired private ProductService service;</code> hides dependencies and makes tests awkward. Use a constructor.</li>
+    <li><b>Business rules in the controller.</b> They then cannot be reused or tested without HTTP. Move them into the service.</li>
+    <li><b>Forgetting @Valid.</b> Without it, the annotations on the DTO are never checked. The validation starter must also be on the classpath.</li>
+    <li><b>Returning entities straight from controllers.</b> It leaks internal fields and can trigger lazy-loading errors or endless JSON loops. Return DTOs.</li>
+    <li><b>Main class in the wrong package.</b> Component scanning starts at the main class's package, so beans in a sibling package are never found.</li>
+    <li><b>Calling new on a bean.</b> <code>new ProductService(...)</code> inside your code gives an object Spring does not manage: no injection, no <code>@Transactional</code>.</li>
+    <li><b>Passwords in application.properties.</b> Read them from environment variables, as with <code>${DB_PASSWORD}</code>.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "The controller speaks HTTP, the service keeps the rules, the repository keeps the data, and Spring wires them through constructors."</div>
+</section>

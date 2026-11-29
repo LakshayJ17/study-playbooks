@@ -1,0 +1,153 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Programs need fields, not prose. Describe the fields you want with a <b>JSON Schema</b>, make sure the reply fits it (check it and ask again on any model, or let Claude's API guarantee it), and then still check that the values make sense.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A bank could ask you to write a letter saying who you are and how much money you want to move. A clerk can read it, but a computer cannot: everyone writes differently. So the bank gives you a <b>form</b> with fixed boxes, some boxes you must fill, and tick boxes for choices.</p>
+  <svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Left: a letter, shown as lines of free text, easy for people and hard for code. Right: a form with fixed boxes for role, city, work mode and years, easy for a program to read.">
+    <rect class="d-box" x="20" y="20" width="260" height="170" rx="8"/>
+    <line class="d-line" x1="40" y1="50" x2="250" y2="50"/>
+    <line class="d-line" x1="40" y1="75" x2="230" y2="75"/>
+    <line class="d-line" x1="40" y1="100" x2="255" y2="100"/>
+    <line class="d-line" x1="40" y1="125" x2="200" y2="125"/>
+    <line class="d-line" x1="40" y1="150" x2="240" y2="150"/>
+    <line class="d-line" x1="40" y1="170" x2="150" y2="170"/>
+    <rect class="d-box" x="320" y="20" width="300" height="170" rx="8"/>
+    <text class="d-muted" x="336" y="51">Role</text>
+    <rect class="d-hl" x="400" y="34" width="200" height="26" rx="4"/>
+    <text class="d-text" x="410" y="52">Data Analyst</text>
+    <text class="d-muted" x="336" y="91">City</text>
+    <rect class="d-hl" x="400" y="74" width="200" height="26" rx="4"/>
+    <text class="d-text" x="410" y="92">Bengaluru</text>
+    <text class="d-muted" x="336" y="131">Mode</text>
+    <rect class="d-box" x="400" y="114" width="60" height="26" rx="4"/>
+    <text class="d-muted" x="430" y="131" text-anchor="middle">office</text>
+    <rect class="d-ok" x="470" y="114" width="60" height="26" rx="4"/>
+    <text class="d-muted" x="500" y="131" text-anchor="middle">remote</text>
+    <rect class="d-box" x="540" y="114" width="60" height="26" rx="4"/>
+    <text class="d-muted" x="570" y="131" text-anchor="middle">hybrid</text>
+    <text class="d-muted" x="336" y="171">Years</text>
+    <rect class="d-hl" x="400" y="154" width="60" height="26" rx="4"/>
+    <text class="d-text" x="410" y="172">2</text>
+    <text class="d-muted" x="20" y="215">A letter: easy for people, hard for code.</text>
+    <text class="d-muted" x="320" y="215">A form: fixed boxes a program can read.</text>
+  </svg>
+  <p>A model's normal answer is the letter. When your program needs to store, sort or act on the answer, you want the form. In AI engineering the form is written in <b>JSON</b> and its rules are a <b>JSON Schema</b>.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Take this made-up job post: "BlueRiver Analytics wants a Data Analyst with at least 2 years of Excel, SQL and Power BI. Fully remote; the team sits in Bengaluru." Your program needs six fields:</p>
+  <pre data-snip="json">{"role": "Data Analyst", "company": "BlueRiver Analytics", "city": "Bengaluru",
+ "work_mode": "remote", "years_experience": 2, "skills": ["Excel", "SQL", "Power BI"]}</pre>
+  <p>If you only ask nicely ("reply in JSON"), you usually get this. But "usually" is not enough for a program: one odd reply in a long batch is enough to crash it. Here are three ways it breaks:</p>
+  <table class="mini">
+    <tr><th>The reply</th><th>What Python does</th></tr>
+    <tr><td><code>Sure! Here is the JSON: {"role": ...}</code></td><td><code>json.loads</code> fails: <code>Expecting value: line 1 column 1 (char 0)</code>. Character 0 is the S of "Sure".</td></tr>
+    <tr><td><code>{"role": "Data Analyst", "years_experience": "two"}</code></td><td><code>json.loads</code> works, then <code>post["company"]</code> raises <code>KeyError</code> and <code>"two" + 1</code> raises <code>TypeError</code>.</td></tr>
+    <tr><td><code>{..., "work_mode": "WFH", ...}</code></td><td>No error at all. <code>if post["work_mode"] == "remote"</code> is quietly false, and the job is filed in the wrong place.</td></tr>
+  </table>
+  <p>Count the damage in the second reply. Of the 6 fields, 4 are missing (company, city, work_mode, skills) and 1 has the wrong type (years_experience is text, not a number). That is <b>5 problems</b>, and only role is usable. The lab prints exactly this check.</p>
+  <p class="why">The third failure is the worst kind: nothing crashes, so nobody notices. Fixed choices like work mode should be limited to a short list of exact words.</p>
+</section>
+
+<section class="part">
+  <h3>JSON Schema: the rules of the form</h3>
+  <p>A <b>JSON Schema</b> is itself JSON. It describes what a valid answer looks like. Here is the schema for our job post:</p>
+  <pre data-snip="json">{
+  "type": "object",
+  "properties": {
+    "role":             {"type": "string"},
+    "company":          {"type": "string"},
+    "city":             {"type": "string"},
+    "work_mode":        {"type": "string", "enum": ["office", "remote", "hybrid"]},
+    "years_experience": {"type": "integer"},
+    "skills":           {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["role", "company", "city", "work_mode", "years_experience", "skills"],
+  "additionalProperties": false
+}</pre>
+  <table class="mini">
+    <tr><th>Keyword</th><th>Meaning</th></tr>
+    <tr><td><code>type</code></td><td>What kind of value: <code>object</code>, <code>string</code>, <code>integer</code>, <code>number</code>, <code>boolean</code>, <code>array</code> or <code>null</code>.</td></tr>
+    <tr><td><code>properties</code></td><td>The fields an object may have, each with its own rules.</td></tr>
+    <tr><td><code>required</code></td><td>The fields that must be present.</td></tr>
+    <tr><td><code>enum</code></td><td>A fixed list of allowed values: the tick boxes.</td></tr>
+    <tr><td><code>items</code></td><td>The rule for every element of an array.</td></tr>
+    <tr><td><code>additionalProperties: false</code></td><td>No fields other than the ones listed.</td></tr>
+  </table>
+  <p>Writing schemas by hand is tiring, so Python programs usually write a <b>Pydantic</b> class instead: a class whose attributes have type hints, such as <code>years_experience: int</code> and <code>work_mode: Literal["office", "remote", "hybrid"]</code>. Pydantic turns the class into this schema, and later checks data against it. It comes installed with the <code>anthropic</code> package.</p>
+</section>
+
+<section class="part">
+  <h3>Without a guarantee: validate and retry</h3>
+  <p>A local model through Ollama cannot promise a shape: it ignores the schema setting described in the next section and simply writes text. So the free path of the lab does what careful programs did before structured outputs existed, in three steps:</p>
+  <ol class="steps">
+    <li><b>Ask clearly.</b> Put the schema in the system prompt with the rule "Reply with only one JSON object and nothing else: no code fences, no other words". (Code fences are the <code>```</code> marks often put around code.) <code>JobPost.model_json_schema()</code> writes the schema for you.</li>
+    <li><b>Validate.</b> <code>json.loads</code> checks the syntax. Then <code>JobPost.model_validate</code> checks the shape: every required field present, the right types, an allowed work mode.</li>
+    <li><b>Retry once, with the exact error.</b> If either check fails, send the model its own reply and the error message, and ask for the corrected JSON. If the second try fails too, skip that item and log it, so a stubborn reply cannot loop for ever.</li>
+  </ol>
+  <p>The retry message names the problem, so the model knows what to fix:</p>
+  <div class="formula">That reply was not valid. json.loads failed: Expecting value: line 1 column 1 (char 0).
+Reply again with only the corrected JSON object.</div>
+  <p><b>Asking nicely usually works.</b> When we ran the lab on <code>qwen2.5:7b</code>, all three posts came back as valid JSON on the first try. The checks are there for the odd reply that goes wrong. Each retry is one more call: it always adds to the wait, and on a paid API it adds to the bill.</p>
+</section>
+
+<section class="part">
+  <h3>Structured outputs: the guarantee</h3>
+  <p>On Claude you do not have to hope. With <b>structured outputs</b> you send the schema with the request, and the API guarantees that the reply matches it. This is what the lab does when you add <code>--claude</code>. There are two ways to ask:</p>
+  <ul>
+    <li><b>A raw schema.</b> Add <code>output_config={"format": {"type": "json_schema", "schema": {...}}}</code> to the call. The answer arrives as a text block holding JSON that fits, and <code>json.loads</code> on it works.</li>
+    <li><b>A Pydantic class.</b> Call <code>messages.parse(..., output_format=JobPost)</code>. The library builds the schema for you and gives back <code>response.parsed_output</code>, a ready <code>JobPost</code> object, so you write <code>job.city</code> instead of digging in strings.</li>
+  </ul>
+  <pre data-snip="python">response = client.beta.messages.parse(
+    model=MODEL, max_tokens=16000, messages=messages, output_format=JobPost,
+    betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+job = response.parsed_output   # a JobPost object: job.role, job.city, job.skills ...</pre>
+  <p><b>How can it guarantee this?</b> Recall from <a href="#lesson-generation">How an LLM writes</a> that the model picks one token at a time. With a schema, the API only lets it pick tokens that keep the text on track to match the schema. This is called <b>constrained decoding</b>. "Sure!" cannot be the first token, a required field cannot be skipped, and <code>work_mode</code> can only become one of the three words. Ollama does not do this, which is why the free path needs the checks above.</p>
+  <p><b>Two cases still need a check.</b> If <code>stop_reason</code> is <code>max_tokens</code>, the JSON was cut off before it finished. If it is <code>refusal</code>, there is no answer to parse. Check <code>stop_reason</code> first, as the lab does.</p>
+</section>
+
+<section class="part">
+  <h3>Valid is not the same as true</h3>
+  <p>The schema guarantees the <b>shape</b>. It cannot guarantee the <b>facts</b>. <code>"city": "Pune"</code> is a perfectly valid string even when the post says Bengaluru. An email-shaped string can still be the wrong person's email. So add checks on meaning:</p>
+  <ul>
+    <li><b>Look back at the source.</b> A company or city copied from the post should appear in the post. The lab checks this.</li>
+    <li><b>Check ranges.</b> Years of experience between 0 and 40; a price above zero; a date not in the past.</li>
+    <li><b>Use enums for every category.</b> A fixed list beats free text whenever your code will branch on the value.</li>
+    <li><b>Allow "not stated".</b> If a field is required but the text does not mention it, the model must write something and may guess. Make it nullable (<code>str | None</code> in Pydantic) and say "use null when the post does not say".</li>
+  </ul>
+  <p>Field descriptions help too. <code>Field(description="Minimum years asked for; 0 if freshers are welcome")</code> travels inside the schema and tells the model exactly what you mean.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab first shows the two failures from the table using plain <code>json.loads</code> and Pydantic, with no model call. Then it extracts six fields from three made-up job posts, prints them as a table and runs meaning checks. By default it uses the free local model and the validate-and-retry path, printing what happened on each attempt. With <code>--claude</code> it uses <code>messages.parse</code>, where the shape is guaranteed.</p>
+  <div data-lab="13_structured_output"></div>
+  <p>Real projects use the same tools: Pydantic in Python, or Zod in TypeScript, with the same model class reused to check data in the web API and the database layer. One class then describes the data everywhere.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Extraction.</b> Turning resumes, invoices, emails and forms into database rows is a very common job for LLMs in companies.</li>
+    <li><b>Classification and routing.</b> An enum field <code>team</code> with the values billing, tech and sales decides where a support ticket goes, with no string matching.</li>
+    <li><b>Evals.</b> A grading call returns <code>{"score": 4, "reason": "..."}</code> so scores can be averaged. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Tools.</b> Tool inputs are JSON described by a schema too; <a href="#lesson-tool-use">Tool use</a> builds on everything here.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Cleaning chatty replies with string tricks.</b> Cutting text between the first <code>{</code> and the last <code>}</code> works until it does not. Use structured outputs, or on a model without them, validate and ask again with the error.</li>
+    <li><b>Retrying for ever.</b> A reply that failed twice may well fail a third time. Retry once or twice, then skip the item and log it.</li>
+    <li><b>Free text for categories.</b> "Remote", "WFH" and "remote " are three different strings to Python. Use an enum.</li>
+    <li><b>Required fields that may not exist.</b> They force the model to invent a value. Make them nullable.</li>
+    <li><b>Trusting valid JSON.</b> Right shape, wrong facts is still wrong. Check values against the source and against sensible ranges.</li>
+    <li><b>Skipping stop_reason.</b> A reply cut off at <code>max_tokens</code> is not complete JSON.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Ask for a form, not a letter. The schema checks the shape; you check the facts."</div>
+</section>

@@ -1,0 +1,112 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>Someone wrote the numbers 1, 2, 3, ... up to <code>n</code> on cards, lost <b>exactly one</b> card, and shuffled the rest.
+  You get the <code>n &minus; 1</code> cards that are left. Print the number on the lost card.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n &minus; 1</code> numbers on the next line, in any order.
+  When <code>n = 1</code> the second line is empty, and the answer is 1. In the code the list is the array <code>a</code>.
+  Limits: 1 &le; n &le; 10<sup>5</sup>. Every number is between 1 and <code>n</code>, and no number appears twice.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+3 1 6 2 5</pre></div>
+    <div><b>Output</b><pre>4</pre></div>
+  </div>
+  <p class="why"><b>Why 4?</b> With <code>n = 6</code> the cards should show 1, 2, 3, 4, 5 and 6. We have 1, 2, 3, 5 and 6, so the card showing 4 is the lost one.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>the numbers 1 to n</td><td>we know the full set without being told it</td></tr>
+    <tr><td>one card is lost</td><td>the array <code>a</code> has <code>n &minus; 1</code> numbers, all different</td></tr>
+    <tr><td>in any order</td><td>we must not rely on positions; sorting is allowed but not needed</td></tr>
+  </table>
+  <p>Think of a class of 6 students who each paid a fee equal to their roll number: roll 1 paid 1 rupee, roll 2 paid 2 rupees, and so on.
+  The full collection should be 1 + 2 + 3 + 4 + 5 + 6 = 21 rupees. The box holds only 17 rupees. The 4 rupees that are short tell you that roll number 4 has not paid.
+  You never had to check the students one by one.</p>
+  <div class="cells"><span class="ok">1</span><span class="ok">2</span><span class="ok">3</span><span class="ans">4</span><span class="ok">5</span><span class="ok">6</span></div>
+  <div class="cells-cap">1 to 6: green numbers arrived, the strong green 4 is the one that never arrived</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"numbers from 1 to n"</span><span class="tech">the full total is known by a formula: <code>n(n + 1) / 2</code></span></li>
+    <li><span class="clue">"exactly one is missing"</span><span class="tech">full total minus the total we have is that one number</span></li>
+    <li><span class="clue">"no extra memory" / "one pass"</span><span class="tech">two running numbers are enough, no array of flags</span></li>
+    <li><span class="clue">"every number appears twice except one"</span><span class="tech">XOR cancels pairs (see Way 2 below)</span></li>
+  </ul>
+  <p>This is a counting trick from <a href="#concept-math">Maths for Coding</a>: instead of searching, compare a total you <i>expect</i> with a total you <i>have</i>.
+  The second way uses the cancelling property of XOR from <a href="#concept-bits">Bit Manipulation</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try each value from 1 to <code>n</code> and search the whole list for it. The first value you cannot find is the answer.
+  That is up to <code>n</code> searches of <code>n &minus; 1</code> numbers each: about 10<sup>10</sup> steps for <code>n = 10<sup>5</sup></code>, which is far too slow.
+  For small <code>n</code> (a few thousand) it works and can earn partial marks, and it is a handy checker for the fast code.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Work out <code>full = n &times; (n + 1) / 2</code>. This is 1 + 2 + ... + <code>n</code>, the total if nothing were missing. For <code>n = 6</code>: 6 &times; 7 / 2 = 21.</li>
+    <li>Start <code>have</code> at 0 and add every number <code>x</code> in <code>a</code> to it. For the sample: 3 + 1 + 6 + 2 + 5 = 17.</li>
+    <li>Print <code>full &minus; have</code>. For the sample: 21 &minus; 17 = 4.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> The list holds every number from 1 to <code>n</code> except one. So <code>have</code> is the full total with exactly one number left out.
+  Taking <code>have</code> away from <code>full</code> leaves only that one number. Nothing else can be left over, because every other number is in both totals.</div>
+  <div class="callout note"><b>Memory hook</b> "What it should be, minus what it is, is what is missing."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="missing-number"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: XOR everything.</b> XOR (the <code>^</code> operator) has two useful rules: <code>v ^ v = 0</code> and <code>v ^ 0 = v</code>, and the order does not matter.
+  So XOR every number from 1 to <code>n</code> into <code>xor</code>, then XOR every number <code>x</code> of the list into it too. Each number that arrived now appears twice and cancels to 0.
+  The missing number appears only once, so it is what is left.</p>
+  <table class="mini">
+    <tr><th>step</th><th>what we mix in</th><th><code>xor</code> after it</th></tr>
+    <tr><td>1</td><td>1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6</td><td>7</td></tr>
+    <tr><td>2</td><td><code>x</code> = 3</td><td>7 ^ 3 = 4</td></tr>
+    <tr><td>3</td><td><code>x</code> = 1</td><td>4 ^ 1 = 5</td></tr>
+    <tr><td>4</td><td><code>x</code> = 6</td><td>5 ^ 6 = 3</td></tr>
+    <tr><td>5</td><td><code>x</code> = 2</td><td>3 ^ 2 = 1</td></tr>
+    <tr><td>6</td><td><code>x</code> = 5</td><td>1 ^ 5 = <b>4</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits as easily as the sum. Its extra advantage: <code>xor</code> never grows bigger than about 2 &times; <code>n</code>, so there is no overflow to think about, even in an <code>int</code>.
+  Prefer it when the question is "every number appears twice except one", where a sum cannot help.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Where does <code>n &times; (n + 1) / 2</code> come from?</b> Pair the numbers from the two ends: 1 + 6 = 7, 2 + 5 = 7, 3 + 4 = 7. That is 3 pairs of 7, so 21.
+  In general there are <code>n / 2</code> pairs and each pair adds up to <code>n + 1</code>.</p>
+  <p><b>Why <code>(long) n * (n + 1)</code> in Java, and not just <code>long full = n * (n + 1) / 2</code>?</b> With <code>n = 100,000</code>, <code>n &times; (n + 1)</code> is 10,000,100,000.
+  That is bigger than the <code>int</code> limit 2,147,483,647. Without the cast, Java multiplies two <code>int</code>s, the result wraps around to a wrong number, and only then is it stored in the <code>long</code>.
+  Writing <code>(long) n</code> first makes the multiplication itself happen in <code>long</code>.</p>
+  <p><b>Why <code>data[1:n]</code> in Python?</b> <code>data[0]</code> is <code>n</code> itself. The list has <code>n &minus; 1</code> numbers, which sit at places 1 to <code>n &minus; 1</code> of <code>data</code>.
+  The slice <code>1:n</code> stops just before place <code>n</code>, so for <code>n = 6</code> it takes places 1 to 5: the five numbers 3 1 6 2 5.</p>
+  <p><b>What if the list is sorted?</b> The same code works, because a total does not care about order. Sorting first would only add work.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Overflow in Java.</b> For <code>n = 100,000</code>, <code>full</code> is 5,000,050,000. Use <code>long</code> for <code>full</code> and <code>have</code>, and cast before multiplying: <code>(long) n * (n + 1) / 2</code>.</li>
+    <li><b>Reading <code>n</code> numbers instead of <code>n &minus; 1</code>.</b> The program would wait for a number that never comes, or read past the input and crash. With <code>n = 1</code> there are no numbers at all.</li>
+    <li><b>The 0 to n version.</b> LeetCode's form gives <code>n</code> numbers out of 0 to <code>n</code>. Then <code>n</code> is the count of numbers given, and <code>full</code> is still <code>n(n + 1) / 2</code>, because adding 0 changes nothing. Read the range in the question carefully.</li>
+    <li><b>Sorting and comparing with positions.</b> Checking <code>a[i] != i + 1</code> after sorting also works, but it misses the case where the lost card is <code>n</code> itself (all places match). Handle that end case if you use it.</li>
+  </ul>
+</section>

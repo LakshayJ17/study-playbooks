@@ -1,0 +1,131 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>A railway station has <code>n</code> trains for the day. Train <code>i</code> arrives at <code>arr[i]</code> and leaves at <code>dep[i]</code>.
+  Times are written as <code>HHMM</code> numbers, so <code>950</code> means 9:50 and <code>1120</code> means 11:20.
+  While a train is at the station it occupies one platform. Print the <b>minimum number of platforms</b> so that no train has to wait.</p>
+  <p>If one train arrives at the <b>same minute</b> another leaves, they still need two platforms (the leaving train has not gone yet).</p>
+  <p>Input format used by the code: <code>n</code>, then the <code>n</code> arrival times, then the <code>n</code> departure times.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+900 940 950 1100 1500 1800
+910 1200 1120 1130 1900 2000</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> At 11:00 three trains are in the station together: the one that came at 9:40 (leaves 12:00), the one that came at 9:50 (leaves 11:20)
+  and the one that just arrived at 11:00. At no moment are there four.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>a train at the station</td><td>an interval <code>[arr, dep]</code> on a time line</td></tr>
+    <tr><td>minimum platforms</td><td>the largest number of intervals that overlap at one moment</td></tr>
+    <tr><td>arrives when another leaves</td><td>touching intervals count as overlapping</td></tr>
+  </table>
+  <p>Imagine you stand at the station entrance with a clicker counter. Every time a train comes in, click <b>+1</b>. Every time one leaves, click <b>-1</b>.
+  The highest number your counter ever shows is the number of platforms needed.</p>
+  <p>To do that, you only need the events in time order. Which train leaves does not matter, only <b>when</b> something leaves. So we can sort the arrival times
+  and the departure times <b>separately</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">start and end times</span><span class="tech">intervals on a time line</span></li>
+    <li><span class="clue">"at the same time" / "minimum rooms, platforms, chairs"</span><span class="tech">maximum overlap = sweep the events in order</span></li>
+    <li><span class="clue">only the counts matter</span><span class="tech">sort arrivals and departures separately</span></li>
+    <li><span class="clue">two sorted lists walked together</span><span class="tech">two pointers</span></li>
+  </ul>
+  <p>Any "how many resources do we need at once" question about intervals is a sweep: <a href="#concept-sorting-greedy">sort</a> the events, then walk them with
+  <a href="#concept-two-pointers">two pointers</a>, keeping a running count.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For each train, count how many other trains overlap its arrival moment, and keep the maximum. That is <code>O(n<sup>2</sup>)</code>:
+  fine for 1,000 trains, slow for 10<sup>5</sup>. It is a good first version to collect partial marks.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Sort the arrival times. Sort the departure times (separately).</li>
+    <li>Pointer <code>i</code> walks arrivals, pointer <code>j</code> walks departures. Start <code>platforms = 0</code>, <code>best = 0</code>.</li>
+    <li>While there are arrivals left: if <code>arr[i] &le; dep[j]</code>, the next event is an arrival. Do <code>platforms++</code>, <code>i++</code>, and update <code>best</code>.</li>
+    <li>Otherwise the next event is a departure: <code>platforms--</code>, <code>j++</code>.</li>
+    <li>Print <code>best</code>.</li>
+  </ol>
+  <p>On the sample, after sorting, <code>arr</code> = 900 940 950 1100 1500 1800 and <code>dep</code> = 910 1120 1130 1200 1900 2000. The sweep goes:</p>
+  <table class="mini">
+    <tr><th>compare</th><th>next event</th><th><code>platforms</code></th><th><code>best</code></th><th>then</th></tr>
+    <tr><td>900 &le; 910</td><td>arrival</td><td>1</td><td>1</td><td>i = 1</td></tr>
+    <tr><td>940 &le; 910? no</td><td>departure</td><td>0</td><td>1</td><td>j = 1</td></tr>
+    <tr><td>940 &le; 1120</td><td>arrival</td><td>1</td><td>1</td><td>i = 2</td></tr>
+    <tr><td>950 &le; 1120</td><td>arrival</td><td>2</td><td>2</td><td>i = 3</td></tr>
+    <tr><td>1100 &le; 1120</td><td>arrival</td><td>3</td><td><b>3</b></td><td>i = 4</td></tr>
+    <tr><td>1500 &le; 1120? no</td><td>departure</td><td>2</td><td>3</td><td>j = 2</td></tr>
+    <tr><td>1500 &le; 1130? no</td><td>departure</td><td>1</td><td>3</td><td>j = 3</td></tr>
+    <tr><td>1500 &le; 1200? no</td><td>departure</td><td>0</td><td>3</td><td>j = 4</td></tr>
+    <tr><td>1500 &le; 1900</td><td>arrival</td><td>1</td><td>3</td><td>i = 5</td></tr>
+    <tr><td>1800 &le; 1900</td><td>arrival</td><td>2</td><td>3</td><td>i = 6 = n, stop</td></tr>
+  </table>
+  <p><code>platforms</code> is the number of trains standing at the station right now. <code>best</code> is the highest value <code>platforms</code> has reached so far.</p>
+  <div class="callout tip"><b>Why this works</b> The counter only goes up at arrivals, so its peak happens right after some arrival. By processing events in true time order
+  (arrivals first on a tie, because "same minute" still needs a platform), the counter always shows exactly how many trains are present.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="platforms"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: trains in arrival order, with a min-heap of departures.</b> Sort the trains by arrival, keeping each train's arrival and departure together. A min-heap <code>busy</code> holds the departure times of the trains still at the station, smallest on top. When a train arrives at time <code>a</code>, first remove every departure smaller than <code>a</code> (those trains have gone), then add its own departure <code>d</code>. <code>len(busy)</code> is now the number of trains present, and <code>best</code> is the biggest it gets.</p>
+  <table class="mini">
+    <tr><th>train (a, d)</th><th>removed from <code>busy</code></th><th><code>busy</code> after</th><th><code>len(busy)</code></th></tr>
+    <tr><td>(900, 910)</td><td>none</td><td>910</td><td>1</td></tr>
+    <tr><td>(940, 1200)</td><td>910</td><td>1200</td><td>1</td></tr>
+    <tr><td>(950, 1120)</td><td>none</td><td>1120, 1200</td><td>2</td></tr>
+    <tr><td>(1100, 1130)</td><td>none</td><td>1120, 1130, 1200</td><td><b>3</b></td></tr>
+    <tr><td>(1500, 1900)</td><td>1120, 1130, 1200</td><td>1900</td><td>1</td></tr>
+    <tr><td>(1800, 2000)</td><td>none</td><td>1900, 2000</td><td>2</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits: about 1.7 million steps for 10<sup>5</sup> trains. It keeps each train whole, so it is the one to use when you must also say which trains share the station, and it is the usual answer to "Meeting Rooms II". The test is <code>busy[0] &lt; a</code> (strictly smaller), because a train leaving in the same minute still holds its platform.</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: one box per time of day (a difference array).</b> HHMM times are numbers from 0 to 2359, so make an array <code>change</code> with 2361 boxes. A train adds 1 at <code>change[arr[i]]</code> and subtracts 1 at <code>change[dep[i] + 1]</code>: it still holds its platform at minute <code>dep[i]</code> and frees it one minute later. A running total over t = 0, 1, ..., 2359 gives the trains present at each time.</p>
+  <table class="mini">
+    <tr><th>t</th><td>900</td><td>911</td><td>940</td><td>950</td><td>1100</td><td>1121</td><td>1131</td><td>1201</td><td>1500</td><td>1800</td></tr>
+    <tr><th><code>change[t]</code></th><td>+1</td><td>-1</td><td>+1</td><td>+1</td><td>+1</td><td>-1</td><td>-1</td><td>-1</td><td>+1</td><td>+1</td></tr>
+    <tr><th><code>platforms</code></th><td>1</td><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>2</td><td>1</td><td>0</td><td>1</td><td>2</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n + 2360)</span><span>Space: O(2360)</span></p>
+  <p>It needs no sorting at all, so it is the fastest here. It works only because the times are small numbers. If times could be as large as 10<sup>9</sup>, an array that big would not fit, and you would sort instead.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Sorting <code>arr</code> and <code>dep</code> separately mixes up the trains. Why is that allowed?</b> After sorting, <code>dep</code> = 910 1120 1130 1200 1900 2000, so 1120 sits under 940 although it belongs to the train that came at 950. That does not matter: a departure at 11:20 frees one platform whichever train it is. The counter needs only the times of the events, not who they belong to.</p>
+  <p><b>Why <code>arr[i] &lt;= dep[j]</code> and not <code>&lt;</code>?</b> Take the test <code>900 1000</code> / <code>1000 1100</code>. At 10:00 the second train arrives in the same minute the first one leaves. With <code>&lt;=</code> the arrival goes first: <code>platforms</code> goes 1, 2, so the answer is 2. With <code>&lt;</code> the departure goes first: 1, 0, 1, and the answer would be 1, although both trains are at the station at 10:00.</p>
+  <p><b>Why does the loop stop when <code>i</code> reaches n, with departures still left?</b> After the last arrival the counter can only go down, so <code>best</code> cannot change. In the sample, the departures 1900 and 2000 are never looked at.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Ties.</b> Use <code>arr[i] &le; dep[j]</code> (arrival first). With <code>&lt;</code> you would let a train use a platform that is still occupied.
+      If a question says "a train may use a platform the moment another leaves", switch to <code>&lt;</code>.</li>
+    <li><b>Sorting pairs.</b> Here you must sort the two lists <b>separately</b>. Sorting by arrival and keeping pairs together does not give the event order.</li>
+    <li><b>Converting HHMM.</b> You do not need to convert to minutes: HHMM numbers already compare correctly within one day.</li>
+    <li><b>Overnight trains.</b> If a departure can be after midnight (smaller than its arrival), the simple version breaks. Read the constraints.</li>
+  </ul>
+</section>

@@ -1,0 +1,349 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Microservices split one application into small services that are deployed separately and talk over the network. You gain independent teams, deploys and scaling; you pay with calls that can be slow or fail, so every call needs timeouts, careful retries and circuit breakers, and every change that spans services needs a saga instead of one database transaction.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A small dhaba has one cook who does everything. Easy to run, but at lunchtime the whole kitchen moves at the speed of that one person. A big restaurant has stations: tandoor, curries, desserts. Each station can hire more cooks on its own, and a broken tandoor does not stop desserts. But now the stations must communicate through order tickets, a ticket can get lost, and a dish that needs two stations must be coordinated. A good head waiter stops sending tandoor orders when the tandoor is broken, instead of letting tickets pile up. That head waiter is the circuit breaker in this lesson.</p>
+</section>
+
+<section class="part">
+  <h3>Monolith or microservices: the honest trade-off</h3>
+  <p>A <b>monolith</b> is one deployable application with one database. A <b>microservice</b> architecture is several independently deployable services, each owning its data. Neither is "modern" or "old"; they suit different situations.</p>
+  <table class="mini">
+    <tr><th></th><th>Monolith</th><th>Microservices</th></tr>
+    <tr><td>A call between parts</td><td>a method call: nanoseconds, never lost</td><td>a network call: a millisecond or more, can time out or fail</td></tr>
+    <tr><td>Transactions</td><td>one ACID transaction across everything</td><td>one per service; cross-service needs sagas</td></tr>
+    <tr><td>Deploys</td><td>everything ships together</td><td>each team ships on its own schedule</td></tr>
+    <tr><td>Scaling</td><td>scale the whole app</td><td>scale only the busy service</td></tr>
+    <tr><td>Debugging</td><td>one log, one stack trace</td><td>needs tracing across services and central logs</td></tr>
+    <tr><td>Fits</td><td>small or medium teams, new products</td><td>many teams, clear domains, very different load per part</td></tr>
+  </table>
+  <p>A useful middle path is the <b>modular monolith</b>: one deployable, but with strict internal modules that do not reach into each other's tables. Many teams start there and split out a service only when a real need appears (a separate team, a very different scaling profile, a different release pace). The worst outcome is a <b>distributed monolith</b>: services that must be deployed together and call each other for everything, so you get the costs of both and the benefits of neither.</p>
+  <p><b>The availability maths.</b> If a request needs several services one after another, it works only when all of them work. Availabilities multiply. Run this, then change <code>perService</code> to <code>0.9999</code>.</p>
+  <textarea data-play="js" data-name="Try it: availability multiplies">
+// A request that needs n services in a row is only up when ALL of them are up.
+const perService = 0.999;                       // 99.9% each
+const minutesPerMonth = 30 * 24 * 60;
+
+for (const n of [1, 3, 5, 10, 20]) {
+  const all = Math.pow(perService, n);
+  const down = Math.round((1 - all) * minutesPerMonth);
+  console.log(`${String(n).padStart(2)} services in the chain: ${(all * 100).toFixed(2)}% up, about ${down} minutes down a month`);
+}
+</textarea>
+  <p>Five services at 99.9% give about 99.5%: around 216 minutes, more than three and a half hours, of failed requests a month. This is why the rest of this lesson exists.</p>
+</section>
+
+<section class="part">
+  <h3>Drawing service boundaries</h3>
+  <p>Split by <b>business capability</b>, not by technical layer. "Orders", "Payments", "Inventory" and "Notifications" are good services; "Database service" and "Validation service" are not. In domain-driven design this unit is called a <b>bounded context</b>: an area where words have one clear meaning (a "product" in the catalogue is not the same thing as a "product" in the warehouse).</p>
+  <ul>
+    <li><b>Each service owns its data.</b> Other services ask through an API or listen to its events; they never read its tables directly. Shared tables couple services more tightly than shared code.</li>
+    <li><b>Signs of a wrong boundary.</b> Every feature changes three services at once; two services call each other many times per request ("chatty"); services must be released together.</li>
+    <li><b>Size is not the goal.</b> A service should be small enough for one team to own and understand, and large enough that most changes stay inside it.</li>
+  </ul>
+  <svg viewBox="0 0 620 250" width="100%" role="img" aria-label="A mobile app calls an API gateway. The gateway routes to three services: orders, payments and inventory. Each service has its own database.">
+    <rect class="d-box" x="20" y="100" width="110" height="46" rx="6"/>
+    <text class="d-text" x="75" y="128" text-anchor="middle">Mobile app</text>
+    <line class="d-arrow" x1="130" y1="123" x2="168" y2="123"/>
+    <polyline class="d-arrow" points="161,117 168,123 161,129"/>
+    <rect class="d-hl" x="170" y="90" width="130" height="66" rx="6"/>
+    <text class="d-text" x="235" y="118" text-anchor="middle">API gateway</text>
+    <text class="d-muted" x="235" y="138" text-anchor="middle">auth, routing, limits</text>
+    <line class="d-arrow" x1="300" y1="115" x2="368" y2="44"/>
+    <polyline class="d-arrow" points="360.1,45.3 368,44 367.1,51.9"/>
+    <line class="d-arrow" x1="300" y1="123" x2="368" y2="123"/>
+    <polyline class="d-arrow" points="361,117 368,123 361,129"/>
+    <line class="d-arrow" x1="300" y1="131" x2="368" y2="202"/>
+    <polyline class="d-arrow" points="367.1,194.1 368,202 360.1,200.7"/>
+    <rect class="d-box" x="370" y="22" width="130" height="44" rx="6"/>
+    <text class="d-text" x="435" y="49" text-anchor="middle">Orders</text>
+    <rect class="d-box" x="370" y="101" width="130" height="44" rx="6"/>
+    <text class="d-text" x="435" y="128" text-anchor="middle">Payments</text>
+    <rect class="d-box" x="370" y="180" width="130" height="44" rx="6"/>
+    <text class="d-text" x="435" y="207" text-anchor="middle">Inventory</text>
+    <line class="d-line" x1="500" y1="44" x2="530" y2="44"/>
+    <line class="d-line" x1="500" y1="123" x2="530" y2="123"/>
+    <line class="d-line" x1="500" y1="202" x2="530" y2="202"/>
+    <rect class="d-amber" x="530" y="26" width="70" height="36" rx="10"/>
+    <text class="d-muted" x="565" y="48" text-anchor="middle">own DB</text>
+    <rect class="d-amber" x="530" y="105" width="70" height="36" rx="10"/>
+    <text class="d-muted" x="565" y="127" text-anchor="middle">own DB</text>
+    <rect class="d-amber" x="530" y="184" width="70" height="36" rx="10"/>
+    <text class="d-muted" x="565" y="206" text-anchor="middle">own DB</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>How services talk: sync or async</h3>
+  <table class="mini">
+    <tr><th></th><th>Synchronous (REST, gRPC)</th><th>Asynchronous (events, queues)</th></tr>
+    <tr><td>Shape</td><td>call and wait for the answer</td><td>publish a message and move on</td></tr>
+    <tr><td>Coupling in time</td><td>both services must be up at the same moment</td><td>the consumer can be down; messages wait</td></tr>
+    <tr><td>Good for</td><td>queries that need an answer now ("is this coupon valid?")</td><td>things that can happen a little later ("send the invoice email")</td></tr>
+    <tr><td>Failure mode</td><td>slow callee makes the caller slow (cascading failure)</td><td>backlog grows; duplicates and ordering need care</td></tr>
+  </table>
+  <p><b>REST</b> with JSON is simple, readable and works everywhere. <b>gRPC</b> sends compact binary messages (Protocol Buffers) over HTTP/2 with a typed contract generated from a <code>.proto</code> file; it is popular for internal service-to-service calls where speed and strict contracts matter. Asynchronous messaging gets its own lesson: <a href="#lesson-messaging">Message Queues and Kafka</a>.</p>
+</section>
+
+<section class="part">
+  <h3>The plumbing: gateway, discovery, configuration</h3>
+  <ul>
+    <li><b>API gateway.</b> The single entry point for outside clients. It routes <code>/orders/**</code> to the orders service, checks the login token once, applies rate limits, terminates TLS and can combine several calls into one response. A variant is the <b>backend for frontend</b> (BFF): one gateway per client type, such as one for the mobile app and one for the web app. Examples: Spring Cloud Gateway, Kong, NGINX, cloud API gateways.</li>
+    <li><b>Service discovery.</b> Service instances come and go, so their addresses change. Each instance registers itself (or the platform registers it) and callers look up healthy instances by name. On Kubernetes, a <b>Service</b> gives a stable DNS name such as <code>payments</code> and load-balances to healthy pods. Without Kubernetes, registries such as Eureka or Consul do the same job, often with load balancing in the client.</li>
+    <li><b>Configuration.</b> The same build runs in dev, test and production, so settings live outside the code: environment variables, a config service (for example Spring Cloud Config), or Kubernetes ConfigMaps. Secrets such as database passwords go to a secret store, never into Git. <b>Health checks</b> (in Spring Boot, the Actuator <code>/actuator/health</code> endpoint) tell the platform whether to send traffic to an instance.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Resilience 1: timeouts</h3>
+  <p>A remote call without a timeout can wait forever. Each waiting request holds a thread and a connection, and soon the caller runs out of both. That is how one slow service causes a <b>cascading failure</b> across the system.</p>
+  <ul>
+    <li>Set a <b>connect timeout</b> (how long to wait to open a connection, usually short, for example under a second) and a <b>read timeout</b> (how long to wait for the answer).</li>
+    <li>Base the read timeout on the callee's measured latency. For example, if the payment service answers 99% of calls within 300 ms, a timeout around 1 s catches real trouble without cutting off normal slow calls.</li>
+    <li>Use a <b>deadline</b> for the whole request. If the user's request has 2 s in total and the first call used 1.5 s, the next call gets at most the remaining 0.5 s, not its own full timeout. gRPC has deadlines built in and can pass them on to the next call.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Resilience 2: retries, backoff and jitter</h3>
+  <p>Many failures are brief: a restarting pod, a dropped connection. Retrying helps, but naive retries make outages worse. The rules:</p>
+  <ol class="steps">
+    <li><b>Retry only what is safe.</b> Timeouts, connection errors, HTTP 503 and 429 (respect its <code>Retry-After</code> header). Never retry a 400 or 404: it will fail the same way. Retry a non-idempotent operation such as "charge ₹1,299" only with an idempotency key (below).</li>
+    <li><b>Back off exponentially.</b> Wait 100 ms, then 200, 400, 800 ms, up to a cap such as 2 s, and give up after a few attempts.</li>
+    <li><b>Add jitter.</b> If a thousand clients fail at the same moment and all wait exactly 100, 200, 400 ms, they return in synchronised waves and knock the service over again. With <b>full jitter</b> each client waits a random time between 0 and the current ceiling.</li>
+    <li><b>Retry at one layer only</b>, or use a <b>retry budget</b> (for example, retries may add at most 10% extra traffic). If three layers each make up to 4 attempts, one user click can become 4 × 4 × 4 = 64 calls to the bottom service.</li>
+  </ol>
+  <p>Run it twice: the waits change each time, which is the point of jitter.</p>
+  <textarea data-play="js" data-name="Try it: backoff with full jitter">
+// Exponential backoff with full jitter:
+// wait a random time between 0 and min(CAP, BASE * 2^attempt)
+const BASE = 100, CAP = 2000;
+
+for (let attempt = 0; attempt < 6; attempt++) {
+  const ceiling = Math.min(CAP, BASE * 2 ** attempt);
+  const wait = Math.floor(Math.random() * ceiling);
+  console.log(`retry ${attempt + 1}: wait between 0 and ${ceiling} ms, this time ${wait} ms`);
+}
+
+// Retry amplification: each layer makes up to 4 attempts (1 try + 3 retries)
+const layers = 3, attemptsPerLayer = 4;
+console.log(`\n${layers} layers x ${attemptsPerLayer} attempts each: up to ${attemptsPerLayer ** layers} calls reach the bottom service for one click`);
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Resilience 3: the circuit breaker</h3>
+  <p>When a service is clearly down, retrying and waiting for timeouts only wastes threads and keeps the sick service busy. A <b>circuit breaker</b> wraps the calls to one dependency and has three states:</p>
+  <ul>
+    <li><b>Closed</b> (normal): calls go through; the breaker counts failures. Libraries usually look at a <b>failure rate</b> over a sliding window, for example "50% of the last 10 calls, once at least 5 calls have been made".</li>
+    <li><b>Open</b>: calls fail immediately without touching the service, or return a <b>fallback</b> such as cached data or "payment pending". This lasts a fixed wait, for example 5 s.</li>
+    <li><b>Half-open</b>: after the wait, a few trial calls go through. If they succeed, the breaker closes. If any fails, it opens again for another wait.</li>
+  </ul>
+  <p>The name comes from the electrical circuit breaker in your home: when something goes badly wrong it cuts the circuit, so the damage does not spread, and someone tests it before switching it back on.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player uses the simplest rule, "open after N failures in a row", so you can follow every step. Watch how calls 8 to 10 never reach the service. Try a threshold of <code>2</code>, or put <code>ok</code> at call 11 so the first trial succeeds.</p>
+  <div data-tracer="microservices"></div>
+</section>
+
+<section class="part">
+  <h3>Resilience 4: bulkheads</h3>
+  <p>A ship is divided into watertight compartments called bulkheads, so one leak does not sink it. In software, a <b>bulkhead</b> limits how many resources one dependency may use. Say your service has 200 request threads and calls a slow reports service. Without a bulkhead, all 200 threads can end up stuck waiting on reports, and even the healthy "view order" requests get no thread. With a bulkhead of, say, 20 concurrent calls to reports, at most 20 threads can be stuck there; the 21st call fails fast and the other 180 threads keep serving everything else.</p>
+  <p>Bulkheads come as a <b>semaphore</b> (a counter of permits on the caller's own threads) or a separate <b>thread pool</b> per dependency. Separate connection pools per downstream service, and separate pools for slow and fast endpoints, follow the same idea.</p>
+</section>
+
+<section class="part">
+  <h3>Resilience 5: idempotency keys</h3>
+  <p>An operation is <b>idempotent</b> if doing it twice has the same effect as doing it once. "Set the address to Pune" is idempotent; "charge ₹1,199" is not. The problem: the client sends a charge, the payment succeeds, but the response is lost on the way back. The client cannot know whether it was charged, so it retries.</p>
+  <p>The fix is an <b>idempotency key</b>: the client creates a unique id (a UUID) for the operation and sends it with every attempt, often as an <code>Idempotency-Key</code> HTTP header; payment APIs such as Stripe's work this way. The server stores the key together with the result under a unique constraint. A repeated key returns the stored result instead of charging again. Run this and see one row, not two:</p>
+  <textarea data-sql data-name="Try it: an idempotency key stops a double charge">
+-- The payment service stores each idempotency key once.
+CREATE TABLE payments (
+  idempotency_key TEXT PRIMARY KEY,
+  order_id        INTEGER NOT NULL,
+  amount          INTEGER NOT NULL,
+  status          TEXT NOT NULL
+);
+
+-- The client charges order 106 (Rahul's hoodie, 1,199 rupees) ...
+INSERT INTO payments VALUES ('k-7f3a', 106, 1199, 'charged')
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+-- ... the response is lost, so the client retries with the SAME key
+INSERT INTO payments VALUES ('k-7f3a', 106, 1199, 'charged')
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+SELECT * FROM payments;
+</textarea>
+  <p><code>ON CONFLICT ... DO NOTHING</code> works in SQLite and PostgreSQL; MySQL writes it as <code>INSERT IGNORE</code>. In a real service, the key, the charge and the stored response are written in one transaction, and a request that arrives while the first is still running waits or gets a "try again" answer.</p>
+</section>
+
+<section class="part">
+  <h3>Distributed transactions: two-phase commit</h3>
+  <p>Placing an order touches three services: create the order, charge the payment, reserve the stock. In a monolith that is one database transaction. Across services, there are two families of solutions.</p>
+  <p><b>Two-phase commit</b> (2PC) uses a <b>coordinator</b>:</p>
+  <ol class="steps">
+    <li><b>Prepare.</b> The coordinator asks every participant "can you commit?". Each one does the work, writes it durably, locks the rows and votes yes or no.</li>
+    <li><b>Commit or abort.</b> If all voted yes, the coordinator tells everyone to commit; if anyone voted no, everyone aborts.</li>
+  </ol>
+  <p>It gives real atomicity, but it is <b>blocking</b>: if the coordinator crashes after the votes, participants that voted yes must keep their locks and wait, unable to decide alone. Every transaction also costs extra round trips while holding locks. Databases and message brokers support it through the XA standard, but most microservice systems avoid it, and many modern brokers and NoSQL stores do not support it at all.</p>
+</section>
+
+<section class="part">
+  <h3>Sagas: local transactions plus compensations</h3>
+  <p>A <b>saga</b> is a sequence of local transactions, one per service. If a later step fails, the saga runs <b>compensating actions</b> for the steps already done, in reverse order. There is no global rollback; a refund is a new action that undoes a charge.</p>
+  <table class="mini">
+    <tr><th>Step</th><th>Action</th><th>Compensation</th></tr>
+    <tr><td>1. Orders</td><td>create order 111 as PENDING</td><td>mark it CANCELLED</td></tr>
+    <tr><td>2. Payments</td><td>charge ₹1,299 for a USB-C charger</td><td>refund ₹1,299</td></tr>
+    <tr><td>3. Inventory</td><td>reserve 1 charger</td><td>release the charger</td></tr>
+    <tr><td>4. Orders</td><td>mark the order CONFIRMED</td><td>(last step, nothing after it can fail)</td></tr>
+  </table>
+  <p>Run the saga with the charger out of stock, then set its stock to <code>5</code> and run it again.</p>
+  <textarea data-play="js" data-name="Try it: an orchestrated saga">
+// Each step has an action and a compensating action.
+const db = { order: 'none', charged: 0, stock: 0 };   // the charger is out of stock
+
+const steps = [
+  { name: 'create order (PENDING)', run: () => { db.order = 'PENDING'; },
+    undo: () => { db.order = 'CANCELLED'; } },
+  { name: 'charge 1299', run: () => { db.charged += 1299; },
+    undo: () => { db.charged -= 1299; } },                    // a refund
+  { name: 'reserve 1 charger', run: () => {
+      if (db.stock < 1) throw new Error('out of stock');
+      db.stock -= 1;
+    },
+    undo: () => { db.stock += 1; } },
+  { name: 'confirm order', run: () => { db.order = 'CONFIRMED'; }, undo: () => {} }
+];
+
+function runSaga() {
+  const done = [];
+  for (const step of steps) {
+    try {
+      step.run();
+      done.push(step);
+      console.log('done:  ' + step.name);
+    } catch (e) {
+      console.log(`FAILED: ${step.name} (${e.message}). Compensating in reverse order:`);
+      for (const s of done.reverse()) {
+        s.undo();
+        console.log('undo:  ' + s.name);
+      }
+      return;
+    }
+  }
+}
+
+runSaga();
+console.log(`final state: ${JSON.stringify(db)}`);
+</textarea>
+  <p><b>Orchestration or choreography.</b> Someone has to drive the steps:</p>
+  <table class="mini">
+    <tr><th></th><th>Orchestration</th><th>Choreography</th></tr>
+    <tr><td>How</td><td>an orchestrator (often in the orders service) calls each step and decides what is next, like the code above</td><td>each service reacts to events: OrderCreated → payment charges → PaymentCompleted → inventory reserves → StockReserved or StockFailed → payment refunds → order cancels</td></tr>
+    <tr><td>Strength</td><td>the whole flow is in one place; easy to see and change</td><td>no central component; services stay loosely coupled</td></tr>
+    <tr><td>Weakness</td><td>the orchestrator can grow into a "god service"</td><td>the flow is spread over many services; hard to follow and debug</td></tr>
+    <tr><td>Fits</td><td>flows with many steps and branches</td><td>short flows with two or three steps</td></tr>
+  </table>
+  <p><b>What sagas do not give you.</b> There is no isolation: other requests can see the PENDING order or the charge before the saga finishes. Use status fields as "semantic locks" (do not ship a PENDING order). Compensations must be idempotent and retried until they succeed, because "the refund failed" cannot be left as an answer. Workflow engines such as Temporal or Camunda persist the saga's state so it survives crashes.</p>
+</section>
+
+<section class="part">
+  <h3>The transactional outbox</h3>
+  <p>The orders service must update its database <b>and</b> publish an <code>OrderShipped</code> event to Kafka. Doing both separately is a <b>dual write</b>, and it breaks in both orders:</p>
+  <ul>
+    <li>Save, then publish: the service crashes between the two. The order is shipped but nobody hears about it.</li>
+    <li>Publish, then save: the database transaction then fails. Everyone hears about a shipment that never happened.</li>
+  </ul>
+  <p>The <b>transactional outbox</b> fixes this by writing the event into an <code>outbox</code> table <b>in the same local transaction</b> as the business change. Either both are saved or neither. A separate <b>relay</b> then reads new outbox rows and publishes them, either by polling the table or by reading the database log with a change-data-capture tool such as Debezium. Try it, then change <code>COMMIT</code> to <code>ROLLBACK</code>: the order change and the event disappear together.</p>
+  <textarea data-sql data-name="Try it: order change and event in one transaction">
+CREATE TABLE outbox (
+  id        INTEGER PRIMARY KEY,
+  order_id  INTEGER NOT NULL,
+  topic     TEXT NOT NULL,
+  payload   TEXT NOT NULL,
+  sent      INTEGER NOT NULL DEFAULT 0      -- the relay sets this to 1 after publishing
+);
+
+BEGIN;
+UPDATE orders SET status = 'shipped' WHERE id = 106;
+INSERT INTO outbox (order_id, topic, payload)
+  VALUES (106, 'order-events', '{"orderId":106,"status":"shipped"}');
+COMMIT;
+
+SELECT o.id, o.status, x.topic, x.payload, x.sent
+FROM orders o JOIN outbox x ON x.order_id = o.id;
+</textarea>
+  <p>The relay can crash after publishing but before setting <code>sent = 1</code>, so it may publish an event twice. The outbox gives <b>at-least-once</b> delivery, which is why consumers must be idempotent (see <a href="#lesson-messaging">Message Queues and Kafka</a>).</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab builds a failure-rate circuit breaker from scratch over a flaky fake payment service with a fake clock, prints every state change, and compares waiting time with and without the breaker. It ends with backoff delays and a demonstration of why jitter matters.</p>
+  <div data-lab="10_circuit_breaker"></div>
+  <p>In a Spring Boot service you would not write the breaker yourself. The Resilience4j library provides it as an annotation, configured in <code>application.yml</code>:</p>
+  <pre data-snip="java" data-name="PaymentClient.java">import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class PaymentClient {
+    private final RestClient rest;
+
+    public PaymentClient(RestClient.Builder builder) {
+        this.rest = builder.baseUrl("http://payments").build();
+    }
+
+    @CircuitBreaker(name = "payments", fallbackMethod = "chargeLater")
+    public String charge(long orderId) {
+        return rest.post().uri("/charges/{orderId}", orderId)
+                .retrieve()
+                .body(String.class);
+    }
+
+    // Same parameters plus the exception. Used when the call fails or the breaker is open.
+    private String chargeLater(long orderId, Throwable cause) {
+        return "PAYMENT_PENDING";
+    }
+}</pre>
+  <pre data-snip="yaml" data-name="application.yml">resilience4j:
+  circuitbreaker:
+    instances:
+      payments:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2</pre>
+  <p>Two cautions. The annotation works through a Spring proxy, so calling <code>charge()</code> from another method of the same class skips the breaker (see <a href="#lesson-spring-internals">Spring Internals</a>). And a breaker is not a timeout: still configure connect and read timeouts on the HTTP client, or a hanging call can hold its thread for minutes or even for ever (many Java HTTP clients have no read timeout by default).</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Should we move to microservices?"</b> Give the trade-off, not a slogan: independent deploys and scaling versus network failures, distributed data and operational cost. Mention the modular monolith and ask about team size and real scaling needs.</li>
+    <li><b>"Service B is slow. How do you protect service A?"</b> Timeouts based on B's latency, limited retries with backoff and jitter, a circuit breaker with a fallback, and a bulkhead so B cannot take all of A's threads.</li>
+    <li><b>"How do you keep data consistent across services?"</b> Explain why 2PC is avoided (blocking, locks, availability), then a saga with a concrete compensation, orchestration versus choreography, and the outbox for reliable events.</li>
+    <li><b>"How do you make an API safe to retry?"</b> Idempotency keys stored under a unique constraint with the stored response.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "What happens if a compensation fails?" (retry it until it succeeds, it must be idempotent; alert and fix by hand as a last resort). "How do you pick circuit breaker thresholds?" (from normal error rates and latency, so ordinary flakiness does not trip it; test it in failure drills). "How do you debug a request across 6 services?" (a trace id passed in headers, distributed tracing, central logs; see <a href="#lesson-observability">Performance and Observability</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>No timeouts.</b> Some HTTP clients wait a very long time by default. One slow dependency then takes all your threads.</li>
+    <li><b>Retrying everything, at every layer.</b> Retries of 400 errors are pointless, retries of non-idempotent calls cause double effects, and stacked retries multiply load during an outage.</li>
+    <li><b>Backoff without jitter.</b> Clients that failed together retry together.</li>
+    <li><b>Sharing a database between services.</b> It couples them invisibly: one schema change breaks another team.</li>
+    <li><b>Publishing events outside the transaction.</b> A crash at the wrong moment loses or invents events. Use the outbox.</li>
+    <li><b>Splitting too early or too finely.</b> A distributed monolith is harder to run than the monolith it replaced.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Every call can fail: time it out, retry gently with jitter, break the circuit, wall off the damage, and undo with compensations."</div>
+</section>

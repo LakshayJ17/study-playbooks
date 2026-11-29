@@ -1,0 +1,160 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>Riya's classroom is at the top of a staircase with <code>n</code> steps. With each move she climbs either <b>1 step</b> or <b>2 steps</b>.
+  In how many <b>different ways</b> can she reach the top?</p>
+  <p>Two ways are different if their lists of moves are different. So "1 then 2" and "2 then 1" are two different ways.</p>
+  <p>The count grows very fast, so print it <b>modulo 1,000,000,007</b>. That means: print the remainder after dividing the count by 1,000,000,007.</p>
+  <p>Input format used by the code: one whole number <code>n</code>, with 1 &le; n &le; 10<sup>6</sup>. Output: one number, the count modulo 1,000,000,007.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4</pre></div>
+    <div><b>Output</b><pre>5</pre></div>
+  </div>
+  <p class="why"><b>Why 5?</b> The lists of moves that add up to 4 are 1+1+1+1, 1+1+2, 1+2+1, 2+1+1 and 2+2. That is five lists, and no other list of 1s and 2s adds up to 4.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>1 step or 2 steps at a time</td><td>every move has two choices</td></tr>
+    <tr><td>different ways (order matters)</td><td>1+2 and 2+1 count as two ways</td></tr>
+    <tr><td>reach the top</td><td>the moves must add up to exactly n</td></tr>
+    <tr><td>modulo 1,000,000,007</td><td>keep only the remainder after every addition</td></tr>
+  </table>
+  <p>Let us count by hand for small staircases first.</p>
+  <table class="mini">
+    <tr><th>n</th><th>all the ways</th><th>count</th></tr>
+    <tr><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>2</td><td>1+1, 2</td><td>2</td></tr>
+    <tr><td>3</td><td>1+1+1, 2+1, 1+2</td><td>3</td></tr>
+    <tr><td>4</td><td>1+1+1+1, 2+1+1, 1+2+1, 1+1+2, 2+2</td><td>5</td></tr>
+  </table>
+  <p>The key thought: look at the <b>last move</b>. Every way to reach step 4 ends with either a 1-step or a 2-step.</p>
+  <table class="mini">
+    <tr><th>last move</th><th>she was on</th><th>the ways</th><th>count</th></tr>
+    <tr><td>a 1-step</td><td>step 3</td><td>1+1+1 <b>+1</b>, 2+1 <b>+1</b>, 1+2 <b>+1</b></td><td>3, the ways to reach step 3</td></tr>
+    <tr><td>a 2-step</td><td>step 2</td><td>1+1 <b>+2</b>, 2 <b>+2</b></td><td>2, the ways to reach step 2</td></tr>
+  </table>
+  <p>So (ways to reach step 4) = (ways to reach step 3) + (ways to reach step 2) = 3 + 2 = 5. The code keeps the number of ways to reach step <code>i</code>
+  in a list cell called <code>dp[i]</code>, so this reads <code>dp[4] = dp[3] + dp[2]</code>. The same is true for every step: <b><code>dp[i] = dp[i - 1] + dp[i - 2]</code></b>.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"how many ways"</span><span class="tech">counting DP: add up the choices</span></li>
+    <li><span class="clue">"1 or 2 steps at a time"</span><span class="tech">each step looks back at the two steps below it</span></li>
+    <li><span class="clue">"modulo 1,000,000,007"</span><span class="tech">the counts are huge, which almost always means counting DP</span></li>
+    <li><span class="clue">n up to 10<sup>6</sup></span><span class="tech">one loop of n steps is fine; plain recursion is not</span></li>
+  </ul>
+  <p>This is the gentlest <a href="#concept-dp">Dynamic Programming</a> question there is. The concept page says every DP answers four questions. Here they are for this problem:</p>
+  <table class="mini">
+    <tr><th>DP question</th><th>Our answer</th></tr>
+    <tr><td><b>State:</b> dp[i] means ...</td><td>the number of ways to reach step i</td></tr>
+    <tr><td><b>Choice:</b> what was the last move?</td><td>a 1-step from step i &minus; 1, or a 2-step from step i &minus; 2, so dp[i] = dp[i &minus; 1] + dp[i &minus; 2]</td></tr>
+    <tr><td><b>Base case:</b> what do we know without thinking?</td><td>dp[1] = 1 and dp[2] = 2</td></tr>
+    <tr><td><b>Answer:</b> which cell?</td><td>dp[n]</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>The rule from above turns straight into a recursive function:</p>
+<pre>def ways(n):
+    if n &lt;= 2:
+        return n                       # ways(1) = 1, ways(2) = 2
+    return ways(n - 1) + ways(n - 2)   # last move was 1 step or 2 steps</pre>
+  <p>It gives the right answer, but it is very slow. Each call makes <b>two</b> more calls, and each of those makes two more.
+  So the calls double at every level: 1, 2, 4, 8, 16, ... With about n levels, that is up to 2<sup>n</sup> calls.
+  (The true number is a little smaller, because the 2-step side reaches the bottom sooner, but it still explodes.)</p>
+  <table class="mini">
+    <tr><th>n</th><td>10</td><td>20</td><td>30</td><td>40</td><td>50</td></tr>
+    <tr><th>calls</th><td>109</td><td>13,529</td><td>1,664,079</td><td>204,668,309</td><td>25,172,538,049</td></tr>
+  </table>
+  <p>You can see the waste in a small case: <code>ways(5)</code> works out <code>ways(3)</code> twice and <code>ways(2)</code> three times, from scratch each time.
+  This earns partial marks for n up to about 30. For n = 10<sup>6</sup> it is hopeless, and Python would also stop with a
+  <code>RecursionError</code> after about 1000 nested calls.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <p>Work out each step <b>once</b>, from the bottom up, and write it in a list. Then every answer is ready when a bigger step needs it.</p>
+  <ol class="steps">
+    <li>Make a list <code>dp</code> with <code>n + 2</code> cells. <code>dp[i]</code> will hold the number of ways to reach step <code>i</code>.</li>
+    <li>Base cases: <code>dp[1] = 1</code> (just "1") and <code>dp[2] = 2</code> ("1+1" or "2").</li>
+    <li>For <code>i</code> from 3 up to <code>n</code>: <code>dp[i] = (dp[i - 1] + dp[i - 2]) % 1000000007</code>. Both cells on the right are already filled.</li>
+    <li>Print <code>dp[n]</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>step i</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+    <tr><th>dp[i]</th><td>1</td><td>2</td><td>2+1 = 3</td><td>3+2 = 5</td><td>5+3 = 8</td><td>8+5 = 13</td><td>13+8 = 21</td><td>21+13 = 34</td></tr>
+  </table>
+  <p>These are the Fibonacci numbers. Step n uses n &minus; 2 additions in total, instead of billions of calls.</p>
+  <p>For the sample <code>n = 4</code> the list has <code>n + 2 = 6</code> cells. The loop runs for <code>i = 3</code> and <code>i = 4</code> only
+  (Python's <code>range(3, n + 1)</code> stops before <code>n + 1</code>). After it, <code>dp</code> is:</p>
+  <table class="mini">
+    <tr><th>index</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th><code>dp</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td><b>5</b></td><td>0</td></tr>
+  </table>
+  <p><code>dp[0]</code> is never used, and <code>dp[5]</code> is the spare cell that keeps <code>dp[2] = 2</code> safe when n is 1. The code prints <code>dp[4] = 5</code>.</p>
+  <div class="callout tip"><b>Why this works</b> Every way to reach step i has exactly one last move. If it is a 1-step, the moves before it are a way to reach step i &minus; 1,
+  and there are dp[i &minus; 1] of those. If it is a 2-step, the moves before it are a way to reach step i &minus; 2, and there are dp[i &minus; 2] of those.
+  No way is in both groups, because their last moves differ. Every way is in one of them. So the two counts add up to exactly dp[i].
+  Taking the remainder after each addition is safe, because the remainder of a sum depends only on the remainders of its parts.</div>
+  <div class="callout note"><b>Memory hook</b> "Where was I just before my last move?"</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>For small steps the player also writes out every way, so you can see the two groups being joined.</p>
+  <div data-tracer="climb-stairs"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: count by the number of 2-steps.</b> Group the ways by <code>k</code>, how many 2-steps they use. A way with <code>k</code> two-steps
+  has <code>n - 2k</code> one-steps, so <code>moves = n - k</code> moves in all. Any <code>k</code> of those moves can be the 2-steps, so the group has
+  C(moves, k) ways ("moves choose k"). Add up the groups for <code>k = 0, 1, ..., n // 2</code>.</p>
+  <table class="mini">
+    <tr><th><code>k</code> (2-steps)</th><th><code>moves</code></th><th>the ways</th><th>C(moves, k)</th></tr>
+    <tr><td>0</td><td>4</td><td>1+1+1+1</td><td>C(4, 0) = 1</td></tr>
+    <tr><td>1</td><td>3</td><td>2+1+1, 1+2+1, 1+1+2</td><td>C(3, 1) = 3</td></tr>
+    <tr><td>2</td><td>2</td><td>2+2</td><td>C(2, 2) = 1</td></tr>
+  </table>
+  <p>For <code>n = 4</code>: <code>total = 1 + 3 + 1 = 5</code>, the same answer. C(moves, k) is moves! / (k! &times; (moves &minus; k)!). With <code>% MOD</code> we cannot
+  divide, so the code keeps <code>fact[i]</code> = i! and <code>inv[i]</code>, the number that undoes "times i!" (found with <code>pow(x, MOD - 2, MOD)</code>, which works
+  because 1,000,000,007 is prime), and multiplies instead.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits easily: about 3 &times; 10<sup>6</sup> multiplications for n = 10<sup>6</sup>. The table way is simpler to write in an exam.
+  This way is the one to know when a question asks for something like "ways that use exactly k two-steps", and it practises the C(n, r) % MOD tool that many counting questions need.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does the loop start at <code>i = 3</code>?</b> <code>dp[1]</code> and <code>dp[2]</code> are written by hand before the loop.
+  Step 3 is the first step whose two cells below it, <code>dp[2]</code> and <code>dp[1]</code>, are both ready: <code>dp[3] = 2 + 1 = 3</code>.
+  If the loop started at 2, it would overwrite <code>dp[2]</code> with <code>dp[1] + dp[0] = 1 + 0 = 1</code>, which is wrong.</p>
+  <p><b>When does the <code>% MOD</code> start to matter?</b> At step 44. The true count is <code>dp[43] + dp[42] = 701,408,733 + 433,494,437 = 1,134,903,170</code>,
+  which is bigger than 1,000,000,007 for the first time. The remainder is 1,134,903,170 &minus; 1,000,000,007 = 134,903,163, and that is what the code prints for
+  <code>n = 44</code>. From then on every cell is a remainder, and the next cell is built from those remainders.</p>
+  <p><b>Why is <code>dp</code> a <code>long[]</code> in Java?</b> Each cell is below 1,000,000,007, but two of them added together can reach about 2,000,000,012.
+  That fits under <code>int</code>'s limit of 2,147,483,647 only just. <code>long</code> removes the worry, and the same habit is needed in problems where values are multiplied.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Taking % only at the end.</b> In Java the numbers overflow <code>long</code> after about step 90, and you print garbage. Python never overflows,
+    but the numbers grow to over 200,000 digits and the loop becomes very slow. Take % after every addition.</li>
+    <li><b>Using int in Java.</b> Two values just below 1,000,000,007 add up to about 2 &times; 10<sup>9</sup>, right at the edge of <code>int</code> (2,147,483,647). Use <code>long</code> to be safe.</li>
+    <li><b>n = 1.</b> If the list has only <code>n + 1 = 2</code> cells, the line <code>dp[2] = 2</code> crashes. That is why the code makes <code>n + 2</code> cells.</li>
+    <li><b>Recursion for big n.</b> Even with a memo, a recursive <code>ways(1000000)</code> goes a million calls deep and crashes. Use the loop.</li>
+    <li><b>Reading a different question.</b> If the order of moves did <i>not</i> matter, 1+1+2 and 2+1+1 would be the same way, and the answer for 4 would be 3, not 5. Check what is being counted.</li>
+  </ul>
+</section>

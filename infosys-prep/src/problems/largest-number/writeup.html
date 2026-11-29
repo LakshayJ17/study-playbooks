@@ -1,0 +1,112 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> non-negative whole numbers. Arrange them in some order and write them next to each other (glue them, no spaces).
+  Print the <b>largest number</b> you can make. If the result is all zeros, print just <code>0</code>.</p>
+  <p>Input format used by the code: <code>n</code>, then the <code>n</code> numbers. The answer can have thousands of digits, so it is printed as text.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>5
+3 30 34 5 9</pre></div>
+    <div><b>Output</b><pre>9534330</pre></div>
+  </div>
+  <p class="why"><b>Why 9534330?</b> The order <code>9, 5, 34, 3, 30</code> glues into <code>9 5 34 3 30</code> = 9534330. Notice <code>3</code> comes before <code>30</code>:
+  "330" is bigger than "303".</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Statement says</th><th>It really means</th></tr>
+    <tr><td>arrange the numbers</td><td>sorting, but with our own rule for "who goes first"</td></tr>
+    <tr><td>largest number</td><td>compare as digit strings, not as integer values</td></tr>
+    <tr><td>result can be huge</td><td>build a string, never an int</td></tr>
+  </table>
+  <p>Normal sorting fails here. By value, 30 is bigger than 9, but 9 must come first. Sorting as text also fails: as text, <code>"30" &gt; "3"</code>, yet 3 must come first.</p>
+  <p>The fix is a simple test for any two numbers <code>a</code> and <code>b</code>: glue them both ways and see which is bigger.</p>
+  <table class="mini">
+    <tr><th>a</th><th>b</th><th>a + b</th><th>b + a</th><th>who goes first</th></tr>
+    <tr><td>3</td><td>30</td><td>330</td><td>303</td><td>3</td></tr>
+    <tr><td>9</td><td>34</td><td>934</td><td>349</td><td>9</td></tr>
+    <tr><td>34</td><td>3</td><td>343</td><td>334</td><td>34</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"arrange to make the largest / smallest"</span><span class="tech">sort with a custom comparator</span></li>
+    <li><span class="clue">deciding between two items locally</span><span class="tech">an exchange rule: "should a come before b?"</span></li>
+    <li><span class="clue">answer is a concatenation</span><span class="tech">treat numbers as strings</span></li>
+  </ul>
+  <p>When the best order depends on how <b>two neighbours</b> compare, write that comparison as a comparator and let the library sort do the rest.
+  This is a <a href="#concept-sorting-greedy">greedy sorting</a> idea, also called an "exchange argument".</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every order (<code>n!</code> permutations), glue each, keep the largest. For <code>n = 10</code> that is 3.6 million orders: slow but possible.
+  For <code>n = 100</code> it is impossible.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Read the numbers as <b>strings</b> into the list <code>nums</code> (<code>"3"</code>, <code>"30"</code>, <code>"34"</code>, <code>"5"</code>, <code>"9"</code>).</li>
+    <li>Sort them with this rule: <code>a</code> goes before <code>b</code> when <code>a + b &gt; b + a</code> (string glue, then string comparison).</li>
+    <li>Glue the sorted strings together into <code>result</code>: <code>"9" + "5" + "34" + "3" + "30"</code> = <code>"9534330"</code>.</li>
+    <li>If <code>result</code> starts with <code>'0'</code>, every number was 0 (the biggest-first order put a 0 in front), so print <code>0</code>. Otherwise print <code>result</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> If two neighbours <code>a, b</code> in the final answer had <code>b + a &gt; a + b</code>, swapping them would make the whole number bigger,
+  because everything before and after stays the same. So in the best answer no neighbour pair can be improved, which is exactly what the sort guarantees.
+  The rule is also consistent (if a beats b and b beats c, then a beats c), so sorting with it is safe.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>The player uses insertion sort so you can see every comparison. Your language's built-in sort uses the same rule, just faster.</p>
+  <div data-tracer="largest-number"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: sort by a repeated-digits key.</b> Give every number a key: its digits repeated until the key has <code>L</code> characters, where
+  <code>L</code> = 2 &times; the length of the longest number. Then sort the keys from biggest to smallest as ordinary text, with no gluing at all.
+  This works because <code>a + b</code> beats <code>b + a</code> exactly when the digits of <code>a</code>, repeated forever, beat the digits of <code>b</code>, repeated forever,
+  and twice the longest length is always enough characters to see where they differ.</p>
+  <p>On the sample the longest number has 2 digits, so <code>L</code> = 4:</p>
+  <table class="mini">
+    <tr><th>number</th><td>3</td><td>30</td><td>34</td><td>5</td><td>9</td></tr>
+    <tr><th><code>key</code></th><td>3333</td><td>3030</td><td>3434</td><td>5555</td><td>9999</td></tr>
+  </table>
+  <p>Biggest key first: 9999, 5555, 3434, 3333, 3030, which gives 9, 5, 34, 3, 30 and the answer 9534330. For 3 and 30 the keys 3333 and 3030 differ at the second digit (3 &gt; 0),
+  the same digit that makes 330 beat 303.</p>
+  <p class="cx"><span>Time: O(n log n &middot; d)</span><span>Space: O(n &middot; d)</span></p>
+  <p>Each key is built once and the sort compares short keys of the same length, so it fits the limits as easily as the main way (in Python it skips <code>cmp_to_key</code>, which makes it a little faster).
+  Prefer it if writing a comparator feels awkward; the cost is that the reason it works is harder to see than "glue both ways and compare".</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part"><h3>Questions you might have</h3>
+  <p><b>Why keep the numbers as strings?</b> We want to glue, not add. As strings, <code>"3" + "30"</code> is <code>"330"</code>. As integers, 3 + 30 is 33.
+  Also, the glued answer for thousands of numbers has thousands of digits, far more than a <code>long</code> can hold (19 digits).</p>
+  <p><b>What do the -1 and 1 in Python's <code>compare</code> mean?</b> <code>cmp_to_key</code> puts <code>a</code> first when <code>compare(a, b)</code> is negative.
+  <code>compare("3", "30")</code>: <code>"330" &gt; "303"</code>, so it returns -1 and 3 goes before 30. <code>compare("30", "34")</code>: <code>"3034" &lt; "3430"</code>, so it returns 1 and 34 goes first.</p>
+  <p><b>What does Java's <code>(b + a).compareTo(a + b)</code> give for real numbers?</b> With <code>a = "3"</code> and <code>b = "30"</code> it is <code>"303".compareTo("330")</code>,
+  which is negative (at the second digit, 0 is less than 3). Negative means "a first", so 3 goes before 30, exactly like Python's -1.</p>
+  <p><b>Why is comparing as text safe here?</b> <code>a + b</code> and <code>b + a</code> always have the same length, because they use the same digits. For two digit strings of the same length,
+  text order is number order: <code>"330"</code> and <code>"303"</code> agree on the first digit, then 3 beats 0. (For different lengths it is not safe: as text, <code>"9" &gt; "30"</code>.)</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>All zeros.</b> <code>0 0 0</code> must print <code>0</code>, not <code>000</code>.</li>
+    <li><b>Comparing as integers.</b> <code>a + b</code> must be string glue. Gluing as integers overflows quickly and is slower.</li>
+    <li><b>Java comparator.</b> Sort a <code>String[]</code>, not an <code>int[]</code>: Java cannot sort a primitive array with your own comparator. Use <code>(a, b) -&gt; (b + a).compareTo(a + b)</code>.</li>
+    <li><b>Java sort direction.</b> <code>(a, b) -&gt; (b + a).compareTo(a + b)</code> puts the better one first. Swapping the two sides sorts in the wrong direction.</li>
+  </ul>
+</section>

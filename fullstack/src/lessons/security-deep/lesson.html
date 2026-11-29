@@ -1,0 +1,525 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Most real breaches are not clever maths; they are a missing check. This lesson goes through the checks experienced engineers are expected to know exactly: how tokens are issued and verified, what CORS and CSRF really do, how XSS and SSRF happen, and how to threat-model a login API out loud.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A hotel. At reception you show your Aadhaar card: that is <b>authentication</b> (proving who you are). Reception gives you a key card that opens room 304 and the gym until Sunday noon: that is <b>authorisation</b> (what you may do), with a <b>scope</b> (which doors) and an <b>expiry</b>.</p>
+  <p>The key card does not carry your ID; it carries permissions. If someone copies it, they get your room until it expires, which is why cards expire and why reception can cancel a lost one. Every idea in this lesson maps onto that picture: who issues the card, how a door checks it, how long it lasts and how it can be stolen.</p>
+  <p>For the basics of sessions, cookies and JWTs, read <a href="#lesson-auth">Login and Security</a> first; for the OWASP Top 10 overview, see <a href="#lesson-web-security">Web Security Basics</a>.</p>
+</section>
+
+<section class="part">
+  <h3>OAuth2: the authorisation code flow with PKCE</h3>
+  <p><b>OAuth2</b> lets a user give an app limited access to their data on another server without giving the app their password. Four roles: the <b>resource owner</b> (the user), the <b>client</b> (your app), the <b>authorisation server</b> (issues tokens, for example Google, Keycloak or Okta) and the <b>resource server</b> (the API that accepts tokens).</p>
+  <p>The flow every modern app should use is the <b>authorisation code flow with PKCE</b> (Proof Key for Code Exchange, said "pixie"). PKCE was invented for mobile and single-page apps that cannot keep a client secret, and current guidance recommends it for every client.</p>
+  <svg viewBox="0 0 640 350" width="100%" role="img" aria-label="Sequence: the app sends the user to the authorisation server with a code challenge; the user logs in; the server redirects back with a code; the app posts the code and the code verifier to the token endpoint; the server checks that the hash of the verifier equals the challenge and returns tokens; the app calls the API with the access token.">
+    <rect class="d-hl" x="20" y="16" width="140" height="36" rx="6"/>
+    <text class="d-text" x="90" y="39" text-anchor="middle">Your app</text>
+    <rect class="d-box" x="250" y="16" width="140" height="36" rx="6"/>
+    <text class="d-text" x="320" y="39" text-anchor="middle">Auth server</text>
+    <rect class="d-box" x="480" y="16" width="140" height="36" rx="6"/>
+    <text class="d-text" x="550" y="39" text-anchor="middle">API</text>
+    <line class="d-line" x1="90" y1="52" x2="90" y2="340"/>
+    <line class="d-line" x1="320" y1="52" x2="320" y2="340"/>
+    <line class="d-line" x1="550" y1="52" x2="550" y2="340"/>
+
+    <text class="d-muted" x="205" y="82" text-anchor="middle">1. /authorize + code_challenge</text>
+    <line class="d-arrow" x1="92" y1="90" x2="316" y2="90"/>
+    <path class="d-arrow" d="M 310 85 L 316 90 L 310 95"/>
+
+    <rect class="d-amber" x="240" y="106" width="160" height="30" rx="6"/>
+    <text class="d-muted" x="320" y="125" text-anchor="middle">2. user logs in, consents</text>
+
+    <text class="d-muted" x="205" y="160" text-anchor="middle">3. redirect: ?code=…&amp;state=…</text>
+    <line class="d-arrow" x1="318" y1="168" x2="94" y2="168"/>
+    <path class="d-arrow" d="M 100 163 L 94 168 L 100 173"/>
+
+    <text class="d-muted" x="205" y="198" text-anchor="middle">4. POST /token + code_verifier</text>
+    <line class="d-arrow" x1="92" y1="206" x2="316" y2="206"/>
+    <path class="d-arrow" d="M 310 201 L 316 206 L 310 211"/>
+
+    <rect class="d-amber" x="205" y="222" width="230" height="30" rx="6"/>
+    <text class="d-muted" x="320" y="241" text-anchor="middle">5. SHA-256(verifier) = challenge?</text>
+
+    <text class="d-muted" x="205" y="276" text-anchor="middle">6. access token (+ ID token)</text>
+    <line class="d-arrow" x1="318" y1="284" x2="94" y2="284"/>
+    <path class="d-arrow" d="M 100 279 L 94 284 L 100 289"/>
+
+    <text class="d-muted" x="320" y="314" text-anchor="middle">7. GET /orders with Authorization: Bearer …</text>
+    <line class="d-arrow" x1="92" y1="322" x2="546" y2="322"/>
+    <path class="d-arrow" d="M 540 317 L 546 322 L 540 327"/>
+  </svg>
+  <ol class="steps">
+    <li>The app makes a random secret, the <b>code verifier</b>, and keeps it. It sends only its hash, the <b>code challenge</b>, plus a random <b>state</b> value.</li>
+    <li>The user logs in on the authorisation server's own page. The app never sees the password.</li>
+    <li>The server redirects back with a short-lived, one-time <b>authorisation code</b>. The app checks that <code>state</code> matches what it sent, which stops an attacker from injecting their own login.</li>
+    <li>The app sends the code and the verifier to the token endpoint, server to server or from the app directly.</li>
+    <li>The server hashes the verifier and compares it with the challenge from step 1.</li>
+    <li>Only if they match does it return the tokens.</li>
+  </ol>
+  <p>With real values (the verifier and challenge are the example values from the PKCE specification, RFC 7636):</p>
+  <pre data-snip="plaintext" data-name="the two requests">GET https://auth.example.com/authorize?response_type=code
+    &amp;client_id=shop-web
+    &amp;redirect_uri=https://app.example.com/callback
+    &amp;scope=openid%20profile%20orders.read
+    &amp;state=Xy7pQ2
+    &amp;code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+    &amp;code_challenge_method=S256
+
+POST https://auth.example.com/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&amp;code=SplxlOBeZQQYbYS6WxSbIA
+&amp;redirect_uri=https://app.example.com/callback&amp;client_id=shop-web
+&amp;code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk</pre>
+  <pre data-snip="javascript" data-name="pkce.mjs (Node.js)">import { randomBytes, createHash } from 'node:crypto';
+
+const verifier = randomBytes(32).toString('base64url');   // 43 characters, kept by the app
+const challenge = createHash('sha256').update(verifier).digest('base64url');
+// send challenge on /authorize, send verifier later on /token</pre>
+  <p><b>Why PKCE matters.</b> Codes can leak: through another app on a phone that registered the same link scheme, through browser history, logs or a proxy. Without PKCE, whoever holds the code can swap it for tokens. With PKCE they also need the verifier, which never left the app. The old <b>implicit flow</b>, which put the access token straight into the URL, is now discouraged for exactly this reason.</p>
+  <p><b>Refresh tokens.</b> Access tokens should live minutes, not days. A longer-lived <b>refresh token</b> gets new ones. Use <b>rotation</b>: every refresh returns a new refresh token and invalidates the old one. If an old one is ever used again, someone copied it, so revoke the whole family and force a new login.</p>
+</section>
+
+<section class="part">
+  <h3>OpenID Connect and ID tokens</h3>
+  <p>OAuth2 is about <i>access</i>; it does not say who the user is. <b>OpenID Connect</b> (OIDC) adds that layer. Ask for the <code>openid</code> scope and the token response also contains an <b>ID token</b>: a signed JWT that tells your app who logged in.</p>
+  <pre data-snip="json" data-name="decoded ID token payload">{
+  "iss": "https://auth.example.com",
+  "sub": "user-8812",
+  "aud": "shop-web",
+  "iat": 1795910400,
+  "exp": 1795911300,
+  "nonce": "n-0S6_WzA2Mj",
+  "email": "asha@example.com"
+}</pre>
+  <ul>
+    <li><b>Validate it fully:</b> the signature (with the server's public keys from its <b>JWKS</b> endpoint, found through <code>/.well-known/openid-configuration</code>), <code>iss</code> is the expected issuer, <code>aud</code> is <i>your</i> client id, <code>exp</code> is in the future, and <code>nonce</code> equals the value you sent, which stops replay of an old token.</li>
+    <li><b>ID token versus access token.</b> The ID token is for the client ("Asha logged in"). The access token is for the API ("may read orders"). Do not send ID tokens to APIs as if they were access tokens; their audience is the client, not the API.</li>
+    <li><b><code>sub</code> is the stable user id.</b> Email addresses can change or be reused; key your user table on <code>iss</code> + <code>sub</code>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>JWT pitfalls</h3>
+  <p>A <b>JWT</b> is three base64url parts joined by dots: <code>header.payload.signature</code>. The payload is <b>encoded, not encrypted</b>: anyone holding the token can read it. The signature only proves it was not changed. The playground builds tokens by hand so you can see each pitfall. Its signing function is a simple stand-in for HMAC-SHA256 so it runs anywhere; the idea is the same.</p>
+  <textarea data-play="js" data-name="Try it: read a JWT, tamper with it, forge alg none">// base64url, the encoding JWTs use (ASCII text only here, to keep it short)
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function enc(text) {
+  let bits = '', out = '';
+  for (const ch of text) bits += ch.charCodeAt(0).toString(2).padStart(8, '0');
+  for (let i = 0; i < bits.length; i += 6) out += ABC[parseInt(bits.slice(i, i + 6).padEnd(6, '0'), 2)];
+  return out;
+}
+function dec(s) {
+  let bits = '', out = '';
+  for (const ch of s) bits += ABC.indexOf(ch).toString(2).padStart(6, '0');
+  for (let i = 0; i + 8 <= bits.length; i += 8) out += String.fromCharCode(parseInt(bits.slice(i, i + 8), 2));
+  return out;
+}
+
+const SECRET = 'server-only-secret';
+function sign(data) {            // stand-in for HMAC-SHA256(SECRET, data): NOT secure, only runnable
+  let h = 2166136261;
+  for (const ch of SECRET + '.' + data) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return enc(h.toString(16));
+}
+const NOW = 1795910400;          // "now", in seconds
+
+function makeToken(header, payload) {
+  const h = enc(JSON.stringify(header)), p = enc(JSON.stringify(payload));
+  return h + '.' + p + '.' + (header.alg === 'none' ? '' : sign(h + '.' + p));
+}
+function naiveVerify(token) {     // trusts the alg written inside the token
+  const [h, p, s] = token.split('.');
+  if (JSON.parse(dec(h)).alg !== 'none' && s !== sign(h + '.' + p)) throw new Error('bad signature');
+  return JSON.parse(dec(p));
+}
+function strictVerify(token) {    // the server decides the algorithm, and checks expiry
+  const [h, p, s] = token.split('.');
+  const alg = JSON.parse(dec(h)).alg;
+  if (alg !== 'HS256') throw new Error('algorithm "' + alg + '" not allowed');
+  if (s !== sign(h + '.' + p)) throw new Error('bad signature');
+  const claims = JSON.parse(dec(p));
+  if (claims.exp <= NOW) throw new Error('expired');
+  return claims;
+}
+function attempt(label, verify, token) {
+  try { console.log(label + ': accepted, role = ' + verify(token).role); }
+  catch (e) { console.log(label + ': rejected (' + e.message + ')'); }
+}
+
+const real = makeToken({ alg: 'HS256', typ: 'JWT' }, { sub: '42', role: 'user', exp: NOW + 900 });
+console.log('Token:', real);
+console.log('Anyone can read the payload:', dec(real.split('.')[1]));
+
+const parts = real.split('.');
+const tampered = parts[0] + '.' + enc(JSON.stringify({ sub: '42', role: 'admin', exp: NOW + 900 })) + '.' + parts[2];
+const forged = makeToken({ alg: 'none', typ: 'JWT' }, { sub: '42', role: 'admin', exp: NOW + 900 });
+
+attempt('real token, naive  ', naiveVerify, real);
+attempt('tampered,   naive  ', naiveVerify, tampered);
+attempt('alg none,   naive  ', naiveVerify, forged);
+attempt('alg none,   strict ', strictVerify, forged);
+attempt('real token, strict ', strictVerify, real);</textarea>
+  <ul>
+    <li><b><code>alg: none</code>.</b> Some old libraries accepted an unsigned token if its header said <code>none</code>. The token chooses nothing: the server fixes the algorithm per key and rejects all others.</li>
+    <li><b>Algorithm confusion.</b> A server expects RS256 (signed with a private key, checked with a public key). An attacker sends HS256 and signs with the <i>public</i> key as the HMAC secret. A careless library that picks the algorithm from the header then "verifies" it. Same fix: an allow-list tied to the key.</li>
+    <li><b>Weak HMAC secrets.</b> Anyone holding one token can guess secrets offline, with no rate limit, and tools such as hashcat have a mode for exactly this. A secret of 6 lowercase letters has 26<sup>6</sup> ≈ 309 million options; at one million guesses a second that is about 5 minutes. Use 32 random bytes (2<sup>256</sup> options) from a secret manager.</li>
+    <li><b>No revocation.</b> A JWT stays valid until <code>exp</code>, even after logout or a password change. Keep access tokens short (5 to 15 minutes), revoke refresh tokens on the server, and for urgent cases keep a deny-list of token ids (<code>jti</code>) until they expire, or a per-user "token version" checked on sensitive actions.</li>
+    <li><b>Secrets in the payload.</b> Never put passwords, PAN numbers or internal flags in a JWT; it is readable by anyone who sees it.</li>
+    <li><b>Skipped claims.</b> Verify <code>exp</code>, <code>iss</code> and <code>aud</code> every time, with a small allowance for clock skew (for example 30 to 60 seconds).</li>
+  </ul>
+  <p><b>Where to keep tokens in the browser.</b></p>
+  <table class="mini">
+    <tr><th>Option</th><th>XSS</th><th>CSRF</th><th>Notes</th></tr>
+    <tr><td><code>localStorage</code></td><td>any injected script can read it and send it away</td><td>not an issue (not sent automatically)</td><td>simple, but one XSS bug leaks long-lived tokens</td></tr>
+    <tr><td><b>httpOnly cookie</b></td><td>scripts cannot read it; XSS can still act while the page is open</td><td>sent automatically, so add SameSite and CSRF tokens</td><td>the usual choice for web apps</td></tr>
+    <tr><td>memory only + refresh in httpOnly cookie</td><td>short-lived access token only</td><td>refresh endpoint needs CSRF care</td><td>lost on reload, refreshed silently</td></tr>
+    <tr><td><b>BFF</b> (backend for frontend)</td><td>tokens never reach the browser</td><td>session cookie, SameSite + CSRF token</td><td>the server keeps OAuth tokens; strongest for sensitive apps</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>CORS, precisely</h3>
+  <p>Browsers follow the <b>same-origin policy</b>: JavaScript on one <b>origin</b> (scheme + host + port, such as <code>https://app.example.com:443</code>) may not <i>read</i> responses from another origin. <b>CORS</b> (Cross-Origin Resource Sharing) is how a server relaxes that rule with response headers.</p>
+  <p>Two kinds of cross-origin request:</p>
+  <ul>
+    <li><b>Simple requests</b>: GET, HEAD or POST, with only a few safe headers (such as <code>Accept</code> and <code>Content-Language</code>), and a <code>Content-Type</code> of only <code>text/plain</code>, <code>multipart/form-data</code> or <code>application/x-www-form-urlencoded</code>. The browser <b>sends them straight away</b> and afterwards checks <code>Access-Control-Allow-Origin</code> before letting JavaScript read the answer.</li>
+    <li><b>Everything else</b> (PUT, DELETE, PATCH, an <code>Authorization</code> header, <code>Content-Type: application/json</code>) first needs a <b>preflight</b>: an automatic <code>OPTIONS</code> request asking permission. Only if the answer allows it is the real request sent.</li>
+  </ul>
+  <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="Preflight sequence. The browser sends OPTIONS to the API; the API answers 204 with the allowed origin and methods; the browser checks the answer; then sends the real PUT request; the API answers 200 with Access-Control-Allow-Origin.">
+    <rect class="d-hl" x="40" y="16" width="200" height="44" rx="6"/>
+    <text class="d-text" x="140" y="35" text-anchor="middle">Browser</text>
+    <text class="d-muted" x="140" y="52" text-anchor="middle">page from app.example.com</text>
+    <rect class="d-box" x="400" y="16" width="200" height="44" rx="6"/>
+    <text class="d-text" x="500" y="35" text-anchor="middle">API server</text>
+    <text class="d-muted" x="500" y="52" text-anchor="middle">api.example.com</text>
+    <line class="d-line" x1="140" y1="60" x2="140" y2="290"/>
+    <line class="d-line" x1="500" y1="60" x2="500" y2="290"/>
+
+    <text class="d-muted" x="320" y="94" text-anchor="middle">1. OPTIONS /orders/7 (preflight)</text>
+    <line class="d-arrow" x1="142" y1="102" x2="496" y2="102"/>
+    <path class="d-arrow" d="M 490 97 L 496 102 L 490 107"/>
+
+    <text class="d-muted" x="320" y="136" text-anchor="middle">2. 204 + Allow-Origin, Allow-Methods, Allow-Headers</text>
+    <line class="d-arrow" x1="498" y1="144" x2="144" y2="144"/>
+    <path class="d-arrow" d="M 150 139 L 144 144 L 150 149"/>
+
+    <rect class="d-amber" x="40" y="162" width="200" height="30" rx="6"/>
+    <text class="d-muted" x="140" y="181" text-anchor="middle">browser checks the answer</text>
+
+    <text class="d-muted" x="320" y="222" text-anchor="middle">3. PUT /orders/7 (the real request)</text>
+    <line class="d-arrow" x1="142" y1="230" x2="496" y2="230"/>
+    <path class="d-arrow" d="M 490 225 L 496 230 L 490 235"/>
+
+    <text class="d-muted" x="320" y="264" text-anchor="middle">4. 200 + Access-Control-Allow-Origin</text>
+    <line class="d-arrow" x1="498" y1="272" x2="144" y2="272"/>
+    <path class="d-arrow" d="M 150 267 L 144 272 L 150 277"/>
+  </svg>
+  <pre data-snip="plaintext" data-name="preflight request and answer">OPTIONS /orders/7 HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: PUT
+Access-Control-Request-Headers: content-type, authorization
+
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 600
+Vary: Origin</pre>
+  <ul>
+    <li><b>Credentials.</b> For cookies to be sent and the answer read, the page uses <code>credentials: 'include'</code> and the server must answer with the <i>exact</i> origin plus <code>Access-Control-Allow-Credentials: true</code>. A <code>*</code> is refused with credentials.</li>
+    <li><b><code>Vary: Origin</code></b> tells caches the answer differs per origin, so a CDN does not serve one site's CORS answer to another.</li>
+    <li><b><code>Max-Age</code></b> lets the browser reuse a preflight answer for a while; browsers cap it (Chromium at two hours).</li>
+  </ul>
+  <p><b>Why it is a browser rule.</b> The danger CORS guards against is <b>ambient credentials</b>: your browser automatically attaches cookies for bank.com even when the request comes from a script on evil.example. CORS stops that script from <i>reading</i> your data. curl, Postman, mobile apps and other servers have no such cookies to borrow, so they ignore CORS entirely. CORS is therefore not authentication and does not protect an API from direct callers. And because simple requests are sent before any check, CORS does not stop a forged form post: that is CSRF, next.</p>
+  <p>The playground follows the browser's decision for five requests. Try adding <code>'DELETE'</code> to <code>allowMethods</code>, or calling from another origin.</p>
+  <textarea data-play="js" data-name="Try it: what the browser decides for a cross-origin call">const SIMPLE_METHODS = ['GET', 'HEAD', 'POST'];
+const SAFE_HEADERS = ['accept', 'accept-language', 'content-language', 'content-type'];
+const SAFE_TYPES = ['text/plain', 'multipart/form-data', 'application/x-www-form-urlencoded'];
+
+const server = {                      // the API's CORS settings
+  allowOrigins: ['https://app.example.com'],
+  allowMethods: ['GET', 'POST', 'PUT'],
+  allowHeaders: ['content-type', 'authorization'],
+  allowCredentials: true
+};
+
+function unsafeHeaders(headers) {     // headers that need the server's permission
+  return Object.entries(headers)
+    .filter(([name, value]) => {
+      const h = name.toLowerCase();
+      return !SAFE_HEADERS.includes(h) || (h === 'content-type' && !SAFE_TYPES.includes(value));
+    })
+    .map(([name]) => name.toLowerCase());
+}
+
+function browserFetch(origin, method, headers) {
+  const extra = unsafeHeaders(headers);
+  const originOk = server.allowOrigins.includes(origin);
+  let line = origin + '  ' + method + ' ' + JSON.stringify(headers) + '\n   ';
+  if (!SIMPLE_METHODS.includes(method) || extra.length) {
+    const ok = originOk && server.allowMethods.includes(method) &&
+               extra.every(h => server.allowHeaders.includes(h));
+    if (!ok) return line + 'preflight refused: the real request is NEVER sent';
+    line += 'preflight passed, request sent, ';
+  } else {
+    line += 'simple request: sent at once (the server acts on it!), ';
+  }
+  return line + (originOk ? 'JS may read the response' : 'but JS may NOT read the response');
+}
+
+console.log(browserFetch('https://app.example.com', 'GET', {}));
+console.log(browserFetch('https://app.example.com', 'PUT', { 'Content-Type': 'application/json', Authorization: 'Bearer abc' }));
+console.log(browserFetch('https://evil.example', 'PUT', { 'Content-Type': 'application/json' }));
+console.log(browserFetch('https://evil.example', 'POST', { 'Content-Type': 'text/plain' }));
+console.log(browserFetch('https://app.example.com', 'DELETE', {}));</textarea>
+  <div class="callout warn"><b>CORS bugs seen in real code reviews</b> Reflecting whatever <code>Origin</code> arrives, together with <code>Allow-Credentials: true</code>, lets every website read your users' data. Checking <code>origin.endsWith('example.com')</code> also matches <code>evil-example.com</code>. Allowing the origin <code>null</code> lets sandboxed iframes and local files in. Keep an exact allow-list.</div>
+</section>
+
+<section class="part">
+  <h3>CSRF defences</h3>
+  <p><b>CSRF</b> (cross-site request forgery): evil.example contains a hidden form that posts to <code>https://bank.example/transfer</code> and submits itself. The browser attaches the bank's session cookie, so the bank sees a valid, logged-in request. The attacker cannot read the answer, but the money has moved.</p>
+  <p><b>Defence 1: SameSite cookies.</b> The <code>SameSite</code> attribute controls whether a cookie travels on requests started by another site.</p>
+  <table class="mini">
+    <tr><th>Value</th><th>Sent on cross-site requests?</th><th>Use</th></tr>
+    <tr><td><code>Strict</code></td><td>never, not even when the user clicks a link from another site</td><td>banking-grade actions; users arrive "logged out" from external links</td></tr>
+    <tr><td><code>Lax</code></td><td>only on top-level navigations with safe methods (clicking a link: GET)</td><td>a good default for session cookies</td></tr>
+    <tr><td><code>None</code></td><td>always; must also be <code>Secure</code></td><td>genuine cross-site needs, such as an embedded widget</td></tr>
+  </table>
+  <pre data-snip="plaintext" data-name="a well-made session cookie">Set-Cookie: __Host-session=9f1c2e7a...; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600</pre>
+  <p>The <code>__Host-</code> prefix makes the browser refuse the cookie unless it is <code>Secure</code>, has <code>Path=/</code> and no <code>Domain</code>, so a subdomain cannot overwrite it. Some browsers treat cookies without a SameSite attribute as Lax, but not all; set it explicitly.</p>
+  <p><b>"Same-site" is not "same-origin".</b> A site is the scheme plus the registrable domain, so <code>shop.example.com</code> and <code>blog.example.com</code> are the <i>same site</i>. A compromised or user-content subdomain can therefore still send same-site requests. SameSite is a strong layer, not the only one.</p>
+  <p><b>Defence 2: CSRF tokens.</b> The server puts a random token in the page (a hidden field or a meta tag) and requires it back on every state-changing request; a forged form on another site cannot know it. The <b>synchroniser token</b> pattern stores it in the session; the <b>double-submit cookie</b> pattern puts it in a cookie and requires the same value in a header, ideally signed and tied to the session.</p>
+  <p><b>Defence 3: check <code>Origin</code></b> (or <code>Referer</code>) on state-changing requests, and for JSON APIs require a custom header or <code>application/json</code>, which forces a preflight that other sites will fail.</p>
+  <p><b>Always:</b> GET must never change data, because Lax cookies do travel on cross-site GET links. Frameworks help: Spring Security enables CSRF protection by default for session-based apps.</p>
+</section>
+
+<section class="part">
+  <h3>XSS types and CSP</h3>
+  <p><b>XSS</b> (cross-site scripting) is attacker-controlled script running inside your page, with your user's session. It defeats almost every other defence, including CSRF tokens, because the script runs as your own page.</p>
+  <ul>
+    <li><b>Stored XSS:</b> a product review containing a script is saved in the database and runs for every visitor.</li>
+    <li><b>Reflected XSS:</b> <code>/search?q=&lt;script&gt;…</code> is echoed into the results page; the attacker sends victims the link.</li>
+    <li><b>DOM-based XSS:</b> the page's own JavaScript reads <code>location.hash</code> and writes it with <code>innerHTML</code>. The server never even sees the payload, because the part after <code>#</code> is not sent.</li>
+  </ul>
+  <p>Run the playground: the same comment is written once with <code>innerHTML</code> (parsed as HTML, so the image's error handler runs) and once with <code>textContent</code> (shown as plain text). Try other payloads, such as a link with <code>href="javascript:..."</code>.</p>
+  <textarea data-play="html" data-name="Try it: innerHTML runs attacker code, textContent does not"><!doctype html>
+<style>
+  body { font-family: sans-serif; font-size: 14px; padding: 6px; }
+  .box { border: 1px solid #bbb; border-radius: 6px; padding: 6px; margin: 6px 0; }
+</style>
+<p>A comment from the database, shown two ways:</p>
+<div id="unsafe" class="box"></div>
+<div id="safe" class="box"></div>
+<script>
+  const comment = 'Nice phone <img src="x" onerror="console.log(\'XSS: attacker code ran inside the page\')">';
+  document.getElementById('unsafe').innerHTML = comment;   // parsed as HTML
+  document.getElementById('safe').textContent = comment;   // shown as text
+  console.log('The first box ran the handler; the second shows the tags as text.');
+</script></textarea>
+  <p><b>Defences, in order of importance.</b></p>
+  <ol>
+    <li><b>Encode output for its context.</b> HTML text, HTML attributes, JavaScript strings and URLs each need different escaping. Template engines and React do HTML text escaping for you; the danger is the escape hatches: <code>dangerouslySetInnerHTML</code>, <code>innerHTML</code>, Thymeleaf's <code>th:utext</code>, and user-supplied links (allow only <code>https:</code>).</li>
+    <li><b>Sanitise</b> when you truly must accept HTML (a rich text editor), with a maintained sanitiser such as DOMPurify, never your own regex.</li>
+    <li><b>Content Security Policy (CSP)</b>: a response header that tells the browser which scripts may run. A strict policy with a fresh random <b>nonce</b> per response blocks injected inline scripts even when an encoding bug slips through.</li>
+  </ol>
+  <pre data-snip="plaintext" data-name="a strict CSP">Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-4f9a2c7b1e'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'</pre>
+  <p>Only <code>&lt;script nonce="4f9a2c7b1e"&gt;</code> tags and files from your own origin run; inline event handlers such as <code>onerror=</code> are blocked; <code>frame-ancestors 'none'</code> also stops clickjacking. Roll out with <code>Content-Security-Policy-Report-Only</code> first to see what would break. CSP is a safety net under correct encoding, not a replacement for it; <code>'unsafe-inline'</code> in <code>script-src</code> switches most of its protection off.</p>
+</section>
+
+<section class="part">
+  <h3>SSRF</h3>
+  <p><b>SSRF</b> (server-side request forgery): your server fetches a URL that a user supplied (a webhook, "import image from URL", a PDF renderer), and the user points it at something only your server can reach: <code>http://localhost:8080/admin</code>, an internal service, or the cloud <b>metadata endpoint</b> <code>http://169.254.169.254/</code>, which on many cloud setups hands out the machine's credentials. Your server becomes the attacker's proxy inside your network.</p>
+  <p>Defences: allow only <code>http</code>/<code>https</code> (and ideally an allow-list of hosts); resolve the name, reject private, loopback and link-local addresses, then connect to <i>that same IP</i> so a second DNS answer cannot switch it (<b>DNS rebinding</b>); do not follow redirects, or re-check each hop; run fetchers in a network segment with no route to internal services; on AWS require IMDSv2, which needs a session token the attacker's simple GET cannot obtain.</p>
+  <p>Attackers hide addresses in odd spellings, so always <b>parse first, then check</b>. The URL parser normalises <code>0x7f000001</code>, <code>2130706433</code> and <code>127.1</code> to <code>127.0.0.1</code>. Try adding your own URLs.</p>
+  <textarea data-play="js" data-name="Try it: an SSRF check that parses before it judges">const BLOCKED = [            // [network, prefix bits, why]
+  ['0.0.0.0', 8, 'this network'], ['10.0.0.0', 8, 'private'], ['127.0.0.0', 8, 'loopback'],
+  ['169.254.0.0', 16, 'link-local: cloud metadata'], ['172.16.0.0', 12, 'private'], ['192.168.0.0', 16, 'private']
+];
+const toInt = ip => ip.split('.').reduce((n, part) => n * 256 + Number(part), 0);
+const inNet = (ip, [net, bits]) =>
+  Math.floor(toInt(ip) / 2 ** (32 - bits)) === Math.floor(toInt(net) / 2 ** (32 - bits));
+
+function check(raw) {
+  let u;
+  try { u = new URL(raw); } catch (e) { return 'REJECT  not a valid URL'; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return 'REJECT  scheme ' + u.protocol;
+  const host = u.hostname;
+  if (host === 'localhost' || host.endsWith('.localhost')) return 'REJECT  localhost';
+  if (host.startsWith('[')) return 'REJECT  IPv6 literal ' + host + ' (check ::1, fc00::/7, fe80::/10 too)';
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const hit = BLOCKED.find(r => inNet(host, r));
+    return hit ? 'REJECT  ' + host + ' is ' + hit[2] : 'ALLOW   public address ' + host;
+  }
+  return 'PENDING ' + host + ' is a name: resolve it, check the IP, connect to that IP';
+}
+
+[
+  'https://images.example.com/cat.png',
+  'http://169.254.169.254/latest/meta-data/',
+  'http://127.1:8080/admin',
+  'http://0x7f000001/',
+  'http://2130706433/',
+  'http://example.com@192.168.1.10/',
+  'file:///etc/passwd',
+  'http://8.8.8.8/'
+].forEach(u => console.log(u + '\n    ' + check(u)));</textarea>
+</section>
+
+<section class="part">
+  <h3>Rate limiting and brute-force protection</h3>
+  <p>Login, OTP and password-reset endpoints are where guessing attacks land. The numbers show why limits matter. A 6-digit OTP has 1,000,000 values, so a guesser needs about 500,000 tries on average.</p>
+  <div class="formula">no limit, 100 tries a second:
+  500,000 ÷ 100 = 5,000 s ≈ 83 min
+5 tries per 15 min per account:
+  480 tries a day
+  500,000 ÷ 480 ≈ 1,042 days
+(an OTP should also expire after
+ 3 to 5 wrong tries)</div>
+  <ul>
+    <li><b>Limit on several keys</b>: per account, per IP, and per account + IP. <b>Credential stuffing</b> (trying leaked email-password pairs across many accounts from many IPs) beats per-IP limits alone; per-account limits, breached-password checks and MFA beat it.</li>
+    <li><b>Prefer slowing down to locking out.</b> A hard lock after 5 failures lets anyone lock out a victim on purpose. Use growing delays, a CAPTCHA after a few failures, and an email to the user.</li>
+    <li><b>Make each guess expensive</b> for an attacker with a stolen database: hash passwords with argon2id, or bcrypt with a work factor of at least 10. Rate-limit <i>before</i> hashing, or the slow hash becomes a denial-of-service lever.</li>
+    <li>Answer <code>429 Too Many Requests</code> with a <code>Retry-After</code> header. The algorithms (token bucket, sliding window) are worked through in <a href="#lesson-sd-cases">System Design Case Studies</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Secrets management</h3>
+  <ul>
+    <li><b>Never in git.</b> A secret committed once stays in history even after you delete the file. Scan with a tool such as gitleaks in CI, and if one leaks, <b>rotate it</b>; deleting the commit is not enough.</li>
+    <li><b>Where secrets live:</b> a secret manager (HashiCorp Vault, AWS Secrets Manager, GCP Secret Manager, Azure Key Vault), injected at run time as environment variables or files. Kubernetes Secrets are only base64-encoded unless encryption at rest is turned on.</li>
+    <li><b>Prefer short-lived credentials</b>: cloud workload identities and IAM roles instead of long-lived access keys; database credentials issued per service with least privilege.</li>
+    <li><b>Rotate</b> on a schedule and on every staff exit, and design code to reload secrets without a redeploy.</li>
+    <li><b>Do not log them.</b> Mask <code>Authorization</code> headers, tokens and passwords in logs and error reports.</li>
+    <li><b>Frontend has no secrets.</b> Anything in the JavaScript bundle, including build-time variables such as <code>VITE_…</code> or <code>NEXT_PUBLIC_…</code>, is public. Keys that must stay secret belong on a server.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Dependency vulnerabilities</h3>
+  <p>A typical service ships far more third-party code than its own, most of it as <b>transitive</b> dependencies you never chose directly. Log4Shell in 2021 showed the risk: a logging library could be made to load and run remote code just by logging a crafted string.</p>
+  <ul>
+    <li><b>Know what you ship:</b> lockfiles (<code>package-lock.json</code>, Gradle lockfiles), <code>npm ci</code> in CI, and an <b>SBOM</b> (software bill of materials, for example in CycloneDX format).</li>
+    <li><b>Scan continuously:</b> <code>npm audit</code>, OWASP Dependency-Check for Maven and Gradle, and automated update pull requests from Dependabot or Renovate.</li>
+    <li><b>Prioritise sensibly:</b> a critical score in a test-only library matters less than a medium one in code reachable from the internet. Ask: is the vulnerable function used, and is it exposed?</li>
+    <li><b>Supply-chain attacks:</b> typo-squatted package names, hijacked maintainer accounts and malicious install scripts. Review new dependencies, prefer well-maintained ones, and consider <code>npm ci --ignore-scripts</code> where install scripts are not needed.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>In code: CORS in Spring Security</h3>
+  <p>A typical configuration for a single-page app on <code>app.example.com</code> calling an API with cookies. CSRF protection stays on (the default); for a JavaScript app, follow the "CSRF for JavaScript applications" part of the Spring Security reference, because the recommended set-up has changed between versions.</p>
+  <pre data-snip="java" data-name="SecurityConfig.java">import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .cors(Customizer.withDefaults())   // uses the CorsConfigurationSource bean below
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers("/api/login").permitAll()
+                .anyRequest().authenticated());
+        return http.build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of("https://app.example.com"));   // exact, never "*" with cookies
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        config.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(600L);                                        // seconds a preflight may be reused
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
+    }
+}</pre>
+</section>
+
+<section class="part">
+  <h3>Threat-modelling a login API, interview style</h3>
+  <p>"How would you secure our login API?" is best answered with a short, structured <b>threat model</b>: draw the data flow, name the assets, walk through the threats, then mitigations and what you would monitor. Say the steps out loud.</p>
+  <svg viewBox="0 0 640 260" width="100%" role="img" aria-label="Data flow for login. The browser, outside the trust boundary, posts to the API gateway, which applies TLS and rate limits. The gateway forwards to the auth service, which reads password hashes from the user database, stores refresh tokens in a token store and writes to an audit log.">
+    <line class="d-line" x1="152" y1="14" x2="152" y2="250"/>
+    <text class="d-muted" x="160" y="28">trust boundary: the internet ends here</text>
+    <rect class="d-bad" x="16" y="96" width="116" height="50" rx="8"/>
+    <text class="d-text" x="74" y="117" text-anchor="middle">Browser</text>
+    <text class="d-muted" x="74" y="135" text-anchor="middle">untrusted input</text>
+    <text class="d-muted" x="74" y="166" text-anchor="middle">POST /login</text>
+    <rect class="d-box" x="172" y="96" width="126" height="50" rx="8"/>
+    <text class="d-text" x="235" y="117" text-anchor="middle">API gateway</text>
+    <text class="d-muted" x="235" y="135" text-anchor="middle">TLS, rate limits</text>
+    <rect class="d-hl" x="330" y="96" width="132" height="50" rx="8"/>
+    <text class="d-text" x="396" y="117" text-anchor="middle">Auth service</text>
+    <text class="d-muted" x="396" y="135" text-anchor="middle">checks password</text>
+    <rect class="d-box" x="500" y="40" width="126" height="46" rx="8"/>
+    <text class="d-text" x="563" y="59" text-anchor="middle">User DB</text>
+    <text class="d-muted" x="563" y="76" text-anchor="middle">argon2id hashes</text>
+    <rect class="d-box" x="500" y="108" width="126" height="46" rx="8"/>
+    <text class="d-text" x="563" y="127" text-anchor="middle">Token store</text>
+    <text class="d-muted" x="563" y="144" text-anchor="middle">refresh tokens</text>
+    <rect class="d-box" x="500" y="176" width="126" height="46" rx="8"/>
+    <text class="d-text" x="563" y="195" text-anchor="middle">Audit log</text>
+    <text class="d-muted" x="563" y="212" text-anchor="middle">who, when, where</text>
+    <line class="d-arrow" x1="133" y1="121" x2="168" y2="121"/>
+    <path class="d-arrow" d="M 162 116 L 168 121 L 162 126"/>
+    <line class="d-arrow" x1="299" y1="121" x2="326" y2="121"/>
+    <path class="d-arrow" d="M 320 116 L 326 121 L 320 126"/>
+    <line class="d-arrow" x1="463" y1="108" x2="496" y2="68"/>
+    <line class="d-arrow" x1="463" y1="126" x2="496" y2="130"/>
+    <line class="d-arrow" x1="463" y1="140" x2="496" y2="196"/>
+  </svg>
+  <p><b>Assets:</b> passwords and their hashes, sessions and refresh tokens, users' personal data. <b>Entry points:</b> <code>/login</code>, <code>/refresh</code>, <code>/logout</code>, <code>/forgot-password</code>, <code>/reset-password</code>. Then walk <b>STRIDE</b>, one letter per threat type:</p>
+  <table class="mini">
+    <tr><th>Threat</th><th>On a login API</th><th>Mitigation</th></tr>
+    <tr><td><b>S</b>poofing</td><td>credential stuffing, guessed passwords, phished OTPs</td><td>per-account and per-IP limits, breached-password check, MFA (prefer passkeys or an authenticator app over SMS)</td></tr>
+    <tr><td><b>T</b>ampering</td><td>edited token claims (<code>role: admin</code>)</td><td>signature check with a fixed algorithm; roles read from the server, not from the request</td></tr>
+    <tr><td><b>R</b>epudiation</td><td>"I never logged in from there"</td><td>audit log: user id, time, IP, user agent, result, correlation id; tamper-resistant storage</td></tr>
+    <tr><td><b>I</b>nformation disclosure</td><td>"no such user" versus "wrong password" reveals which emails exist; timing does too</td><td>one message ("invalid email or password"); hash a dummy password when the user is missing; TLS everywhere; no secrets in logs</td></tr>
+    <tr><td><b>D</b>enial of service</td><td>floods of slow password hashes; deliberate lock-outs</td><td>rate-limit before hashing; soft delays instead of hard locks</td></tr>
+    <tr><td><b>E</b>levation of privilege</td><td>session fixation; mass assignment (<code>{"role":"admin"}</code> in a sign-up body)</td><td>issue a new session id at login; bind request bodies to DTOs with only allowed fields</td></tr>
+  </table>
+  <p>Finish with <b>reset flows</b> (single-use, short-lived, hashed reset tokens; never reveal whether the email exists), <b>logout</b> (revoke the refresh token on the server, clear the cookie) and <b>monitoring</b> (alerts on failure-rate spikes and on many accounts failing from one network). Then state what is left: "the remaining risk is phishing; passkeys would remove most of it".</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Explain OAuth2 with PKCE."</b> Name the four roles, walk the six steps, say what PKCE stops (a stolen code is useless without the verifier) and why the implicit flow is discouraged.</li>
+    <li><b>"Where would you store a JWT in a browser?"</b> Give the trade-off, not a slogan: localStorage is exposed to XSS; httpOnly cookies need SameSite and CSRF tokens; a BFF keeps tokens off the browser entirely.</li>
+    <li><b>"What is CORS and does it secure my API?"</b> It is a browser-enforced relaxation of the same-origin policy; it protects users' browsers, not your API from other callers.</li>
+    <li><b>"Threat-model our login."</b> Use the structure above: data flow, assets, STRIDE, mitigations, residual risk, monitoring.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "How do you log a user out everywhere when tokens are stateless?" (short access tokens, revoke refresh tokens, token version per user). "Why is a CSRF token still needed if we use SameSite?" (same-site subdomains, older browsers, GET mistakes; defence in depth). "A user can enter a webhook URL. What could go wrong?" (SSRF: metadata endpoint, internal admin; parse, resolve, block ranges, pin the IP, no redirects).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Trusting the token's header.</b> Letting the <code>alg</code> field pick the algorithm enables <code>none</code> and algorithm confusion. Fix the algorithm per key.</li>
+    <li><b>Treating CORS as access control.</b> It only limits which web pages may read responses. Authenticate and authorise every request on the server.</li>
+    <li><b><code>Access-Control-Allow-Origin</code> reflected blindly</b> together with credentials, which gives every site in the world read access.</li>
+    <li><b>Changing data on GET.</b> Lax cookies travel on cross-site top-level GET navigations, so a single link or redirect can trigger it (and a cookie with no SameSite at all, in browsers that do not default to Lax, even travels on an image tag).</li>
+    <li><b>Long-lived access tokens with no revocation plan.</b> A leaked token then works for days.</li>
+    <li><b>Different error messages</b> for unknown email and wrong password, which hands attackers a list of real accounts.</li>
+    <li><b>Fetching user-supplied URLs without checks,</b> which turns your server into a proxy into your own network.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "The server decides: which algorithm, which origin, which roles. The browser only enforces what the server says, and only for browsers."</div>
+</section>

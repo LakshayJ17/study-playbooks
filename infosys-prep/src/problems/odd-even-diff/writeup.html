@@ -1,0 +1,113 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get an array of <code>N</code> numbers. Add up the numbers at <b>even positions</b> (0, 2, 4, ...) and the numbers at
+  <b>odd positions</b> (1, 3, 5, ...). Print <code>even sum - odd sum</code>.</p>
+  <p>Positions start from <b>0</b>, as in code. Input format used by the code: <code>N</code>, then the <code>N</code> numbers. In the code, N is <code>n</code> and the numbers are the array <code>a</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>5
+1 2 3 4 5</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> Even positions hold 1, 3, 5, which add up to 9. Odd positions hold 2, 4, which add up to 6. 9 - 6 = 3.</p>
+  <div class="callout warn"><b>Read your statement carefully</b> Only this question's name was reported. Some versions count positions
+  from 1, or print <code>odd - even</code>, or the absolute difference. Each is a one-line change. Check which one your statement wants
+  by working the sample by hand first.</div>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <p>This is a warm-up, the kind of question that often comes first in the test. It checks three basic skills:</p>
+  <table class="mini">
+    <tr><th>Skill</th><th>Where it shows up</th></tr>
+    <tr><td>reading input correctly</td><td>first n, then n numbers, maybe across several lines</td></tr>
+    <tr><td>using indices</td><td><code>i % 2 == 0</code> means an even position</td></tr>
+    <tr><td>choosing the right type</td><td>sums of 10<sup>5</sup> numbers up to 10<sup>9</sup> need 64 bits</td></tr>
+  </table>
+  <div class="cells"><span class="win">1</span><span class="cur">2</span><span class="win">3</span><span class="cur">4</span><span class="win">5</span></div>
+  <div class="cells-cap">Teal = even positions (0, 2, 4). Amber = odd positions (1, 3).</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"odd and even index"</span><span class="tech">check <code>i % 2</code> while looping once</span></li>
+    <li><span class="clue">"sum of" many numbers</span><span class="tech">use long in Java</span></li>
+  </ul>
+  <p>No special technique. One loop, two running totals. Finish these easy marks fast so you have time for the hard question.
+  See <a href="#concept-complexity">Speed limits</a> for why one loop over 10<sup>5</sup> numbers is instant.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>The direct way is already the best way: one pass, O(N). There is nothing to improve.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Start two totals at 0: <code>even_sum</code> and <code>odd_sum</code> (Java: <code>evenSum</code> and <code>oddSum</code>).</li>
+    <li>Loop <code>i</code> from 0 to n - 1. If <code>i % 2 == 0</code>, add <code>a[i]</code> to <code>even_sum</code>; otherwise add it to <code>odd_sum</code>.</li>
+    <li>Print <code>even_sum - odd_sum</code>.</li>
+  </ol>
+  <p>On the sample <code>1 2 3 4 5</code>, the two totals after each step are:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>a[i]</code></th><th><code>i % 2</code></th><th>goes to</th><th><code>even_sum</code></th><th><code>odd_sum</code></th></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>even</td><td>1</td><td>0</td></tr>
+    <tr><td>1</td><td>2</td><td>1</td><td>odd</td><td>1</td><td>2</td></tr>
+    <tr><td>2</td><td>3</td><td>0</td><td>even</td><td>4</td><td>2</td></tr>
+    <tr><td>3</td><td>4</td><td>1</td><td>odd</td><td>4</td><td>6</td></tr>
+    <tr><td>4</td><td>5</td><td>0</td><td>even</td><td><b>9</b></td><td><b>6</b></td></tr>
+  </table>
+  <p>Then <code>even_sum - odd_sum</code> = 9 - 6 = 3.</p>
+  <div class="callout tip"><b>Why this works</b> Every position is either even or odd, so every number lands in exactly one of the two totals.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="odd-even-diff"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: one total with a flipping sign.</b> Keep a single total <code>diff</code> and a <code>sign</code> that starts at +1. At each position add <code>sign * a[i]</code>, then flip the sign. Even positions get +1 and odd positions get -1, so <code>diff</code> ends up as <code>even_sum - odd_sum</code> without keeping two totals.</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th><code>sign</code></th><td>+1</td><td>-1</td><td>+1</td><td>-1</td><td>+1</td></tr>
+    <tr><th><code>a[i]</code></th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th><code>diff</code> after</th><td>1</td><td>-1</td><td>2</td><td>-2</td><td><b>3</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits just as well (use <code>long</code> in Java). Prefer it when a question asks for an "alternating sum" such as a<sub>0</sub> - a<sub>1</sub> + a<sub>2</sub> - ..., because that is exactly this loop.</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: jump by 2, no <code>%</code> test.</b> Even positions are 0, 2, 4, ..., so a loop that starts at 0 and steps by 2 visits only them. A second loop starts at 1 and steps by 2 for the odd positions. Each loop touches half of the numbers.</p>
+  <table class="mini">
+    <tr><th>loop</th><th>positions <code>i</code></th><th>values <code>a[i]</code></th><th>total</th></tr>
+    <tr><td><code>range(0, n, 2)</code></td><td>0, 2, 4</td><td>1, 3, 5</td><td><code>even_sum</code> = 9</td></tr>
+    <tr><td><code>range(1, n, 2)</code></td><td>1, 3</td><td>2, 4</td><td><code>odd_sum</code> = 6</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+  <p>It also fits the limits. Some people find it closer to the wording "sum of the elements at even indices". If your statement counts positions from 1, the two starting points swap.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>i % 2 == 0</code> mean an even position?</b> <code>%</code> gives the remainder after dividing. For i = 0, 1, 2, 3, 4 the remainders <code>i % 2</code> are 0, 1, 0, 1, 0. A remainder of 0 means i divides by 2 exactly, so i is even: positions 0, 2 and 4 hold 1, 3 and 5.</p>
+  <p><b>Why does <code>i</code> stop at n - 1?</b> Positions start at 0, so 5 numbers sit at positions 0 to 4. Python's <code>range(n)</code> and Java's <code>i &lt; n</code> both stop at 4 = n - 1. Going to 5 would read past the end of <code>a</code>.</p>
+  <p><b>Why <code>long</code> in Java and not <code>int</code>?</b> An <code>int</code> stops at 2,147,483,647 (about 2.1 &times; 10<sup>9</sup>). The test <code>1000000000 -1000000000 1000000000</code> already gives <code>even_sum</code> = 2,000,000,000 and an answer of 3,000,000,000, which does not fit. With 10<sup>5</sup> numbers up to 10<sup>9</sup>, a total can reach 5 &times; 10<sup>13</sup>. Python numbers never overflow, so Python needs no change.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Overflow.</b> 10<sup>5</sup> numbers of size 10<sup>9</sup> add up to 10<sup>14</sup>. An <code>int</code> holds only about 2.1 &times; 10<sup>9</sup>.</li>
+    <li><b>0-based or 1-based?</b> If the statement says "1st, 3rd, 5th element are odd positions", the meaning flips. Check with the sample.</li>
+    <li><b>Negative numbers.</b> They are allowed unless the statement says otherwise. The code handles them with no change.</li>
+  </ul>
+</section>

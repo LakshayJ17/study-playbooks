@@ -1,0 +1,20 @@
+{
+  "id": "auth",
+  "title": "Login and Security: Sessions, JWT and OAuth",
+  "part": "backend",
+  "order": 180,
+  "minutes": 55,
+  "short": "Prove who a user is, decide what they may do, store passwords safely, and choose between session cookies and JWTs; then refresh tokens and Login with Google.",
+  "labs": ["06_jwt"],
+  "revise": {
+    "idea": "Authentication asks who you are (fails with 401); authorisation asks what you may do (fails with 403). Store passwords only as slow salted hashes (bcrypt, scrypt, argon2). A session keeps login state on the server behind a cookie; a JWT carries signed, readable claims and is checked without a lookup, but cannot be revoked before it expires.",
+    "remember": "JWT = header.payload.signature, base64url, not encrypted. HS256 signature = HMAC-SHA256(secret, header + \".\" + payload), 32 bytes. Short access token (about 15 minutes) plus a refresh token that rotates."
+  },
+  "quiz": [
+    {"q": "You are logged in as a customer and call an admin-only API. Should the server answer 401 or 403?", "a": "<b>403 Forbidden</b>. The server knows who you are (authentication worked); you are just not allowed (authorisation failed). 401 is for a missing, invalid or expired login."},
+    {"q": "Why is storing <code>SHA-256(password)</code> not good enough?", "a": "SHA-256 is fast, so an attacker who steals the table can try billions of guesses a second. Without a salt, equal passwords also have equal hashes. Use a slow, salted password hash such as bcrypt, scrypt or argon2."},
+    {"q": "Is the payload of a JWT encrypted?", "a": "No. It is only <b>base64url-encoded</b>: anyone with the token can decode and read it. The signature proves it was not changed; it does not hide it. Never put secrets in a JWT."},
+    {"q": "How do you log out a user who holds a JWT access token?", "a": "You cannot un-issue it. Keep access tokens short (minutes), delete the refresh token on the server at logout, and if you must cut access at once, keep a small denylist of token ids (<code>jti</code>) until they expire."},
+    {"q": "In \"Login with Google\", does your server ever see the user's Google password?", "a": "No. The user types it on Google's own page. Your server only receives a short-lived <b>code</b>, swaps it with Google for tokens, and checks the <b>ID token</b> to learn who the user is."}
+  ]
+}

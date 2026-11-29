@@ -1,0 +1,20 @@
+{
+  "id": "spring-internals",
+  "title": "Spring Internals: Beans, Proxies and Transactions",
+  "part": "senior",
+  "order": 370,
+  "minutes": 65,
+  "short": "What the Spring container does at startup, why your beans are often proxies, how @Transactional really works (and when it silently does nothing), propagation, rollback rules, AOP, auto-configuration and profiles.",
+  "labs": [],
+  "revise": {
+    "idea": "Spring creates beans, injects their dependencies, runs @PostConstruct, then may wrap them in proxies. @Transactional, @Cacheable and @Async live in that proxy, so they apply only to calls that pass through it: a self-call with this.method() skips them.",
+    "remember": "By default only unchecked exceptions (RuntimeException, Error) roll back; checked exceptions commit unless rollbackFor says otherwise. REQUIRED joins the current transaction; REQUIRES_NEW suspends it and uses a second connection."
+  },
+  "quiz": [
+    {"q": "<code>placeAll()</code> (not transactional) calls <code>this.place()</code>, which is <code>@Transactional</code>. Does <code>place()</code> run in a transaction?", "a": "<b>No.</b> The transaction is started by the proxy, and <code>this.place()</code> is a call inside the real object that never passes the proxy."},
+    {"q": "A <code>@Transactional</code> method throws <code>IOException</code> (checked). Is the transaction rolled back by default?", "a": "<b>No, it commits.</b> By default only RuntimeException and Error trigger rollback. Use <code>rollbackFor = Exception.class</code> to roll back on checked exceptions."},
+    {"q": "Inner method (REQUIRED) throws a RuntimeException; the outer method catches it and returns normally. What happens at the end of the outer method?", "a": "Both share one transaction, which the inner failure marked rollback-only. The commit fails with <b>UnexpectedRollbackException</b> and nothing is saved."},
+    {"q": "Why is a prototype-scoped bean injected into a singleton not \"new each time\"?", "a": "Injection happens once, when the singleton is created, so it keeps that one instance. Ask for a fresh one each time with <code>ObjectProvider&lt;T&gt;.getObject()</code> (or <code>@Lookup</code>)."},
+    {"q": "Name two reasons to prefer constructor injection over field injection.", "a": "Dependencies can be <code>final</code> and are clearly visible in the constructor; the class can be created in a plain unit test without Spring; missing dependencies fail at startup; and circular dependencies show up immediately."}
+  ]
+}

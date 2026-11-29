@@ -1,0 +1,262 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>System design</b> is deciding which parts a software system needs and how they connect, so that it stays fast and keeps working when many people use it at once.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture: the college canteen</h3>
+  <p>At 1 pm, 500 students arrive at the canteen together. One counter and one cook cannot cope. So the canteen grows, one idea at a time, and every idea has a name in software:</p>
+  <table class="mini">
+    <tr><th>In the canteen</th><th>In software</th></tr>
+    <tr><td>A student asking for food</td><td><b>Client</b> (a phone or browser)</td></tr>
+    <tr><td>The counter that takes the order and serves it</td><td><b>Server</b></td></tr>
+    <tr><td>A helper at the door who sends each student to a free counter</td><td><b>Load balancer</b></td></tr>
+    <tr><td>A tray of ready samosas next to the counter</td><td><b>Cache</b></td></tr>
+    <tr><td>Small kiosks in each hostel with the popular snacks</td><td><b>CDN</b></td></tr>
+    <tr><td>The store-room register of everything in stock</td><td><b>Database</b></td></tr>
+    <tr><td>A photocopy of the register that anyone may read</td><td><b>Replica</b></td></tr>
+    <tr><td>Order slips in a box, picked up by the kitchen in turn</td><td><b>Message queue</b></td></tr>
+    <tr><td>The big godown for sacks and crates</td><td><b>Object storage</b></td></tr>
+  </table>
+  <p>Keep this picture in mind. The rest of the lesson takes these blocks one at a time, with one small example each.</p>
+</section>
+
+<section class="part">
+  <h3>Client and server</h3>
+  <p>A <b>client</b> is the program the user holds: a browser, a phone app. A <b>server</b> is a computer that waits for requests and answers them. When you open a notice-board app, the phone (client) sends <code>GET /api/notices</code> and the server replies with the list as JSON. Everything else in this lesson exists to help the server answer more requests, faster, without falling over.</p>
+  <p>Most web servers are <b>stateless</b>: they keep nothing about you in their own memory between requests. Your login lives in a token or in a shared store. That is what makes the next block possible, because any server can answer any request.</p>
+</section>
+
+<section class="part">
+  <h3>Load balancer: sharing the work</h3>
+  <p>A <b>load balancer</b> sits in front of several identical servers and decides which one gets each request. The simplest rule is <b>round robin</b>: A, then B, then C, then A again. It also sends every server a small <b>health check</b> every few seconds, and stops sending traffic to any server that does not answer.</p>
+  <p>The player sends 10 requests to three servers. After request 4, server B crashes. Watch the load balancer notice and skip it. Try making A crash after request 2, or type <code>none</code>.</p>
+  <div data-tracer="system-design-intro"></div>
+  <p>Real load balancers include nginx, HAProxy and the managed ones every cloud offers. Other rules exist too, such as "send to the server with the fewest open connections", but round robin is the one to explain first.</p>
+</section>
+
+<section class="part">
+  <h3>Cache and CDN: keep popular things close</h3>
+  <p>A <b>cache</b> is a small, fast store (usually in memory) that keeps copies of answers you will need again. On the notice board, 5,000 students read the same "Exam timetable" notice. Reading it from the database 5,000 times is wasteful; reading it once and keeping a copy is not. A request the cache can answer is a <b>hit</b>; one it cannot is a <b>miss</b>.</p>
+  <p>Run this tiny cache. Then add more <code>'notice:1'</code> entries to the list and watch the database reads stay at 2.</p>
+  <textarea data-play="js" data-name="Try it: a cache in front of a slow database">
+// A slow "database" and a cache in front of it
+const database = { 'notice:1': 'Exam timetable is out', 'notice:2': 'Library closed on Friday' };
+const cache = new Map();
+let databaseReads = 0;
+
+function readFromDatabase(key) {
+  databaseReads++;           // imagine each read takes 50 ms
+  return database[key];
+}
+
+function getNotice(key) {
+  if (cache.has(key)) {
+    console.log(key, '-> cache hit');
+    return cache.get(key);
+  }
+  console.log(key, '-> cache miss, reading the database');
+  const value = readFromDatabase(key);
+  cache.set(key, value);
+  return value;
+}
+
+const requests = ['notice:1', 'notice:1', 'notice:2', 'notice:1', 'notice:2'];
+requests.forEach(getNotice);
+console.log('Requests:', requests.length, '| database reads:', databaseReads);
+</textarea>
+  <p>The hard part of caching is <b>staleness</b>: if a teacher edits the notice, the cache still holds the old copy. The usual fix is to delete the cached copy whenever the data changes, and to give every entry an expiry time (a <b>TTL</b>, time to live). Redis is the most common cache server.</p>
+  <p>A <b>CDN</b> (content delivery network) is a cache spread over many cities. It keeps copies of files that do not change per user, such as images, PDFs, CSS and JavaScript, close to the people who download them. A student in Chennai gets the PDF from a CDN server in or near Chennai, not from your one server in Mumbai.</p>
+</section>
+
+<section class="part">
+  <h3>Database and replica</h3>
+  <p>The <b>database</b> is the system's long-term memory: users, notices, results. It is the one place where the truth lives, so it is usually the hardest part to scale.</p>
+  <p>Most apps read far more than they write: thousands of students read a notice that one teacher wrote. So we keep one main database (the <b>primary</b>) that takes all the writes, and one or more <b>replicas</b>: copies that receive every change from the primary and answer read queries. If the primary fails, a replica can be promoted to take its place.</p>
+  <div class="callout note"><b>A first look: replication lag</b> A replica receives changes a little after the primary, often within a fraction of a second, sometimes longer when it is busy. A teacher who posts a notice and immediately reloads might read from a replica that does not have it yet. Systems handle this by sending a user's reads to the primary for a short while after they write. The senior lesson <a href="#lesson-db-scaling">Databases at Scale</a> goes deeper.</div>
+</section>
+
+<section class="part">
+  <h3>Message queue: do slow work later</h3>
+  <p>When a teacher posts a notice, the app should alert 5,000 students. Sending 5,000 notifications inside the "post" request would make the teacher wait. Instead, the server saves the notice, drops a small job such as "send alerts for notice 17" into a <b>message queue</b>, and answers at once. A separate program, a <b>worker</b>, takes jobs from the queue one by one and does the slow part. If the worker is busy or restarting, jobs simply wait in the queue; nothing is lost.</p>
+  <textarea data-play="js" data-name="Try it: a queue between the web server and a worker">
+// The web server adds jobs quickly; a worker handles them at its own pace
+const queue = [];
+
+function postNotice(title) {
+  // 1. save the notice in the database (fast)
+  // 2. add a job instead of alerting 5,000 students right now
+  queue.push({ type: 'send-alerts', title });
+  console.log('Teacher posted:', title, '| jobs waiting:', queue.length);
+}
+
+function workerStep() {
+  const job = queue.shift();          // first in, first out
+  if (job) console.log('Worker sent alerts for:', job.title, '| jobs waiting:', queue.length);
+}
+
+postNotice('Exam timetable is out');
+postNotice('Library closed on Friday');
+postNotice('Sports day on Monday');
+workerStep();
+workerStep();
+workerStep();
+</textarea>
+  <p>Common message queues are RabbitMQ, Amazon SQS and Kafka. For a fresher interview, "a queue lets slow work happen in the background, and smooths out sudden bursts" is the key sentence.</p>
+</section>
+
+<section class="part">
+  <h3>Object storage: a place for big files</h3>
+  <p>Databases are good at small, structured rows. They are a poor place for a 5 MB PDF or a photo. <b>Object storage</b> is a service built for files: you save a file under a name (a <b>key</b>), such as <code>notices/17/timetable.pdf</code>, and get it back by that name. It is cheap, very durable and practically unlimited. Amazon S3 is the best-known example; every cloud has one.</p>
+  <p>The database then stores only the key next to the notice, and the CDN serves the file to students.</p>
+</section>
+
+<section class="part">
+  <h3>Vertical and horizontal scaling</h3>
+  <p><b>Scaling</b> means handling more work. There are two ways to do it.</p>
+  <svg viewBox="0 0 640 195" width="100%" role="img" aria-label="Left: vertical scaling, a small server with 2 CPUs is replaced by one bigger server with 16 CPUs. Right: horizontal scaling, a load balancer spreads requests over three identical servers.">
+    <text class="d-muted" x="20" y="18">Vertical: make one server bigger</text>
+    <rect class="d-box" x="20" y="84" width="80" height="50" rx="8"/>
+    <text class="d-text" x="60" y="114" text-anchor="middle">2 CPUs</text>
+    <line class="d-arrow" x1="102" y1="109" x2="138" y2="109"/>
+    <path class="d-arrow" d="M 131 114 L 138 109 L 131 104"/>
+    <rect class="d-hl" x="140" y="39" width="150" height="140" rx="8"/>
+    <text class="d-text" x="215" y="104.5" text-anchor="middle">16 CPUs</text>
+    <text class="d-muted" x="215" y="123.5" text-anchor="middle">one bigger server</text>
+    <text class="d-muted" x="340" y="18">Horizontal: add more servers</text>
+    <rect class="d-box" x="340" y="84" width="120" height="50" rx="8"/>
+    <text class="d-text" x="400" y="114" text-anchor="middle">Load balancer</text>
+    <rect class="d-hl" x="510" y="34" width="115" height="40" rx="8"/>
+    <text class="d-text" x="567.5" y="59" text-anchor="middle">Server 1</text>
+    <rect class="d-hl" x="510" y="89" width="115" height="40" rx="8"/>
+    <text class="d-text" x="567.5" y="114" text-anchor="middle">Server 2</text>
+    <rect class="d-hl" x="510" y="144" width="115" height="40" rx="8"/>
+    <text class="d-text" x="567.5" y="169" text-anchor="middle">Server 3</text>
+    <line class="d-arrow" x1="462" y1="100" x2="508" y2="58"/>
+    <path class="d-arrow" d="M 506.2 66.4 L 508 58 L 499.5 59"/>
+    <line class="d-arrow" x1="462" y1="109" x2="508" y2="109"/>
+    <path class="d-arrow" d="M 501 114 L 508 109 L 501 104"/>
+    <line class="d-arrow" x1="462" y1="118" x2="508" y2="160"/>
+    <path class="d-arrow" d="M 499.5 159 L 508 160 L 506.2 151.6"/>
+  </svg>
+  <table class="mini">
+    <tr><th></th><th>Vertical (scale up)</th><th>Horizontal (scale out)</th></tr>
+    <tr><td>What you do</td><td>Buy a bigger machine: more CPU, more memory</td><td>Add more machines behind a load balancer</td></tr>
+    <tr><td>Good</td><td>Simple; no code changes</td><td>Grows much further; one machine can fail and the rest carry on</td></tr>
+    <tr><td>Limit</td><td>There is a biggest machine, and price rises steeply near the top</td><td>Servers must be stateless; more moving parts to run</td></tr>
+    <tr><td>Canteen</td><td>A bigger kitchen with a faster cook</td><td>More counters</td></tr>
+  </table>
+  <p>Real systems use both: scale up until it gets expensive, then scale out. App servers are easy to scale out; databases are harder, which is why caches and replicas exist.</p>
+</section>
+
+<section class="part">
+  <h3>A small design: the college notice board</h3>
+  <p><b>The brief.</b> Teachers post notices, sometimes with a PDF. About 5,000 students read them on their phones. Students get an alert when something new is posted. Traffic peaks at 9 am and on results day.</p>
+  <p><b>First, the numbers.</b> If each student opens the app 4 times a day, that is 5,000 × 4 = 20,000 requests a day. A day has 86,400 seconds, so on average about 0.23 requests per second. Even if 2,000 students open it within the same 10 minutes at 9 am, that is 2,000 ÷ 600 ≈ 3.3 requests per second. One small server and one database handle this easily.</p>
+  <p>So <b>version 1</b> is just: phone, one app server, one database, and object storage for the PDFs. The picture below is the grown-up version, showing where each block would go if the app later served a whole university.</p>
+  <svg viewBox="0 0 640 370" width="100%" role="img" aria-label="The college notice-board design. Clients (phones and laptops) load the app files and PDFs from a CDN, which gets the PDFs from object storage. Other requests go to a load balancer, which spreads them over app server 1 and app server 2. The app servers read the latest notices from a cache, write to the main database, read from a replica, save PDFs to object storage, and put new-notice jobs on a message queue. A worker takes jobs from the queue and sends alerts.">
+    <rect class="d-box" x="10" y="150" width="120" height="64" rx="8"/>
+    <text class="d-text" x="70" y="177.5" text-anchor="middle">Clients</text>
+    <text class="d-muted" x="70" y="196.5" text-anchor="middle">phones, laptops</text>
+    <rect class="d-box" x="165" y="30" width="135" height="60" rx="8"/>
+    <text class="d-text" x="232.5" y="55.5" text-anchor="middle">CDN</text>
+    <text class="d-muted" x="232.5" y="74.5" text-anchor="middle">app files, PDFs</text>
+    <rect class="d-box" x="165" y="150" width="135" height="64" rx="8"/>
+    <text class="d-text" x="232.5" y="177.5" text-anchor="middle">Load balancer</text>
+    <text class="d-muted" x="232.5" y="196.5" text-anchor="middle">round robin</text>
+    <rect class="d-amber" x="335" y="30" width="135" height="60" rx="8"/>
+    <text class="d-text" x="402.5" y="55.5" text-anchor="middle">Object storage</text>
+    <text class="d-muted" x="402.5" y="74.5" text-anchor="middle">PDF attachments</text>
+    <rect class="d-hl" x="335" y="125" width="135" height="50" rx="8"/>
+    <text class="d-text" x="402.5" y="155" text-anchor="middle">App server 1</text>
+    <rect class="d-hl" x="335" y="190" width="135" height="50" rx="8"/>
+    <text class="d-text" x="402.5" y="220" text-anchor="middle">App server 2</text>
+    <rect class="d-ok" x="500" y="100" width="130" height="50" rx="8"/>
+    <text class="d-text" x="565" y="120.5" text-anchor="middle">Cache</text>
+    <text class="d-muted" x="565" y="139.5" text-anchor="middle">latest notices</text>
+    <rect class="d-amber" x="500" y="165" width="130" height="50" rx="8"/>
+    <text class="d-text" x="565" y="185.5" text-anchor="middle">Database</text>
+    <text class="d-muted" x="565" y="204.5" text-anchor="middle">the main copy</text>
+    <rect class="d-amber" x="500" y="230" width="130" height="50" rx="8"/>
+    <text class="d-text" x="565" y="250.5" text-anchor="middle">Replica</text>
+    <text class="d-muted" x="565" y="269.5" text-anchor="middle">a copy for reads</text>
+    <rect class="d-box" x="335" y="300" width="135" height="56" rx="8"/>
+    <text class="d-text" x="402.5" y="323.5" text-anchor="middle">Message queue</text>
+    <text class="d-muted" x="402.5" y="342.5" text-anchor="middle">new-notice jobs</text>
+    <rect class="d-box" x="500" y="300" width="130" height="56" rx="8"/>
+    <text class="d-text" x="565" y="323.5" text-anchor="middle">Worker</text>
+    <text class="d-muted" x="565" y="342.5" text-anchor="middle">sends alerts</text>
+    <line class="d-arrow" x1="132" y1="160" x2="163" y2="82"/>
+    <path class="d-arrow" d="M 165.1 90.4 L 163 82 L 155.8 86.7"/>
+    <line class="d-arrow" x1="132" y1="182" x2="163" y2="182"/>
+    <path class="d-arrow" d="M 156 187 L 163 182 L 156 177"/>
+    <line class="d-arrow" x1="302" y1="60" x2="333" y2="60"/>
+    <path class="d-arrow" d="M 326 65 L 333 60 L 326 55"/>
+    <line class="d-arrow" x1="302" y1="172" x2="333" y2="152"/>
+    <path class="d-arrow" d="M 329.8 160 L 333 152 L 324.4 151.6"/>
+    <line class="d-arrow" x1="302" y1="192" x2="333" y2="213"/>
+    <path class="d-arrow" d="M 324.4 213.2 L 333 213 L 330 204.9"/>
+    <line class="d-arrow" x1="402" y1="123" x2="402" y2="92"/>
+    <path class="d-arrow" d="M 407 99 L 402 92 L 397 99"/>
+    <line class="d-arrow" x1="472" y1="143" x2="498" y2="127"/>
+    <path class="d-arrow" d="M 494.7 134.9 L 498 127 L 489.4 126.4"/>
+    <line class="d-arrow" x1="472" y1="160" x2="498" y2="186"/>
+    <path class="d-arrow" d="M 489.5 184.6 L 498 186 L 496.6 177.5"/>
+    <line class="d-arrow" x1="472" y1="225" x2="498" y2="252"/>
+    <path class="d-arrow" d="M 489.5 250.4 L 498 252 L 496.7 243.5"/>
+    <line class="d-arrow" x1="402" y1="242" x2="402" y2="298"/>
+    <path class="d-arrow" d="M 397 291 L 402 298 L 407 291"/>
+    <line class="d-arrow" x1="472" y1="328" x2="498" y2="328"/>
+    <path class="d-arrow" d="M 491 333 L 498 328 L 491 323"/>
+    <line class="d-line" x1="565" y1="217" x2="565" y2="228"/>
+  </svg>
+  <p><b>When a student opens the app</b> (the read path):</p>
+  <ol class="steps">
+    <li>The phone downloads the app's files and any PDF from the <b>CDN</b>, which fetches PDFs from <b>object storage</b> the first time.</li>
+    <li>It asks for the list of notices. The <b>load balancer</b> sends the request to app server 1 or 2.</li>
+    <li>The app server checks the <b>cache</b> for the latest notices. On a miss, it reads from the <b>replica</b> and fills the cache.</li>
+  </ol>
+  <p><b>When a teacher posts a notice</b> (the write path):</p>
+  <ol class="steps">
+    <li>The PDF goes to <b>object storage</b>; the notice text and the PDF's key go to the main <b>database</b>.</li>
+    <li>The app server deletes the cached "latest notices" so nobody sees a stale list.</li>
+    <li>It puts a "send alerts" job on the <b>message queue</b> and replies to the teacher straight away. The <b>worker</b> sends the alerts.</li>
+  </ol>
+</section>
+
+<section class="part">
+  <h3>What a fresher interview may ask, and how deep to go</h3>
+  <p>Fresher interviews rarely ask for a full design. They check that you know what each block is <i>for</i>. A good answer has three parts: what it is, one example, one trade-off.</p>
+  <ul>
+    <li>"What is a load balancer?" and "What happens if one server dies?"</li>
+    <li>"Vertical versus horizontal scaling?"</li>
+    <li>"What is caching? Where would you add a cache in your project?" and "What is a CDN?"</li>
+    <li>"Why would you use a message queue?"</li>
+    <li>"SQL or NoSQL for this app?" (see <a href="#lesson-nosql">NoSQL</a>)</li>
+    <li>"What happens when you type a URL in the browser?" (see <a href="#lesson-how-the-web-works">How the Web Works</a>)</li>
+    <li>Sometimes: "Draw a simple design for a URL shortener or a notice board." Draw 4 to 6 boxes, explain the read and write paths, and mention one thing you would add as it grows.</li>
+  </ul>
+  <p>You do <i>not</i> need sharding schemes, Kafka internals or consistency models. If you are curious, <a href="#lesson-sd-method">System Design: A Method with Numbers</a> on the experienced track shows how seniors approach the same questions.</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>Start from the user.</b> "A student opens the app, the request goes to..." is easier to follow than a list of technologies.</li>
+    <li><b>Give each block a reason.</b> "A cache, because thousands of students read the same notice" beats "a cache, because it is fast".</li>
+    <li><b>Do a little arithmetic.</b> 20,000 requests a day is about 0.23 per second. Saying "one server is enough for now" with numbers shows good judgement.</li>
+    <li><b>Name one trade-off.</b> Caches can serve stale data; replicas can lag; more servers mean more to run.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Drawing every box for a tiny app.</b> Five thousand users do not need Kafka. Start simple and say what you would add, and when.</li>
+    <li><b>Storing files in the database.</b> Put files in object storage and keep only the key in the database.</li>
+    <li><b>Keeping login state in one server's memory.</b> Behind a load balancer, the next request may land on another server.</li>
+    <li><b>Forgetting the cache can be stale.</b> Always say how a cached copy gets removed or expires.</li>
+    <li><b>Confusing a replica with a backup.</b> A replica copies every change within moments, including a mistaken <code>DELETE</code>. Backups are separate copies from the past.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Spread it (load balancer), keep it close (cache, CDN), copy it (replica), queue it (message queue), store big files apart (object storage)."</div>
+</section>

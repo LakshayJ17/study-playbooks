@@ -1,0 +1,115 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> numbers in a row. For each number, look to its <b>right</b> and find the <b>first</b> number that is
+  <b>strictly bigger</b>. Print that bigger number, or <code>-1</code> if there is none.</p>
+  <p>Input format used by the code: <code>n</code>, then the <code>n</code> numbers. Output: <code>n</code> answers separated by spaces.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4
+4 5 2 25</pre></div>
+    <div><b>Output</b><pre>5 25 25 -1</pre></div>
+  </div>
+  <p class="why"><b>Why?</b> Right of 4, the first bigger number is 5. Right of 5, we skip 2 (smaller) and reach 25. Right of 2 is 25.
+  Nothing is right of 25, so it gets -1. A second sample: <code>1 3 2</code> gives <code>3 -1 -1</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>next greater</td><td>the <b>nearest</b> bigger value on the right, not the biggest</td></tr>
+    <tr><td>strictly bigger</td><td>an equal number does not count</td></tr>
+    <tr><td>-1 if none</td><td>numbers still waiting at the end get -1</td></tr>
+  </table>
+  <p>Picture people standing in a queue, each one looking to the right for someone <b>taller</b>. Walk along the queue.
+  Everyone who has not yet found a taller person waits in a <b>waiting room</b>. When a new tall person arrives, every shorter person
+  at the top of the waiting room says "found you!" and leaves. The waiting room is a <a href="#concept-stack">stack</a>.</p>
+  <div class="cells"><span>4</span><span class="ok">5</span><span class="dim">2</span><span class="ok">25</span></div>
+  <div class="cells-cap">4 finds 5. Then 5 and 2 both find 25 when it arrives.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"next greater" / "next smaller"</span><span class="tech">monotonic stack</span></li>
+    <li><span class="clue">"first element to the right that ..."</span><span class="tech">keep the unanswered ones on a stack</span></li>
+    <li><span class="clue">"nearest taller building", "warmer day"</span><span class="tech">same problem in a story</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">O(n<sup>2</sup>) is too slow; the stack gives O(n)</span></li>
+  </ul>
+  <p>The numbers waiting on the stack never increase from bottom to top: each one is smaller than or equal to the one below it (a bigger one
+  arriving would have answered and popped the smaller ones first). That is why it is called a <i>monotonic</i> stack. See <a href="#concept-stack">Stack</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For each position, scan to the right until you meet a bigger number. That is two nested loops, <code>O(n<sup>2</sup>)</code>.
+  For a sorted decreasing list like <code>9 8 7 6 ...</code> every scan runs to the end. Fine for <code>n</code> up to a few thousand
+  (partial marks), too slow for 10<sup>5</sup>.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Fill the answer list <code>ans</code> with <code>-1</code>.</li>
+    <li>Keep a <code>stack</code> of <b>indexes</b> still waiting for a bigger number.</li>
+    <li>For each index <code>i</code> from left to right: while the stack is not empty and the number at the top is <b>smaller</b> than <code>a[i]</code>
+    (<code>a[stack[-1]] &lt; a[i]</code>), pop it and set its answer: <code>ans[stack.pop()] = a[i]</code>.</li>
+    <li>Push <code>i</code> onto the stack (it now waits for its own answer).</li>
+    <li>Whatever is left on the stack at the end has no bigger number. Their <code>ans</code> stays <code>-1</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> When <code>a[i]</code> arrives, the smaller numbers at the top of the stack have
+  never seen anything bigger before (otherwise they would have left already). So <code>a[i]</code> is the <b>first</b> bigger one for them.
+  Each index is pushed once and popped at most once, so the total work is O(n) even with the inner <code>while</code> loop.</div>
+  <div class="callout note"><b>Memory hook</b> "Arrive, answer the shorter ones, then wait yourself."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="next-greater"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: walk from the right, keeping possible answers.</b> Go from the last number to the first. The stack now holds <b>values</b> to the right of <code>i</code> that could still be someone's answer, nearest on top.
+  For <code>a[i]</code>, first pop every value that is <code>&lt;= a[i]</code>: it cannot be the answer for <code>a[i]</code>, and it never will be for anyone further left either, because <code>a[i]</code> is nearer and at least as big.
+  Whatever is on top now is the answer for <code>a[i]</code> (or <code>-1</code> if the stack is empty). Then push <code>a[i]</code>.</p>
+  <table class="mini">
+    <tr><th>i</th><th>a[i]</th><th>pop</th><th>ans[i]</th><th>stack after (bottom to top)</th></tr>
+    <tr><td>3</td><td>25</td><td>nothing</td><td>-1 (empty)</td><td>25</td></tr>
+    <tr><td>2</td><td>2</td><td>nothing</td><td>25</td><td>25, 2</td></tr>
+    <tr><td>1</td><td>5</td><td>2</td><td>25</td><td>25, 5</td></tr>
+    <tr><td>0</td><td>4</td><td>nothing</td><td>5</td><td>25, 5, 4</td></tr>
+  </table>
+  <p>The result is <code>5 25 25 -1</code>, as before.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits just as well. Prefer it if you like each answer to be decided the moment you reach that number: here <code>ans[i]</code> is filled exactly when the loop is at <code>i</code>, and the stack can hold plain values instead of indexes.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What do <code>stack</code> and <code>ans</code> hold after each step?</b> On <code>4 5 2 25</code> (the stack holds indexes, bottom to top):</p>
+  <table class="mini">
+    <tr><th>i</th><th>a[i]</th><th>popped, and ans set</th><th>stack after</th><th>ans after</th></tr>
+    <tr><td>0</td><td>4</td><td>nothing (stack empty)</td><td>[0]</td><td>-1 -1 -1 -1</td></tr>
+    <tr><td>1</td><td>5</td><td>index 0, since 4 &lt; 5: ans[0] = 5</td><td>[1]</td><td>5 -1 -1 -1</td></tr>
+    <tr><td>2</td><td>2</td><td>nothing: a[1] = 5 is not smaller than 2</td><td>[1, 2]</td><td>5 -1 -1 -1</td></tr>
+    <tr><td>3</td><td>25</td><td>index 2 (2 &lt; 25), then index 1 (5 &lt; 25): ans[2] = ans[1] = 25</td><td>[3]</td><td>5 25 25 -1</td></tr>
+  </table>
+  <p>Index 3 is still on the stack at the end, so <code>ans[3]</code> keeps the <code>-1</code> it started with. That is why <code>ans</code> is filled with <code>-1</code> first.</p>
+  <p><b>A loop inside a loop: why is it still O(n)?</b> The inner <code>while</code> only pops, and each index can be popped once at most, because it is pushed only once. On the sample there are 4 pushes and 3 pops in total, whatever the order of the numbers. So the work is at most 2n steps.</p>
+  <p><b>What are <code>push</code>, <code>peek</code> and <code>pop</code> in Java?</b> With <code>Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;()</code>, <code>push(i)</code> puts <code>i</code> on top, <code>peek()</code> reads the top without removing it, and <code>pop()</code> removes the top and returns it. In Python the same three are <code>stack.append(i)</code>, <code>stack[-1]</code> and <code>stack.pop()</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Storing values instead of indexes.</b> You need the index to know <i>whose</i> answer to fill in. Store indexes, compare values.</li>
+    <li><b>Using &le; instead of &lt;.</b> Equal numbers are not "greater". With <code>2 2</code> both answers are -1.</li>
+    <li><b>Printing format.</b> Print all answers on one line separated by spaces, in the original order.</li>
+  </ul>
+</section>

@@ -1,0 +1,154 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A linked list is a chain of nodes, where each node holds a value and the address of the next node.</p>
+  <p>Infosys rarely gives linked lists in the main coding round, but they are a favourite in the technical interview. Learn three moves: walk, reverse, and slow/fast pointers.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p><b>A treasure hunt.</b> Each clue tells you two things: what is hidden here, and where the next clue is. To reach clue 5 you must follow clues 1, 2, 3 and 4 in order.
+  You cannot jump straight to clue 5. That is a linked list: easy to walk forward, slow to jump to a position.</p>
+  <svg viewBox="0 0 440 110" width="100%" role="img" aria-label="Three nodes holding 3, 7 and 1. Each node has an arrow to the next one. The last node points to null. A head label points at the first node.">
+    <text x="45" y="20" text-anchor="middle" font-size="12" class="d-muted">head</text>
+    <line x1="45" y1="26" x2="45" y2="44" class="d-arrow"/>
+    <line x1="45" y1="44" x2="40" y2="37" class="d-arrow"/>
+    <line x1="45" y1="44" x2="50" y2="37" class="d-arrow"/>
+    <rect x="20" y="48" width="50" height="36" rx="4" class="d-hl"/>
+    <rect x="70" y="48" width="26" height="36" rx="4" class="d-box"/>
+    <text x="45" y="71" text-anchor="middle" font-size="15" class="d-text">3</text>
+    <text x="83" y="71" text-anchor="middle" font-size="12" class="d-muted">next</text>
+    <line x1="96" y1="66" x2="146" y2="66" class="d-arrow"/>
+    <line x1="146" y1="66" x2="139" y2="61" class="d-arrow"/>
+    <line x1="146" y1="66" x2="139" y2="71" class="d-arrow"/>
+    <rect x="150" y="48" width="50" height="36" rx="4" class="d-hl"/>
+    <rect x="200" y="48" width="26" height="36" rx="4" class="d-box"/>
+    <text x="175" y="71" text-anchor="middle" font-size="15" class="d-text">7</text>
+    <text x="213" y="71" text-anchor="middle" font-size="12" class="d-muted">next</text>
+    <line x1="226" y1="66" x2="276" y2="66" class="d-arrow"/>
+    <line x1="276" y1="66" x2="269" y2="61" class="d-arrow"/>
+    <line x1="276" y1="66" x2="269" y2="71" class="d-arrow"/>
+    <rect x="280" y="48" width="50" height="36" rx="4" class="d-hl"/>
+    <rect x="330" y="48" width="26" height="36" rx="4" class="d-box"/>
+    <text x="305" y="71" text-anchor="middle" font-size="15" class="d-text">1</text>
+    <text x="343" y="71" text-anchor="middle" font-size="12" class="d-muted">next</text>
+    <line x1="356" y1="66" x2="396" y2="66" class="d-arrow"/>
+    <line x1="396" y1="66" x2="389" y2="61" class="d-arrow"/>
+    <line x1="396" y1="66" x2="389" y2="71" class="d-arrow"/>
+    <text x="404" y="71" font-size="13" class="d-text">null</text>
+    <text x="220" y="104" text-anchor="middle" font-size="12" class="d-muted">each node = a value + the address of the next node</text>
+  </svg>
+  <table class="mini">
+    <tr><th>Task</th><th>Array</th><th>Linked list</th></tr>
+    <tr><td>Get the i-th item</td><td>O(1), jump straight there</td><td>O(n), walk from the head</td></tr>
+    <tr><td>Insert at the front</td><td>O(n), shift everything right</td><td>O(1), point the new node at the old head</td></tr>
+    <tr><td>Insert after a node you already hold</td><td>O(n)</td><td>O(1), change two arrows</td></tr>
+    <tr><td>Memory</td><td>one solid block</td><td>scattered nodes, plus one pointer each</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p><b>The node.</b> In Python:</p>
+<pre>class Node:
+    def __init__(self, val):
+        self.val = val
+        self.next = None     # None means "this is the last node"</pre>
+  <p>In Java it is <code>class Node { int val; Node next; }</code>. "No next node" is <code>null</code> in Java and <code>None</code> in Python.</p>
+  <p><b>Walking the list</b> (traversal): start at the head and follow the arrows until you fall off the end.</p>
+<pre>cur = head
+while cur is not None:
+    print(cur.val)
+    cur = cur.next</pre>
+
+  <p><b>Reversing the list</b> uses three pointers: <code>prev</code> (the part already reversed), <code>cur</code> (the node we are fixing) and <code>nxt</code> (the rest).</p>
+  <ol class="steps">
+    <li>Start with <code>prev = None</code> and <code>cur = head</code>.</li>
+    <li><b>Save</b> the rest: <code>nxt = cur.next</code>. If you skip this, the rest of the list is lost.</li>
+    <li><b>Flip</b> the arrow: <code>cur.next = prev</code>.</li>
+    <li><b>Step</b> forward: <code>prev = cur</code>, <code>cur = nxt</code>.</li>
+    <li>When <code>cur</code> is None, <code>prev</code> is the new head.</li>
+  </ol>
+  <p>Example with <code>1 &rarr; 2 &rarr; 3</code>: after the first round, <code>1 &rarr; None</code> and we hold <code>2 &rarr; 3</code>.
+  After the second, <code>2 &rarr; 1 &rarr; None</code>. After the third, <code>3 &rarr; 2 &rarr; 1 &rarr; None</code>. Done.</p>
+
+  <p><b>Slow and fast pointers.</b> Move <code>slow</code> one node at a time and <code>fast</code> two nodes at a time.</p>
+  <ul>
+    <li><b>Middle of the list:</b> when <code>fast</code> reaches the end, <code>slow</code> is in the middle (fast went twice as far).</li>
+    <li><b>Does the list loop back on itself?</b> On a circular running track, a faster runner always laps a slower one. If the list has a loop, <code>fast</code> will land on <code>slow</code>. If it reaches None, there is no loop.</li>
+  </ul>
+<pre>slow = fast = head
+while fast is not None and fast.next is not None:
+    slow = slow.next
+    fast = fast.next.next
+    if slow is fast:
+        print("cycle found")
+        break</pre>
+  <p><b>Adding two numbers stored as lists.</b> Digits are often stored in reverse, so 342 is <code>2 &rarr; 4 &rarr; 3</code>. Add digit by digit with a carry, like school addition:
+  <code>2 &rarr; 4 &rarr; 3</code> + <code>5 &rarr; 6 &rarr; 4</code> = <code>7 &rarr; 0 &rarr; 8</code>, which is 342 + 465 = 807. Keep going while either list or the carry remains.</p>
+  <div class="callout tip"><b>Dummy head trick</b> When building a new list, start with a fake node <code>dummy</code> and a <code>tail = dummy</code>. Append with
+  <code>tail.next = node; tail = node</code>. At the end the real list is <code>dummy.next</code>. No special case for the first node.</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The top row shows the nodes in memory. The second row shows where each node's arrow points. Watch the arrows flip one by one.</p>
+  <div data-tracer="linked-list"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>This program reads <code>n</code> and <code>n</code> values, builds a linked list from them, reverses it with the three-pointer method, and prints the reversed list.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1) extra for the reversal</span></p>
+  <p>Each node is visited once. The reversal only uses three pointers, however long the list is.</p>
+  <p>For the input <code>3</code> / <code>1 2 3</code> (the example above and the player's default) it prints <code>3 2 1</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"reverse the linked list"</span><span class="tech">prev / cur / nxt: save, flip, step</span></li>
+    <li><span class="clue">"middle node"</span><span class="tech">slow and fast pointers</span></li>
+    <li><span class="clue">"detect a cycle", "loop in the list"</span><span class="tech">slow and fast pointers (Floyd)</span></li>
+    <li><span class="clue">"n-th node from the end"</span><span class="tech">move fast n steps ahead, then move both together</span></li>
+    <li><span class="clue">"merge two sorted lists"</span><span class="tech">dummy head + pick the smaller node each time</span></li>
+    <li><span class="clue">"digits stored in reverse order"</span><span class="tech">add with a carry, digit by digit</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> If you need the i-th item quickly or want binary search, use an array. In a stdin/stdout exam question that just gives numbers,
+  an array is usually simpler unless the question asks for a list.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why keep a <code>tail</code> pointer while building the list?</b> Without it, every new node would have to walk from <code>head</code> to the end first: for 5 values that is 0 + 1 + 2 + 3 + 4 = 10 hops, and for 10<sup>5</sup> values about 5 &times; 10<sup>9</sup> hops, far too slow. <code>tail</code> always holds the last node, so <code>tail.next = node; tail = node</code> adds a node in one step.</p>
+  <p><b>What do <code>prev</code>, <code>cur</code> and <code>nxt</code> hold after each round?</b> For <code>1 &rarr; 2 &rarr; 3</code>:</p>
+  <table class="mini">
+    <tr><th>round</th><th><code>nxt = cur.next</code></th><th><code>cur.next = prev</code></th><th><code>prev</code> after</th><th><code>cur</code> after</th></tr>
+    <tr><td>start</td><td></td><td></td><td>None</td><td>1</td></tr>
+    <tr><td>1</td><td>2</td><td>1 now points to None</td><td>1</td><td>2</td></tr>
+    <tr><td>2</td><td>3</td><td>2 now points to 1</td><td>2</td><td>3</td></tr>
+    <tr><td>3</td><td>None</td><td>3 now points to 2</td><td>3</td><td>None</td></tr>
+  </table>
+  <p><b>Why <code>head = prev</code> and not <code>head = cur</code>?</b> The loop stops only when <code>cur</code> is None: it has fallen off the end. In the last row above, <code>prev</code> is 3, the old last node, and the list now reads <code>3 &rarr; 2 &rarr; 1 &rarr; None</code> from it. The final walk starts again with <code>cur = head</code> and prints <code>3 2 1</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Changing <code>cur.next</code> before saving it.</b> The rest of the list is lost for good. Always save <code>nxt</code> first.</li>
+    <li><b>Returning the old head.</b> After reversing, the new head is <code>prev</code>, not <code>head</code>.</li>
+    <li><b>Null pointer errors.</b> Check <code>fast is not None and fast.next is not None</code> before <code>fast.next.next</code>.</li>
+    <li><b>Forgetting the last carry.</b> 999 + 1 needs one extra node for the final 1.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Reverse in groups of k:</b> reverse k nodes with the same three pointers, then connect the group to the next reversed group. See <a href="#problem-reverse-k-group">Reverse a Linked List in Groups of k</a>.</li>
+    <li><b>Palindrome list:</b> find the middle with slow/fast, reverse the second half, and compare the two halves.</li>
+    <li><b>Remove the n-th node from the end:</b> start both pointers at a dummy node before the head, move fast n steps ahead, then move both until fast is on the last node. Now slow sits just before the node to delete (the dummy makes deleting the head work too).</li>
+    <li><b>Merge two sorted lists:</b> compare the two heads, attach the smaller one to the tail, move on.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> Save next, flip the arrow, step forward. The new head is prev.</div>
+</section>

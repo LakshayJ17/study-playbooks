@@ -1,0 +1,292 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A message queue lets one service hand work to another without waiting for it: the producer drops a message in, the consumer takes it out when it is ready. Kafka extends this idea into a durable, replayable log split into partitions, which is how many systems move events between services at large scale.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>In a busy restaurant, the waiter does not stand in the kitchen until the dish is cooked. He pins the order ticket on a rail and goes back to the tables. The cooks take tickets from the rail when they are free. At a sudden rush the rail fills up, but nobody is turned away; the cooks work through it. If a cook goes on a break, the tickets simply wait. That rail is a <b>queue</b>: the waiter is the <b>producer</b>, the cooks are <b>consumers</b>, and a ticket is a <b>message</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Why queues</h3>
+  <ul>
+    <li><b>Decoupling.</b> The orders service publishes "order placed" and does not need to know that email, invoicing and analytics all react to it. Adding a fourth consumer needs no change to the producer.</li>
+    <li><b>Availability.</b> If the email service is down for ten minutes, messages wait in the queue instead of orders failing.</li>
+    <li><b>Smoothing spikes.</b> The queue absorbs a burst and the consumers work through it at their own steady pace.</li>
+    <li><b>Spreading work.</b> Ten consumers can share one queue, so you scale by adding consumers.</li>
+  </ul>
+  <p><b>A spike in numbers.</b> A flash sale sends 3,000 orders a second for one minute; normally there are 200. The email consumers can send 1,000 a second. During the spike the backlog grows by 2,000 a second, reaching 120,000 messages. After it, the backlog shrinks by 1,000 − 200 = 800 a second, so it takes 150 seconds to clear. Nothing was lost, but the last email of the spike went out about two minutes late. Run it, then try a capacity of <code>2500</code>.</p>
+  <textarea data-play="js" data-name="Try it: a queue absorbs a spike">
+// A flash sale: orders arrive faster than the email consumers can send.
+const capacity = 1000;                 // messages the consumers handle per second
+let backlog = 0;
+
+for (let second = 1; second <= 240; second++) {
+  const arriving = second <= 60 ? 3000 : 200;      // a 60-second spike, then normal traffic
+  backlog = Math.max(0, backlog + arriving - capacity);
+  if (second % 30 === 0) {
+    const waitSeconds = Math.round(backlog / capacity);
+    console.log(`after ${String(second).padStart(3)} s: ${String(backlog).padStart(6)} waiting, a new message waits about ${waitSeconds} s`);
+  }
+}
+</textarea>
+  <p>The flip side: a queue hides overload for a while. If the consumers are slower than the average arrival rate, not just the peak, the backlog grows forever. Watch the backlog (called <b>consumer lag</b> in Kafka) like any other health metric.</p>
+</section>
+
+<section class="part">
+  <h3>Point-to-point and publish/subscribe</h3>
+  <svg viewBox="0 0 620 240" width="100%" role="img" aria-label="Top: a producer puts messages in a queue; worker 1 and worker 2 each take different messages. Bottom: a publisher writes to a topic; the email service and the analytics service each receive every message.">
+    <rect class="d-box" x="20" y="30" width="100" height="40" rx="6"/>
+    <text class="d-text" x="70" y="55" text-anchor="middle">Producer</text>
+    <line class="d-arrow" x1="120" y1="50" x2="158" y2="50"/>
+    <polyline class="d-arrow" points="151,44 158,50 151,56"/>
+    <rect class="d-hl" x="160" y="30" width="150" height="40" rx="6"/>
+    <text class="d-text" x="235" y="55" text-anchor="middle">queue</text>
+    <line class="d-arrow" x1="310" y1="45" x2="418" y2="27"/>
+    <polyline class="d-arrow" points="410.9,23.3 418,27 412.5,32.8"/>
+    <line class="d-arrow" x1="310" y1="55" x2="418" y2="73"/>
+    <polyline class="d-arrow" points="412.5,67.2 418,73 410.9,76.7"/>
+    <rect class="d-box" x="420" y="10" width="140" height="34" rx="6"/>
+    <text class="d-text" x="490" y="32" text-anchor="middle">Worker 1</text>
+    <rect class="d-box" x="420" y="56" width="140" height="34" rx="6"/>
+    <text class="d-text" x="490" y="78" text-anchor="middle">Worker 2</text>
+    <text class="d-muted" x="310" y="112" text-anchor="middle">point-to-point: each message goes to one worker</text>
+
+    <rect class="d-box" x="20" y="150" width="100" height="40" rx="6"/>
+    <text class="d-text" x="70" y="175" text-anchor="middle">Publisher</text>
+    <line class="d-arrow" x1="120" y1="170" x2="158" y2="170"/>
+    <polyline class="d-arrow" points="151,164 158,170 151,176"/>
+    <rect class="d-amber" x="160" y="150" width="150" height="40" rx="6"/>
+    <text class="d-text" x="235" y="175" text-anchor="middle">topic</text>
+    <line class="d-arrow" x1="310" y1="165" x2="418" y2="147"/>
+    <polyline class="d-arrow" points="410.9,143.3 418,147 412.5,152.8"/>
+    <line class="d-arrow" x1="310" y1="175" x2="418" y2="193"/>
+    <polyline class="d-arrow" points="412.5,187.2 418,193 410.9,196.7"/>
+    <rect class="d-box" x="420" y="130" width="140" height="34" rx="6"/>
+    <text class="d-text" x="490" y="152" text-anchor="middle">Email service</text>
+    <rect class="d-box" x="420" y="176" width="140" height="34" rx="6"/>
+    <text class="d-text" x="490" y="198" text-anchor="middle">Analytics</text>
+    <text class="d-muted" x="310" y="232" text-anchor="middle">publish/subscribe: every subscriber gets every message</text>
+  </svg>
+  <ul>
+    <li><b>Point-to-point</b> (a work queue): each message is handled by exactly one of the competing consumers. Use it to share work, such as resizing uploaded images.</li>
+    <li><b>Publish/subscribe</b>: each subscriber receives its own copy of every message. Use it to broadcast facts, such as "order placed", to several independent services.</li>
+  </ul>
+  <p>Kafka combines both with <b>consumer groups</b>: every group gets every message (publish/subscribe between groups), and inside one group the messages are shared out (point-to-point between members).</p>
+</section>
+
+<section class="part">
+  <h3>Kafka in five words: topic, partition, offset, group, retention</h3>
+  <ul>
+    <li><b>Broker</b>: one Kafka server. A <b>cluster</b> is several brokers.</li>
+    <li><b>Topic</b>: a named stream of messages, such as <code>cart-events</code>.</li>
+    <li><b>Partition</b>: a topic is split into partitions, each an <b>append-only log</b> stored on a broker. Partitions are how Kafka scales: different partitions live on different brokers and are read in parallel.</li>
+    <li><b>Offset</b>: the position of a message inside its partition: 0, 1, 2 and so on. Offsets never change.</li>
+    <li><b>Key</b>: the producer usually sends a key with each message. The partition is chosen from <code>hash(key) % partitions</code>, so all messages with the same key land in the same partition. (Messages without a key are spread across partitions.)</li>
+    <li><b>Ordering</b>: Kafka keeps order <b>only within one partition</b>. Use the entity id (order id, customer id) as the key, and that entity's events stay in order.</li>
+    <li><b>Consumer group</b>: consumers that share the work under one group id. Each partition is assigned to exactly one consumer in the group, so a group can use at most as many consumers as there are partitions.</li>
+    <li><b>Committed offset</b>: for each group and partition, Kafka stores the next offset to read (in an internal topic called <code>__consumer_offsets</code>). After a crash or a rebalance, reading resumes from there.</li>
+    <li><b>Retention</b>: messages are not deleted when read. They stay for a configured time (by default seven days) or size. A new consumer group can read everything from the start, and an existing group can rewind to <b>replay</b>. With <b>log compaction</b>, Kafka instead keeps the latest message for each key, which suits "current state" topics.</li>
+    <li><b>Replication</b>: each partition is copied to several brokers (a replication factor of 3 is common). With the producer setting <code>acks=all</code>, a write is confirmed only once all in-sync copies have it.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player sends nine cart events to a topic with 3 partitions, lets a group of 2 consumers read for two polls, then adds a third consumer and shows the rebalance. Try <code>4</code> consumers after the join to see an idle one, or <code>1</code> consumer at the start.</p>
+  <div data-tracer="messaging"></div>
+</section>
+
+<section class="part">
+  <h3>Keys, partitions and changing the count</h3>
+  <p>Because the partition is <code>hash(key) % partitions</code>, adding partitions later changes where existing keys go: the same problem as modulo sharding in <a href="#lesson-db-scaling">Databases at Scale</a>. Messages for a key that moved can be read out of order around the change, because old ones sit in one partition and new ones in another. Choose the partition count with growth in mind. Run this to count the order ids that move when a topic grows from 3 to 4 partitions.</p>
+  <textarea data-play="js" data-name="Try it: which keys move when partitions grow">
+function hash(s) {            // a small, well-spread string hash (Kafka uses murmur2)
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return h >>> 0;
+}
+
+let moved = 0;
+for (let id = 101; id <= 110; id++) {
+  const key = 'order-' + id;
+  const before = hash(key) % 3, after = hash(key) % 4;
+  if (before !== after) moved++;
+  console.log(`${key}: partition ${before} -> ${after}${before === after ? '' : '   moved'}`);
+}
+console.log(`${moved} of 10 keys changed partition`);
+</textarea>
+  <p>Also watch for a <b>hot partition</b>: if one key is far busier than the rest (one huge seller, one celebrity), its partition, and the single consumer reading it, becomes the bottleneck.</p>
+</section>
+
+<section class="part">
+  <h3>Delivery guarantees</h3>
+  <p>The guarantee depends on <b>when the consumer commits its offset</b> relative to doing the work:</p>
+  <table class="mini">
+    <tr><th>Guarantee</th><th>How</th><th>After a crash</th></tr>
+    <tr><td><b>At-most-once</b></td><td>commit, then process</td><td>the message being processed is lost</td></tr>
+    <tr><td><b>At-least-once</b></td><td>process, then commit</td><td>the message is processed again: a duplicate</td></tr>
+    <tr><td><b>Exactly-once</b> (in practice)</td><td>at-least-once plus an idempotent consumer</td><td>the duplicate arrives but has no extra effect</td></tr>
+  </table>
+  <p>Here the consumer crashes while handling the second message, then restarts from its committed offset:</p>
+  <textarea data-play="js" data-name="Try it: commit before or after the work">
+const messages = [
+  { id: 'm1', text: 'email Asha' },
+  { id: 'm2', text: 'email Rahul' },
+  { id: 'm3', text: 'email Sana' }
+];
+
+function consume(mode) {
+  let committed = 0;               // the offset stored for our consumer group
+  const sent = [];                 // the side effect: emails actually sent
+  const processed = new Set();     // idempotent mode: ids already handled (lives in the database)
+
+  function handle(msg) {
+    if (mode === 'idempotent' && processed.has(msg.id)) return;   // a duplicate: skip it
+    sent.push(msg.id);
+    processed.add(msg.id);
+  }
+
+  // First run: the consumer crashes at offset 1.
+  for (let off = committed; off < messages.length; off++) {
+    if (mode === 'at-most-once') {
+      committed = off + 1;                 // commit first ...
+      if (off === 1) break;                // ... crash before sending
+      handle(messages[off]);
+    } else {
+      handle(messages[off]);               // send first ...
+      if (off === 1) break;                // ... crash before committing
+      committed = off + 1;
+    }
+  }
+  // Restart: carry on from the committed offset.
+  for (let off = committed; off < messages.length; off++) {
+    handle(messages[off]);
+    committed = off + 1;
+  }
+  console.log(`${mode.padEnd(13)} emails sent: ${sent.join(', ')}`);
+}
+
+consume('at-most-once');
+consume('at-least-once');
+consume('idempotent');
+</textarea>
+  <p><b>What Kafka itself offers.</b> The <b>idempotent producer</b> (<code>enable.idempotence=true</code>) stops a producer's retries from writing the same message twice into the log. <b>Kafka transactions</b> let a "read from topic A, write to topic B, commit the offset" step happen atomically, and consumers with <code>isolation.level=read_committed</code> see only committed results; Kafka Streams uses this for its exactly-once mode. Recent Kafka clients enable the idempotent producer and <code>acks=all</code> by default. But none of this covers side effects outside Kafka, such as an email, a payment call or a database row. For those, exactly-once in practice means <b>at-least-once delivery plus an idempotent consumer</b>.</p>
+  <p><b>The idempotent consumer.</b> Record each message id in a table in the <b>same database transaction</b> as the effect. A redelivered message finds its id already there and changes nothing. Here message <code>m-42</code>, "reserve 1 pair of headphones", is delivered twice:</p>
+  <textarea data-sql data-name="Try it: an idempotent consumer">
+CREATE TABLE processed_messages (message_id TEXT PRIMARY KEY);
+
+-- First delivery of m-42
+BEGIN;
+UPDATE products SET stock = stock - 1
+WHERE id = 5
+  AND NOT EXISTS (SELECT 1 FROM processed_messages WHERE message_id = 'm-42');
+INSERT INTO processed_messages VALUES ('m-42') ON CONFLICT DO NOTHING;
+COMMIT;
+
+-- The same message delivered AGAIN (the consumer crashed before committing its offset)
+BEGIN;
+UPDATE products SET stock = stock - 1
+WHERE id = 5
+  AND NOT EXISTS (SELECT 1 FROM processed_messages WHERE message_id = 'm-42');
+INSERT INTO processed_messages VALUES ('m-42') ON CONFLICT DO NOTHING;
+COMMIT;
+
+SELECT id, name, stock FROM products WHERE id = 5;
+</textarea>
+  <p>Stock goes from 10 to 9, not 8. In application code, the safest order is to insert the message id first and check how many rows were inserted: with a primary key on the id, two deliveries racing each other cannot both get "1 row inserted".</p>
+</section>
+
+<section class="part">
+  <h3>Dead-letter queues and retries</h3>
+  <p>A <b>poison message</b> is one that always fails, for example because of a malformed field. In Kafka, a consumer that retries it forever blocks its whole partition: every message behind it waits. In a classic queue, it bounces back and forth for ever.</p>
+  <ol class="steps">
+    <li>Retry a few times with backoff, for problems that may pass (a database briefly down).</li>
+    <li>Then move the message to a <b>dead-letter queue</b> (DLQ, or dead-letter topic), with the error and the original partition and offset attached, and carry on with the next message.</li>
+    <li>Alert on DLQ size. Someone inspects the messages, fixes the bug or the data, and <b>replays</b> them.</li>
+  </ol>
+  <p>Plain Kafka consumers have no built-in DLQ (Kafka Connect has one for its connectors); frameworks add it (in Spring Kafka, a <code>DeadLetterPublishingRecoverer</code> with the <code>DefaultErrorHandler</code>). RabbitMQ has <b>dead-letter exchanges</b>, and Amazon SQS has a redrive policy with a maximum receive count. Some teams add <b>retry topics</b> with growing delays (for example 1 minute, then 10 minutes) so slow retries do not block the main topic.</p>
+</section>
+
+<section class="part">
+  <h3>Back-pressure</h3>
+  <p><b>Back-pressure</b> is any way for a slow consumer to make the rest of the system slow down instead of falling over. Choices, roughly from gentlest:</p>
+  <ul>
+    <li><b>Scale consumers</b>, up to the number of partitions.</li>
+    <li><b>Pull, do not push.</b> Kafka consumers ask for the next batch when ready (<code>max.poll.records</code> limits the batch), so a slow consumer simply falls behind; it is never flooded. RabbitMQ pushes, so set a <b>prefetch</b> limit (<code>basic.qos</code>) to cap unacknowledged messages per consumer.</li>
+    <li><b>Bound the buffers.</b> An in-memory queue without a limit turns overload into an out-of-memory crash. With a limit, the producer must wait or get an error.</li>
+    <li><b>Reject at the edge.</b> Return HTTP 429 or 503 to clients when the backlog is too deep, rather than accepting work you cannot finish in time.</li>
+    <li><b>Shed or sample.</b> Drop low-value messages (for example, debug analytics) under pressure.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>RabbitMQ or Kafka</h3>
+  <table class="mini">
+    <tr><th></th><th>RabbitMQ</th><th>Kafka</th></tr>
+    <tr><td>Model</td><td>a message broker: exchanges route messages into queues</td><td>a distributed log: topics split into partitions</td></tr>
+    <tr><td>After a message is consumed</td><td>deleted once acknowledged</td><td>kept until retention expires</td></tr>
+    <tr><td>Replay old messages</td><td>no for ordinary queues (once acknowledged, it is gone); newer RabbitMQ <b>streams</b> are a log that can be replayed</td><td>yes, reset the group's offset</td></tr>
+    <tr><td>Ordering</td><td>per queue (with a single consumer)</td><td>per partition</td></tr>
+    <tr><td>Routing</td><td>rich: direct, topic patterns, fanout, headers</td><td>by topic and key only; consumers filter</td></tr>
+    <tr><td>Consumers</td><td>broker pushes, tracks each message's ack</td><td>consumers pull and track their own offset</td></tr>
+    <tr><td>Strong at</td><td>task queues, per-message routing, delayed and priority work</td><td>high-volume event streams, many independent readers, replay, stream processing</td></tr>
+  </table>
+  <p>A rough rule: if you need "do this job once, somewhere", a queue such as RabbitMQ or Amazon SQS is simpler. If you need "this happened; many systems should know, now and later", a log such as Kafka fits better.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>With Spring Kafka, a producer and a consumer group look like this. The key is the customer id, so each customer's cart events stay in order:</p>
+  <pre data-snip="java" data-name="CartEvents.java">import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CartEvents {
+    private final KafkaTemplate&lt;String, String&gt; kafka;
+
+    public CartEvents(KafkaTemplate&lt;String, String&gt; kafka) {
+        this.kafka = kafka;
+    }
+
+    public void publish(String customerId, String eventJson) {
+        kafka.send("cart-events", customerId, eventJson);   // topic, key, value
+    }
+
+    @KafkaListener(topics = "cart-events", groupId = "email-service")
+    public void onEvent(ConsumerRecord&lt;String, String&gt; record) {
+        System.out.printf("key=%s partition=%d offset=%d value=%s%n",
+                record.key(), record.partition(), record.offset(), record.value());
+        // Do the work idempotently. If this throws, the record is retried a few times.
+    }
+}</pre>
+  <p>By default Spring Kafka commits offsets itself after your listener has processed the records from each poll, which gives at-least-once delivery. Run more copies of the application with the same <code>groupId</code> and Kafka spreads the partitions across them.</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Why use a queue here?"</b> Decoupling, absorbing spikes, surviving a consumer outage. Also name the cost: eventual consistency, duplicates, ordering and monitoring lag.</li>
+    <li><b>"How does Kafka guarantee ordering?"</b> Only within a partition; choose the key so that events that must stay in order share it.</li>
+    <li><b>"How do you get exactly-once?"</b> Explain at-most-once and at-least-once by when the offset is committed, then idempotent consumers (message id recorded in the same transaction), and mention Kafka's idempotent producer and transactions for Kafka-to-Kafka pipelines.</li>
+    <li><b>"Consumers cannot keep up. What do you do?"</b> Check lag per partition, scale consumers up to the partition count, find hot partitions, speed up processing (batching), and apply back-pressure.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "What happens during a rebalance?" (consumption pauses while partitions are reassigned; cooperative sticky assignment and static membership keep it short). "Can you add partitions later?" (yes, but keys remap, so per-key ordering breaks around the change). "Where do poison messages go?" (retries, then a dead-letter topic with alerting and replay).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Assuming exactly-once delivery.</b> Plan for duplicates in every consumer that has side effects.</li>
+    <li><b>Expecting global order in a topic.</b> Order holds only per partition, so pick keys deliberately.</li>
+    <li><b>More consumers than partitions.</b> The extras sit idle. Partition count caps a group's parallelism.</li>
+    <li><b>Committing before processing</b> without meaning to. A crash silently loses that message.</li>
+    <li><b>Retrying a poison message forever.</b> It blocks its partition. Move it to a dead-letter topic.</li>
+    <li><b>Not monitoring consumer lag.</b> A queue hides a slow consumer until the backlog is hours deep.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Same key, same partition, same order. Commit after the work, and make the work safe to repeat."</div>
+</section>

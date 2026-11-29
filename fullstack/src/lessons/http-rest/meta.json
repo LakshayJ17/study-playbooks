@@ -1,0 +1,20 @@
+{
+  "id": "http-rest",
+  "title": "HTTP and REST API Design",
+  "part": "backend",
+  "order": 140,
+  "minutes": 55,
+  "short": "Methods, status codes and headers, then how to design clean REST URLs with safe retries, pagination, versioning and one error shape.",
+  "labs": ["03_rest_api"],
+  "revise": {
+    "idea": "A request is a method, a path, headers and an optional body; a response is a status code, headers and a body. REST names resources with plural nouns (/books/2) and uses the method for the action. GET, PUT and DELETE are idempotent; POST is not, so retried POSTs need an Idempotency-Key.",
+    "remember": "201 created (with Location), 204 done with no body, 401 who are you, 403 not allowed, 404 no such thing, 409 clashes with current state, 422 valid JSON that breaks the rules, 429 slow down."
+  },
+  "quiz": [
+    {"q": "Which status code fits each case: a new order was created; a delete worked; a logged-in user who is not an admin opens an admin page?", "a": "<b>201 Created</b> (with a <code>Location</code> header), <b>204 No Content</b>, and <b>403 Forbidden</b> (401 would mean the server does not know who they are)."},
+    {"q": "<code>DELETE /books/2</code> is sent twice. The first answer is 204, the second is 404. Is DELETE still idempotent?", "a": "Yes. Idempotent is about the <b>state on the server</b>: after one call or two, book 2 is gone. The responses may differ."},
+    {"q": "What is the difference between PUT and PATCH?", "a": "<b>PUT</b> replaces the whole resource with the body you send (missing fields are gone or rejected). <b>PATCH</b> changes only the fields you send. PUT is idempotent; PATCH is not guaranteed to be."},
+    {"q": "Page 1 showed posts 10, 9, 8. A new post 11 arrives. With <code>?offset=3&amp;limit=3</code>, what does page 2 show, and why?", "a": "<b>8, 7, 6</b>: post 8 appears twice, because the new post pushed every row down one place. Cursor pagination (<code>?after=8</code>) gives 7, 6, 5."},
+    {"q": "A POST /payments request times out. Is it safe for the app to send it again?", "a": "Only if it sends the <b>same Idempotency-Key</b> as the first attempt. The server then sees a retry and returns the saved result instead of charging twice."}
+  ]
+}

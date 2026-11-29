@@ -1,0 +1,20 @@
+{
+  "id": "messaging",
+  "title": "Message Queues and Kafka",
+  "part": "senior",
+  "order": 350,
+  "minutes": 60,
+  "short": "Why services pass messages through a queue, how Kafka's topics, partitions, offsets and consumer groups work, and what at-least-once delivery means for your code.",
+  "labs": [],
+  "revise": {
+    "idea": "A queue decouples producers from consumers and absorbs spikes. In Kafka a topic is split into partitions (append-only logs); a key always maps to the same partition, so order is kept per key; each partition is read by one consumer per group, and the group's committed offset says where to resume.",
+    "remember": "Commit after processing = at-least-once, so duplicates will come: make consumers idempotent by recording message ids in the same transaction as the effect. A group cannot use more consumers than partitions."
+  },
+  "quiz": [
+    {"q": "A topic has 3 partitions and the consumer group has 5 consumers. How many consumers do useful work?", "a": "<b>3</b>. Each partition is read by exactly one consumer in a group, so 2 consumers sit idle. To use more consumers, the topic needs more partitions."},
+    {"q": "Why do all events for order 101 arrive in order, but events for different orders may not?", "a": "The producer uses the order id as the <b>key</b>; the same key always goes to the same partition, and Kafka only guarantees order <b>within</b> a partition."},
+    {"q": "A consumer sends an email, then crashes before committing its offset. What happens after it restarts?", "a": "It resumes from the last committed offset and processes that message again: the email is sent <b>twice</b>. That is at-least-once delivery; dedupe with an idempotent consumer."},
+    {"q": "What is a dead-letter queue for?", "a": "A place to move a message that keeps failing (a \"poison\" message) after a few retries, so it stops blocking the messages behind it. Someone inspects it, fixes the cause and replays it."},
+    {"q": "Name one big difference between RabbitMQ and Kafka.", "a": "RabbitMQ deletes a message once it is acknowledged; Kafka keeps messages for a retention period (by default seven days), so consumers can <b>replay</b> from any offset and many groups can read the same data."}
+  ]
+}

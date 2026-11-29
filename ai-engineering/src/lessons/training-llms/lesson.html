@@ -1,0 +1,103 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An LLM is trained in three stages: first it learns to predict the next token over a huge amount of text, then it learns from example conversations to follow instructions, then it is tuned towards the answers people prefer.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a student. First they read a whole library, without anyone explaining anything: they just get very good at guessing what comes next on the page. Then a teacher shows them worked examples of good answers to questions. Finally, the teacher looks at two of their answers to the same question and says which one is better, again and again.</p>
+  <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Three stages from left to right. Stage 1, pretraining: predict the next token on trillions of tokens, giving a base model that continues text. Stage 2, instruction tuning: learn from example conversations, giving a model that follows instructions. Stage 3, preference tuning: pick the better answer using people or principles, giving a helpful assistant.">
+    <rect class="d-box" x="10" y="30" width="180" height="90" rx="6"/>
+    <text class="d-text" x="100" y="58" text-anchor="middle">1. Pretraining</text>
+    <text class="d-muted" x="100" y="82" text-anchor="middle">predict the next token</text>
+    <text class="d-muted" x="100" y="100" text-anchor="middle">on trillions of tokens</text>
+    <line class="d-arrow" x1="196" y1="75" x2="222" y2="75"/>
+    <path class="d-arrow" d="M 215 69 L 223 75 L 215 81"/>
+    <rect class="d-box" x="230" y="30" width="180" height="90" rx="6"/>
+    <text class="d-text" x="320" y="58" text-anchor="middle">2. Instruction tuning</text>
+    <text class="d-muted" x="320" y="82" text-anchor="middle">learn from example</text>
+    <text class="d-muted" x="320" y="100" text-anchor="middle">conversations</text>
+    <line class="d-arrow" x1="416" y1="75" x2="442" y2="75"/>
+    <path class="d-arrow" d="M 435 69 L 443 75 L 435 81"/>
+    <rect class="d-hl" x="450" y="30" width="180" height="90" rx="6"/>
+    <text class="d-text" x="540" y="58" text-anchor="middle">3. Preference tuning</text>
+    <text class="d-muted" x="540" y="82" text-anchor="middle">pick the better answer,</text>
+    <text class="d-muted" x="540" y="100" text-anchor="middle">by people or principles</text>
+    <text class="d-muted" x="100" y="150" text-anchor="middle">base model:</text>
+    <text class="d-muted" x="100" y="166" text-anchor="middle">continues any text</text>
+    <text class="d-muted" x="320" y="150" text-anchor="middle">follows</text>
+    <text class="d-muted" x="320" y="166" text-anchor="middle">instructions</text>
+    <text class="d-muted" x="540" y="150" text-anchor="middle">a helpful assistant</text>
+    <text class="d-muted" x="540" y="166" text-anchor="middle">you can talk to</text>
+  </svg>
+  <p>Each stage uses the same machinery you have already met: a loss that measures how wrong the model is, and <a href="#lesson-gradient-descent">gradient descent</a> to make it a little less wrong.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p><b>One sentence is many examples.</b> Take the text "chai is my favourite drink" and suppose each word is one token. Every position is a small test: given everything so far, predict the next token.</p>
+  <table class="mini">
+    <tr><th>The model sees</th><th>It must predict</th></tr>
+    <tr><td>chai</td><td>is</td></tr>
+    <tr><td>chai is</td><td>my</td></tr>
+    <tr><td>chai is my</td><td>favourite</td></tr>
+    <tr><td>chai is my favourite</td><td>drink</td></tr>
+  </table>
+  <p>So 5 tokens give 4 training examples. No person has to label anything: the text itself holds the right answers. That is why this stage can use so much text.</p>
+  <p><b>The loss for one example.</b> The model gives a probability to every token in its vocabulary. The <b>cross-entropy loss</b> (from <a href="#lesson-softmax">Scores to probabilities</a>) is −ln of the probability it gave to the right token.</p>
+  <div class="formula">before training : P("drink") = 0.2   ->  loss = −ln(0.2) = 1.609
+after training  : P("drink") = 0.7   ->  loss = −ln(0.7) = 0.357</div>
+  <p>Gradient descent nudges every weight in the model so the right token's probability goes up and the loss goes down. Repeat that for every position in every document.</p>
+  <p><b>The scale.</b> Meta reported training Llama 3 on over 15 trillion tokens. Using the rough rule from <a href="#lesson-tokens">Tokens</a> (a token is about three quarters of a word), that is around 11 trillion words. A person reading 250 words a minute for 8 hours a day reads 120,000 words a day, and would need more than 250,000 years to read that much. Most companies do not publish such numbers for their models, so do not trust figures you cannot trace to the people who built the model.</p>
+  <div class="formula">15,000,000,000,000 × 0.75      ≈ 11,250,000,000,000 words
+250 words × 60 minutes × 8 hours = 120,000 words a day
+11,250,000,000,000 ÷ 120,000     ≈ 93,750,000 days ≈ 257,000 years</div>
+</section>
+
+<section class="part">
+  <h3>Stage 2: instruction tuning</h3>
+  <p>After pretraining you have a <b>base model</b>. It is very good at continuing text, but it is not an assistant. Ask it "What is the capital of France?" and it may answer, or it may continue with three more quiz questions, because that is also a likely next piece of text.</p>
+  <p><b>Instruction tuning</b>, also called <b>supervised fine-tuning</b> (SFT), fixes this. People write many example conversations: an instruction and a good answer. The model is trained on them with the same next-token loss, so it learns the pattern "when there is a question, write a helpful answer in this style". This set is far smaller than the pretraining text, but it changes the model's behaviour a lot. The same technique, on your own examples, is in <a href="#lesson-fine-tuning">Fine-tuning</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Stage 3: preference tuning</h3>
+  <p>It is hard to write a perfect answer, but much easier to say which of two answers is better. Preference tuning uses that.</p>
+  <ol class="steps">
+    <li><b>RLHF</b> (reinforcement learning from human feedback). The model writes two answers to the same prompt. People choose the better one, many thousands of times.</li>
+    <li>A separate <b>reward model</b> is trained on those choices. It learns to give a score that predicts which answer people would prefer.</li>
+    <li>The LLM is tuned so that its answers get higher scores from the reward model: it moves towards the people's taste.</li>
+  </ol>
+  <p><b>Constitutional AI</b> is Anthropic's method, used in training Claude. Instead of relying only on people to judge every answer, the model is given a written list of principles, the "constitution". It critiques its own answers against those principles and revises them, and judgements based on the principles are used to tune the model. The rules the model is steered by are written down where people can read them.</p>
+  <p class="why">Preference tuning shapes how the model behaves: helpful, honest, careful with harmful requests, clear in tone. It does not add much new knowledge. What the model knows comes mostly from pretraining.</p>
+</section>
+
+<section class="part">
+  <h3>Why models make things up</h3>
+  <p>A model is trained to produce text that is <b>likely</b>, not text that is <b>checked</b>. It does not look facts up in a database while it writes. When it knows a fact well, the likely text is also the true text. When it half-knows, the likely-looking text can be wrong: a citation that sounds real, a function that does not exist, a date that is off by a year. This is called <b>hallucination</b>, and the wrong answer is often written just as confidently as a right one.</p>
+  <p>A model also has a <b>knowledge cutoff</b>: its training text stops at some date. Anything after that, such as last week's news, a new library version or your company's own documents, it simply never read.</p>
+  <div class="callout tip"><b>The prompt beats memory</b> Text in the context window is read directly, token by token, through attention. Knowledge from training is a blurry memory spread across billions of weights. So when it matters, put the facts into the prompt. An open-book exam beats a closed-book one.</div>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Give the model context.</b> Retrieve the relevant documents and put them in the prompt instead of hoping the model remembers. This is <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Ask for sources.</b> Ask the model to quote the passage it used, and to say when the documents do not contain the answer. Quotes can be checked in code.</li>
+    <li><b>Give it tools for fresh facts.</b> A search or database tool beats training memory for anything recent or private. See <a href="#lesson-tool-use">Tool use</a>.</li>
+    <li><b>Check with evals.</b> Keep a set of questions with known answers and measure how often the system gets them right. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Pick fine-tuning only for behaviour.</b> Fine-tuning changes style and format well; for facts, adding them to the prompt is usually cheaper and easier to update. See <a href="#lesson-fine-tuning">Fine-tuning</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Treating the model as a database.</b> It generates plausible text. For facts that matter, provide the source in the prompt and check the answer.</li>
+    <li><b>Forgetting the cutoff.</b> Asking about recent events or new library versions without giving context invites confident, outdated answers.</li>
+    <li><b>Trusting a confident tone.</b> Confidence in the wording says nothing about accuracy. Ask for quotes and verify them.</li>
+    <li><b>Quoting made-up training numbers.</b> Many training details are not published. Only repeat figures the builders themselves reported, such as Meta's 15 trillion tokens for Llama 3.</li>
+    <li><b>Fine-tuning to add facts.</b> Facts change; prompts are easy to update, weights are not. Use RAG for knowledge and fine-tuning for behaviour.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Read the library, copy the good examples, learn what people prefer. It still guesses, so hand it the book."</div>
+</section>

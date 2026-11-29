@@ -1,0 +1,137 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>A crate of oranges is laid out as a grid with <code>R</code> rows and <code>C</code> columns. Each cell holds one number:</p>
+  <ul>
+    <li><code>0</code>: an empty spot,</li>
+    <li><code>1</code>: a fresh orange,</li>
+    <li><code>2</code>: a rotten orange.</li>
+  </ul>
+  <p>Every minute, each rotten orange makes the fresh oranges right next to it rotten too: up, down, left and right (not diagonally).
+  Print the <b>fewest minutes</b> until no fresh orange is left. If some fresh orange can never rot, print <code>-1</code>.
+  If there is no fresh orange at the start, print <code>0</code>.</p>
+  <ul>
+    <li><code>1 &le; R, C &le; 500</code>, and every cell is 0, 1 or 2.</li>
+  </ul>
+  <p>Input format used by the code: <code>R C</code> on the first line, then <code>R</code> lines with <code>C</code> numbers each, separated by spaces.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>3 5
+2 1 1 0 1
+1 0 1 1 1
+0 1 1 1 2</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> The rot starts from both rotten corners at the same time. In minute 1, four fresh oranges next to the corners rot.
+  In minute 2, four more rot. In minute 3, the last two (row 1, column 2 and row 2, column 1) rot, and nothing fresh is left.
+  For the one-row crate <code>2 1 0 1</code> the answer is <code>-1</code>: the last orange sits behind an empty spot, so the rot can never reach it.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>a cell with an orange</td><td>a node in a graph</td></tr>
+    <tr><td>next to (up, down, left, right)</td><td>an edge between two nodes</td></tr>
+    <tr><td>all the rotten oranges at the start</td><td>many starting points (sources), all at distance 0</td></tr>
+    <tr><td>the minute an orange rots</td><td>its BFS distance from the <b>nearest</b> rotten orange</td></tr>
+    <tr><td>minutes until no fresh orange is left</td><td>the biggest of those distances</td></tr>
+    <tr><td>a fresh orange that never rots</td><td>a node no source can reach, so print -1</td></tr>
+  </table>
+  <p>Think of news spreading in a hostel. Each room is a cell. A few students already know the news. Every minute, each student who knows
+  tells the students in the rooms on both sides, above and below. Empty rooms pass nothing on. Since several students know at the start,
+  the news spreads from several rooms <b>at the same time</b>, and the two waves meet in the middle.</p>
+  <p>Here is the minute at which each orange in the sample rots (a dash is an empty spot):</p>
+  <table class="mini">
+    <tr><th></th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th><th>col 4</th></tr>
+    <tr><th>row 0</th><td><b>0</b></td><td>1</td><td>2</td><td>&ndash;</td><td>2</td></tr>
+    <tr><th>row 1</th><td>1</td><td>&ndash;</td><td>3</td><td>2</td><td>1</td></tr>
+    <tr><th>row 2</th><td>&ndash;</td><td>3</td><td>2</td><td>1</td><td><b>0</b></td></tr>
+  </table>
+  <p>The answer is the biggest number in this table: 3. Each orange takes the time from whichever rotten corner is closer.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"every minute it spreads to its neighbours"</span><span class="tech">BFS: one ring of the ripple per minute</span></li>
+    <li><span class="clue">many rotten oranges at the start</span><span class="tech">multi-source BFS: put all of them in the queue before the loop</span></li>
+    <li><span class="clue">"minimum minutes", "how long until"</span><span class="tech">the BFS level number is the minute</span></li>
+    <li><span class="clue">"print -1 if impossible"</span><span class="tech">count the fresh oranges; any left at the end were never reached</span></li>
+    <li><span class="clue">grid up to 500 &times; 500</span><span class="tech">visit each cell once: O(R &times; C)</span></li>
+  </ul>
+  <p>Spreading one step per minute is exactly how BFS grows, ring by ring (see <a href="#concept-graphs">Graphs: BFS &amp; DFS</a>).
+  It uses the same <code>dr</code>/<code>dc</code> arrays and the same "mark when you add" rule as <a href="#problem-islands">Number of Islands</a>.
+  The difference: islands starts a fresh BFS from each new piece of land, while here <b>one</b> BFS starts from all the rotten oranges together.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Simulate minute by minute. Each minute, scan the whole grid, find every fresh orange that touches a rotten one, and rot them all
+  (using a copy of the grid, so new rot does not spread twice in the same minute). Stop when nothing changes.</p>
+  <p>One minute costs R &times; C steps, and a snake-shaped crate can need about R &times; C / 2 minutes. For a 500 &times; 500 grid that is
+  about 3 &times; 10<sup>10</sup> steps, far too slow. It still earns partial marks on small grids, and it is a handy checker for your BFS.</p>
+  <p>Another slow idea is one separate BFS from each rotten orange, keeping the smallest time for every cell. With many rotten oranges, that repeats the same work many times.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Scan the grid once. Put <b>every</b> rotten orange (2) into the queue. Count the fresh oranges (1) in <code>fresh</code>.</li>
+    <li>Set <code>minutes = 0</code>. While the queue is not empty <b>and</b> <code>fresh &gt; 0</code>, one more minute passes: <code>minutes += 1</code>.</li>
+    <li>In this minute, take out exactly as many oranges as the queue held when the minute began (<code>len(queue)</code>; Java saves it first as <code>size</code>). For each one, <code>(r, c)</code>, look at its 4 neighbours <code>(nr, nc)</code>.</li>
+    <li>A fresh neighbour rots now: set it to 2, lower <code>fresh</code> by 1, and add it to the back of the queue. It will spread in the next minute.</li>
+    <li>After the loop: if <code>fresh &gt; 0</code>, print -1. Otherwise print <code>minutes</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> BFS takes cells out in rings, like ripples. All the starting rotten oranges form ring 0.
+  Ring 1 holds every orange 1 step from the nearest rotten one, ring 2 every orange 2 steps away, and so on. Rot also moves one step per minute,
+  so each orange rots at the minute equal to its ring number. Taking out one full ring per minute keeps the count of minutes exact.
+  The loop stops as soon as <code>fresh</code> reaches 0, so we never count an extra, empty minute at the end.</div>
+  <div class="callout note"><b>Memory hook</b> "All the rotten ones go in the queue first. One queue level is one minute."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>Teal cells wait in the queue. The amber cell is spreading right now. Red cells have finished spreading. Grey cells are empty spots.
+  The row above the grid shows the queue, front on the left.</p>
+  <div data-tracer="rotting-oranges"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: each orange carries its own minute.</b> Instead of counting queue levels, store the minute with each orange: the queue holds <code>(r, c, t)</code>, where <code>t</code> is the minute that orange rotted. The starting rotten oranges have <code>t = 0</code>. A fresh neighbour of an orange with minute <code>t</code> rots at minute <code>t + 1</code>, and <code>minutes</code> keeps the biggest such value. The loop simply runs until the queue is empty.</p>
+  <table class="mini">
+    <tr><th>taken out</th><th>rots now</th><th>added with</th><th><code>minutes</code></th></tr>
+    <tr><td>(0, 0, 0)</td><td>(1, 0), (0, 1)</td><td>t = 1</td><td>1</td></tr>
+    <tr><td>(2, 4, 0)</td><td>(1, 4), (2, 3)</td><td>t = 1</td><td>1</td></tr>
+    <tr><td>(0, 1, 1)</td><td>(0, 2)</td><td>t = 2</td><td>2</td></tr>
+    <tr><td>(1, 4, 1), (2, 3, 1)</td><td>(0, 4), (1, 3), (2, 2)</td><td>t = 2</td><td>2</td></tr>
+    <tr><td>(0, 2, 2), (2, 2, 2)</td><td>(1, 2), (2, 1)</td><td>t = 3</td><td><b>3</b></td></tr>
+  </table>
+  <p>Oranges that rot nothing, such as (1, 0, 1), are left out of the table. At the end <code>fresh</code> = 0, so it prints <code>minutes</code> = 3.</p>
+  <p class="cx"><span>Time: O(R &times; C)</span><span>Space: O(R &times; C)</span></p>
+  <p>It fits the limits just like the main code. There is no inner <code>len(queue)</code> loop to get right and no extra-minute trap, because the answer is the largest <code>t + 1</code> ever given out. The same idea hands you every orange's own rot time, if a question asks for the whole time grid.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What do <code>dr</code> and <code>dc</code> do?</b> They list the four moves: <code>dr[k]</code> is the change in row and <code>dc[k]</code> the change in column, for k = 0 (up), 1 (down), 2 (left) and 3 (right). For the rotten orange at (2, 4): up is (1, 4) and left is (2, 3), both fresh, so both rot. Down would be (3, 4) and right (2, 5); they lie outside the 3 &times; 5 grid, so the test <code>0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C</code> skips them.</p>
+  <p><b>Why must both rotten oranges go into the queue before the loop?</b> Each orange should count its time from the <i>nearest</i> rotten one. If the BFS started from (0, 0) alone, the orange at (1, 4) would be reached only at minute 5, going the long way round. It sits right above (2, 4), so its true time is 1.</p>
+  <p><b>Why is <code>len(queue)</code> read once, at the start of the minute?</b> Minute 1 begins with 2 oranges in the queue, (0, 0) and (2, 4). While they spread, 4 new rotten oranges join the back, but those only start spreading in minute 2. Python's <code>range(len(queue))</code> is worked out once, before the loop starts, so exactly 2 oranges come out. Java saves <code>size = queue.size()</code> for the same reason; testing <code>queue.size()</code> on every round would also take out the new ones.</p>
+  <p><b>Why does the loop also check <code>fresh &gt; 0</code>?</b> After minute 3 of the sample, <code>fresh</code> is 0 but the queue still holds (1, 2) and (2, 1), the last two to rot. Without the check, the loop would run a minute 4 that rots nothing and print 4 instead of 3.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Starting from one rotten orange at a time.</b> The times come out too big, because each orange should count from the <i>nearest</i> rotten one. Put all of them in the queue before the loop starts.</li>
+    <li><b>Counting one minute too many.</b> If you add 1 for every queue level, including the last level that rots nothing, you print the answer + 1. The condition <code>fresh &gt; 0</code> in the loop prevents this.</li>
+    <li><b>Mixing two minutes.</b> Take out only <code>len(queue)</code> oranges per minute, measured when the minute begins. Oranges that rot during this minute must wait for the next one.</li>
+    <li><b>Missing the 0 case.</b> With no fresh orange at the start, the answer is 0, even if the grid has no rotten orange at all.</li>
+    <li><b>Marking too late.</b> Turn the orange into 2 the moment you add it to the queue. Otherwise two rotten neighbours both add it, and <code>fresh</code> goes down twice.</li>
+  </ul>
+</section>

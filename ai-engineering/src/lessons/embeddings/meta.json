@@ -1,0 +1,20 @@
+{
+  "id": "embeddings",
+  "title": "Embeddings: Meaning as Numbers",
+  "part": "llms",
+  "order": 90,
+  "minutes": 40,
+  "short": "Turn words and sentences into vectors where similar meanings point the same way, starting from simple co-occurrence counts.",
+  "labs": ["07_word_vectors"],
+  "revise": {
+    "idea": "An embedding is a dense vector for a word or a text, learned so that things used in similar contexts get similar vectors. Similarity is then just cosine similarity. One-hot vectors cannot do this: every pair has cosine 0.",
+    "remember": "Counting context words in 10 sentences: tea [2, 2, 1, 1, 0, 0, 0, 1] and coffee [1, 1, 1, 1, 0, 0, 0, 0] have dot 6 and cosine 6 ÷ (3.317 × 2) = 0.905; cricket's nearest neighbour is football (0.783). Embed queries and documents with the same model."
+  },
+  "quiz": [
+    {"q": "Using one-hot vectors, what is the cosine between \"tea\" and \"coffee\"? Why is that a problem?", "a": "<b>0</b>, like every other pair of different words. One-hot vectors say only \"different word\", never \"similar word\", so the model cannot tell that tea is closer to coffee than to football."},
+    {"q": "tea = [2, 2, 1, 1, 0, 0, 0, 1] and football = [0, 0, 0, 0, 2, 1, 2, 1]. What is their dot product?", "a": "Only the last position has both non-zero: 1 × 1 = <b>1</b>. With lengths 3.317 and 3.162 the cosine is 1 ÷ 10.488 ≈ 0.095."},
+    {"q": "Why does tea get a cosine of 0.426 with cricket in the lab?", "a": "Sentence 3, \"we drink tea after the cricket match\", gives tea a count for <code>match</code> and cricket a count for <code>drink</code>. A tiny corpus gives noisy vectors; real models learn from billions of words."},
+    {"q": "You embedded your documents with model A. Can you embed the user's question with model B?", "a": "No. Each model has its own space, so the numbers mean different things. Embed questions and documents with the <b>same</b> model, and re-embed everything if you switch."},
+    {"q": "Can you get embeddings from the Claude API?", "a": "No. Claude generates text; for vectors you use a separate embedding model, either a hosted embeddings API or an open-source model such as one from <code>sentence-transformers</code>."}
+  ]
+}

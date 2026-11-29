@@ -1,0 +1,107 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">AI engineering in Python needs only a few everyday skills: running files from a terminal, keeping each project's packages in a <b>virtual environment</b>, keeping secrets in <b>environment variables</b>, and moving data between Python dicts and <b>JSON</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Imagine a shared kitchen where every cook keeps spices on one shelf. One cook needs the old brand of chilli powder, another needs the new one, and they keep replacing each other's jars. Recipes break for no clear reason.</p>
+  <p>The fix is a <b>separate spice box for each cook</b>. A virtual environment is that box: a folder that holds the exact Python packages one project needs, without touching any other project.</p>
+  <p>The second habit is about the key to the store room. You do not write it on the recipe card that everyone reads. You keep it in your pocket. An <b>API key</b> is that key, and an <b>environment variable</b> is your pocket: a value your terminal knows, which never appears in your code.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Every call to an AI model is just a Python dict, turned into text and sent over the internet. Here is a complete request:</p>
+  <pre data-snip="python">request = {
+    "model": "claude-opus-5-5",
+    "max_tokens": 1000,
+    "messages": [{"role": "user", "content": "Explain a vector in one line."}],
+}</pre>
+  <p><code>json.dumps(request)</code> turns it into one line of text, 124 characters long. <code>json.loads(text)</code> turns that text back into a dict, so <code>back["messages"][0]["content"]</code> gives you the question again. Replies come back the same way: JSON text that the library turns into Python objects.</p>
+  <p>Prompts are usually built from a template with blanks:</p>
+  <div class="formula">template = "Summarise this {kind} in {n} bullet points:\n{body}"
+kind = "notice", n = 2, body = "Library closes at 8 pm during exams."
+
+→ "Summarise this notice in 2 bullet points:
+   Library closes at 8 pm during exams."      (14 words, 78 characters)</div>
+  <p>Lab 00 below prints exactly these numbers, so you can check that your setup behaves the same way.</p>
+</section>
+
+<section class="part">
+  <h3>The terminal in five commands</h3>
+  <p>A <b>terminal</b> is a window where you type commands. On a Mac, open the app called Terminal. On Windows, open Command Prompt or PowerShell.</p>
+  <table class="mini">
+    <tr><th>What you want</th><th>Mac</th><th>Windows</th></tr>
+    <tr><td>See which folder you are in</td><td><code>pwd</code></td><td><code>cd</code> (Command Prompt) or <code>pwd</code> (PowerShell)</td></tr>
+    <tr><td>List the files here</td><td><code>ls</code></td><td><code>dir</code></td></tr>
+    <tr><td>Go into a folder</td><td><code>cd labs</code></td><td><code>cd labs</code></td></tr>
+    <tr><td>Check Python</td><td><code>python3 --version</code></td><td><code>python --version</code></td></tr>
+    <tr><td>Run a lab</td><td><code>python3 00_check_setup.py</code></td><td><code>python 00_check_setup.py</code></td></tr>
+  </table>
+  <p>The labs need Python 3.10 or newer. <a href="#setup">Set up your laptop</a> has the install steps.</p>
+</section>
+
+<section class="part">
+  <h3>Virtual environments and packages</h3>
+  <p>Do this once inside the <code>labs</code> folder. The dot in <code>.venv</code> just makes it a hidden folder.</p>
+  <pre data-snip="bash" data-name="Mac">python3 -m venv .venv          # create the box
+source .venv/bin/activate      # step into it (your prompt now starts with (.venv))
+python -m pip install anthropic   # install a package into this box only</pre>
+  <pre data-snip="bash" data-name="Windows">python -m venv .venv
+.venv\Scripts\activate
+python -m pip install anthropic</pre>
+  <p>Each time you open a new terminal, run the <code>activate</code> line again. <code>deactivate</code> steps out. A file called <code>requirements.txt</code> lists a project's packages, so anyone can rebuild the same box with <code>python -m pip install -r requirements.txt</code>.</p>
+  <p class="why">Why <code>python -m pip</code> instead of just <code>pip</code>? It guarantees the package goes to the same Python you will run. Many "I installed it but it says No module named ..." problems come from a <code>pip</code> that belongs to a different Python.</p>
+</section>
+
+<section class="part">
+  <h3>Secrets in environment variables</h3>
+  <p>The labs in this playbook are free and need no key: they use a model on your own laptop. But paid APIs, which you will meet at work, identify you with a secret key, and the habit for keeping it safe is the same everywhere. The Claude library, for example, looks for the key in a variable called <code>ANTHROPIC_API_KEY</code>, set in the terminal like this:</p>
+  <pre data-snip="bash" data-name="Mac">export ANTHROPIC_API_KEY="paste-your-key-here"</pre>
+  <pre data-snip="bash" data-name="Windows (Command Prompt)">set ANTHROPIC_API_KEY=paste-your-key-here</pre>
+  <pre data-snip="bash" data-name="Windows (PowerShell)">$env:ANTHROPIC_API_KEY="paste-your-key-here"</pre>
+  <p>In Python, <code>os.environ.get("ANTHROPIC_API_KEY")</code> reads it. The labs never print it, not even part of it, because terminal output ends up in screenshots and shared logs.</p>
+  <div class="callout warn"><b>Never put a key in code you push to GitHub</b> Bots scan public repositories for keys within minutes, and someone else's usage lands on your bill. If it happens, delete the key in the console straight away and make a new one.</div>
+</section>
+
+<section class="part">
+  <h3>The Python you will use most</h3>
+  <ul>
+    <li><b>Dicts and lists</b> for messages, settings and results. Nearly every API object is a dict of lists of dicts.</li>
+    <li><b>The <code>json</code> module</b>: <code>dumps</code> (Python to text) and <code>loads</code> (text to Python).</li>
+    <li><b>f-strings and <code>str.format</code></b> for prompt templates.</li>
+    <li><b><code>pathlib.Path</code></b> to read documents: <code>Path("notes.txt").read_text(encoding="utf-8")</code>.</li>
+    <li><b><code>try</code> / <code>except</code></b> for network errors, which will happen.</li>
+    <li><b>Type hints</b> such as <code>def ask(prompt: str) -&gt; str:</code>, and the <b>Pydantic</b> library, which checks that data has the right fields and types (lesson 15 uses it).</li>
+  </ul>
+  <p>You will meet <code>numpy</code> (fast maths on lists of numbers) and <code>pandas</code> (tables) in real projects. The labs avoid them on purpose, so every step stays visible in plain Python.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 00 checks your setup without needing the internet, then practises dicts, JSON and a prompt template. Run it first; the later labs assume it passes.</p>
+  <div data-lab="00_check_setup"></div>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Scripts and small web services</b> for the product itself, each project with its own virtual environment and <code>requirements.txt</code>.</li>
+    <li><b>Notebooks</b> (Jupyter, or VS Code's notebook view) for quick experiments: try a prompt, look at ten outputs, plot a score.</li>
+    <li><b>Git and GitHub</b> for every project, with a <code>.gitignore</code> file listing <code>.venv/</code> and any <code>.env</code> file so neither is ever uploaded.</li>
+    <li><b>An editor such as VS Code</b> (free), opened on the project folder, with its terminal at the bottom.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Forgetting to activate.</b> A new terminal starts outside the virtual environment, so <code>import anthropic</code> fails. Run the activate line again.</li>
+    <li><b><code>python</code> versus <code>python3</code>.</b> On a Mac, <code>python3</code> is the right command. On Windows it is usually <code>python</code>. Inside an active virtual environment, <code>python</code> works on both.</li>
+    <li><b>A key in the code.</b> Keep it in the environment variable. If you use a <code>.env</code> file, list it in <code>.gitignore</code>.</li>
+    <li><b>Windows "python is not recognised".</b> Reinstall from python.org and tick "Add python.exe to PATH" on the first screen.</li>
+    <li><b>Reading files without an encoding.</b> Always pass <code>encoding="utf-8"</code>, or Hindi and other non-English text may break on Windows.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "One project, one box. Keys in your pocket, never on the recipe card."</div>
+</section>

@@ -1,0 +1,470 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Four classic designs, each worked the same way: requirements, estimates with real arithmetic, the API, the data model, a diagram, then the two or three deep dives where the actual difficulty lives, each ending in a trade-off you can defend.</p>
+</section>
+
+<section class="part">
+  <h3>The route through every case</h3>
+  <p>Use the method from <a href="#lesson-sd-method">System Design: A Method with Numbers</a>. In a 45-minute round, a sensible split is about 5 minutes on requirements, 5 on estimates, 10 on API, data and the high-level diagram, 20 on deep dives and 5 on trade-offs and what you would do next.</p>
+  <ol class="steps">
+    <li><b>Requirements.</b> Functional (what it does) and non-functional (how fast, how available, how consistent). Ask; do not assume.</li>
+    <li><b>Estimates.</b> Requests per second, storage, memory. Round boldly; the point is the order of magnitude.</li>
+    <li><b>API and data model.</b> The few endpoints and tables everything else hangs on.</li>
+    <li><b>Design.</b> The boxes and arrows, simplest version first.</li>
+    <li><b>Deep dives.</b> Pick the hard parts yourself before the interviewer does.</li>
+    <li><b>Trade-offs.</b> Say what you gave up and when you would choose differently.</li>
+  </ol>
+  <p>A day has 86,400 seconds; for quick maths, use 1 lakh (100,000). One million a day is then about 10 a second.</p>
+</section>
+
+<section class="part">
+  <h3>Case 1: A URL shortener</h3>
+  <p><b>Requirements.</b> Functional: turn a long URL into a short code; redirect the short code to the long URL; optional custom alias and expiry; simple click counts. Non-functional: redirects are the hot path and must be fast (for example under 50 ms at p99 on the server) and highly available, since a broken redirect breaks every link ever shared; codes never collide; links last for years.</p>
+  <p><b>Estimates.</b> Assume 100 million new links a month and 100 redirects per new link.</p>
+  <div class="formula">writes : 100 M ÷ 2,592,000 s (30 days)
+         ≈ 39/s, peak × 5 ≈ 200/s
+reads  : 100 × 39 ≈ 3,900/s
+         peak ≈ 20,000/s
+links  : 100 M × 12 × 5 years
+         = 6 billion
+storage: 6 billion × 500 bytes
+         ≈ 3 TB (before replication)
+cache  : hottest 20% of 10 M links
+         clicked a day = 2 M × 500 B
+         ≈ 1 GB: one Redis node</div>
+  <p><b>How long must the code be?</b> With 62 characters (0-9, a-z, A-Z), called <b>base62</b>:</p>
+  <table class="mini">
+    <tr><th>Length</th><th>Codes</th><th>Enough for 6 billion?</th></tr>
+    <tr><td>5</td><td>62<sup>5</sup> = 916,132,832 (about 916 million)</td><td>no</td></tr>
+    <tr><td>6</td><td>62<sup>6</sup> = 56,800,235,584 (about 56.8 billion)</td><td>yes, about 9 times over</td></tr>
+    <tr><td>7</td><td>62<sup>7</sup> = 3,521,614,606,208 (about 3.5 trillion)</td><td>yes, with room for random codes</td></tr>
+  </table>
+  <p>Encoding a number is repeated division by 62. For id 1,000,000: 1,000,000 = 16,129 × 62 + <b>2</b>; 16,129 = 260 × 62 + <b>9</b>; 260 = 4 × 62 + <b>12</b>; 4 = 0 × 62 + <b>4</b>. Reading the remainders from last to first gives 4, 12, 9, 2, which in the alphabet <code>0-9a-zA-Z</code> is <code>4c92</code>. Try other ids, and look at the scrambled codes at the end.</p>
+  <textarea data-play="js" data-name="Try it: base62 codes and how many there are">const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function encode(n) {
+  if (n === 0) return '0';
+  let s = '';
+  while (n > 0) { s = ALPHABET[n % 62] + s; n = Math.floor(n / 62); }
+  return s;
+}
+function decode(s) {
+  return [...s].reduce((n, ch) => n * 62 + ALPHABET.indexOf(ch), 0);
+}
+const commas = x => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+console.log('encode(1000000) =', encode(1000000), '  decode("4c92") =', decode('4c92'));
+for (let len = 5; len <= 8; len++) console.log(len + ' characters: ' + commas(62 ** len) + ' codes');
+console.log('Years until 6 characters run out at 100 M links a month:', (62 ** 6 / 1e8 / 12).toFixed(1));
+
+// Sequential ids give guessable codes. Multiplying by a constant that shares no factor
+// with 62^7 (odd, and not a multiple of 31) shuffles them but keeps every code unique.
+const SPACE = 62n ** 7n, K = 3141592653n;
+for (const id of [1, 2, 3]) {
+  const scrambled = Number((BigInt(id) * K) % SPACE);
+  console.log('id ' + id + ' -> plain ' + encode(id) + ', scrambled ' + encode(scrambled));
+}</textarea>
+  <p><b>API.</b></p>
+  <pre data-snip="plaintext" data-name="two endpoints">POST /api/v1/links
+{ "longUrl": "https://shop.example.com/p/123?utm_source=app", "customAlias": null, "expiresAt": null }
+→ 201 Created  { "code": "4c92", "shortUrl": "https://sho.rt/4c92" }
+
+GET /4c92
+→ 302 Found    Location: https://shop.example.com/p/123?utm_source=app
+   (404 if unknown, 410 Gone if expired)</pre>
+  <p><b>Data model.</b> <code>links(code PK, long_url, owner_id, created_at, expires_at)</code>, read almost only by its key. A key-value store (DynamoDB, Cassandra) or SQL sharded by <code>code</code> both work. Clicks are counted elsewhere: <code>click_counts(code, day, count)</code>, filled asynchronously.</p>
+  <svg viewBox="0 0 640 225" width="100%" role="img" aria-label="URL shortener. The client goes through a load balancer to stateless app servers. App servers lease ID ranges from an allocator, read hot codes from a cache, read and write links in a database sharded by code, and send click events to a queue for analytics.">
+    <rect class="d-amber" x="260" y="14" width="120" height="44" rx="8"/>
+    <text class="d-text" x="320" y="33" text-anchor="middle">ID ranges</text>
+    <text class="d-muted" x="320" y="50" text-anchor="middle">1M ids per lease</text>
+    <rect class="d-box" x="10" y="100" width="90" height="50" rx="8"/>
+    <text class="d-text" x="55" y="122" text-anchor="middle">Client</text>
+    <text class="d-muted" x="55" y="139" text-anchor="middle">browser</text>
+    <rect class="d-box" x="125" y="100" width="110" height="50" rx="8"/>
+    <text class="d-text" x="180" y="122" text-anchor="middle">Load balancer</text>
+    <text class="d-muted" x="180" y="139" text-anchor="middle">TLS, routing</text>
+    <rect class="d-hl" x="260" y="100" width="120" height="50" rx="8"/>
+    <text class="d-text" x="320" y="122" text-anchor="middle">App servers</text>
+    <text class="d-muted" x="320" y="139" text-anchor="middle">stateless</text>
+    <rect class="d-box" x="410" y="36" width="110" height="50" rx="8"/>
+    <text class="d-text" x="465" y="58" text-anchor="middle">Cache</text>
+    <text class="d-muted" x="465" y="75" text-anchor="middle">hot codes</text>
+    <rect class="d-box" x="410" y="164" width="110" height="50" rx="8"/>
+    <text class="d-text" x="465" y="186" text-anchor="middle">Links DB</text>
+    <text class="d-muted" x="465" y="203" text-anchor="middle">sharded by code</text>
+    <rect class="d-box" x="545" y="100" width="90" height="50" rx="8"/>
+    <text class="d-text" x="590" y="122" text-anchor="middle">Click queue</text>
+    <text class="d-muted" x="590" y="139" text-anchor="middle">to analytics</text>
+    <line class="d-arrow" x1="101" y1="125" x2="121" y2="125"/>
+    <path class="d-arrow" d="M 115 120 L 121 125 L 115 130"/>
+    <line class="d-arrow" x1="236" y1="125" x2="256" y2="125"/>
+    <path class="d-arrow" d="M 250 120 L 256 125 L 250 130"/>
+    <line class="d-arrow" x1="320" y1="99" x2="320" y2="62"/>
+    <path class="d-arrow" d="M 315 68 L 320 62 L 325 68"/>
+    <line class="d-arrow" x1="381" y1="112" x2="408" y2="74"/>
+    <line class="d-arrow" x1="381" y1="138" x2="408" y2="176"/>
+    <line class="d-arrow" x1="381" y1="125" x2="541" y2="125"/>
+    <path class="d-arrow" d="M 535 120 L 541 125 L 535 130"/>
+    <text class="d-muted" x="462" y="118" text-anchor="middle">click event</text>
+  </svg>
+  <p><b>Deep dive 1: generating the code.</b> This is the question the interviewer is waiting for.</p>
+  <table class="mini">
+    <tr><th>Approach</th><th>Good</th><th>Bad</th></tr>
+    <tr><td><b>Hash and cut</b>: first 7 base62 characters of SHA-256(long URL)</td><td>no coordination; the same URL gives the same code</td><td>collisions must be detected and retried; two users shortening one URL share a code (and its stats)</td></tr>
+    <tr><td><b>Random 7 characters</b>, insert with a unique constraint, retry on clash</td><td>unguessable, simple</td><td>with 6 billion used out of 3.5 trillion, each insert clashes about 0.17% of the time, and that grows</td></tr>
+    <tr><td><b>One global counter</b> + base62</td><td>no collisions, shortest codes</td><td>the counter is a bottleneck and a single point of failure; codes are sequential and guessable</td></tr>
+    <tr><td><b>Counter ranges</b>: each server leases a block of, say, 1 million ids from a coordinator (a database row updated atomically, or Redis <code>INCRBY</code>)</td><td>one coordinator call per million links; unique</td><td>a crashed server wastes the rest of its block (harmless); still sequential, so scramble</td></tr>
+    <tr><td><b>Snowflake-style</b> 64-bit ids (time + machine + sequence)</td><td>no coordination at all</td><td>64 bits is 11 base62 characters: not very short</td></tr>
+  </table>
+  <p>A strong answer: counter ranges for uniqueness, plus a reversible scramble so neighbouring ids do not give neighbouring codes, plus a unique constraint as the final guard. Custom aliases go through the same unique constraint; a clash returns <code>409 Conflict</code>.</p>
+  <p><b>Deep dive 2: the read path.</b> Cache-aside: look up the code in Redis; on a miss read the database and fill the cache with a TTL. At a 90% hit ratio, the 20,000/s peak sends only 2,000 reads/s to the database. Also cache "not found" briefly (<b>negative caching</b>), or scanners trying random codes will hammer the database. Analytics must never slow the redirect: publish a click event to a queue and aggregate later. More on cache patterns in <a href="#lesson-caching-deep">Caching in Depth</a>.</p>
+  <p><b>Trade-offs.</b> <b>301 or 302?</b> Browsers cache a 301, often with no expiry unless a <code>Cache-Control</code> header limits it: less load, but repeat clicks never reach you, so you lose click counts and cannot change or expire the target. A shortener that needs analytics usually prefers 302 (or a 301 with a short cache lifetime). <b>Abuse:</b> rate-limit link creation (case 2) and check long URLs against malware lists.</p>
+</section>
+
+<section class="part">
+  <h3>Case 2: A rate limiter</h3>
+  <p><b>Requirements.</b> Functional: limit each API key to, for example, 100 requests a minute with short bursts allowed; different limits per plan and per route; stricter per-IP limits on login and OTP. Rejected requests get <code>429 Too Many Requests</code> with <code>Retry-After</code>. Non-functional: the check adds at most a millisecond or two; it works across many gateway instances; there is a decided behaviour when the limiter's store is down.</p>
+  <p><b>Estimates.</b> Assume 50,000 requests a second at peak and 10 million active keys a day.</p>
+  <div class="formula">token bucket: 2 numbers per key
+  ≈ 100 bytes with key and overhead
+  × 10 M keys ≈ 1 GB
+sliding log: up to 100 timestamps
+  ≈ 1 KB per key × 10 M ≈ 10 GB
+store: 50,000 checks/s, one round
+  trip each, so shard by key</div>
+  <p><b>The algorithms.</b></p>
+  <table class="mini">
+    <tr><th>Algorithm</th><th>Idea</th><th>Bursts</th><th>Memory per key</th></tr>
+    <tr><td><b>Fixed window</b></td><td>count requests per key per minute</td><td>up to 2 × limit at a window edge</td><td>1 counter</td></tr>
+    <tr><td><b>Sliding window log</b></td><td>keep every timestamp; count those in the last W seconds</td><td>exactly the limit</td><td>1 entry per request</td></tr>
+    <tr><td><b>Sliding window counter</b></td><td>this window's count + last window's count × the part still overlapping</td><td>smoothed, approximate</td><td>2 counters</td></tr>
+    <tr><td><b>Token bucket</b></td><td>tokens drip in at rate r up to capacity B; each request takes one</td><td>up to B, then rate r</td><td>2 numbers</td></tr>
+    <tr><td><b>Leaky bucket</b></td><td>requests join a queue that drains at a fixed rate</td><td>none: output is smooth</td><td>a queue</td></tr>
+  </table>
+  <p>The fixed-window edge: with 100 per minute, 100 requests at 12:00:59 and 100 at 12:01:00 all pass, because each window only sees its own 100. The sliding-window counter fixes most of that cheaply: limit 5 per minute, the previous minute had 4, this minute has 2 so far and we are 30% into it, so the estimate is 2 + 4 × 0.7 = 4.8, which is under 5: allow.</p>
+  <p><b>A token bucket by hand.</b> Capacity 3, refill 1 token per second, ten requests:</p>
+  <table class="mini">
+    <tr><th>Time (s)</th><th>Refill since last</th><th>Tokens before</th><th>Result</th><th>Tokens after</th></tr>
+    <tr><td>0.0</td><td>(starts full)</td><td>3.0</td><td>pass</td><td>2.0</td></tr>
+    <tr><td>0.2</td><td>+0.2</td><td>2.2</td><td>pass</td><td>1.2</td></tr>
+    <tr><td>0.4</td><td>+0.2</td><td>1.4</td><td>pass</td><td>0.4</td></tr>
+    <tr><td>0.6</td><td>+0.2</td><td>0.6</td><td><b>429</b></td><td>0.6</td></tr>
+    <tr><td>1.0</td><td>+0.4</td><td>1.0</td><td>pass</td><td>0.0</td></tr>
+    <tr><td>1.5</td><td>+0.5</td><td>0.5</td><td><b>429</b></td><td>0.5</td></tr>
+    <tr><td>3.0</td><td>+1.5</td><td>2.0</td><td>pass</td><td>1.0</td></tr>
+    <tr><td>3.1</td><td>+0.1</td><td>1.1</td><td>pass</td><td>0.1</td></tr>
+    <tr><td>3.2</td><td>+0.1</td><td>0.2</td><td><b>429</b></td><td>0.2</td></tr>
+    <tr><td>3.3</td><td>+0.1</td><td>0.3</td><td><b>429</b></td><td>0.3</td></tr>
+  </table>
+  <p>Six of ten pass. The player runs the same steps; change the capacity or the refill rate, or type a burst such as <code>0 0.01 0.02 0.03 0.04</code>.</p>
+  <div data-tracer="sd-cases"></div>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Rate limiter design. Clients call the API gateway, which runs limiter middleware using limit rules per plan and per route. Each check is one atomic call to Redis holding tokens per key. Allowed requests go on to the services; rejected ones get 429 with Retry-After.">
+    <rect class="d-box" x="170" y="10" width="160" height="44" rx="8"/>
+    <text class="d-text" x="250" y="29" text-anchor="middle">Limit rules</text>
+    <text class="d-muted" x="250" y="46" text-anchor="middle">per plan, per route</text>
+    <rect class="d-box" x="10" y="96" width="100" height="50" rx="8"/>
+    <text class="d-text" x="60" y="118" text-anchor="middle">Clients</text>
+    <text class="d-muted" x="60" y="135" text-anchor="middle">API keys</text>
+    <text class="d-muted" x="60" y="166" text-anchor="middle">429 + Retry-After</text>
+    <rect class="d-hl" x="170" y="96" width="160" height="50" rx="8"/>
+    <text class="d-text" x="250" y="118" text-anchor="middle">API gateway</text>
+    <text class="d-muted" x="250" y="135" text-anchor="middle">limiter middleware</text>
+    <rect class="d-ok" x="430" y="96" width="170" height="50" rx="8"/>
+    <text class="d-text" x="515" y="118" text-anchor="middle">Services</text>
+    <text class="d-muted" x="515" y="135" text-anchor="middle">only allowed requests</text>
+    <rect class="d-amber" x="170" y="186" width="160" height="50" rx="8"/>
+    <text class="d-text" x="250" y="208" text-anchor="middle">Redis</text>
+    <text class="d-muted" x="250" y="225" text-anchor="middle">tokens per key (Lua)</text>
+    <line class="d-arrow" x1="111" y1="121" x2="166" y2="121"/>
+    <path class="d-arrow" d="M 160 116 L 166 121 L 160 126"/>
+    <line class="d-arrow" x1="331" y1="121" x2="426" y2="121"/>
+    <path class="d-arrow" d="M 420 116 L 426 121 L 420 126"/>
+    <text class="d-muted" x="378" y="112" text-anchor="middle">allowed</text>
+    <line class="d-arrow" x1="250" y1="55" x2="250" y2="92"/>
+    <path class="d-arrow" d="M 245 86 L 250 92 L 255 86"/>
+    <line class="d-arrow" x1="250" y1="147" x2="250" y2="182"/>
+    <path class="d-arrow" d="M 245 176 L 250 182 L 255 176"/>
+    <text class="d-muted" x="258" y="170">one atomic call</text>
+  </svg>
+  <p><b>Deep dive 1: atomicity.</b> Two gateway instances read "1 token left" at the same moment, both allow, both write 0: two requests passed on one token (the lab shows this). The read, refill and take must be one atomic step. In Redis, a Lua script runs atomically:</p>
+  <pre data-snip="lua" data-name="token_bucket.lua">-- KEYS[1] = bucket key; ARGV = capacity, refill per millisecond, now in milliseconds
+local capacity = tonumber(ARGV[1])
+local rate     = tonumber(ARGV[2])
+local now      = tonumber(ARGV[3])
+
+local state  = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local tokens = tonumber(state[1]) or capacity       -- a new key starts full
+local ts     = tonumber(state[2]) or now
+
+tokens = math.min(capacity, tokens + (now - ts) * rate)
+local allowed = 0
+if tokens &gt;= 1 then
+  tokens = tokens - 1
+  allowed = 1
+end
+redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
+redis.call('PEXPIRE', KEYS[1], math.ceil(capacity / rate))   -- idle keys clean themselves up
+return allowed</pre>
+  <p>For a fixed window, <code>INCR</code> is already atomic: <code>INCR rl:key42:202611291015</code>, and set a 60-second expiry when the count is 1. Pass one clock to the script (or read Redis's own <code>TIME</code>) so that gateways with slightly different clocks agree.</p>
+  <p><b>Deep dive 2: where and how global.</b> Limit at the gateway, so rejected requests cost almost nothing, and add per-service limits for expensive operations. A purely local in-memory limiter per instance (limit ÷ number of instances) avoids the network hop but breaks when the load balancer spreads traffic unevenly; a central store is accurate but adds a round trip. Many systems use the central store and keep a small local allowance for hot keys.</p>
+  <p><b>Deep dive 3: failure.</b> If Redis is unreachable, <b>fail open</b> (allow, log, alert) for ordinary APIs, so the limiter does not become the outage; <b>fail closed</b> for login and OTP, where abuse costs more than a short denial. Tell clients what is happening with <code>Retry-After</code> and headers such as <code>X-RateLimit-Remaining</code> (names vary; an IETF draft standardises <code>RateLimit</code> headers).</p>
+  <p><b>Trade-offs.</b> Token bucket: tiny state, allows bursts, the usual default. Sliding log: exact but memory-heavy. Sliding counter: nearly exact for two counters. Fixed window: simplest, but with the edge burst.</p>
+</section>
+
+<section class="part">
+  <h3>Case 3: A notification system</h3>
+  <p><b>Requirements.</b> Functional: other services ask to notify a user by type ("ORDER_SHIPPED", "OTP", "PRICE_DROP"); channels are email, SMS, push and in-app; user preferences and opt-outs; templates per channel and language; scheduled and bulk campaigns; delivery status. Non-functional: OTPs within seconds; nothing lost (at-least-once delivery) and few duplicates; a marketing campaign must never delay an OTP; respect provider limits.</p>
+  <p><b>Estimates.</b> Assume 10 million users and 5 notifications per user per day.</p>
+  <div class="formula">steady  : 50 M a day ÷ 86,400
+          ≈ 580/s
+campaign: 10 M users in 1 hour
+          ÷ 3,600 ≈ 2,800/s extra
+log     : 50 M × 1 KB = 50 GB a day
+          × 90 days ≈ 4.5 TB
+provider: at, say, 500 SMS/s,
+          1 M SMS take 2,000 s
+          ≈ 33 minutes</div>
+  <p>The last line matters: the bottleneck is often the provider's limit, not your servers, so campaigns must be throttled and planned.</p>
+  <pre data-snip="plaintext" data-name="API">POST /v1/notifications
+Idempotency-Key: 7d3f9c2a-5b1e-4e0a-9c55-2f8b1d3e6a10
+{ "userId": "u-8812", "type": "ORDER_SHIPPED",
+  "data": { "orderId": 103, "eta": "2 Dec" }, "priority": "transactional" }
+→ 202 Accepted  { "notificationId": "n-55821", "status": "QUEUED" }
+
+GET /v1/notifications/n-55821        → { "status": "DELIVERED", "channel": "push", "attempts": 1 }
+PUT /v1/users/u-8812/preferences     { "marketing": { "email": true, "sms": false }, "quietHours": "22:00-08:00" }</pre>
+  <p><code>202 Accepted</code> is deliberate: the API only promises the notification is queued, not delivered.</p>
+  <p><b>Data model.</b> <code>notifications(id, user_id, type, channel, status, attempts, idempotency_key UNIQUE, created_at, sent_at)</code>; <code>preferences(user_id, category, channel, enabled)</code>; <code>templates(type, channel, locale, version, body)</code>; <code>devices(user_id, push_token, platform, last_seen)</code>.</p>
+  <svg viewBox="0 0 640 240" width="100%" role="img" aria-label="Notification system. Services call the notification API, which checks preferences and renders templates using a database of preferences and status. It puts urgent messages on an urgent queue and campaigns on a bulk queue. Channel workers take from both queues and send through email, SMS and push providers. Failures are retried with backoff, then go to a dead-letter queue.">
+    <rect class="d-box" x="10" y="90" width="110" height="54" rx="8"/>
+    <text class="d-text" x="65" y="113" text-anchor="middle">Services</text>
+    <text class="d-muted" x="65" y="131" text-anchor="middle">order, auth, ads</text>
+    <rect class="d-hl" x="145" y="90" width="135" height="54" rx="8"/>
+    <text class="d-text" x="212" y="113" text-anchor="middle">Notification API</text>
+    <text class="d-muted" x="212" y="131" text-anchor="middle">prefs, templates</text>
+    <rect class="d-box" x="145" y="180" width="135" height="46" rx="8"/>
+    <text class="d-text" x="212" y="200" text-anchor="middle">Database</text>
+    <text class="d-muted" x="212" y="217" text-anchor="middle">preferences, status</text>
+    <rect class="d-amber" x="305" y="36" width="125" height="46" rx="8"/>
+    <text class="d-text" x="367" y="55" text-anchor="middle">Urgent queue</text>
+    <text class="d-muted" x="367" y="72" text-anchor="middle">OTP, orders</text>
+    <rect class="d-box" x="305" y="150" width="125" height="46" rx="8"/>
+    <text class="d-text" x="367" y="169" text-anchor="middle">Bulk queue</text>
+    <text class="d-muted" x="367" y="186" text-anchor="middle">campaigns</text>
+    <rect class="d-box" x="455" y="90" width="85" height="54" rx="8"/>
+    <text class="d-text" x="497" y="113" text-anchor="middle">Workers</text>
+    <text class="d-muted" x="497" y="131" text-anchor="middle">per channel</text>
+    <rect class="d-box" x="560" y="90" width="75" height="54" rx="8"/>
+    <text class="d-text" x="597" y="113" text-anchor="middle">Providers</text>
+    <text class="d-muted" x="597" y="131" text-anchor="middle">email, SMS</text>
+    <line class="d-arrow" x1="121" y1="117" x2="141" y2="117"/>
+    <path class="d-arrow" d="M 135 112 L 141 117 L 135 122"/>
+    <line class="d-arrow" x1="281" y1="104" x2="303" y2="66"/>
+    <line class="d-arrow" x1="281" y1="130" x2="303" y2="166"/>
+    <line class="d-arrow" x1="431" y1="62" x2="453" y2="104"/>
+    <line class="d-arrow" x1="431" y1="172" x2="453" y2="130"/>
+    <line class="d-arrow" x1="541" y1="117" x2="556" y2="117"/>
+    <path class="d-arrow" d="M 550 112 L 556 117 L 550 122"/>
+    <line class="d-arrow" x1="212" y1="145" x2="212" y2="176"/>
+    <path class="d-arrow" d="M 207 170 L 212 176 L 217 170"/>
+    <text class="d-muted" x="630" y="222" text-anchor="end">failures: retry with backoff, then dead-letter queue</text>
+  </svg>
+  <p><b>Deep dive 1: priority isolation.</b> If OTPs and a 10-million-message campaign share one queue, the OTP waits behind the campaign and the user cannot log in. Use separate queues (or topics) and separate worker pools for transactional and bulk traffic, and throttle bulk to what the providers allow. Campaign fan-out runs as batch jobs over user segments, for example 1,000 users per job.</p>
+  <p><b>Deep dive 2: retries and duplicates.</b> Providers fail and time out. Retry with <b>exponential backoff</b> and <b>jitter</b> (a random wait up to 1 s, 2 s, 4 s and so on, capped), respect the provider's <code>Retry-After</code>, and after a few attempts move the message to a <b>dead-letter queue</b> (DLQ) for inspection. Without jitter, thousands of messages that failed together all retry at the same instant and knock the provider over again: a <b>thundering herd</b>.</p>
+  <textarea data-play="js" data-name="Try it: exponential backoff with full jitter">// Park-Miller random numbers with a fixed seed, so every run prints the same plan
+let seed = 987654321;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const BASE = 1000, CAP = 30000;                  // first wait up to 1 s, never above 30 s
+const ceiling = attempt => Math.min(CAP, BASE * 2 ** attempt);
+const fullJitter = attempt => Math.round(rand() * ceiling(attempt));
+
+console.log('One SMS while the provider is down for the first 3 tries:');
+let t = 0;
+for (let attempt = 0; attempt < 6; attempt++) {
+  const delivered = attempt >= 3;
+  console.log('  t = ' + (t / 1000).toFixed(1) + ' s  try ' + (attempt + 1) + ': ' + (delivered ? 'delivered' : 'failed'));
+  if (delivered) break;
+  const wait = fullJitter(attempt);
+  console.log('      wait ' + wait + ' ms (random, up to ' + ceiling(attempt) + ' ms)');
+  t += wait;
+}
+
+// 10,000 messages fail at the same moment. When do their first retries land?
+const noJitter = [0, 0, 0, 0], jitter = [0, 0, 0, 0];    // 250 ms slots up to 1 s
+for (let i = 0; i < 10000; i++) {
+  noJitter[3]++;                                        // every one waits exactly 1000 ms
+  jitter[Math.min(3, Math.floor(fullJitter(0) / 250))]++;
+}
+console.log('First retries of 10,000 failed messages, per 250 ms slot:');
+console.log('  without jitter: ' + noJitter.join(' | ') + '   (all at the same instant)');
+console.log('  with jitter:    ' + jitter.join(' | '));</textarea>
+  <p>Delivery is <b>at-least-once</b>: a worker can send and then crash before recording it, so the message is sent again. Reduce duplicates with the idempotency key on the API (a unique constraint), a short dedupe window per user, type and entity, and provider-side idempotency where offered. Exactly-once delivery to a phone is not achievable; say so, then say how you keep duplicates rare and harmless.</p>
+  <p><b>Deep dive 3: preferences and rules.</b> Check opt-outs and quiet hours before queueing (delay rather than drop), include unsubscribe links in marketing email, remove push tokens the provider reports as unregistered, and follow local rules (in India, commercial SMS has its own registration requirements for senders and templates). Keep a second provider per channel and fail over on rising error rates.</p>
+  <p><b>Trade-offs.</b> Queue per channel and priority (simple, isolated) versus one queue with priorities (fewer moving parts, weaker isolation). Rendering templates before queueing (workers stay simple) versus in the worker (templates can change while messages wait). Kafka for huge campaign volume and replay; a simpler broker such as RabbitMQ or SQS for per-message retries and delays (see <a href="#lesson-messaging">Message Queues and Kafka</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Case 4: An e-commerce checkout</h3>
+  <p><b>Requirements.</b> Functional: place an order from a cart, reserve stock, take payment, confirm, cancel and refund, show status. Non-functional: <b>never oversell</b>, <b>never charge twice</b>, survive payment-provider timeouts and repeated webhooks, and cope with flash sales.</p>
+  <p><b>Estimates.</b></p>
+  <div class="formula">normal : 1 M orders ÷ 86,400 ≈ 12/s
+         evening peak × 5 ≈ 60/s
+storage: ≈ 2 KB per order × 1 M
+         = 2 GB a day
+flash  : 10,000 phones, 5 lakh users
+         pressing Buy in 1 minute:
+         500,000 ÷ 60 ≈ 8,300/s
+         on ONE stock row</div>
+  <p>The averages are easy for one database. The flash sale is the design problem: thousands of writes a second on a single hot row.</p>
+  <pre data-snip="plaintext" data-name="API">POST /v1/checkout
+Idempotency-Key: 3f6c1e9a-0d2b-4c47-a6f1-9b8e2d7c5a34    (made once per checkout attempt)
+{ "cartId": "c-771", "addressId": "a-12", "paymentMethod": "UPI" }
+→ 201 Created { "orderId": 5001, "status": "PENDING_PAYMENT",
+                "payBefore": "2026-11-29T10:25:00Z", "paymentUrl": "https://pay.example.com/…" }
+
+POST /v1/payments/webhook       (from the provider; signature verified)
+GET  /v1/orders/5001            → { "status": "CONFIRMED" }</pre>
+  <p><b>Data model.</b> <code>orders(id, user_id, status, total_paise, idempotency_key UNIQUE)</code>, <code>order_items(order_id, sku, qty, unit_price_paise)</code>, <code>inventory(sku PK, available, reserved)</code>, <code>reservations(order_id, sku, qty, expires_at)</code>, <code>payments(id, order_id, provider_ref UNIQUE, status, amount_paise)</code>, <code>outbox(id, event_type, payload, published_at)</code>. Money is always whole paise, never floating point. The order is a <b>state machine</b>: PENDING_PAYMENT → PAID → CONFIRMED → SHIPPED, or PENDING_PAYMENT → EXPIRED / CANCELLED (stock released), or PAID → REFUNDED. States only move forward.</p>
+  <p><b>Deep dive 1: inventory consistency.</b> The bug to avoid is "read stock, check it in code, write the new value": two buyers both read 40, both see enough, both write 10, and 60 units are sold from 40. Make the check and the write one atomic statement. Two buyers each want 30 Wireless Mice (stock 40); the second <code>UPDATE</code> changes no rows, which means "sold out".</p>
+  <textarea data-sql data-name="Try it: a guarded UPDATE cannot oversell">-- Each buyer runs the same guarded update. The check (stock >= 30) and the write happen together.
+UPDATE products SET stock = stock - 30 WHERE id = 3 AND stock >= 30;   -- buyer A: 1 row changed
+UPDATE products SET stock = stock - 30 WHERE id = 3 AND stock >= 30;   -- buyer B: 0 rows changed
+SELECT changes() AS rows_changed_for_buyer_b,
+       (SELECT stock FROM products WHERE id = 3) AS mice_left;</textarea>
+  <table class="mini">
+    <tr><th>Option</th><th>How</th><th>When</th></tr>
+    <tr><td>Guarded update</td><td><code>UPDATE … WHERE available &gt;= qty</code>, check rows changed</td><td>the default; simple and correct</td></tr>
+    <tr><td>Optimistic locking</td><td>a <code>version</code> column; retry if it changed</td><td>low contention; retries pile up on a hot row</td></tr>
+    <tr><td>Pessimistic locking</td><td><code>SELECT … FOR UPDATE</code> inside a transaction</td><td>short transactions with moderate contention</td></tr>
+    <tr><td>Flash-sale gate</td><td>stock counter in Redis (atomic <code>DECRBY</code>), winners queued for order creation; or the stock split across several rows</td><td>thousands of writes per second on one item</td></tr>
+  </table>
+  <p>Reserve stock when checkout starts, with a <b>reservation</b> that expires (for example after 10 minutes); a sweeper job releases expired reservations, so abandoned payments do not lock stock forever. Locking and isolation are covered in <a href="#lesson-indexes-transactions">Indexes and Transactions</a>.</p>
+  <p><b>Deep dive 2: idempotency.</b> The phone loses signal right after the user presses Pay; the app retries. Without care that is two orders and two charges. The client sends the same <code>Idempotency-Key</code> on every retry of one attempt. The server records the key in the same transaction as the order; a retry finds the key and returns the stored result. Run it, then change the retry's key to see a second order appear.</p>
+  <textarea data-sql data-name="Try it: an idempotency key turns a retry into a no-op">CREATE TABLE idempotency_keys (
+  idem_key  TEXT PRIMARY KEY,
+  order_id  INTEGER NOT NULL
+);
+-- Request 1 with key 'chk-7f3a': record the key and create order 111 in ONE transaction.
+BEGIN;
+INSERT INTO idempotency_keys VALUES ('chk-7f3a', 111);
+INSERT INTO orders VALUES (111, 7, '2025-08-28', 'placed');
+COMMIT;
+-- The client timed out and retries with the SAME key. The insert does nothing ...
+INSERT INTO idempotency_keys VALUES ('chk-7f3a', 112) ON CONFLICT (idem_key) DO NOTHING;
+-- ... so the server sees 0 rows inserted and returns the stored order instead.
+SELECT changes() AS rows_inserted_by_retry,
+       (SELECT order_id FROM idempotency_keys WHERE idem_key = 'chk-7f3a') AS order_returned,
+       (SELECT COUNT(*) FROM orders WHERE customer_id = 7) AS orders_for_neha;</textarea>
+  <p>PostgreSQL has the same <code>ON CONFLICT DO NOTHING</code>; MySQL uses <code>INSERT IGNORE</code> or <code>ON DUPLICATE KEY UPDATE</code>. Two identical requests arriving at the same moment are settled by the unique constraint: one insert wins, the other waits or gets <code>409</code> ("already in progress").</p>
+  <p><b>Deep dive 3: payments.</b> Never trust the browser's "payment succeeded" redirect; confirm with a server-to-server status call or a <b>signed webhook</b>. Webhooks arrive at least once and sometimes out of order, so store the provider's event id under a unique constraint and let the state machine ignore moves backwards. On a timeout the outcome is <i>unknown</i>: do not start a new charge; retry with the same idempotency key at the provider or query the payment's status, and reconcile daily against the provider's settlement report.</p>
+  <p><b>Deep dive 4: the saga.</b> With separate Order, Inventory and Payment services, each with its own database, there is no single transaction across them. Two-phase commit blocks everyone if the coordinator fails and many systems do not support it. A <b>saga</b> is a sequence of local transactions, each with a <b>compensation</b> that undoes it if a later step fails.</p>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Checkout saga. Happy path: create order (pending), reserve stock, take payment, confirm order. If the payment fails, the compensations run in reverse: release stock, then cancel order.">
+    <text class="d-muted" x="10" y="22">happy path: each step is a local transaction in one service</text>
+    <rect class="d-box" x="10" y="40" width="140" height="52" rx="8"/>
+    <text class="d-text" x="80" y="62" text-anchor="middle">1. Create order</text>
+    <text class="d-muted" x="80" y="80" text-anchor="middle">status PENDING</text>
+    <rect class="d-box" x="170" y="40" width="140" height="52" rx="8"/>
+    <text class="d-text" x="240" y="62" text-anchor="middle">2. Reserve stock</text>
+    <text class="d-muted" x="240" y="80" text-anchor="middle">inventory service</text>
+    <rect class="d-box" x="330" y="40" width="140" height="52" rx="8"/>
+    <text class="d-text" x="400" y="62" text-anchor="middle">3. Take payment</text>
+    <text class="d-muted" x="400" y="80" text-anchor="middle">payment service</text>
+    <rect class="d-ok" x="490" y="40" width="140" height="52" rx="8"/>
+    <text class="d-text" x="560" y="62" text-anchor="middle">4. Confirm order</text>
+    <text class="d-muted" x="560" y="80" text-anchor="middle">status CONFIRMED</text>
+    <line class="d-arrow" x1="151" y1="66" x2="166" y2="66"/>
+    <path class="d-arrow" d="M 160 61 L 166 66 L 160 71"/>
+    <line class="d-arrow" x1="311" y1="66" x2="326" y2="66"/>
+    <path class="d-arrow" d="M 320 61 L 326 66 L 320 71"/>
+    <line class="d-arrow" x1="471" y1="66" x2="486" y2="66"/>
+    <path class="d-arrow" d="M 480 61 L 486 66 L 480 71"/>
+    <rect class="d-bad" x="10" y="160" width="140" height="52" rx="8"/>
+    <text class="d-text" x="80" y="182" text-anchor="middle">Cancel order</text>
+    <text class="d-muted" x="80" y="200" text-anchor="middle">status CANCELLED</text>
+    <rect class="d-bad" x="170" y="160" width="140" height="52" rx="8"/>
+    <text class="d-text" x="240" y="182" text-anchor="middle">Release stock</text>
+    <text class="d-muted" x="240" y="200" text-anchor="middle">compensation</text>
+    <path class="d-arrow" d="M 400 93 L 400 186 L 315 186"/>
+    <path class="d-arrow" d="M 321 181 L 315 186 L 321 191"/>
+    <text class="d-muted" x="408" y="140">payment fails</text>
+    <line class="d-arrow" x1="169" y1="186" x2="155" y2="186"/>
+    <path class="d-arrow" d="M 161 181 L 155 186 L 161 191"/>
+    <text class="d-muted" x="10" y="238">on failure, undo the finished steps in reverse order</text>
+  </svg>
+  <p>The playground is a tiny <b>orchestrator</b>: it runs the steps in order and, on a failure, the compensations of the finished steps in reverse. Try making the stock 1, or adding a "create shipment" step.</p>
+  <textarea data-play="js" data-name="Try it: a saga orchestrator with compensations">const stock = { PHONE: 2 };
+
+const steps = [
+  { name: 'create order (PENDING)', undoName: 'cancel order',
+    run: o => { o.status = 'PENDING'; },
+    undo: o => { o.status = 'CANCELLED'; } },
+  { name: 'reserve stock', undoName: 'release stock',
+    run: o => { if (stock[o.sku] < o.qty) throw new Error('only ' + stock[o.sku] + ' left'); stock[o.sku] -= o.qty; },
+    undo: o => { stock[o.sku] += o.qty; } },
+  { name: 'take payment', undoName: 'refund payment',
+    run: o => { if (o.card === 'declined') throw new Error('card declined'); o.paid = true; },
+    undo: o => { o.paid = false; } },
+  { name: 'confirm order', undoName: '(nothing)',
+    run: o => { o.status = 'CONFIRMED'; },
+    undo: o => {} }
+];
+
+function runSaga(order) {
+  console.log('Order ' + order.id + ': ' + order.qty + ' x ' + order.sku + ', card ' + order.card);
+  const done = [];
+  for (const step of steps) {
+    try {
+      step.run(order);
+      done.push(step);
+      console.log('  ok    ' + step.name);
+    } catch (e) {
+      console.log('  FAIL  ' + step.name + ': ' + e.message);
+      for (const s of done.reverse()) { s.undo(order); console.log('  undo  ' + s.undoName); }
+      break;
+    }
+  }
+  console.log('  -> ' + order.status + '; phones in stock: ' + stock.PHONE);
+}
+
+runSaga({ id: 5001, sku: 'PHONE', qty: 1, card: 'ok' });
+runSaga({ id: 5002, sku: 'PHONE', qty: 1, card: 'declined' });
+runSaga({ id: 5003, sku: 'PHONE', qty: 2, card: 'ok' });</textarea>
+  <ul>
+    <li><b>Orchestration</b> (a central coordinator sends commands and records the saga's state) is easier to follow, test and debug. <b>Choreography</b> (each service reacts to the previous one's events) has less coupling but becomes hard to trace beyond three or four steps. For checkout, orchestration is the common choice.</li>
+    <li><b>The outbox pattern.</b> "Save the order, then publish OrderCreated" can fail between the two, leaving the database and the message broker disagreeing. Instead, write the event into an <code>outbox</code> table in the <i>same</i> local transaction; a relay (polling, or change data capture) publishes it afterwards. Consumers must be idempotent, because the relay may publish twice.</li>
+    <li><b>Compensations are business actions,</b> not rollbacks: a refund is a new transaction the user can see, and it can fail too, so it is retried until it succeeds.</li>
+  </ul>
+  <p><b>Trade-offs.</b> Reserve at add-to-cart (users rarely lose items, but stock is locked by browsers) versus at checkout (fairer, occasional "sold out at payment"). Strong consistency on stock (correct, contention on hot rows) versus a fast gate with reconciliation (scales for flash sales, needs an apology and refund path for rare oversells). Saga instead of a distributed transaction: available and scalable, but the system is briefly in between states, which the UI must show honestly ("payment processing").</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab implements a token bucket, a sliding-window log and a fixed window, runs all three on the same request times as the player, shows the fixed window letting through twice the burst at a window boundary, reproduces the two-server race, and computes the sliding-window counter estimate.</p>
+  <div data-lab="13_rate_limiter"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>Drive the conversation.</b> State the route at the start, write the numbers down, and name your deep dives before being asked: "the interesting parts are ID generation and the read path".</li>
+    <li><b>Make numbers do work.</b> "62<sup>7</sup> is 3.5 trillion, so random 7-character codes collide only about 0.17% of the time even at 6 billion links" is a design argument, not decoration.</li>
+    <li><b>Name failure modes.</b> What happens when Redis is down, when the provider times out, when the webhook arrives twice, when two buyers race for the last unit.</li>
+    <li><b>Close with trade-offs</b> and what you would build next with more time (analytics pipeline, multi-region, abuse detection).</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "How would the shortener work across two regions?" (region-local id ranges with a region prefix, replicated read store). "How do you rate-limit across data centres?" (per-region budgets, or accept approximate global limits). "A campaign must reach 10 million users in 10 minutes; what breaks?" (provider limits: about 16,700 messages a second, so negotiate limits or spread over several providers). "How do you handle a payment that succeeds after the order expired?" (the state machine records it as late payment and triggers an automatic refund or re-reservation).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Jumping to boxes.</b> Drawing Kafka and Redis before agreeing requirements and numbers; the design then answers a question nobody asked.</li>
+    <li><b>Read-then-write counters.</b> Checking stock or tokens in application code and writing afterwards lets two requests through on one unit. Use a guarded update or an atomic script.</li>
+    <li><b>Retrying without an idempotency key,</b> which turns a network timeout into a double charge.</li>
+    <li><b>One queue for everything,</b> so a campaign delays OTPs.</li>
+    <li><b>Retries without jitter,</b> which synchronise into a thundering herd.</li>
+    <li><b>Claiming exactly-once delivery.</b> Say at-least-once plus idempotent consumers, and explain dedupe.</li>
+    <li><b>Floating-point money.</b> Store paise as integers.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Numbers first, then boxes. Make every counter atomic, every retry idempotent, and every multi-step change a saga with an undo."</div>
+</section>

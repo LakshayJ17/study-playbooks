@@ -1,0 +1,21 @@
+{
+  "id": "structured-output",
+  "title": "Getting JSON You Can Trust",
+  "part": "build",
+  "order": 150,
+  "minutes": 40,
+  "short": "Programs need fields, not prose. Describe the fields with a JSON Schema, get a reply that fits it (validate and retry on a free local model, guaranteed on Claude), then still check the meaning.",
+  "labs": ["13_structured_output"],
+  "revise": {
+    "idea": "Asking nicely for JSON usually works but can fail: extra words, missing fields, wrong types. On any model, validate with json.loads and Pydantic, and retry once with the exact error. On Claude, structured outputs make the API return JSON that matches your schema (output_config format, or messages.parse with a Pydantic model and parsed_output). The schema guarantees the shape, not the truth.",
+    "remember": "json.loads on 'Sure! Here is the JSON: {...}' fails with 'Expecting value: line 1 column 1 (char 0)'. The half-right reply {\"role\": \"Data Analyst\", \"years_experience\": \"two\"} has 5 problems for a 6-field JobPost."
+  },
+  "quiz": [
+    {"q": "What does <code>json.loads('Sure! {\"a\": 1}')</code> do?", "a": "It raises <code>json.JSONDecodeError: Expecting value: line 1 column 1 (char 0)</code>. Character 0 is the S of \"Sure\", and JSON cannot start with it."},
+    {"q": "A schema has <code>required: [\"role\", \"city\"]</code> and <code>additionalProperties: false</code>. Is <code>{\"role\": \"Dev\", \"city\": \"Pune\", \"salary\": 5}</code> valid?", "a": "No. <code>salary</code> is not listed in <code>properties</code>, and <code>additionalProperties: false</code> forbids extra fields."},
+    {"q": "Why make <code>work_mode</code> an enum of office, remote and hybrid?", "a": "Without it you may get \"Remote\", \"remote \", \"WFH\" and \"work from home\", and <code>if mode == \"remote\"</code> misses three of the four. With the enum only the three exact words can appear."},
+    {"q": "The reply matched your schema perfectly. Can the company name still be wrong?", "a": "Yes. The schema checks shape and types, not truth. Check meaning separately, for example that the name appears in the original post."},
+    {"q": "A post does not mention a city, but <code>city</code> is a required string. What can happen, and what is the fix?", "a": "The model must write some string, so it may guess. Allow <code>null</code> (in Pydantic, <code>str | None</code>) and say \"null when the post does not say\"."},
+    {"q": "On the free path, a reply fails validation. Why does the lab send the exact error back instead of just asking again, and why only once?", "a": "The error says what to fix (for example <code>years_experience: Input should be a valid integer</code>), so the second try has a better chance. Asking again with no feedback can give the same mistake. One retry keeps the time and cost bounded; after that the lab skips the post."}
+  ]
+}

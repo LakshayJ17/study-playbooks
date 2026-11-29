@@ -1,0 +1,124 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>Numbers arrive one at a time. After <b>each</b> new number, print the median of all the numbers that have arrived so far.</p>
+  <ul>
+    <li>The median is the middle number once the numbers are sorted. For 1, 3, 5 it is 3.</li>
+    <li>With an even count there are two middle numbers, and the median is their average. For 1, 3, 5, 10 it is (3 + 5) / 2 = 4.0.</li>
+    <li>Print every median with exactly one digit after the decimal point (5.0, 7.5), all on one line, separated by spaces.</li>
+  </ul>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers in the order they arrive.
+  Limits: 1 &le; n &le; 10<sup>5</sup>, &minus;10<sup>9</sup> &le; each number &le; 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+5 10 1 3 8 2</pre></div>
+    <div><b>Output</b><pre>5.0 7.5 5.0 4.0 5.0 4.0</pre></div>
+  </div>
+  <p class="why"><b>Why these?</b> After 5: just 5. After 10: (5 + 10) / 2 = 7.5. After 1: 1, 5, 10, middle 5. After 3: 1, 3, 5, 10, so (3 + 5) / 2 = 4.
+  After 8: 1, 3, 5, 8, 10, middle 5. After 2: 1, 2, 3, 5, 8, 10, so (3 + 5) / 2 = 4.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>numbers arrive one by one</td><td>an answer is needed after every insert, not only at the end</td></tr>
+    <tr><td>median, odd count</td><td>the biggest number of the smaller half</td></tr>
+    <tr><td>median, even count</td><td>the average of the biggest of the smaller half and the smallest of the bigger half</td></tr>
+  </table>
+  <p>Think of a class lining up by height while students keep walking in. Split the line into a left group (the shorter half) and a right group (the taller half).
+  You never need the whole line in order. You only need the tallest student on the left and the shortest student on the right: those two stand at the middle.</p>
+  <p>The code keeps the two groups as two heaps. After all six numbers of the sample:</p>
+  <div class="cells"><span>1</span><span>2</span><span class="ans">3</span><span class="ans">5</span><span>8</span><span>10</span></div>
+  <div class="cells-cap"><code>low</code> = {1, 2, 3} with top 3, and <code>high</code> = {5, 8, 10} with top 5. The median is (3 + 5) / 2 = 4.0.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"after each number", "running", "stream"</span><span class="tech">update a structure on each insert; do not sort again</span></li>
+    <li><span class="clue">"median" (the middle)</span><span class="tech">two heaps that meet at the middle</span></li>
+    <li><span class="clue">"biggest of the small ones" and "smallest of the big ones"</span><span class="tech">a max-heap and a min-heap</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">about log n work per number is needed</span></li>
+  </ul>
+  <p>A heap hands out its smallest (or biggest) item in about log n steps, while the rest stays loosely ordered. Here we keep two of them and a size rule
+  between them. It belongs with the ordering ideas of <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>: we keep just enough order to answer the question.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Keep every number in a list. After each new number, sort the list and read the middle. Sorting <code>k</code> numbers takes about <code>k log k</code> steps,
+  and we do it for <code>k = 1</code> to <code>n</code>: about 10<sup>11</sup> steps for <code>n = 10<sup>5</sup></code>. Fine for a few thousand numbers (partial marks),
+  too slow for the full limits.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Keep <code>low</code>, a max-heap for the smaller half, and <code>high</code>, a min-heap for the bigger half.</li>
+    <li>For a new number <code>x</code>: if <code>low</code> is empty or <code>x</code> is not bigger than the top of <code>low</code>, push it into <code>low</code>; otherwise push it into <code>high</code>.</li>
+    <li>Rebalance: if <code>low</code> has two more numbers than <code>high</code>, move the top of <code>low</code> into <code>high</code>. If <code>high</code> has more than <code>low</code>, move the top of <code>high</code> into <code>low</code>.</li>
+    <li>Now <code>low</code> has the same count as <code>high</code>, or one more. Odd count: the median is the top of <code>low</code>. Even count: the average of the two tops.</li>
+    <li>Print it with one decimal.</li>
+  </ol>
+  <p>On the sample, when 3 arrives, <code>low</code> = {5, 1} and <code>high</code> = {10}. 3 is not bigger than 5, so it goes into <code>low</code>, which now has 3
+  numbers against 1. Too many on the left, so the top 5 moves to <code>high</code>. Now <code>low</code> = {3, 1}, <code>high</code> = {5, 10}, and the median is (3 + 5) / 2 = 4.0.</p>
+  <div class="callout tip"><b>Why this works</b> Two facts stay true after every step. First, every number in <code>low</code> is &le; every number in <code>high</code>:
+  a new number goes left only if it is not bigger than the left top, and a moved top is always the edge number of its side. Second, the sizes are equal or <code>low</code>
+  has one more. Together these mean the tops of the two heaps are exactly the middle one or two numbers of the sorted list, without ever sorting it.</div>
+  <div class="callout note"><b>Memory hook</b> "Small half, big half, tops at the middle. Left may have one extra."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="median-stream"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: one sorted list, insert in place.</b> Keep all numbers so far in a list <code>seen</code> that is always sorted. For a new number, binary search finds its
+  place, and it is inserted there (the bigger numbers slide one place right). Then the median is simply the middle: <code>seen[k // 2]</code> for an odd count
+  <code>k</code>, or the average of <code>seen[k // 2 - 1]</code> and <code>seen[k // 2]</code> for an even count. Python's <code>insort</code> does the search and the
+  insert; in Java, <code>Collections.binarySearch</code> gives the place and <code>seen.add(pos, x)</code> inserts.</p>
+  <table class="mini">
+    <tr><th>after</th><th><code>seen</code></th><th>median</th></tr>
+    <tr><td>5</td><td>5</td><td>5.0</td></tr>
+    <tr><td>10</td><td>5, 10</td><td>7.5</td></tr>
+    <tr><td>1</td><td>1, 5, 10</td><td>5.0</td></tr>
+    <tr><td>3</td><td>1, 3, 5, 10</td><td>4.0</td></tr>
+    <tr><td>8</td><td>1, 3, 5, 8, 10</td><td>5.0</td></tr>
+    <tr><td>2</td><td>1, 2, 3, 5, 8, 10</td><td>4.0</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n&sup2;) in the worst case</span><span>Space: O(n)</span></p>
+  <p>The search is fast, but each insert may slide up to <code>k</code> numbers, so the total can reach about n&sup2; / 2 = 5 &times; 10<sup>9</sup> moves. The computer
+  slides a block of numbers very quickly, so in practice it often passes 10<sup>5</sup>, but that is luck, not a promise. Prefer it for up to about 10<sup>4</sup> numbers, or
+  when you also need other positions (like the 25th percentile), which the two heaps cannot give.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does Python push <code>-x</code> into <code>low</code>?</b> Python's <code>heapq</code> only gives the <i>smallest</i> item. Storing negatives turns it around:
+  for {5, 3, 1} it stores &minus;5, &minus;3, &minus;1, the smallest stored item is &minus;5, and <code>-low[0]</code> = 5 is the biggest real number. Java does not need
+  this trick: <code>new PriorityQueue&lt;&gt;(Collections.reverseOrder())</code> is a max-heap.</p>
+  <p><b>Why may <code>low</code> hold one extra number, and not <code>high</code>?</b> It is just a fixed choice, so that with an odd count the median is always the top of
+  <code>low</code>. After 5 numbers of the sample, <code>low</code> = {5, 3, 1} and <code>high</code> = {8, 10}: the median 5 is the top of <code>low</code>.</p>
+  <p><b>Why compare <code>x</code> with the top of <code>low</code>?</b> The top of <code>low</code> is the border between the halves. When 8 arrives, the top of <code>low</code>
+  is 3, so 8 goes right. <code>high</code> then holds {5, 8, 10}, one more than <code>low</code>, so its top 5 moves left. The border number may move; the rule keeps both halves honest.</p>
+  <p><b>Why <code>(long)</code> in Java, and why <code>/ 2.0</code>?</b> Both tops can be 10<sup>9</sup>, and 10<sup>9</sup> + 10<sup>9</sup> is more than an <code>int</code> holds.
+  And <code>/ 2</code> on whole numbers would drop the .5: (5 + 10) / 2 would give 7, not 7.5.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Skipping the rebalance.</b> After 5, 10, 1, 3 without it, <code>low</code> = {5, 3, 1} and <code>high</code> = {10}, and the tops 5 and 10 are not the middle.</li>
+    <li><b>Whole-number division for the even case.</b> (3 + 4) / 2 must print 3.5. Use <code>/ 2</code> in Python 3 (which gives a decimal) and <code>/ 2.0</code> in Java.</li>
+    <li><b>Overflow.</b> In Java, add the two tops as <code>long</code>.</li>
+    <li><b>A comma instead of a dot.</b> On some computers Java's <code>String.format("%.1f", ...)</code> prints 7,5. Pass <code>Locale.US</code> to always get 7.5.</li>
+  </ul>
+</section>

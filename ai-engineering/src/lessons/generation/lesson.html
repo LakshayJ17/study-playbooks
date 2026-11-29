@@ -1,0 +1,124 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An LLM writes by repeating one small step: work out a probability for every possible next token, pick one, add it to the text, and go again, until it picks the end token or reaches a length limit.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Your phone keyboard suggests three next words while you type. If you keep tapping a suggestion, the phone writes a whole sentence for you, one word at a time. An LLM does the same thing, with a far better sense of which token should come next.</p>
+  <svg viewBox="0 0 600 230" width="100%" role="img" aria-label="The generation loop: the text so far goes into the model, the model gives probabilities for the next token, one token is picked, it is appended to the text, and the loop repeats until the end token or max_tokens.">
+    <rect class="d-box" x="20" y="20" width="230" height="54" rx="6"/>
+    <text class="d-text" x="135" y="42" text-anchor="middle">text so far</text>
+    <text class="d-muted" x="135" y="62" text-anchor="middle">A cup of hot</text>
+    <rect class="d-hl" x="350" y="20" width="230" height="54" rx="6"/>
+    <text class="d-text" x="465" y="42" text-anchor="middle">model</text>
+    <text class="d-muted" x="465" y="62" text-anchor="middle">probabilities for the next token</text>
+    <rect class="d-amber" x="350" y="150" width="230" height="54" rx="6"/>
+    <text class="d-text" x="465" y="172" text-anchor="middle">pick one</text>
+    <text class="d-muted" x="465" y="192" text-anchor="middle">coffee</text>
+    <rect class="d-box" x="20" y="150" width="230" height="54" rx="6"/>
+    <text class="d-text" x="135" y="172" text-anchor="middle">append it</text>
+    <text class="d-muted" x="135" y="192" text-anchor="middle">A cup of hot coffee</text>
+    <line class="d-arrow" x1="256" y1="47" x2="342" y2="47"/>
+    <path class="d-arrow" d="M 335 41 L 343 47 L 335 53"/>
+    <line class="d-arrow" x1="465" y1="80" x2="465" y2="142"/>
+    <path class="d-arrow" d="M 459 135 L 465 143 L 471 135"/>
+    <line class="d-arrow" x1="344" y1="177" x2="258" y2="177"/>
+    <path class="d-arrow" d="M 265 171 L 257 177 L 265 183"/>
+    <line class="d-arrow" x1="135" y1="144" x2="135" y2="82"/>
+    <path class="d-arrow" d="M 129 89 L 135 81 L 141 89"/>
+    <text class="d-muted" x="300" y="108" text-anchor="middle">repeat until the end token</text>
+    <text class="d-muted" x="300" y="124" text-anchor="middle">or max_tokens is reached</text>
+  </svg>
+  <p>The model itself only does the top-right box. Everything else, the picking and the looping, is a small piece of ordinary code around it.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>The text so far is "A cup of hot". Suppose the model gives these <b>scores</b> to five candidate next words (a real model scores every token in its vocabulary):</p>
+  <table class="mini">
+    <tr><th>word</th><th>tea</th><th>coffee</th><th>milk</th><th>water</th><th>soup</th></tr>
+    <tr><td>score</td><td>4.0</td><td>3.0</td><td>2.5</td><td>1.0</td><td>0.0</td></tr>
+  </table>
+  <p><b>Step 1: softmax</b> (from <a href="#lesson-softmax">Scores to probabilities</a>) turns scores into probabilities.</p>
+  <div class="formula">e^4 = 54.598   e^3 = 20.086   e^2.5 = 12.182   e^1 = 2.718   e^0 = 1
+sum = 90.584
+
+tea 0.603   coffee 0.222   milk 0.134   water 0.030   soup 0.011</div>
+  <p><b>Greedy</b> picking always takes the most likely token: tea, every single time.</p>
+  <p><b>Step 2: temperature.</b> Divide every score by the <b>temperature</b> T before the softmax. With T = 0.5 the scores double to 8, 6, 5, 2, 0, so the gaps grow:</p>
+  <div class="formula">e^8 = 2980.958   e^6 = 403.429   e^5 = 148.413   e^2 = 7.389   e^0 = 1
+sum = 3541.189
+
+tea 0.842   coffee 0.114   milk 0.042   water 0.002   soup 0.000</div>
+  <p>A low temperature makes the model more sure of its top choice. A temperature above 1 shrinks the gaps and gives unlikely words more of a chance.</p>
+  <p><b>Step 3: cut off the unlikely tail.</b> Two common filters, both at T = 1:</p>
+  <ul>
+    <li><b>Top-k = 3</b> keeps the 3 most likely words: tea, coffee, milk, which add up to 0.959. Dividing each by 0.959 (<b>renormalising</b>) gives tea 0.629, coffee 0.231, milk 0.140.</li>
+    <li><b>Top-p = 0.9</b> (also called <b>nucleus sampling</b>) keeps the fewest top words whose probabilities add up to at least 0.9. Tea alone is 0.603; with coffee it is about 0.82; with milk it is 0.959, which reaches 0.9. So it also keeps 3 words.</li>
+  </ul>
+  <p>The two filters differ when the model is confident. At T = 0.5, tea and coffee already add up to 0.956, so top-p keeps only <b>2</b> words, while top-k = 3 would still keep 3. Top-p adapts to how sure the model is.</p>
+  <p><b>Step 4: pick.</b> Lay the final probabilities end to end from 0 to 1 and drop a random number r on the line. Here r = 0.7:</p>
+  <div class="formula">tea     0     to 0.629
+coffee  0.629 to 0.860    &lt;- r = 0.7 lands here
+milk    0.860 to 1</div>
+  <p>The model writes <b>coffee</b>, even though tea was more likely. With another r it could have written tea or milk.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player runs one sampling step. Try temperature <code>0.5</code> or <code>2</code>, top-k <code>2</code>, or a different random number such as <code>0.3</code>.</p>
+  <div data-tracer="generation"></div>
+</section>
+
+<section class="part">
+  <h3>Why the same prompt gives different answers</h3>
+  <p>With sampling, every step is a small random choice. If step 3 picks "coffee" instead of "tea", everything after it is written to follow "coffee". So two runs of the same prompt often give different answers, especially long ones.</p>
+  <table class="mini">
+    <tr><th>Setting</th><th>Effect</th><th>Often used for</th></tr>
+    <tr><td>greedy, or low temperature</td><td>safe, repeatable, can get repetitive</td><td>extraction, classification, code</td></tr>
+    <tr><td>temperature around 1</td><td>the model's own odds</td><td>general chat</td></tr>
+    <tr><td>high temperature</td><td>more surprising, more mistakes</td><td>brainstorming</td></tr>
+    <tr><td>top-k, top-p</td><td>removes the long tail of very unlikely tokens</td><td>used together with temperature</td></tr>
+  </table>
+  <div class="callout warn"><b>Claude chooses its own sampling</b> On current Claude models the API does not accept <code>temperature</code>, <code>top_p</code> or <code>top_k</code>: a request that sends them is rejected. The model handles sampling itself. You steer the answer with the prompt (see <a href="#lesson-prompting">Prompt engineering</a>) and get fixed formats with <a href="#lesson-structured-output">structured output</a>. These ideas still matter: they explain why answers vary, and open-weight models that you run yourself, for example through Hugging Face <code>transformers</code>, still take these settings.</div>
+</section>
+
+<section class="part">
+  <h3>Why output tokens are slower and cost more</h3>
+  <p>Reading your prompt is fast: all its tokens go through the model together, in parallel (see <a href="#lesson-attention">Attention</a>). Writing is slow: each new token needs its own pass through the whole model, because it depends on the token just before it. A 500-token answer is 500 passes, one after another.</p>
+  <p>That is why prices for output tokens are usually higher. Claude Opus 5.5 costs $4 per million input tokens and $20 per million output tokens. A request with 2,000 input tokens and 500 output tokens costs:</p>
+  <div class="formula">input  : 2,000 × $4  ÷ 1,000,000 = $0.008
+output :   500 × $20 ÷ 1,000,000 = $0.010
+total                            = $0.018</div>
+  <p>The answer is a fifth of the tokens but more than half the cost. Two API settings follow from the loop: <code>max_tokens</code> is the length limit (the answer stops there, with <code>stop_reason</code> <code>max_tokens</code>), and <b>streaming</b> shows you each token as soon as it is written instead of waiting for the end.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Part A of the lab prints every number from the worked example. Part B trains a tiny language model: it counts which letter follows which in 35 Indian city names (after "p" comes "u" 7 times out of 9, so 0.778), then writes new names greedily and by sampling at temperatures 0.5 and 1.5, with <code>random.seed</code> so you see the same names as the test.</p>
+  <div data-lab="09_tiny_language_model"></div>
+  <p>The tiny model only looks at the last letter, so its names are odd. A real LLM runs the same loop, but its probabilities come from a transformer that reads the whole context. For open models, Hugging Face <code>transformers</code> wraps the loop in one call, <code>model.generate(...)</code>, which takes options such as <code>do_sample</code>, <code>temperature</code> and <code>top_p</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Run evals more than once.</b> Answers vary, so test each case several times and look at how often it passes. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Control length and cost.</b> Ask for short answers when you need short answers; output tokens are the expensive ones. See <a href="#lesson-production">Shipping to production</a>.</li>
+    <li><b>Handle cut-off answers.</b> Check <code>stop_reason</code>: <code>end_turn</code> means the model finished, <code>max_tokens</code> means it was cut off. See <a href="#lesson-first-call">Your first API call</a>.</li>
+    <li><b>Stream in chat apps.</b> Users see text appear token by token instead of waiting for the full answer.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Sending temperature to Claude.</b> Current Claude models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>. Leave them out.</li>
+    <li><b>Expecting identical answers.</b> Sampling makes answers vary. If you need a fixed format, ask for structured output and check it in code.</li>
+    <li><b>Setting <code>max_tokens</code> too low.</b> The answer stops mid-sentence. It is a ceiling, not a target: you pay only for tokens actually written.</li>
+    <li><b>Testing once.</b> One good answer does not mean the next run will be good. Run a case several times.</li>
+    <li><b>Mixing up top-k and top-p.</b> Top-k keeps a fixed number of words; top-p keeps however many it takes to reach a total probability.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Score, soften, trim, pick, append, repeat. One token at a time, and the last ones cost the most."</div>
+</section>

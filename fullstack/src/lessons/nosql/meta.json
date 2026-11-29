@@ -1,0 +1,20 @@
+{
+  "id": "nosql",
+  "title": "NoSQL: MongoDB and Redis",
+  "part": "data",
+  "order": 250,
+  "minutes": 40,
+  "short": "When a relational database is not the best fit: MongoDB documents and queries, Redis keys, data types and TTL for caching and sessions, and how they compare with SQL.",
+  "labs": [],
+  "revise": {
+    "idea": "MongoDB stores JSON-like documents, so data read together (an order and its items) can live in one record. Redis keeps keys and simple data structures in memory, which makes it the usual choice for caches, sessions, counters and leaderboards.",
+    "remember": "Embed what is owned and read together; reference what is shared or grows without limit. Cache-aside: check Redis, on a miss read the database and SET with a TTL, delete the key on update. TTL returns -1 for no expiry and -2 for a missing key."
+  },
+  "quiz": [
+    {"q": "Which MongoDB query finds orders whose embedded customer lives in Pune?", "a": "<code>db.orders.find({ \"customer.city\": \"Pune\" })</code>. Dot notation reaches inside nested fields."},
+    {"q": "<code>SET session:abc \"user:42\" EX 1800</code>, then 600 seconds pass. What do <code>GET session:abc</code> and <code>TTL session:abc</code> return?", "a": "<code>\"user:42\"</code> and <b>1200</b>. After 1800 seconds in total the key is gone: GET returns nil and TTL returns -2."},
+    {"q": "In cache-aside, the product price changes in the database but users still see the old price for a minute. Why, and what is the fix?", "a": "The cache still holds the old copy until its TTL runs out (<b>stale data</b>). Delete (or update) the cache key whenever you write the row, and keep a TTL as a safety net."},
+    {"q": "Would you embed all comments of a blog post inside the post document?", "a": "Usually not. Comments can grow without limit (documents max out at 16 MB) and are often read page by page. Store them as separate documents with the post's id."},
+    {"q": "Which Redis type would you use for a top-10 leaderboard, and why?", "a": "A <b>sorted set</b>: members are kept ordered by score, ZINCRBY updates a score atomically, and ZRANGE ... REV returns the top 10 directly."}
+  ]
+}

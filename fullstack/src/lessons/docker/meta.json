@@ -1,0 +1,20 @@
+{
+  "id": "docker",
+  "title": "Docker and Containers",
+  "part": "ship",
+  "order": 260,
+  "minutes": 45,
+  "short": "Package an app with everything it needs into an image, run it as a container, publish ports, keep data in volumes, start an app with PostgreSQL using Compose, and keep images small with multi-stage builds.",
+  "labs": [],
+  "revise": {
+    "idea": "An image is a read-only package built in cached layers; a container is a running copy of it. Containers share the host kernel, so they are lighter than VMs. Ports are published with -p outside:inside and data that must survive lives in volumes.",
+    "remember": "Copy dependency files and install before copying code, so the install layer stays cached. In Compose the API reaches the database by service name (db:5432), never localhost."
+  },
+  "quiz": [
+    {"q": "You run <code>docker run -p 9090:8080 shop-api:1.0</code>. Which URL opens the app on your laptop?", "a": "<code>http://localhost:9090</code>. The first number is the laptop's port, the second is the port inside the container."},
+    {"q": "In Compose, the API container connects to <code>jdbc:postgresql://localhost:5432/shop</code> and fails. Why, and what is the fix?", "a": "Inside a container, <code>localhost</code> is the container itself. Use the service name: <code>jdbc:postgresql://db:5432/shop</code>."},
+    {"q": "A Dockerfile does <code>COPY . .</code> and then <code>RUN npm ci</code>. You change one line in <code>server.js</code>. Does <code>npm ci</code> run again?", "a": "<b>Yes.</b> The <code>COPY . .</code> layer changed, so every step after it rebuilds. Copy <code>package*.json</code> and install first, then copy the code."},
+    {"q": "What is the difference between an image and a container?", "a": "An image is the read-only template; a container is a running instance of it with its own writable layer. Like a class and an object."},
+    {"q": "What does a multi-stage build leave out of the final image?", "a": "Everything from the build stage that you do not copy: Maven, the full JDK, the source code and downloaded build files. Only the jar is copied into a JRE image."}
+  ]
+}

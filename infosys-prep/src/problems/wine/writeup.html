@@ -1,0 +1,117 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p><code>n</code> houses stand in a line. Each house either wants to <b>buy</b> or <b>sell</b> wine:</p>
+  <ul>
+    <li><code>a[i] &gt; 0</code>: house <code>i</code> wants to buy <code>a[i]</code> bottles.</li>
+    <li><code>a[i] &lt; 0</code>: house <code>i</code> wants to sell <code>-a[i]</code> bottles.</li>
+  </ul>
+  <p>Total buying equals total selling (the numbers add up to 0). Carrying <b>one bottle</b> from a house to its <b>next-door</b> house costs <b>1 unit of work</b>.
+  Print the minimum total work to satisfy everyone.</p>
+  <p>Input format used by the code: <code>n</code>, then the <code>n</code> values (the array <code>a</code>).
+  Limits used here: 1 &le; n &le; 10<sup>5</sup>, &minus;1000 &le; each value &le; 1000, and the values add up to 0.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>5
+5 -4 1 -3 1</pre></div>
+    <div><b>Output</b><pre>9</pre></div>
+  </div>
+  <p class="why"><b>Why 9?</b> House 0 needs 5 bottles, so 5 bottles must cross the gap between houses 0 and 1 (work 5). After house 1 sells 4, only 1 bottle is still owed
+  to the left, so 1 crosses the next gap (work 1). Continuing: 2 cross the next gap, then 1. Total 5 + 1 + 2 + 1 = 9.</p>
+  <p>Another sample: <code>-1000 -1000 -1000 1000 1000 1000</code> gives <code>9000</code>.</p>
+  <div class="callout note"><b>About this statement</b> Only the name of this Infosys question is reported. This is the classic version of "wine transport" that matches it.
+  If your exam's version differs, the same thinking (count what must cross each gap) usually still applies.</div>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>houses in a line, neighbours only</td><td>bottles cross gaps one by one</td></tr>
+    <tr><td>buy = positive, sell = negative</td><td>a running total tells how much is owed so far</td></tr>
+    <tr><td>work per bottle per step</td><td>total work = sum over gaps of bottles crossing that gap</td></tr>
+  </table>
+  <p>Stand at the gap between house <code>i</code> and house <code>i+1</code>. Everything to the left of you has a net need: the <b>sum</b> of <code>a[0..i]</code>.
+  If the left side needs 5 more bottles than it sells, exactly 5 bottles must cross your gap from right to left. If it has 3 extra, 3 must cross left to right.
+  Either way, at least <code>|sum|</code> bottles cross. And sending exactly that many works.</p>
+  <div class="cells"><span>5</span><span>-4</span><span>1</span><span>-3</span><span>1</span></div>
+  <div class="cells-cap">Running sums at each gap: 5, 1, 2, -1. Work = 5 + 1 + 2 + 1 = 9.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">items move only between neighbours</span><span class="tech">count what crosses each gap</span></li>
+    <li><span class="clue">"the total is zero" (supply = demand)</span><span class="tech">running total ends at 0</span></li>
+    <li><span class="clue">cost per unit per step</span><span class="tech">answer = sum of |prefix sums|</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup> or more</span><span class="tech">one pass, O(n)</span></li>
+  </ul>
+  <p>"Things flow along a line" problems are solved with a <a href="#concept-prefix-sum">running total (prefix sum)</a>. The greedy part is the realisation that each gap's
+  traffic is forced, so there is nothing to choose.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Simulate: repeatedly match a buyer with the nearest seller and move bottles one step at a time. It is easy to get wrong and can take
+  <code>O(n &times; total bottles)</code> steps. The gap view below removes all of that.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Keep a running total <code>carry = 0</code> and <code>work = 0</code>.</li>
+    <li>For each house from left to right, take its value <code>x</code> (that is <code>a[i]</code>) and add it to <code>carry</code>.</li>
+    <li><code>carry</code> is now the number of bottles that must cross the gap to the right of house <code>i</code> (its sign only tells the direction). Add <code>|carry|</code> to <code>work</code>.</li>
+    <li>After the last house <code>carry</code> is 0, so it adds nothing. Print <code>work</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> The bottles crossing one gap do not depend on how other gaps are handled: they are fixed by the net need of the left side.
+  So the minimum work is the sum of these forced amounts, and a simple "pass the extra to your neighbour" plan achieves it.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="wine"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: match the first buyer with the first seller.</b> Think of the bottles instead of the gaps. Keep <code>i</code> at the leftmost house that
+  still wants to buy and <code>j</code> at the leftmost house that still has bottles to sell. Carry <code>moved = min(a[i], -a[j])</code> bottles from
+  <code>j</code> to <code>i</code>; each one walks <code>|i - j|</code> gaps, so <code>work</code> grows by <code>moved &times; |i - j|</code>. Reduce both houses and repeat.
+  Serving buyers and sellers in left-to-right order never makes two deliveries cross each other, which is why it is the cheapest plan.</p>
+  <table class="mini">
+    <tr><th>step</th><th><code>i</code> (wants)</th><th><code>j</code> (has)</th><th><code>moved</code></th><th><code>moved &times; |i - j|</code></th><th><code>work</code></th></tr>
+    <tr><td>1</td><td>0 (5)</td><td>1 (4)</td><td>4</td><td>4 &times; 1 = 4</td><td>4</td></tr>
+    <tr><td>2</td><td>0 (1)</td><td>3 (3)</td><td>1</td><td>1 &times; 3 = 3</td><td>7</td></tr>
+    <tr><td>3</td><td>2 (1)</td><td>3 (2)</td><td>1</td><td>1 &times; 1 = 1</td><td>8</td></tr>
+    <tr><td>4</td><td>4 (1)</td><td>3 (1)</td><td>1</td><td>1 &times; 1 = 1</td><td><b>9</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1) besides the array</span></p>
+  <p>It fits the limits: every step serves a buyer fully or empties a seller, and <code>i</code> and <code>j</code> only move right, so there are fewer
+  than 2n steps. Prefer it if the question also asks <i>who sends how many bottles to whom</i>; the carry method gives only the total.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why is <code>work</code> added right after <code>carry</code> is updated?</b> After adding house <code>i</code>, <code>carry</code> is the net need of
+  houses 0 to <code>i</code>, and that is exactly what must cross the gap to the <i>right</i> of house <code>i</code>. On the sample, after house 0
+  <code>carry</code> = 5, so 5 bottles cross the gap between houses 0 and 1.</p>
+  <p><b>What does <code>carry</code> hold after each house?</b> 5, then 5 &minus; 4 = 1, then 1 + 1 = 2, then 2 &minus; 3 = &minus;1, then &minus;1 + 1 = 0.
+  So <code>work</code> = 5 + 1 + 2 + 1 + 0 = 9.</p>
+  <p><b>Why <code>abs(carry)</code>?</b> After house 3, <code>carry</code> = &minus;1: houses 0 to 3 together have one bottle too many, and it must travel
+  right to house 4. A bottle going right costs work just like one going left, so we add 1, not &minus;1.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Overflow.</b> If the first 50,000 houses each sell 1,000 bottles and the last 50,000 each buy 1,000, <code>carry</code> climbs to 5 &times; 10<sup>7</sup>
+    and <code>work</code> reaches about 2.5 &times; 10<sup>12</sup>. That is far past the <code>int</code> limit (about 2.1 &times; 10<sup>9</sup>). Use <code>long</code> in Java.</li>
+    <li><b>Forgetting the absolute value.</b> A negative carry still means bottles cross the gap (just the other way).</li>
+    <li><b>Adding the last gap.</b> There is no gap after the last house. The final carry is 0 anyway, so adding it does no harm.</li>
+  </ul>
+</section>

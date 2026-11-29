@@ -1,0 +1,20 @@
+{
+  "id": "node-express",
+  "title": "Node.js and Express",
+  "part": "backend",
+  "order": 170,
+  "minutes": 45,
+  "short": "Run JavaScript on a server with Node.js, manage packages with npm, and build an API with Express routes and a middleware chain whose order matters.",
+  "labs": [],
+  "revise": {
+    "idea": "Node runs your JavaScript on one thread with an event loop, so it handles many waiting connections well but a long CPU task blocks everyone. Express turns each request into a walk down a list of middleware in app.use order; each one calls next(), answers, or passes an error with next(err) to the four-argument error handler.",
+    "remember": "Order: logger, express.json(), auth, routes, 404 handler, error handler (err, req, res, next) last. ^5.1.0 accepts 5.2.3 but not 6.0.0."
+  },
+  "quiz": [
+    {"q": "A middleware neither calls <code>next()</code> nor sends a response. What does the client see?", "a": "Nothing: the request <b>hangs</b> until the client or a proxy gives up with a timeout. Every middleware must either answer or call <code>next()</code>."},
+    {"q": "Why must an Express error handler have exactly four parameters?", "a": "Express tells error handlers apart by counting the function's parameters (<code>fn.length === 4</code>). With three, it is treated as normal middleware and skipped when an error happens."},
+    {"q": "For <code>GET /api/books/7?sort=price</code> with the route <code>/api/books/:id</code>, what are <code>req.params.id</code> and <code>req.query.sort</code>?", "a": "<code>\"7\"</code> and <code>\"price\"</code>. Both are <b>strings</b>, so convert the id with <code>Number(req.params.id)</code> before comparing it with a number."},
+    {"q": "package.json says <code>\"express\": \"^5.1.0\"</code>. Can npm install 5.2.3? 6.0.0?", "a": "5.2.3 yes (same major version, newer minor). 6.0.0 no: a new major version may break your code, and the caret never crosses it."},
+    {"q": "Is Node.js single-threaded?", "a": "Your JavaScript runs on <b>one thread</b> with an event loop. Waiting for network, disk and timers happens outside it (in the operating system and a small thread pool), so one process serves many connections. But a long CPU task on that thread blocks every request."}
+  ]
+}

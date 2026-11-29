@@ -1,0 +1,88 @@
+<div class="page">
+  <div class="head">
+    <div class="eyebrow">Begin</div>
+    <h1>Set up your laptop</h1>
+    <p class="lead">Everything here is free. Steps 1 to 3 are all you need for parts 1 to 3. Steps 4 to 6 add a free AI model that runs on your own laptop, for part 4 onwards. Do one step at a time and check it before moving on.</p>
+  </div>
+
+  <section class="part">
+    <h3>Step 1: check Python</h3>
+    <p>Open a terminal. On a Mac, press <b>Command + Space</b>, type <b>Terminal</b> and press Enter. On Windows, open the Start menu, type <b>cmd</b> and press Enter. Then type:</p>
+    <pre data-snip="bash" data-name="Mac">python3 --version</pre>
+    <pre data-snip="bash" data-name="Windows">python --version</pre>
+    <p>You need <b>Python 3.10 or newer</b>, for example <code>Python 3.12.4</code>. If the command is not found or the version is older, install Python from <a href="https://www.python.org/downloads/">python.org/downloads</a>. On Windows, tick <b>Add python.exe to PATH</b> on the first screen of the installer, then open a new terminal.</p>
+  </section>
+
+  <section class="part">
+    <h3>Step 2: go to the labs folder and make a virtual environment</h3>
+    <p>The <code>labs</code> folder sits next to this page. The easiest way to open a terminal there: on a Mac, right-click the folder in Finder and choose <b>New Terminal at Folder</b>. On Windows, open the folder, click the address bar, type <b>cmd</b> and press Enter.</p>
+    <pre data-snip="bash" data-name="Mac">python3 -m venv .venv
+source .venv/bin/activate</pre>
+    <pre data-snip="bash" data-name="Windows">python -m venv .venv
+.venv\Scripts\activate</pre>
+    <p>Your prompt now starts with <code>(.venv)</code>. Each new terminal needs the second line again. <a href="#lesson-python-toolkit">Lesson 2</a> explains why this box matters.</p>
+  </section>
+
+  <section class="part">
+    <h3>Step 3: run the setup lab</h3>
+    <pre data-snip="bash">python 00_check_setup.py</pre>
+    <p>It should say your Python version is good and finish with <code>Setup check finished.</code> It is fine that it says the package and the local model are not there yet. You can now do every lesson and lab up to lesson 12, plus the offline labs 15, 17, 19, 20 and 22.</p>
+  </section>
+
+  <section class="part">
+    <h3>Step 4: install the Python library (free)</h3>
+    <p>With the virtual environment active:</p>
+    <pre data-snip="bash">python -m pip install -r requirements.txt</pre>
+    <p>This installs the <code>anthropic</code> package, a free, open-source Python library for sending requests in the Messages API format. The labs use it to talk to a model on your own laptop, and, only if you ever choose to, to Claude. Run lab 00 again: step 3 should now say <code>Installed.</code></p>
+  </section>
+
+  <section class="part">
+    <h3>Step 5: install Ollama and a free model</h3>
+    <p><b>Ollama</b> is free software that runs open-weight AI models on your own computer. No account, no card, no internet needed once the model is downloaded, and your questions never leave your laptop.</p>
+    <ol class="steps">
+      <li>Download Ollama from <a href="https://ollama.com/download">ollama.com/download</a> and install it like any other app. Open it once; on a Mac it then waits quietly in the menu bar.</li>
+      <li>In a terminal, download the model the labs use (4.7 GB, once):<pre data-snip="bash">ollama pull qwen2.5:7b</pre></li>
+      <li>Say hello to it. The first answer takes a few seconds while the model loads:<pre data-snip="bash">ollama run qwen2.5:7b "Say hello in five words"</pre></li>
+    </ol>
+    <p>It runs well on a laptop with 16 GB of memory. With 8 GB, use the smaller model instead: <code>ollama pull qwen2.5:3b</code>, then open <code>labs/llm.py</code> and change the line <code>LOCAL_MODEL = "qwen2.5:7b"</code> to <code>"qwen2.5:3b"</code>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Step 6: make your first model call</h3>
+    <pre data-snip="bash">python 10_first_call.py</pre>
+    <p>You should see the model's answer, the number of tokens, <code>cost on your laptop: $0</code>, and what the same call would have cost on a paid API. Every model lab works this way: free by default, on your laptop.</p>
+  </section>
+
+  <section class="part">
+    <h3>Optional, later: Claude through the paid API</h3>
+    <p>You never need this for the playbook. Companies use paid APIs such as Claude's because the large models behind them are far more capable than a small laptop model, so it is worth knowing how. If one day you want to try:</p>
+    <ol class="steps">
+      <li>Sign in at <a href="https://platform.claude.com">platform.claude.com</a>, add a small prepaid credit, and create a key on the <a href="https://platform.claude.com/settings/keys">API keys page</a>.</li>
+      <li>Tell the terminal your key: <code>export ANTHROPIC_API_KEY="paste-your-key-here"</code> on a Mac, <code>set ANTHROPIC_API_KEY=paste-your-key-here</code> in Windows Command Prompt, or <code>setx ANTHROPIC_API_KEY "paste-your-key-here"</code> once to keep it for every new terminal.</li>
+      <li>Add <code>--claude</code> to any model lab, for example <code>python 10_first_call.py --claude</code>. The lab prints the real cost of each call.</li>
+    </ol>
+    <div class="callout warn"><b>Treat a key like a bank PIN</b> Do not paste it into code, chats, screenshots or GitHub. If it leaks, delete it on the API keys page and create a new one.</div>
+  </section>
+
+  <section class="part">
+    <h3>If something goes wrong</h3>
+    <table class="mini">
+      <tr><th>You see</th><th>What it means and what to do</th></tr>
+      <tr><td><code>command not found: python3</code> or <code>'python' is not recognized</code></td><td>Python is not installed or not on the PATH. Redo step 1, and on Windows tick "Add python.exe to PATH".</td></tr>
+      <tr><td><code>No module named anthropic</code>, or the lab says the package is not installed</td><td>The virtual environment is not active in this terminal, or step 4 was skipped. Run the activate line, then step 4.</td></tr>
+      <tr><td>The lab says it could not reach Ollama</td><td>Ollama is not running. Open the Ollama app (or run <code>ollama serve</code> in another terminal) and try again.</td></tr>
+      <tr><td>The lab says the model is not on this laptop yet</td><td>Run <code>ollama pull qwen2.5:7b</code> (or the model named in <code>labs/llm.py</code>).</td></tr>
+      <tr><td>Answers are very slow</td><td>Close heavy apps such as games or many browser tabs, or switch to the smaller <code>qwen2.5:3b</code> as in step 5. The first call after a while is always slower, because the model has to load.</td></tr>
+      <tr><td>With <code>--claude</code>: the key is missing or not accepted</td><td>Set the key in <i>this</i> terminal, as in the optional section. Without <code>--claude</code> no key is needed.</td></tr>
+    </table>
+  </section>
+
+  <section class="part">
+    <h3>Nice to have</h3>
+    <ul>
+      <li><b>VS Code</b> (free, from <a href="https://code.visualstudio.com">code.visualstudio.com</a>) with the Python extension. Open the <code>labs</code> folder in it and use its built-in terminal.</li>
+      <li><b>Git</b> and a <b>GitHub</b> account for your portfolio projects. Add <code>.venv/</code> and <code>.env</code> to a <code>.gitignore</code> file so they are never uploaded.</li>
+      <li><b>On a phone</b>, this website works for reading, quizzes and players. The labs need a laptop.</li>
+    </ul>
+  </section>
+</div>

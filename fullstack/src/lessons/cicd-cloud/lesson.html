@@ -1,0 +1,278 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">CI/CD is a robot that builds and tests every change you push and, when everything passes, ships it to a server in the cloud, so releasing becomes a small, boring, repeatable step.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a biscuit factory line. Dough goes in at one end. Machines shape it, bake it, check the weight and pack it. If a check fails, that batch leaves the line and never reaches a shop. Nobody carries biscuits by hand from oven to truck.</p>
+  <p>A <b>pipeline</b> is that line for code. Your push goes in at one end; a finished, tested release comes out at the other.</p>
+  <svg viewBox="0 0 610 170" width="100%" role="img" aria-label="Six boxes in a row: git push, build, test, package, staging and production. Build, test and package are labelled CI, every push. Staging and production are labelled CD, ready to release. A failed step stops the line.">
+    <text class="d-muted" x="6" y="24">a failed step stops the line: nothing broken moves forward</text>
+    <rect class="d-box" x="6" y="44" width="88" height="44" rx="8"/><text class="d-text" x="16" y="71">git push</text>
+    <line class="d-arrow" x1="94" y1="66" x2="108" y2="66"/>
+    <rect class="d-hl" x="108" y="44" width="88" height="44" rx="8"/><text class="d-text" x="118" y="71">Build</text>
+    <line class="d-arrow" x1="196" y1="66" x2="210" y2="66"/>
+    <rect class="d-hl" x="210" y="44" width="88" height="44" rx="8"/><text class="d-text" x="220" y="71">Test</text>
+    <line class="d-arrow" x1="298" y1="66" x2="312" y2="66"/>
+    <rect class="d-hl" x="312" y="44" width="88" height="44" rx="8"/><text class="d-text" x="322" y="71">Package</text>
+    <line class="d-arrow" x1="400" y1="66" x2="414" y2="66"/>
+    <rect class="d-amber" x="414" y="44" width="88" height="44" rx="8"/><text class="d-text" x="424" y="71">Staging</text>
+    <line class="d-arrow" x1="502" y1="66" x2="516" y2="66"/>
+    <rect class="d-ok" x="516" y="44" width="88" height="44" rx="8"/><text class="d-text" x="526" y="71">Production</text>
+    <text class="d-muted" x="16" y="108">you</text>
+    <text class="d-muted" x="118" y="108">compile</text>
+    <text class="d-muted" x="220" y="108">run tests</text>
+    <text class="d-muted" x="322" y="108">jar or image</text>
+    <text class="d-muted" x="424" y="108">automatic</text>
+    <text class="d-muted" x="526" y="108">on approval</text>
+    <line class="d-line" x1="108" y1="126" x2="400" y2="126"/>
+    <text class="d-text" x="108" y="150">CI: on every push</text>
+    <line class="d-line" x1="414" y1="126" x2="604" y2="126"/>
+    <text class="d-text" x="414" y="150">CD: ready to release</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>CI and CD</h3>
+  <table class="mini">
+    <tr><th>Term</th><th>What it means</th></tr>
+    <tr><td><b>Continuous Integration</b> (CI)</td><td>Everyone merges small changes into the main branch often, and every push is built and tested automatically. Problems show up within minutes, while the change is still fresh in your head.</td></tr>
+    <tr><td><b>Continuous Delivery</b> (CD)</td><td>Every change that passes CI is packaged and deployed to a test environment, ready for production. Going live is one approved click.</td></tr>
+    <tr><td><b>Continuous Deployment</b></td><td>The same, but with no click: every passing change goes to production by itself.</td></tr>
+  </table>
+  <p>The opposite is the "big release": weeks of changes merged at once, tested by hand, deployed late at night by one nervous person. Small, frequent, automatic releases are easier to test and easier to undo.</p>
+</section>
+
+<section class="part">
+  <h3>A small example</h3>
+  <p>Riya changes the shop's discount from 10% to 15% and opens a pull request. She forgets that a test still expects 10%.</p>
+  <ol class="steps">
+    <li>GitHub starts the CI workflow on her pull request. It builds the code and runs all tests.</li>
+    <li>One test fails: <code>discount(450)</code> was expected to be 405 (10% off) but is now 383 (15% off, rounded).</li>
+    <li>The pull request shows a red cross. The main branch is protected, so it cannot be merged while checks fail.</li>
+    <li>Riya updates the test (or the discount), pushes again, and the check turns green.</li>
+    <li>She merges. The pipeline builds the release and deploys it to staging, where the team tries it before production.</li>
+  </ol>
+  <p>The mistake was caught by a robot in a few minutes, not by a customer. Run the same pipeline below; then change <code>0.85</code> to <code>0.9</code> and run again.</p>
+  <textarea data-play="js" data-name="Try it: a pipeline that stops at the first failure">function discount(price) {
+  return Math.round(price * 0.85);   // Riya's change: 15% off
+}
+
+function runTests() {
+  const expected = 405;              // the old test: 10% off 450
+  const actual = discount(450);
+  console.log('    test discount(450): expected ' + expected +
+              ', got ' + actual);
+  return actual === expected;
+}
+
+const pipeline = [
+  { name: 'build',             run: () => true },
+  { name: 'test',              run: runTests },
+  { name: 'package',           run: () => true },
+  { name: 'deploy to staging', run: () => true }
+];
+
+let allPassed = true;
+for (const step of pipeline) {
+  console.log('running ' + step.name + ' ...');
+  if (!step.run()) {
+    console.log('FAILED: ' + step.name);
+    console.log('Pipeline stopped; nothing was deployed.');
+    allPassed = false;
+    break;
+  }
+  console.log('ok');
+}
+if (allPassed) console.log('Staging now runs the new version.');</textarea>
+</section>
+
+<section class="part">
+  <h3>A GitHub Actions workflow</h3>
+  <p><b>GitHub Actions</b> is GitHub's built-in CI service. A <b>workflow</b> is a YAML file in <code>.github/workflows/</code>. This one builds and tests a Spring Boot (Maven) project on every push to <code>main</code> and on every pull request:</p>
+  <pre data-snip="yaml" data-name=".github/workflows/ci.yml">name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and run tests
+        run: mvn -B verify</pre>
+  <table class="mini">
+    <tr><th>Key</th><th>Meaning</th></tr>
+    <tr><td><code>on</code></td><td>the events that start the workflow</td></tr>
+    <tr><td><code>jobs</code></td><td>groups of steps; separate jobs run in parallel unless one <code>needs</code> another</td></tr>
+    <tr><td><code>runs-on</code></td><td>the kind of fresh virtual machine (a <b>runner</b>) that GitHub starts for the job</td></tr>
+    <tr><td><code>uses</code></td><td>a ready-made step (an <b>action</b>): check out the code, install Java</td></tr>
+    <tr><td><code>with</code></td><td>settings for that action; <code>cache: maven</code> keeps downloaded libraries between runs</td></tr>
+    <tr><td><code>run</code></td><td>a shell command; <code>mvn -B verify</code> compiles, runs the tests and builds the jar (<code>-B</code> means no interactive prompts)</td></tr>
+  </table>
+  <p>The <code>@v5</code> after an action is its major version. Actions get new versions over time, so check each action's page for the newest one.</p>
+  <p>A React or other Node frontend in a <code>frontend</code> folder gets its own job in the same file. Both jobs run side by side:</p>
+  <pre data-snip="yaml">  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build</pre>
+  <p>If any command exits with an error, the step fails, the job turns red, and later steps are skipped. That is the factory line stopping.</p>
+</section>
+
+<section class="part">
+  <h3>Environments: dev, staging and prod</h3>
+  <p>An <b>environment</b> is one complete running copy of your system: its servers, database and settings.</p>
+  <table class="mini">
+    <tr><th></th><th>dev</th><th>staging</th><th>prod (production)</th></tr>
+    <tr><td>Who uses it</td><td>developers</td><td>the team and testers</td><td>real customers</td></tr>
+    <tr><td>Data</td><td>fake, can be wiped</td><td>realistic test data</td><td>real data, backed up</td></tr>
+    <tr><td>Deployed</td><td>any time</td><td>automatically after merge</td><td>after checks or an approval</td></tr>
+  </table>
+  <p>The golden rule is <b>build once, deploy many</b>: build one jar or image per commit, then deploy that <i>same</i> artefact to staging and later to prod. Only the settings change between environments, and they come from environment variables or profiles (see <a href="#lesson-spring-boot">Spring Boot</a>), never from a different build.</p>
+  <p>The playground shows the same code reading different settings, and how CI logs hide a secret. Change <code>env</code> to <code>'dev'</code> or <code>'prod'</code>.</p>
+  <textarea data-play="js" data-name="Try it: one build, three environments">const settings = {
+  dev: {
+    apiUrl: 'http://localhost:8080',
+    database: 'shop_dev', debugLogs: true
+  },
+  staging: {
+    apiUrl: 'https://staging-api.example.com',
+    database: 'shop_staging', debugLogs: false
+  },
+  prod: {
+    apiUrl: 'https://api.example.com',
+    database: 'shop', debugLogs: false
+  }
+};
+
+// in real life this comes from an environment variable
+const env = 'staging';
+const config = settings[env];
+console.log('environment:', env);
+console.log('api url:    ', config.apiUrl);
+console.log('database:   ', config.database);
+console.log('debug logs: ', config.debugLogs);
+
+// CI systems replace secret values with *** in the logs
+// in real life this comes from the secret store
+const DB_PASSWORD = 'k9-Rt7-qp2';
+const log = line => console.log(line.split(DB_PASSWORD).join('***'));
+log('connecting to ' + config.database + ' with password ' + DB_PASSWORD);</textarea>
+</section>
+
+<section class="part">
+  <h3>Secrets</h3>
+  <p>A <b>secret</b> is anything that gives access: database passwords, API keys, deploy tokens. The rules are short:</p>
+  <ul>
+    <li><b>Never in git.</b> Not in code, not in <code>application.properties</code>, not in a committed <code>.env</code> file. Anything pushed once stays in the history.</li>
+    <li><b>Store them in the CI system.</b> In GitHub: the repository's Settings, then Secrets and variables, then Actions. A workflow reads one as <code>${{ secrets.DB_PASSWORD }}</code>, and GitHub masks the value as <code>***</code> in logs.</li>
+    <li><b>Give each environment its own.</b> Staging must not hold the production password. GitHub environments can hold their own secrets and can require an approval before a job that uses them runs.</li>
+    <li><b>If one leaks, rotate it.</b> Create a new value and revoke the old one. Deleting the commit is not enough.</li>
+  </ul>
+  <div class="callout note"><b>A first look: secret managers</b> In the cloud, running apps read secrets from a <b>secret manager</b> (AWS Secrets Manager, Azure Key Vault or Google Secret Manager) instead of from files. The service controls who may read each secret, records every read, and can rotate passwords on a schedule. The app gets permission to read only its own secrets.</div>
+</section>
+
+<section class="part">
+  <h3>Deploying a frontend to a static host</h3>
+  <p>A React or plain HTML/CSS/JS frontend builds into <b>static files</b>: <code>npm run build</code> writes HTML, JavaScript and CSS into a folder such as <code>dist</code>. No server code runs; the files only need to be served. A <b>static host</b> does exactly that, usually through a <b>CDN</b> (content delivery network): copies of your files on servers in many cities, so a user in Chennai downloads from a nearby server.</p>
+  <ol class="steps">
+    <li>Connect the host (GitHub Pages, Netlify, Vercel, Cloudflare Pages, or object storage plus a CDN) to your repository.</li>
+    <li>Tell it the build command (<code>npm run build</code>) and the output folder (<code>dist</code>).</li>
+    <li>Every push to <code>main</code> builds and publishes a new version; many hosts also give each pull request its own preview link.</li>
+  </ol>
+  <p>Two things to know. A single-page app needs a <b>fallback</b> rule that serves <code>index.html</code> for unknown paths, or refreshing <code>/orders/101</code> shows a 404. And every value built into frontend code, including "environment variables" in the build, is visible to anyone who opens the browser's developer tools, so secrets never belong in the frontend.</p>
+</section>
+
+<section class="part">
+  <h3>Deploying a backend to a cloud service</h3>
+  <p>A backend is a running program, so it needs <b>compute</b>: somewhere to run. The most common path today goes through a container image (see <a href="#lesson-docker">Docker</a>):</p>
+  <ol class="steps">
+    <li>CI builds and tests the code, then builds an image tagged with the commit, such as <code>shop-api:3f9c2ab</code>.</li>
+    <li>CI pushes the image to a <b>container registry</b>.</li>
+    <li>A managed container service (for example AWS ECS with Fargate, Azure Container Apps or Google Cloud Run), or a simpler platform such as Render, starts containers from the new image.</li>
+    <li>The service calls a <b>health check</b> URL, for example Spring Boot Actuator's <code>/actuator/health</code>, which answers <code>{"status":"UP"}</code>. Only healthy containers get traffic, then the old ones are stopped.</li>
+  </ol>
+  <p>Many hosts give you a secret "deploy hook" URL that starts a deployment. A deploy job that runs only on <code>main</code>, after the build job passes, can call it:</p>
+  <pre data-snip="yaml">  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger the deploy hook
+        run: curl -fsS -X POST "$DEPLOY_HOOK_URL"
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}</pre>
+  <p><code>needs: build</code> waits for the build job; <code>environment: production</code> uses that environment's secrets and approval rules; <code>curl -f</code> makes the step fail if the host answers with an error.</p>
+</section>
+
+<section class="part">
+  <h3>The cloud's building blocks</h3>
+  <p>Every big cloud offers the same few kinds of building block under different names. Learn the kinds; the names follow.</p>
+  <ul>
+    <li><b>Compute</b> runs your code: a virtual machine you manage, a service that runs your containers, or <b>functions</b> that run one piece of code per event and cost nothing while idle.</li>
+    <li><b>Object storage</b> keeps files such as product images, uploads, backups and static websites, reached by URL.</li>
+    <li>A <b>managed database</b> is PostgreSQL or MySQL where the provider handles installation, backups, patches and failover.</li>
+    <li>A <b>load balancer</b> is one address in front of several copies of your app. With three copies and 300 requests, each copy gets about 100. If one copy fails its health check, the load balancer stops sending it traffic.</li>
+  </ul>
+  <table class="mini">
+    <tr><th>Building block</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr>
+    <tr><td>Virtual machines</td><td>EC2</td><td>Virtual Machines</td><td>Compute Engine</td></tr>
+    <tr><td>Run containers</td><td>ECS (with Fargate)</td><td>Container Apps</td><td>Cloud Run</td></tr>
+    <tr><td>Functions</td><td>Lambda</td><td>Azure Functions</td><td>Cloud Run functions</td></tr>
+    <tr><td>Object storage</td><td>S3</td><td>Blob Storage</td><td>Cloud Storage</td></tr>
+    <tr><td>Managed SQL database</td><td>RDS</td><td>Azure Database for PostgreSQL or MySQL</td><td>Cloud SQL</td></tr>
+    <tr><td>Load balancer</td><td>Elastic Load Balancing</td><td>Load Balancer, Application Gateway</td><td>Cloud Load Balancing</td></tr>
+    <tr><td>CDN</td><td>CloudFront</td><td>Front Door</td><td>Cloud CDN</td></tr>
+    <tr><td>Secrets</td><td>Secrets Manager</td><td>Key Vault</td><td>Secret Manager</td></tr>
+  </table>
+  <div class="callout warn"><b>Free tiers</b> All three providers, and platforms like Render or Netlify, have free tiers or trial credits, but what is free and for how long changes often. Check the provider's current pricing page before you start, set a budget alert, and delete practice resources when you finish, so a forgotten database does not send you a bill.</div>
+</section>
+
+<section class="part">
+  <h3>A first look: safer releases</h3>
+  <div class="callout note"><b>Rolling, blue-green and rollback</b> A <b>rolling deployment</b> replaces old copies with new ones a few at a time, so the app never goes fully down. <b>Blue-green</b> runs the new version (green) next to the old one (blue), then switches all traffic at once, and switches back if something breaks. Either way, keep the previous image so that a <b>rollback</b> is one quick step. Database changes need extra care, because old and new code may briefly share the same tables.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"CI or CD?"</b> CI: merge often, every push is built and tested. Continuous delivery: always releasable, deployed with a click. Continuous deployment: no click.</li>
+    <li><b>"Walk me through your pipeline."</b> Trigger, build, test, package an image tagged with the commit, push to a registry, deploy to staging, approve, deploy to prod, health check. Mention where secrets live.</li>
+    <li><b>"How do you handle configuration across environments?"</b> One artefact; settings from environment variables, profiles or a secret manager.</li>
+    <li><b>"What would you use on AWS, Azure or GCP?"</b> Name the kinds first (compute, storage, managed database, load balancer), then one service for each from the table.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Secrets in the repository.</b> Even a deleted commit stays in the history and in every clone. Rotate any secret that was ever pushed.</li>
+    <li><b>Rebuilding for each environment.</b> Then prod runs something staging never tested. Build once, promote the same artefact.</li>
+    <li><b>Ignoring a red build.</b> If failures become normal, nobody notices the important one. Fix or revert straight away.</li>
+    <li><b>Secrets in frontend code.</b> Anything shipped to the browser is public.</li>
+    <li><b>No health check.</b> The platform sends traffic to a container that started but cannot reach its database.</li>
+    <li><b>Forgotten cloud resources.</b> Practice databases and VMs keep costing money. Set a budget alert and clean up.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Push, build, test, package, ship: build once, deploy many, and keep secrets out of git."</div>
+</section>

@@ -1,0 +1,226 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">With two to eight years of experience, interviews stop asking "can you build it?" and start asking "how deep do you go, what did you own, and how do you decide?". The good news: that can be prepared for, story by story, with numbers.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A driving test checks that a new driver can start, steer, stop and park. Nobody asks a learner which route they would take from Pune to Goa in the monsoon. Ask that of a driver with years on the road, and you expect an answer with reasons: "the ghat road is shorter, but after heavy rain I would take the highway, because landslides close the ghat for hours".</p>
+  <p>Fresher interviews are the driving test (see <a href="#lesson-fresher-interview">Projects and the Fresher Interview</a>). Experienced interviews are the conversation about routes: what you have driven, what went wrong on the way, and how you choose when the answer depends on the weather.</p>
+</section>
+
+<section class="part">
+  <h3>How experienced interviews differ</h3>
+  <table class="mini">
+    <tr><th>Area</th><th>Fresher round</th><th>Experienced round</th></tr>
+    <tr><td>Coding</td><td>a correct solution and its complexity</td><td>clean, tested code; edge cases unprompted; how it behaves in production</td></tr>
+    <tr><td>Design</td><td>knows the building blocks</td><td>leads a design end to end with numbers, failure modes and trade-offs</td></tr>
+    <tr><td>Projects</td><td>what you built</td><td>why it was built that way, what you owned, what the alternatives were, what you would change</td></tr>
+    <tr><td>Behaviour</td><td>teamwork, willingness to learn</td><td>ownership, incidents, disagreement, mentoring, influence without authority</td></tr>
+    <tr><td>Follow-ups</td><td>"what does this keyword mean?"</td><td>"why?", "what breaks at 10 times the load?", "what did it cost?"</td></tr>
+  </table>
+  <p>A typical loop often has one or two coding rounds, a system design round, sometimes a low-level design or machine-coding round (build a small working program in about 90 minutes), a deep dive into one of your projects, and a hiring-manager round about behaviour and fit. The project deep dive is where many experienced candidates are rejected, because they describe <i>what</i> the system did but cannot explain <i>why</i>.</p>
+</section>
+
+<section class="part">
+  <h3>Telling a project story: STAR with numbers</h3>
+  <p><b>STAR</b> is a shape for any story: <b>Situation</b> (the context in two sentences), <b>Task</b> (what you were responsible for), <b>Action</b> (what <i>you</i> did, the longest part) and <b>Result</b> (what changed, in numbers). Add one more line at the end: what you learned or would do differently.</p>
+  <p>Here is the same work told two ways. The example is made up to show the shape; use your own real numbers.</p>
+  <div class="callout warn"><b>Weak</b> "We had performance issues in the orders service, so we optimised the queries and added caching. Things got much faster and the client was happy."</div>
+  <div class="callout tip"><b>Strong</b> <b>S:</b> Our order-history API had a p95 of 2.4 s, and support tickets about "orders not loading" were rising three weeks before the festive sale.<br><b>T:</b> I owned the orders service and the fix.<br><b>A:</b> I added tracing and found an N+1 query (up to 51 queries per page) and a missing index on <code>(customer_id, created_at)</code>. I replaced the lazy loading with a fetch join, added the index with an online migration, cached the first page for 60 seconds, load-tested at three times the expected peak with k6, and added a p95 alert.<br><b>R:</b> p95 fell from 2.4 s to 310 ms and database CPU at peak from 85% to 40%; there were no order-history tickets during the sale. I wrote it up, and an N+1 check became part of our review checklist.<br><b>Learned:</b> we should have had tracing long before; we were guessing for weeks.</div>
+  <p>What makes the second one work:</p>
+  <ul>
+    <li><b>Numbers before and after</b>, measured the same way (p95, not "faster").</li>
+    <li><b>"I" for your actions</b>, "we" only for the team's context. Interviewers are assessing your decisions.</li>
+    <li><b>A reason for each action</b>: tracing <i>because</i> we were guessing; an online migration <i>because</i> the table was large and live.</li>
+    <li><b>A lasting change</b> beyond the fix (the checklist), which shows ownership.</li>
+  </ul>
+  <p>Be ready for the deep-dive follow-ups: "why a fetch join and not batch fetching?", "what did the cache do to freshness?", "how did you test the migration?", "what would you do at ten times the traffic?". Know your project's real numbers: requests per second, data size, team size, latency, cost.</p>
+  <p>People often get the arithmetic of improvements wrong. Put your own before and after numbers in the playground.</p>
+  <textarea data-play="js" data-name="Try it: turn before and after numbers into a correct sentence">function describe(label, before, after, unit, word) {
+  const lowerBy = (before - after) / before * 100;
+  const times = before / after;
+  console.log(label + ': ' + before + ' ' + unit + ' -> ' + after + ' ' + unit);
+  console.log('  ' + lowerBy.toFixed(0) + '% lower, or ' + times.toFixed(1) + ' times ' + word);
+}
+
+describe('p95 latency', 2400, 310, 'ms', 'faster');
+describe('Build time', 18, 6, 'min', 'faster');
+describe('JavaScript sent to phones', 1800, 450, 'KB', 'smaller');
+
+// Growth is the other direction: say "x% more" or "n times as many"
+const before = 1200, after = 4800;   // orders per hour handled
+console.log('Throughput: ' + before + ' -> ' + after + ' orders/hour = ' +
+  ((after - before) / before * 100).toFixed(0) + '% more, or ' + (after / before) + ' times as many');</textarea>
+  <p>Prepare <b>five or six stories</b> and you can answer most behavioural questions by picking one: a hard technical problem, a failure, a disagreement, a time you led without authority, a time you mentored someone, a time you simplified or reduced cost.</p>
+</section>
+
+<section class="part">
+  <h3>Discussing incidents and what you changed</h3>
+  <p>"Tell me about a production incident" is asked because everyone experienced has had one. The interviewer wants to see calm handling, honest ownership and, above all, what changed afterwards. Use the shape of a <b>blameless postmortem</b>: focus on how the system allowed the mistake, not on who made it.</p>
+  <svg viewBox="0 0 640 180" width="100%" role="img" aria-label="Incident timeline. 10:02 a deploy with a slow query starts the impact. 10:09 an alert fires: seven minutes to detect. 10:27 the rollback is done: users were affected for 25 minutes. The next day the fix and follow-up actions are completed.">
+    <line class="d-line" x1="40" y1="80" x2="620" y2="80"/>
+    <text class="d-text" x="60" y="60" text-anchor="middle">10:02</text>
+    <circle class="d-bad" cx="60" cy="80" r="7"/>
+    <text class="d-muted" x="60" y="106" text-anchor="middle">bad deploy</text>
+    <text class="d-text" x="165" y="60" text-anchor="middle">10:09</text>
+    <circle class="d-amber" cx="165" cy="80" r="7"/>
+    <text class="d-muted" x="165" y="106" text-anchor="middle">alert fires</text>
+    <text class="d-text" x="435" y="60" text-anchor="middle">10:27</text>
+    <circle class="d-ok" cx="435" cy="80" r="7"/>
+    <text class="d-muted" x="435" y="106" text-anchor="middle">rolled back</text>
+    <text class="d-text" x="590" y="60" text-anchor="middle">next day</text>
+    <circle class="d-hl" cx="590" cy="80" r="7"/>
+    <text class="d-muted" x="630" y="106" text-anchor="end">fix, follow-ups</text>
+    <path class="d-line" d="M 60 124 L 60 130 L 165 130 L 165 124"/>
+    <text class="d-muted" x="112" y="148" text-anchor="middle">detect: 7 min</text>
+    <path class="d-line" d="M 171 124 L 171 130 L 435 130 L 435 124"/>
+    <text class="d-muted" x="303" y="148" text-anchor="middle">mitigate: 18 more min</text>
+    <text class="d-muted" x="247" y="172" text-anchor="middle">users affected for 25 minutes</text>
+  </svg>
+  <ol class="steps">
+    <li><b>Impact.</b> Who was hurt, how badly, for how long: "checkout p99 went to 8 s and about 1 in 5 payments timed out for 25 minutes".</li>
+    <li><b>Timeline.</b> When it started, when it was detected, when it was mitigated (users stopped being hurt), when it was fixed. Mitigation first: roll back, switch the flag off, fail over; investigate later.</li>
+    <li><b>Root cause and contributing factors.</b> Ask "why" until you reach something the system could have prevented: a migration that added a query without an index; no load test on that path; an alert on the mean, which hid the tail.</li>
+    <li><b>Your role.</b> What you personally did: "I was on call; I paged the database owner, started the rollback at 10:21 (it finished at 10:27), and led the postmortem".</li>
+    <li><b>What changed.</b> The part that matters most: a query-plan check in CI for migrations, a p99 alert per endpoint, a canary deploy that would have caught it with 5% of traffic, a runbook entry.</li>
+  </ol>
+  <p>Never blame a named colleague, and never pick an incident with no lesson. If the honest root cause was your own mistake, say so plainly and spend most of the time on the guard you added; that is a strong answer, not a weak one.</p>
+</section>
+
+<section class="part">
+  <h3>Mentoring and code review</h3>
+  <p>From the mid-level on, you are judged partly by how you make others better. Expect "how do you review code?" and "tell me about someone you mentored".</p>
+  <p><b>A good code review</b>, in the order that matters:</p>
+  <ol>
+    <li><b>Correctness and risk:</b> does it do what the ticket needs; what happens on bad input, failure, concurrency, a retry?</li>
+    <li><b>Design:</b> is it in the right place, will the next change be easy, does it fit the rest of the codebase?</li>
+    <li><b>Tests:</b> do they test behaviour, including the edge cases, and would they fail if the code were wrong?</li>
+    <li><b>Readability:</b> names, size, comments that explain why.</li>
+    <li><b>Style:</b> leave it to the formatter and linter, not to people.</li>
+  </ol>
+  <p>How you say it matters as much: ask questions ("what happens if the payment call times out here?") rather than give orders; label comments <code>blocking:</code>, <code>suggestion:</code> or <code>nit:</code> so the author knows what must change; mention what is good; review within a day; ask for smaller pull requests when one is too big to review well.</p>
+  <p><b>A mentoring story</b> follows STAR too: a new joiner was taking two weeks per small ticket; you paired on the first two tickets, wrote a "first week" guide to the services and the local set-up, gave tasks of slowly growing size, and reviewed with explanations rather than rewrites; within two months they shipped a feature alone and later onboarded the next person with your guide. The result is the other person's growth, and a process that outlived your involvement.</p>
+</section>
+
+<section class="part">
+  <h3>Estimating and planning</h3>
+  <p>"How long will it take?" is a test of judgement, not of optimism. A good estimate breaks the work into pieces, gives a <b>range</b> with a confidence, names the unknowns, and says what would change it.</p>
+  <p>A simple, respected technique is the <b>three-point (PERT) estimate</b>: for each piece give an optimistic (O), most likely (M) and pessimistic (P) value.</p>
+  <div class="formula">estimate E = (O + 4 × M + P) ÷ 6
+spread  SD = (P − O) ÷ 6
+whole job : add up the E values;
+  spread = √(sum of every SD²)</div>
+  <p>Worked for "add coupon support to checkout", in working days:</p>
+  <table class="mini">
+    <tr><th>Piece</th><th>O</th><th>M</th><th>P</th><th>E</th></tr>
+    <tr><td>API and database changes</td><td>2</td><td>3</td><td>6</td><td>20 ÷ 6 ≈ 3.3</td></tr>
+    <tr><td>Payment provider changes</td><td>1</td><td>2</td><td>8</td><td>17 ÷ 6 ≈ 2.8</td></tr>
+    <tr><td>Checkout UI</td><td>1</td><td>2</td><td>3</td><td>12 ÷ 6 = 2.0</td></tr>
+    <tr><td>Testing and rollout</td><td>1</td><td>2</td><td>4</td><td>13 ÷ 6 ≈ 2.2</td></tr>
+  </table>
+  <p>The total is about 10.3 days, with a spread of about 1.5 days. Adding one spread gives a figure the work usually comes in under, roughly 85% of the time: "about 10 days; I would commit to 12, and the main risk is the payment provider". Change the numbers below to plan your own task.</p>
+  <textarea data-play="js" data-name="Try it: a three-point estimate for a whole task">const pieces = [
+  { name: 'API and database changes', o: 2, m: 3, p: 6 },
+  { name: 'Payment provider changes', o: 1, m: 2, p: 8 },
+  { name: 'Checkout UI',              o: 1, m: 2, p: 3 },
+  { name: 'Testing and rollout',      o: 1, m: 2, p: 4 }
+];
+
+let total = 0, variance = 0;
+for (const x of pieces) {
+  const e = (x.o + 4 * x.m + x.p) / 6;
+  const sd = (x.p - x.o) / 6;
+  total += e;
+  variance += sd * sd;
+  console.log(x.name.padEnd(26) + 'E = ' + e.toFixed(1) + ' days');
+}
+const spread = Math.sqrt(variance);
+console.log('Total: ' + total.toFixed(1) + ' days, spread ' + spread.toFixed(1) + ' days');
+console.log('Commit to about ' + Math.ceil(total + spread) + ' days (roughly 85% confidence)');
+const risky = pieces.reduce((a, b) => (b.p - b.o > a.p - a.o ? b : a));
+console.log('Biggest risk: ' + risky.name + ' (widest range)');</textarea>
+  <p>The maths assumes the pieces are independent; integrations with other teams rarely are, so list dependencies explicitly. When a date is fixed and the work does not fit, offer choices rather than heroics: cut scope (ship coupons without stacking rules), add a safe phase (dark launch to staff), or move the date. Re-estimate as soon as you learn something, and say so early.</p>
+</section>
+
+<section class="part">
+  <h3>Saying "it depends" well</h3>
+  <p>"It depends" is the honest answer to most design questions, and a useless one on its own. Always follow it with three things: <b>the factors</b>, <b>a recommendation for this case</b>, and <b>what would change your mind</b>.</p>
+  <div class="formula">"It depends on A, B and C.
+ If A is ..., I would choose X,
+ because ...; if not, Y.
+ Here, given ..., I choose X,
+ and I would revisit it
+ if ... happens."</div>
+  <table class="mini">
+    <tr><th>Question</th><th>The factors</th><th>A committed answer</th></tr>
+    <tr><td>SQL or NoSQL?</td><td>relationships and transactions; known query patterns; write volume; team skills</td><td>Orders need transactions and joins, so PostgreSQL. A huge, simple-key activity feed could go to a wide-column store later.</td></tr>
+    <tr><td>Monolith or microservices?</td><td>number of teams; need for independent deploys and scaling; clarity of boundaries; operations maturity</td><td>One team of eight: a modular monolith. Split out a part when it needs a different release pace or scaling.</td></tr>
+    <tr><td>Should we cache this?</td><td>read-to-write ratio; how stale is acceptable; cost of a miss; how invalidation works</td><td>Product details: yes, 60 s TTL plus invalidation on update. Stock count at checkout: no, read it fresh.</td></tr>
+    <tr><td>Kafka or RabbitMQ?</td><td>replay and retention; throughput; ordering; per-message routing, delays and retries</td><td>Event stream that several teams replay: Kafka. Task queue with per-job retries: RabbitMQ or SQS.</td></tr>
+    <tr><td>REST or gRPC?</td><td>public or internal; browser clients; streaming; strict schemas</td><td>Public and browser-facing: REST with JSON. Internal high-volume service-to-service calls: gRPC.</td></tr>
+  </table>
+  <p>The recommendation is what interviewers listen for. A candidate who lists factors but never commits sounds unsure; one who commits without factors sounds dogmatic.</p>
+</section>
+
+<section class="part">
+  <h3>Questions to ask the interviewer</h3>
+  <p>At the end you will be asked "do you have any questions?". Good questions show how you think and help you judge the job.</p>
+  <ul>
+    <li>"What does a normal week look like for this team: feature work, support, on-call?"</li>
+    <li>"How does a change get to production, and how often do you deploy?"</li>
+    <li>"What was your last serious incident, and what changed after it?"</li>
+    <li>"What would success in this role look like after six months?"</li>
+    <li>"Where is the biggest technical debt, and is there time set aside for it?"</li>
+    <li>"How are design decisions made and written down?"</li>
+    <li>"Who would I learn the most from here, and how do people grow?"</li>
+  </ul>
+  <p>Keep salary and benefits for the HR conversation, and avoid questions whose answers are on the company's careers page.</p>
+</section>
+
+<section class="part">
+  <h3>A two-week revision plan using this playbook</h3>
+  <p>About two hours a day: read one or two lessons, run their lab on a laptop, answer the quiz without looking, and say three interview answers out loud. Use <a href="#revision">Quick revision</a> for the daily recap and <a href="#interview">Interview questions</a> (the experienced set) for practice.</p>
+  <table class="mini">
+    <tr><th>Day</th><th>Study</th><th>Do</th></tr>
+    <tr><td>1</td><td><a href="#lesson-sd-method">System Design: A Method with Numbers</a></td><td>estimate requests per second and storage for an app you know</td></tr>
+    <tr><td>2</td><td><a href="#lesson-caching-deep">Caching in Depth</a></td><td>lab 08; explain cache-aside and stampedes aloud</td></tr>
+    <tr><td>3</td><td><a href="#lesson-db-scaling">Databases at Scale</a></td><td>lab 09; draw replication and sharding from memory</td></tr>
+    <tr><td>4</td><td><a href="#lesson-microservices">Microservices and Resilience</a>, <a href="#lesson-messaging">Message Queues and Kafka</a></td><td>lab 10; explain timeouts, retries and circuit breakers</td></tr>
+    <tr><td>5</td><td><a href="#lesson-java-concurrency">Java Concurrency and the JVM</a></td><td>lab 11; explain a race condition and two fixes</td></tr>
+    <tr><td>6</td><td><a href="#lesson-spring-internals">Spring Internals</a>, <a href="#lesson-design-patterns">Design Patterns and SOLID</a></td><td>explain why <code>@Transactional</code> on a self-call does nothing</td></tr>
+    <tr><td>7</td><td>Review week one</td><td>all week-one quizzes; one 45-minute mock design of the URL shortener, out loud</td></tr>
+    <tr><td>8</td><td><a href="#lesson-frontend-scale">Frontend at Scale</a></td><td>explain SSR versus CSR and the three Core Web Vitals</td></tr>
+    <tr><td>9</td><td><a href="#lesson-security-deep">Security in Depth</a></td><td>threat-model the login API out loud in 10 minutes</td></tr>
+    <tr><td>10</td><td><a href="#lesson-observability">Performance and Observability</a></td><td>lab 12; compute p50, p95, p99 for a list by hand</td></tr>
+    <tr><td>11</td><td><a href="#lesson-sd-cases">System Design Case Studies</a>: rate limiter, notifications</td><td>lab 13; run the token bucket player with your own times</td></tr>
+    <tr><td>12</td><td>Case studies: checkout; redo one case from a blank page</td><td>time yourself: 45 minutes, numbers first</td></tr>
+    <tr><td>13</td><td>This lesson</td><td>write five STAR stories and one incident story with real numbers</td></tr>
+    <tr><td>14</td><td>Mock day</td><td>one coding problem, one design, one behavioural round with a friend; then rest</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Walk me through your most complex project."</b> One minute of context with a simple diagram, then your part, then the hardest decision and its alternatives, then results with numbers. Stop and let them choose where to dig.</li>
+    <li><b>"Tell me about a disagreement with a senior colleague."</b> What you disagreed on, the data you brought, how it was decided, and that you committed fully once it was decided, even if you lost.</li>
+    <li><b>"Tell me about a failure."</b> A real one with real cost, your part in it stated plainly, and the change you made afterwards.</li>
+    <li><b>"Your project is behind schedule. What do you do?"</b> Say so early, with options: reduce scope, add a phase, move the date; never silently work weekends and hope.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "What would you do differently now?" "What did it cost, in money or time?" "How did you measure that?" "What did your manager think?" "If the load grew ten times, what breaks first?" Prepare an honest answer to each for your two main projects.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>"We" all the way through.</b> The interviewer cannot tell what you did. Use "I" for your actions.</li>
+    <li><b>No numbers.</b> "Much faster" is not a result. Before and after, measured the same way.</li>
+    <li><b>Describing what, not why.</b> Every design choice in your story needs a reason and an alternative you rejected.</li>
+    <li><b>Blaming people</b> in incident or conflict stories. Talk about systems and what you changed.</li>
+    <li><b>"It depends" with no recommendation,</b> which sounds like avoiding the question.</li>
+    <li><b>Single-number estimates</b> given on the spot. Give a range, the unknowns and the confidence.</li>
+    <li><b>Overclaiming.</b> Saying you designed something you only used invites follow-ups you cannot answer. Depth on a smaller honest part beats breadth on a borrowed one.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "I did, because, and it changed by this much. And after every 'it depends': the factors, my choice, and what would change it."</div>
+</section>

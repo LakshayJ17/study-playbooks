@@ -1,0 +1,123 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get two strings, <code>s</code> and <code>t</code>. A <b>subsequence</b> is what is left after deleting some characters
+  (maybe none) <b>without changing the order</b> of the rest. Find the length of the longest string that is a subsequence of <b>both</b>.</p>
+  <p>Input format used by the code: the two strings, separated by a space or a new line.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>ABCBDAB BDCAB</pre></div>
+    <div><b>Output</b><pre>4</pre></div>
+  </div>
+  <p class="why"><b>Why 4?</b> "BCAB" can be found in both: A<b>BC</b>BD<b>AB</b> and <b>B</b>D<b>CAB</b>. Other answers of length 4 exist (like "BDAB"), but nothing of length 5.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>subsequence</td><td>pick characters left to right, gaps allowed</td></tr>
+    <tr><td>common</td><td>the same picks must work in both strings</td></tr>
+    <tr><td>longest</td><td>maximise; we only need the length, not the string</td></tr>
+  </table>
+  <p>Two friends write down the cities they visited on a trip, in order. LCS asks for the longest list of cities that both of them
+  visited <b>in the same order</b>, even if each also visited other places in between.</p>
+  <p>The key question we ask again and again is small: <b>do the last characters match?</b></p>
+  <ul>
+    <li>If yes, that character can end the common subsequence: <code>1 + LCS(both strings without their last character)</code>.</li>
+    <li>If no, one of the two last characters is useless: drop the last of <code>s</code> or the last of <code>t</code>, whichever leaves more.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">two strings / two sequences</span><span class="tech">2D DP table: rows for one, columns for the other</span></li>
+    <li><span class="clue">"subsequence" (not substring)</span><span class="tech">skip characters, so compare prefixes</span></li>
+    <li><span class="clue">"longest common", "minimum edits", "delete to make equal"</span><span class="tech">LCS family: same table, different rule</span></li>
+    <li><span class="clue">lengths up to 1000 to 5000</span><span class="tech">O(m &times; n) = up to 2.5 &times; 10<sup>7</sup>, fine</span></li>
+  </ul>
+  <p>This is the most famous 2D problem in <a href="#concept-dp">Dynamic Programming</a>. Edit distance and many string questions are built on the same table.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>List every subsequence of <code>s</code> (there are 2<sup>m</sup> of them) and check whether each one is a subsequence of <code>t</code>.
+  For <code>m = 30</code> that is already a billion subsequences. Plain recursion on "do the last characters match?" is also exponential,
+  because the same pair of prefixes gets solved many times. Saving each answer in a table fixes that.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Make a table <code>dp</code> with <code>m + 1</code> rows and <code>n + 1</code> columns. <code>dp[i][j]</code> = LCS length of the first <code>i</code> characters of <code>s</code> and the first <code>j</code> characters of <code>t</code>.</li>
+    <li>Row 0 and column 0 are all 0: an empty string has nothing in common with anything.</li>
+    <li>Fill row by row. If <code>s[i-1] == t[j-1]</code>: <code>dp[i][j] = dp[i-1][j-1] + 1</code> (the diagonal, plus one).</li>
+    <li>Otherwise: <code>dp[i][j] = max(dp[i-1][j], dp[i][j-1])</code> (the cell above or the cell to the left, whichever is bigger).</li>
+    <li>The answer is the bottom-right cell, <code>dp[m][n]</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> If the two last characters match, using them as the final pair is never worse than not using them.
+  If they differ, they cannot both be the final pair, so at least one of them can be thrown away; we try both options and keep the better.
+  Each cell only needs the cell above, to the left, and on the diagonal, and those are filled earlier.</div>
+  <div class="callout note"><b>Memory hook</b> "Match: diagonal plus one. No match: best of up and left."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="lcs"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: recursion with a memo (top-down).</b> Write the "do the last characters match?" question as a function. <code>lcs(i, j)</code> = the LCS length of the first <code>i</code> characters of <code>s</code>
+  and the first <code>j</code> characters of <code>t</code>, the same meaning as <code>dp[i][j]</code>. Start from <code>lcs(m, n)</code>: on a match return <code>lcs(i - 1, j - 1) + 1</code>,
+  otherwise the bigger of <code>lcs(i - 1, j)</code> and <code>lcs(i, j - 1)</code>. The table <code>memo</code> saves each answer, so each <code>(i, j)</code> is worked out once.</p>
+  <ol class="steps">
+    <li><code>lcs(7, 5)</code>: <code>s[6]</code> = 'B' and <code>t[4]</code> = 'B' match, so it is <code>lcs(6, 4) + 1</code>.</li>
+    <li><code>lcs(6, 4)</code>: <code>s[5]</code> = 'A' and <code>t[3]</code> = 'A' match, so it is <code>lcs(5, 3) + 1</code>.</li>
+    <li><code>lcs(5, 3)</code>: <code>s[4]</code> = 'D' and <code>t[2]</code> = 'C' differ, so it is the bigger of <code>lcs(4, 3)</code> and <code>lcs(5, 2)</code>. Both come back as 2.</li>
+    <li>Going back up: <code>lcs(5, 3)</code> = 2, <code>lcs(6, 4)</code> = 3, <code>lcs(7, 5)</code> = <b>4</b>.</li>
+  </ol>
+  <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(m &times; n)</span></p>
+  <p>It fits strings of 5000 letters (in our tests, Java well under a second, Python about 5 seconds in the worst case, where every <code>(i, j)</code> gets visited).
+  The catch is depth: the calls can go <code>m + n</code> = 10,000 levels deep, so the Python version raises the recursion limit, and a deep recursion can overflow the stack on some judges.
+  Prefer it if you think in "match or drop one" terms and want the code to say exactly that.</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: the same table, two rows at a time.</b> Each cell only looks at the row above and the cell to its left. So keep just two rows:
+  <code>prev</code> (row <code>i - 1</code>) and <code>cur</code> (row <code>i</code>). Fill <code>cur</code> from <code>prev</code>, then <code>prev = cur</code> and start the next row.</p>
+  <table class="mini">
+    <tr><th></th><th>j = 0</th><th>1 (B)</th><th>2 (D)</th><th>3 (C)</th><th>4 (A)</th><th>5 (B)</th></tr>
+    <tr><td><code>prev</code> (row 2, "AB")</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+    <tr><td><code>cur</code> (row 3, "ABC")</td><td>0</td><td>1</td><td>1</td><td><b>2</b></td><td>2</td><td>2</td></tr>
+  </table>
+  <p>At <code>j</code> = 3, <code>s[2]</code> = 'C' matches <code>t[2]</code> = 'C', so <code>cur[3]</code> = <code>prev[2]</code> + 1 = 2. At <code>j</code> = 4, 'C' and 'A' differ, so
+  <code>cur[4]</code> = max(<code>prev[4]</code>, <code>cur[3]</code>) = max(1, 2) = 2. After the last row, <code>prev[n]</code> = <code>prev[5]</code> = 4 is the answer.</p>
+  <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(n)</span></p>
+  <p>Same speed as the full table, but far less memory: two strings of 10<sup>4</sup> letters need 10<sup>8</sup> cells in a full table and only 2 &times; 10,001 here.
+  Use it when only the length is asked. You lose the full table, so you cannot walk back to spell out the subsequence itself.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part"><h3>Questions you might have</h3>
+  <p><b>Why does <code>dp</code> have <code>m + 1</code> rows and <code>n + 1</code> columns?</b> For the sample, <code>m</code> = 7 ("ABCBDAB") and <code>n</code> = 5 ("BDCAB"), so <code>dp</code> is 8 &times; 6.
+  Row 0 and column 0 stand for an empty prefix and stay 0, so every cell can look up, left and at the diagonal without falling off the table. That is also why both loops start at 1.
+  The answer is the last cell, <code>dp[7][5]</code> = 4.</p>
+  <p><b>Why compare <code>s[i - 1]</code> and <code>t[j - 1]</code>, not <code>s[i]</code> and <code>t[j]</code>?</b> Row <code>i</code> means "the first <code>i</code> characters", which are <code>s[0]</code> to <code>s[i - 1]</code>,
+  so the last of them is <code>s[i - 1]</code>. <code>dp[3][3]</code> is about "ABC" and "BDC": the last characters are <code>s[2]</code> = 'C' and <code>t[2]</code> = 'C'. They match, so
+  <code>dp[3][3]</code> = <code>dp[2][2]</code> + 1 = 1 + 1 = 2 (the common part "BC").</p>
+  <p><b>On a mismatch, what do "up" and "left" really mean?</b> <code>dp[3][4]</code> is about "ABC" and "BDCA". The last characters, 'C' and 'A', differ, so one of them can be dropped.
+  Up, <code>dp[2][4]</code> = 1, drops the 'C' ("AB" and "BDCA"). Left, <code>dp[3][3]</code> = 2, drops the 'A' ("ABC" and "BDC"). The bigger one wins: <code>dp[3][4]</code> = 2.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Off-by-one.</b> <code>dp[i][j]</code> talks about <code>s[i-1]</code> and <code>t[j-1]</code>. The extra row and column of zeros is what makes this clean.</li>
+    <li><b>Subsequence vs substring.</b> Longest common <i>substring</i> needs neighbours to stay together, and resets to 0 on a mismatch. Read which one is asked.</li>
+    <li><b>Memory.</b> Two strings of length 10<sup>4</sup> need a 10<sup>8</sup>-cell table, too big. Then keep only two rows.</li>
+  </ul>
+</section>

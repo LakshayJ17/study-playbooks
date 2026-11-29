@@ -1,0 +1,147 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Recursion means a function solves a problem by asking a copy of itself to solve a smaller version of the same problem.</p>
+  <p><b>Backtracking</b> is recursion used to try choices: make a choice, explore everything that follows from it, then undo the choice and try the next one.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p><b>Russian dolls.</b> To find the tiny doll in the middle, you open the outer doll. Inside is a smaller doll, the same kind of problem.
+  You keep opening until a doll does not open. That smallest doll is the <b>base case</b>: the point where you stop and answer directly.</p>
+  <p><b>A maze.</b> At every fork you pick one corridor and walk it to the end. If it is a dead end, you walk <b>back</b> to the last fork and try
+  the other corridor. Walking back is the "back" in backtracking.</p>
+  <p>Here is the full set of choices for making subsets of <code>[1, 2]</code>. At each level we decide one number: take it or leave it.</p>
+  <svg viewBox="0 0 520 230" width="100%" role="img" aria-label="Recursion tree for the subsets of 1 and 2. The root splits into take 1 and leave 1. Each of those splits into take 2 and leave 2. The four leaves are the subsets {1 2}, {1}, {2} and {}.">
+    <line x1="260" y1="45" x2="140" y2="90" class="d-line"/>
+    <line x1="260" y1="45" x2="380" y2="90" class="d-line"/>
+    <line x1="140" y1="120" x2="70" y2="165" class="d-line"/>
+    <line x1="140" y1="120" x2="210" y2="165" class="d-line"/>
+    <line x1="380" y1="120" x2="310" y2="165" class="d-line"/>
+    <line x1="380" y1="120" x2="450" y2="165" class="d-line"/>
+    <rect x="225" y="15" width="70" height="30" rx="6" class="d-box"/>
+    <text x="260" y="35" text-anchor="middle" font-size="14" class="d-text">{ }</text>
+    <rect x="105" y="90" width="70" height="30" rx="6" class="d-box"/>
+    <text x="140" y="110" text-anchor="middle" font-size="14" class="d-text">{1}</text>
+    <rect x="345" y="90" width="70" height="30" rx="6" class="d-box"/>
+    <text x="380" y="110" text-anchor="middle" font-size="14" class="d-text">{ }</text>
+    <rect x="35" y="165" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="70" y="185" text-anchor="middle" font-size="14" class="d-text">{1 2}</text>
+    <rect x="175" y="165" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="210" y="185" text-anchor="middle" font-size="14" class="d-text">{1}</text>
+    <rect x="275" y="165" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="310" y="185" text-anchor="middle" font-size="14" class="d-text">{2}</text>
+    <rect x="415" y="165" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="450" y="185" text-anchor="middle" font-size="14" class="d-text">{ }</text>
+    <text x="180" y="62" text-anchor="end" font-size="12" class="d-muted">take 1</text>
+    <text x="340" y="62" font-size="12" class="d-muted">leave 1</text>
+    <text x="96" y="146" text-anchor="end" font-size="12" class="d-muted">take 2</text>
+    <text x="184" y="146" font-size="12" class="d-muted">leave 2</text>
+    <text x="336" y="146" text-anchor="end" font-size="12" class="d-muted">take 2</text>
+    <text x="424" y="146" font-size="12" class="d-muted">leave 2</text>
+    <text x="260" y="220" text-anchor="middle" font-size="12" class="d-muted">2 numbers, 2 choices each: 2 &times; 2 = 4 subsets (the green leaves)</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p>Every recursive function has two parts. Write the base case first, always.</p>
+  <ol class="steps">
+    <li><b>Base case:</b> the smallest version you can answer straight away. Without it the function calls itself forever and crashes.</li>
+    <li><b>Recursive step:</b> do a small piece of work, then call the same function on a smaller input.</li>
+    <li><b>Trust the call.</b> Assume the smaller call returns the right answer. Only think about how to use it.</li>
+  </ol>
+  <p>Tiny example: the sum <code>1 + 2 + ... + n</code>.</p>
+<pre>def total(n):
+    if n == 0:              # base case: nothing to add
+        return 0
+    return n + total(n - 1) # my number + the answer for the smaller problem</pre>
+  <p><code>total(3)</code> asks <code>total(2)</code>, which asks <code>total(1)</code>, which asks <code>total(0) = 0</code>. Then the answers come back up:
+  1, then 2 + 1 = 3, then 3 + 3 = 6. The paused calls wait on the <b>call stack</b>, a real <a href="#concept-stack">stack</a> inside the computer.</p>
+
+  <p><b>Backtracking recipe</b> (choose, explore, un-choose):</p>
+  <ol class="steps">
+    <li>If every decision is made, record the answer and return.</li>
+    <li>For each allowed choice at this step: <b>make</b> it (push onto the path).</li>
+    <li><b>Explore</b>: call yourself for the next step.</li>
+    <li><b>Undo</b> it (pop from the path) so the next choice starts clean.</li>
+  </ol>
+  <p>With <code>n</code> numbers there are 2 choices for each, so <code>2 &times; 2 &times; ... = 2<sup>n</sup></code> subsets. For n = 3 that is 8, for n = 20
+  it is about one million. Backtracking is only fast enough when n is small, usually n &le; 20.</p>
+  <div class="callout note"><b>Tower of Hanoi in one paragraph</b> To move <code>n</code> disks from A to C: move the top <code>n-1</code> disks to B
+  (a smaller copy of the same problem), move the biggest disk to C, then move the <code>n-1</code> disks from B onto C. The base case is one disk:
+  just move it. Each extra disk doubles the number of moves and adds one (1, 3, 7, 15, ...), which gives exactly <code>2<sup>n</sup> - 1</code> moves (3 disks take 7 moves).</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>Watch the path grow when we take a number and shrink when we undo it. Each green entry is a finished subset.</p>
+  <div data-tracer="recursion"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>This program reads <code>n</code> and the <code>n</code> numbers <code>nums</code>, then prints every subset on its own line, like <code>{1 2}</code>.
+  It tries "take" before "leave", so the full set comes first and the empty set <code>{}</code> comes last. It is meant for n up to 20 (about a million subsets).</p>
+  <div class="sample">
+    <div><b>Input</b><pre>2
+1 2</pre></div>
+    <div><b>Output</b><pre>{1 2}
+{1}
+{2}
+{}</pre></div>
+  </div>
+  <p class="why"><b>Why this order?</b> It is the four green leaves of the tree above, read from left to right. The player above runs this same input.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(2<sup>n</sup> &middot; n)</span><span>Space: O(n) for the path</span></p>
+  <p>There are <code>2<sup>n</sup></code> subsets and printing each one costs up to <code>n</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"print all", "list every", "generate all"</span><span class="tech">backtracking</span></li>
+    <li><span class="clue">"all subsets", "all combinations", "all permutations"</span><span class="tech">choose / explore / un-choose</span></li>
+    <li><span class="clue">n &le; 15 or n &le; 20</span><span class="tech">2<sup>n</sup> work is allowed, so try every choice</span></li>
+    <li><span class="clue">"place N queens", "solve the Sudoku", "fill the grid"</span><span class="tech">backtracking with a validity check before each choice</span></li>
+    <li><span class="clue">a problem defined in terms of a smaller copy of itself</span><span class="tech">recursion with a base case</span></li>
+    <li><span class="clue">"count the ways" with large n</span><span class="tech">recursion that repeats work: add memory, see <a href="#concept-dp">DP</a></span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> If n is large (say 10<sup>5</sup>), trying every choice is far too slow, and deep recursion can crash.
+  If the same sub-question keeps coming back, switch to <a href="#concept-dp">Dynamic Programming</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why is the base case <code>i == n</code>, not <code>i == n - 1</code>?</b> <code>i</code> is the index of the number being decided now. For <code>nums = [1, 2]</code> (n = 2), <code>solve(0)</code> decides 1, <code>solve(1)</code> decides 2, and <code>solve(2)</code> has nothing left to decide, so it records the path. Stopping at <code>i == 1</code> would record the path before 2 was ever decided.</p>
+  <p><b>What is in <code>path</code> at each leaf?</b> Reading the tree from left to right:</p>
+  <table class="mini">
+    <tr><th>leaf</th><th>route</th><th><code>path</code></th><th>added to <code>out</code></th></tr>
+    <tr><td>1</td><td>take 1, take 2</td><td>[1, 2]</td><td>{1 2}</td></tr>
+    <tr><td>2</td><td>take 1, leave 2</td><td>[1]</td><td>{1}</td></tr>
+    <tr><td>3</td><td>leave 1, take 2</td><td>[2]</td><td>{2}</td></tr>
+    <tr><td>4</td><td>leave 1, leave 2</td><td>[]</td><td>{}</td></tr>
+  </table>
+  <p><b>Why must <code>path.pop()</code> come before the second <code>solve(i + 1)</code>?</b> In <code>solve(0)</code>, the first call <code>solve(1)</code> returns with <code>path = [1]</code> (it undid its own push of 2). The pop makes it <code>[]</code>, so the second call builds the subsets without 1: <code>{2}</code> and <code>{}</code>. Without the pop, 1 would still be in the path and we would print <code>{1 2}</code> and <code>{1}</code> twice.</p>
+  <p><b>Why are <code>n</code>, <code>nums</code>, <code>path</code> and <code>out</code> <code>static</code> fields in Java?</b> In Python, <code>solve</code> is written inside <code>main</code>, so it can see those variables. A Java method cannot sit inside another method, so <code>solve</code> is a separate <code>static</code> method, and the variables it shares with <code>main</code> live in the class as <code>static</code> fields.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>No base case, or one that is never reached.</b> The program runs until it crashes with a stack overflow.</li>
+    <li><b>Forgetting to undo.</b> If you push but never pop, numbers from an old path leak into the next answer.</li>
+    <li><b>Saving the path itself instead of a copy.</b> In Python, <code>out.append(path)</code> saves a reference that keeps changing. Use <code>path[:]</code> or build a string.</li>
+    <li><b>Python's recursion limit.</b> Python stops at about 1000 nested calls. For deeper recursion call <code>sys.setrecursionlimit(10**6)</code>, or rewrite it as a loop. Java usually manages around 10<sup>4</sup> levels before it crashes with a <code>StackOverflowError</code>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Permutations:</b> at each step choose any number not used yet; keep a <code>used[]</code> array and undo it after the call. See <a href="#problem-string-permutations">Permutations of a String</a>.</li>
+    <li><b>Combination sum:</b> choose numbers that add to a target; stop early (prune) when the running sum goes over.</li>
+    <li><b>N-Queens:</b> place one queen per row; before placing, check the column and both diagonals are free. See <a href="#problem-n-queens">N Queens</a>.</li>
+    <li><b>Subset sum for small n:</b> the same take/leave tree, answering yes as soon as one leaf hits the target.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> Choose, explore, un-choose. Base case first.</div>
+</section>

@@ -1,0 +1,126 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>There are <code>n</code> places in a row, numbered 0 to <code>n &minus; 1</code>. You stand on place 0. Each place <code>i</code> has a number <code>a[i]</code>:
+  from there you may jump forward <b>1, 2, ... up to <code>a[i]</code></b> places. Find the <b>fewest jumps</b> that bring you to the last place.
+  If the last place cannot be reached, print <code>-1</code>.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers <code>a[0]</code> to <code>a[n-1]</code>.
+  Limits: 1 &le; n &le; 10<sup>5</sup>, 0 &le; a[i] &le; 10<sup>5</sup>. With <code>n = 1</code> you are already at the end, so the answer is 0.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>7
+2 3 1 1 2 0 1</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> Jump from place 0 to place 1 (a jump of 1, allowed since <code>a[0]</code> = 2). From place 1, <code>a[1]</code> = 3 lets you reach place 4.
+  From place 4, <code>a[4]</code> = 2 lets you reach place 6, the last one. Two jumps are not enough: after two jumps you can get no farther than place 4.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td><code>a[i]</code> is the <i>longest</i> jump from place <code>i</code></td><td>from <code>i</code> you can land on any place from <code>i + 1</code> to <code>i + a[i]</code></td></tr>
+    <tr><td>fewest jumps</td><td>count "rounds": how many jumps until the last place is within reach</td></tr>
+    <tr><td><code>a[i]</code> = 0</td><td>a dead end: you cannot leave place <code>i</code></td></tr>
+    <tr><td>cannot reach the end</td><td>print <code>-1</code></td></tr>
+  </table>
+  <p>Think of a ripple spreading out from place 0. With 0 jumps you are only at place 0. With 1 jump you can be anywhere on places 1 to 2. With 2 jumps, anywhere up to place 4. With 3 jumps, up to place 6.
+  Each "ring" of the ripple is one more jump. The answer is the ring in which the last place first appears.</p>
+  <table class="mini">
+    <tr><th>place</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th><code>a</code></th><td>2</td><td>3</td><td>1</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
+    <tr><th>first reached after</th><td>0 jumps</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td><b>3</b></td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"minimum number of jumps"</span><span class="tech">count rings of reach: each jump extends how far you can get</span></li>
+    <li><span class="clue">"jump up to <code>a[i]</code> steps"</span><span class="tech">the places you can reach always form one unbroken stretch, so one number (<code>far</code>) describes it</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup>, jumps up to 10<sup>5</sup></span><span class="tech">trying every jump length is too slow; one greedy walk is needed</span></li>
+  </ul>
+  <p>This is a greedy idea from <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>: we never decide <i>which</i> place to jump to, we only track the farthest reach.
+  It is really a breadth-first search in disguise (see <a href="#concept-graphs">Graphs, BFS &amp; DFS</a>), which Way 2 below writes out.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Keep <code>best[i]</code>, the fewest jumps to reach place <code>i</code>. Start with <code>best[0] = 0</code>. Go through the places from left to right, and from each reachable place try every jump length 1 to <code>a[i]</code>,
+  improving <code>best</code> of the place you land on. That is up to <code>n &times; m</code> steps, where <code>m</code> is the biggest jump: 10<sup>10</sup> at the limits, far too slow.
+  For small inputs it is correct and simple, so it can earn partial marks and is a good checker.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Keep three numbers: <code>jumps</code> (jumps taken so far), <code>end</code> (the farthest place reachable with <code>jumps</code> jumps) and <code>far</code> (the farthest place reachable with one jump more). All start at 0.</li>
+    <li>Walk <code>i</code> from 0 to <code>n &minus; 2</code>. At each place, set <code>far = max(far, i + a[i])</code>.</li>
+    <li>When <code>i == end</code>, every place reachable with <code>jumps</code> jumps has been looked at. If <code>far &le; i</code>, nothing gets past <code>i</code>: print <code>-1</code>.</li>
+    <li>Otherwise take one more jump: <code>jumps += 1</code> and <code>end = far</code>. If <code>end</code> already reaches <code>n &minus; 1</code>, stop.</li>
+    <li>Print <code>jumps</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>i + a[i]</code></th><th><code>far</code></th><th><code>i == end</code>?</th><th><code>jumps</code>, <code>end</code> after</th></tr>
+    <tr><td>0</td><td>2</td><td>2</td><td>yes (end = 0)</td><td>1, 2</td></tr>
+    <tr><td>1</td><td>4</td><td>4</td><td>no</td><td>1, 2</td></tr>
+    <tr><td>2</td><td>3</td><td>4</td><td>yes (end = 2)</td><td>2, 4</td></tr>
+    <tr><td>3</td><td>4</td><td>4</td><td>no</td><td>2, 4</td></tr>
+    <tr><td>4</td><td>6</td><td>6</td><td>yes (end = 4)</td><td>3, 6: reaches place 6, stop</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> The places reachable with <code>jumps</code> jumps are exactly places up to <code>end</code>, with no gaps: if you can land on place 4, you could also have stopped short on 3.
+  While <code>i</code> walks through that stretch, <code>far</code> collects the best landing spot of any of them, so <code>far</code> is exactly the reach with one jump more.
+  Each time <code>i</code> hits <code>end</code>, we move one ring outwards. The first ring that contains the last place gives the fewest jumps.</div>
+  <div class="callout note"><b>Memory hook</b> "Walk the current ring, remember the farthest landing, step out one ring at its edge."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="jump-game"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: breadth-first search with a queue.</b> Treat each place as a stop on a map, with a one-jump road from <code>i</code> to each of <code>i + 1</code> to <code>i + a[i]</code>.
+  A BFS from place 0 visits stops in order of jumps needed, and <code>dist[j]</code> records the jumps to reach <code>j</code>. A plain BFS would look at every road (up to 10<sup>10</sup>).
+  The fix: keep <code>reach</code>, the farthest place already put in the queue. From <code>i</code>, only places <code>reach + 1</code> to <code>last = min(n &minus; 1, i + a[i])</code> are new, so each place enters the queue once.</p>
+  <table class="mini">
+    <tr><th>taken from the queue</th><th>new places added</th><th><code>dist</code> of the new places</th><th><code>reach</code> after</th></tr>
+    <tr><td>place 0</td><td>1, 2</td><td>1</td><td>2</td></tr>
+    <tr><td>place 1</td><td>3, 4</td><td>2</td><td>4</td></tr>
+    <tr><td>place 2</td><td>none (2 + 1 = 3 is not past 4)</td><td></td><td>4</td></tr>
+    <tr><td>place 3</td><td>none</td><td></td><td>4</td></tr>
+    <tr><td>place 4</td><td>5, 6</td><td>3</td><td>6</td></tr>
+  </table>
+  <p><code>dist[6]</code> = <b>3</b>. If the queue empties before place <code>n &minus; 1</code> is added, <code>dist[n-1]</code> stays <code>-1</code>, which is exactly the required output.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits, since each place is added and removed once. It uses more memory than the greedy walk, but it shows <i>why</i> the greedy is right, and <code>dist</code> answers
+  "fewest jumps to every place" for free. Prefer the BFS view when jumps can also go backwards: the greedy walk and the <code>reach</code> shortcut no longer work there, but a BFS that marks visited places still does.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>We set <code>end = far</code>, but which place do we actually jump from?</b> We do not need to know. <code>jumps</code> counts rings, not a chosen path. In the sample, at <code>i = 2</code> the best landing spot,
+  4, came from place 1; the real path is 0 &rarr; 1 &rarr; 4 &rarr; 6, but the code only needs to know that 2 jumps reach place 4.</p>
+  <p><b>Why does the loop stop at <code>n &minus; 2</code> (<code>range(n - 1)</code>)?</b> Standing on the last place, no jump is needed. If the loop also ran at the last place, then for <code>n = 1</code> and <code>a = [0]</code>
+  it would see <code>i == end</code> with <code>far = 0</code> and wrongly print <code>-1</code>; the right answer is 0.</p>
+  <p><b>Why does <code>far &le; i</code> at <code>i == end</code> mean "impossible"?</b> All places up to <code>end</code> have been checked, and none can land beyond <code>i</code>. For <code>3 2 1 0 4</code>, every place 0 to 3 lands at most on place 3,
+  the 0. Place 4 can never be reached, so the answer is <code>-1</code>.</p>
+  <p><b>Why not simply jump as far as possible each time?</b> That is a different greedy, and it is wrong. On the sample it jumps 0 &rarr; 2 (the longest jump from 0), then 2 &rarr; 3, 3 &rarr; 4, 4 &rarr; 6: four jumps instead of three.
+  Landing far is not the same as landing on a place that jumps far.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Jumping to the farthest place.</b> As shown above, it gives 4 for the sample instead of 3. Track the reach, not one chosen landing spot.</li>
+    <li><b>Counting a jump at the end.</b> <code>n = 1</code> needs 0 jumps. Loop only up to <code>n &minus; 2</code>, or stop as soon as <code>end &ge; n &minus; 1</code>.</li>
+    <li><b>Zeros.</b> A 0 is a dead end. Without the <code>far &le; i</code> check, <code>3 2 1 0 4</code> would print a wrong number instead of <code>-1</code>.</li>
+    <li><b>The yes/no version.</b> LeetCode 55 only asks <i>whether</i> the end can be reached. Then you only need <code>far</code>: if at some <code>i</code> you find <code>i &gt; far</code>, the answer is no.</li>
+  </ul>
+</section>

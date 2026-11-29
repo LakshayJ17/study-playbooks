@@ -1,0 +1,128 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get a grid of numbers with <code>r</code> rows and <code>c</code> columns. Print all the numbers in <b>spiral order</b>:
+  start at the top-left corner, go right along the top row, down the right column, left along the bottom row, up the left column,
+  and keep circling inwards, clockwise, until every number is printed once.</p>
+  <p>Input format used by the code: <code>r c</code> on the first line, then <code>r</code> lines with <code>c</code> numbers each. In the code the grid is <code>mat</code>.
+  Output: all <code>r &times; c</code> numbers on one line, separated by single spaces.
+  Limits: 1 &le; r, c &le; 500, &minus;10<sup>9</sup> &le; each number &le; 10<sup>9</sup>. The grid does not have to be square.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>3 4
+1 2 3 4
+5 6 7 8
+9 10 11 12</pre></div>
+    <div><b>Output</b><pre>1 2 3 4 8 12 11 10 9 5 6 7</pre></div>
+  </div>
+  <p class="why"><b>Why this order?</b> The outer ring is 1 2 3 4 (top row), 8 12 (right column), 11 10 9 (bottom row), 5 (left column).
+  What is left inside is the short row 6 7, printed left to right.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>spiral, clockwise</td><td>four sides in a fixed order: right, down, left, up</td></tr>
+    <tr><td>keep circling inwards</td><td>after each side, that row or column is used up and the area left shrinks</td></tr>
+    <tr><td>every number once</td><td>corners belong to exactly one side, and nothing is printed twice</td></tr>
+  </table>
+  <p>Think of peeling an onion, or eating a square cake from the outside in. You eat the outer ring first, side by side, and then the cake that is left is a smaller rectangle.
+  We keep that smaller rectangle with four numbers: the first and last row not printed yet (<code>top</code>, <code>bottom</code>) and the first and last column not printed yet (<code>left</code>, <code>right</code>).</p>
+  <table class="mini">
+    <tr><th>printed as number ...</th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr>
+    <tr><th>row 0</th><td>1st</td><td>2nd</td><td>3rd</td><td>4th</td></tr>
+    <tr><th>row 1</th><td>10th</td><td>11th</td><td>12th</td><td>5th</td></tr>
+    <tr><th>row 2</th><td>9th</td><td>8th</td><td>7th</td><td>6th</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"spiral", "clockwise", "boundary"</span><span class="tech">four boundaries that move inwards after each side</span></li>
+    <li><span class="clue">"r x c matrix", not always square</span><span class="tech">a single middle row or column can be left; guard sides 3 and 4</span></li>
+    <li><span class="clue">"print each element once"</span><span class="tech">move a boundary the moment its side is printed</span></li>
+  </ul>
+  <p>No special algorithm is needed; this is careful index work, a "basics" question that tests whether your loops stop at the right place.
+  Every cell is printed once, so it is fast for any limit (see <a href="#concept-complexity">Speed Limits (Big-O)</a>).
+  <a href="#problem-rotate-matrix">Rotate a Matrix by 90 Degrees</a> is its partner question on the same kind of grid.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>There is no slow brute force to beat here: each number has to be printed once, so about <code>r &times; c</code> steps is the least anyone can do.
+  The real danger is a wrong answer, not a slow one. A version without the two checks in the smart idea passes square grids and then prints some numbers twice on a grid like 3 &times; 4.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Start with <code>top = 0</code>, <code>bottom = r &minus; 1</code>, <code>left = 0</code>, <code>right = c &minus; 1</code>. Repeat while <code>top &le; bottom</code> and <code>left &le; right</code>.</li>
+    <li><b>Side 1:</b> print row <code>top</code> from column <code>left</code> to <code>right</code>. That row is used up: <code>top += 1</code>.</li>
+    <li><b>Side 2:</b> print column <code>right</code> from row <code>top</code> to <code>bottom</code>. Then <code>right -= 1</code>.</li>
+    <li><b>Side 3:</b> only if <code>top &le; bottom</code> (a row is still left), print row <code>bottom</code> from <code>right</code> back to <code>left</code>. Then <code>bottom -= 1</code>.</li>
+    <li><b>Side 4:</b> only if <code>left &le; right</code> (a column is still left), print column <code>left</code> from <code>bottom</code> back up to <code>top</code>. Then <code>left += 1</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>round, side</th><th>printed</th><th>boundary moves</th></tr>
+    <tr><td>1, side 1 (row 0)</td><td>1 2 3 4</td><td><code>top</code>: 0 &rarr; 1</td></tr>
+    <tr><td>1, side 2 (column 3)</td><td>8 12</td><td><code>right</code>: 3 &rarr; 2</td></tr>
+    <tr><td>1, side 3 (row 2)</td><td>11 10 9</td><td><code>bottom</code>: 2 &rarr; 1</td></tr>
+    <tr><td>1, side 4 (column 0)</td><td>5</td><td><code>left</code>: 0 &rarr; 1</td></tr>
+    <tr><td>2, side 1 (row 1)</td><td>6 7</td><td><code>top</code>: 1 &rarr; 2</td></tr>
+    <tr><td>2, side 2</td><td>nothing (rows 2 to 1 is empty)</td><td><code>right</code>: 2 &rarr; 1</td></tr>
+    <tr><td>2, side 3</td><td>skipped: <code>top</code> = 2 &gt; <code>bottom</code> = 1</td><td></td></tr>
+    <tr><td>2, side 4</td><td>nothing (rows 1 up to 2 is empty)</td><td><code>left</code>: 1 &rarr; 2</td></tr>
+  </table>
+  <p>Now <code>top</code> &gt; <code>bottom</code>, so the loop stops with all 12 numbers printed.</p>
+  <div class="callout tip"><b>Why this works</b> The four boundaries always describe exactly the rectangle that is not printed yet. Each side prints one edge of that rectangle and then moves
+  its boundary in, so that edge is never printed again. Corners are shared by two sides, but because the boundary moves first, only the first side prints them.</div>
+  <div class="callout note"><b>Memory hook</b> "Print a side, pull that wall in. Check before you walk back."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="spiral-matrix"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: walk and turn right.</b> Walk like a robot. Keep a direction <code>d</code> (0 = right, 1 = down, 2 = left, 3 = up) with the steps <code>dr</code> and <code>dc</code>, and a grid <code>seen</code> of printed cells.
+  Print the cell you stand on and mark it. Look at the next cell straight ahead (<code>ni</code>, <code>nj</code>): if it is outside the grid or already printed, turn right first. Do this <code>r &times; c</code> times.</p>
+  <table class="mini">
+    <tr><th>direction</th><th>printed</th><th>why it turns after</th></tr>
+    <tr><td>right</td><td>1 2 3 4</td><td>column 4 is outside the grid</td></tr>
+    <tr><td>down</td><td>8 12</td><td>row 3 is outside</td></tr>
+    <tr><td>left</td><td>11 10 9</td><td>column &minus;1 is outside</td></tr>
+    <tr><td>up</td><td>5</td><td>the cell above, 1, is already printed</td></tr>
+    <tr><td>right</td><td>6 7</td><td>12 numbers are printed, so the loop ends</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(r &times; c)</span><span>Space: O(r &times; c) for <code>seen</code></span></p>
+  <p>It fits the limits: 250,000 cells, each visited once. It needs no special cases for a single row or column, which some people find easier to get right.
+  The price is the extra <code>seen</code> grid. The same robot idea fills a matrix in spiral order (LeetCode 59).</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why the check <code>if top &lt;= bottom</code> before side 3?</b> In round 2 of the sample, side 1 prints row 1 (6 7) and <code>top</code> becomes 2. Row 1 is now used up.
+  Without the check, side 3 would walk row <code>bottom</code> = 1 again and print 6 a second time. The check <code>if left &lt;= right</code> before side 4 does the same job for a single column, such as a 3 &times; 1 grid.</p>
+  <p><b>Why <code>top += 1</code> straight after side 1, before side 2?</b> So that side 2 starts one row lower. In round 1, side 2 starts at row 1 and prints 8, not the corner 4, which side 1 already printed.</p>
+  <p><b>Why <code>range(right, left - 1, -1)</code> in Python?</b> A <code>range</code> stops just <i>before</i> its end. To include column <code>left</code> going backwards, the end must be <code>left &minus; 1</code>.
+  In round 1, side 3 uses <code>range(2, -1, -1)</code>, which gives 2, 1, 0: the numbers 11, 10, 9. In Java the same loop is <code>j &gt;= left</code>.</p>
+  <p><b>Why does Java add a space after every number and then <code>trim()</code>?</b> It keeps each loop to one line. <code>trim()</code> removes the single space after the last number, so the output matches exactly.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Testing only square grids.</b> 3 &times; 3 hides the problem. Always try a 3 &times; 4, a 1 &times; 4 and a 4 &times; 1 grid; the answers are in the tests.</li>
+    <li><b>Printing corners twice.</b> Move the boundary straight after its side, before the next side starts.</li>
+    <li><b>Mixing up <code>r</code> and <code>c</code>.</b> <code>r</code> counts rows (lines), <code>c</code> counts numbers per line. <code>mat[i][j]</code> is row <code>i</code>, column <code>j</code>.</li>
+    <li><b>Off-by-one in backward loops.</b> Side 3 and side 4 must include <code>left</code> and <code>top</code>. Check the ends of each loop on the sample.</li>
+  </ul>
+</section>

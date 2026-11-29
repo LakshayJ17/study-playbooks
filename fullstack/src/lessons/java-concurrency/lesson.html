@@ -1,0 +1,470 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Threads let one Java program do several things at once, but threads that share data can interfere: <code>count++</code> can silently lose updates. Locks, <code>volatile</code>, atomic classes and concurrent collections each fix a specific part of the problem, and the JVM's memory model says exactly when one thread is guaranteed to see another's writes.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A shop has one paper register showing today's sales: 100. Two cashiers each make a sale at the same moment. Both look at the register and see 100. Both work out 101 in their heads. Both write 101. Two sales happened, but the register says 101. One sale has vanished, and nobody did anything "wrong"; they just interleaved badly. The fix is to have one pen and a rule: only the person holding the pen may read and update the register. That pen is a <b>lock</b>.</p>
+</section>
+
+<section class="part">
+  <h3>Threads in one minute</h3>
+  <p>A <b>process</b> is a running program with its own memory. A <b>thread</b> is one path of execution inside it. All threads of a process share the same <b>heap</b> (where objects live), and each thread has its own <b>stack</b> (its chain of method calls and local variables). Sharing the heap is what makes threads fast to communicate, and also what makes them dangerous.</p>
+  <pre data-snip="java" data-name="TwoThreads.java">public class TwoThreads {
+    static int count = 0;
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable work = () -&gt; {
+            for (int i = 0; i &lt; 100_000; i++) {
+                count++;
+            }
+        };
+        Thread a = new Thread(work, "worker-1");
+        Thread b = new Thread(work, "worker-2");
+        a.start();      // start(), not run(): run() would just execute on the main thread
+        b.start();
+        a.join();       // wait for both threads to finish
+        b.join();
+        System.out.println(count);   // expected 200000, often less
+    }
+}</pre>
+</section>
+
+<section class="part">
+  <h3>The race on count++</h3>
+  <p><code>count++</code> is one line of Java, but it compiles to three separate steps: <b>read</b> the value into the thread's own working copy (a CPU register), <b>add</b> 1, <b>write</b> it back. The thread scheduler can switch threads between any two steps. When two threads interleave like this, one update is lost:</p>
+  <table class="mini">
+    <tr><th>Step</th><th>Thread 1</th><th>Thread 2</th><th>count in memory</th></tr>
+    <tr><td>1</td><td>reads 5</td><td></td><td>5</td></tr>
+    <tr><td>2</td><td></td><td>reads 5</td><td>5</td></tr>
+    <tr><td>3</td><td>adds 1, has 6</td><td></td><td>5</td></tr>
+    <tr><td>4</td><td></td><td>adds 1, has 6</td><td>5</td></tr>
+    <tr><td>5</td><td>writes 6</td><td></td><td>6</td></tr>
+    <tr><td>6</td><td></td><td>writes 6</td><td>6 (should be 7)</td></tr>
+  </table>
+  <p>This is a <b>race condition</b>: the result depends on the timing of threads. The section of code that must not be interleaved (read, add, write) is a <b>critical section</b>. How likely is a bad order? This lists every possible order of the six steps:</p>
+  <textarea data-play="js" data-name="Try it: every interleaving of two count++">
+// R = read, A = add, W = write. The digit is the thread.
+// Each thread keeps its own order (R before A before W), but the two can mix.
+function interleavings(a, b) {
+  if (!a.length) return [b];
+  if (!b.length) return [a];
+  return [
+    ...interleavings(a.slice(1), b).map(rest => [a[0], ...rest]),
+    ...interleavings(a, b.slice(1)).map(rest => [b[0], ...rest])
+  ];
+}
+
+const all = interleavings(['R1', 'A1', 'W1'], ['R2', 'A2', 'W2']);
+let lost = 0;
+for (const order of all) {
+  let count = 0;
+  const copy = {};                       // each thread's own working copy
+  for (const step of order) {
+    const op = step[0], t = step[1];
+    if (op === 'R') copy[t] = count;
+    if (op === 'A') copy[t] = copy[t] + 1;
+    if (op === 'W') count = copy[t];
+  }
+  if (count !== 2) lost++;
+  console.log(`${order.join(' ')}  ->  count = ${count}${count === 2 ? '' : '   lost update'}`);
+}
+console.log(`\n${lost} of ${all.length} orders lose an update.`);
+</textarea>
+  <p>Only 2 of the 20 orders are safe: all of one thread, then all of the other. In practice a thread usually finishes its three steps before being interrupted, so a single <code>count++</code> rarely goes wrong. But over millions of increments it goes wrong many times, and the bug appears only under load, in production.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>You are the scheduler: the schedule says which thread takes the next step. The sample interleaves the first increments and loses one. Then change the mode to <code>lock</code> with the same schedule, and watch Thread 2 wait instead.</p>
+  <div data-tracer="java-concurrency"></div>
+</section>
+
+<section class="part">
+  <h3>synchronized and locks</h3>
+  <p>Every Java object has a built-in lock, called its <b>monitor</b>. A <code>synchronized</code> block takes the lock on entry and releases it on exit, even if an exception is thrown. Only one thread can hold a given monitor at a time, so the critical section runs as one unit. <code>synchronized</code> also guarantees <b>visibility</b>: everything a thread wrote before releasing the lock is visible to the next thread that takes the same lock.</p>
+  <pre data-snip="java" data-name="Counter.java">public class Counter {
+    private final Object lock = new Object();   // a private lock nobody outside can grab
+    private int count;
+
+    public void increment() {
+        synchronized (lock) {
+            count++;
+        }
+    }
+
+    public int get() {
+        synchronized (lock) {     // reads need the lock too, or they may see a stale value
+            return count;
+        }
+    }
+}</pre>
+  <ul>
+    <li>A <code>synchronized</code> method locks <code>this</code> (or the class, for a static method). A private lock object is safer, because outside code cannot also lock it.</li>
+    <li>Monitors are <b>reentrant</b>: a thread that holds a lock can enter another block on the same lock without blocking itself.</li>
+    <li>Keep critical sections short. Never make a network call while holding a lock.</li>
+  </ul>
+  <p><b>ReentrantLock</b> (in <code>java.util.concurrent.locks</code>) does the same job with more control: <code>tryLock</code> with a timeout, interruptible waiting, optional fairness, and several wait conditions. The price is that you must unlock yourself, always in <code>finally</code>:</p>
+  <pre data-snip="java" data-name="Account.java">import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class Account {
+    private final ReentrantLock lock = new ReentrantLock();
+    private long balance;
+
+    public boolean withdraw(long amount) throws InterruptedException {
+        if (!lock.tryLock(100, TimeUnit.MILLISECONDS)) {
+            return false;               // could not get the lock in time: give up, do not hang
+        }
+        try {
+            if (balance &lt; amount) {
+                return false;
+            }
+            balance -= amount;
+            return true;
+        } finally {
+            lock.unlock();              // always release, even after an exception
+        }
+    }
+}</pre>
+  <p>A <code>ReadWriteLock</code> lets many readers in at once but a writer alone, which helps when reads far outnumber writes.</p>
+</section>
+
+<section class="part">
+  <h3>volatile and visibility</h3>
+  <p>There is a second, sneakier problem besides interleaving: one thread's write may <b>never become visible</b> to another thread. CPUs keep values in caches and registers, and the JIT compiler may legally move a read out of a loop if nothing tells it another thread can change the value.</p>
+  <pre data-snip="java" data-name="Worker.java">public class Worker implements Runnable {
+    private volatile boolean running = true;   // without volatile, run() may never see false
+
+    @Override
+    public void run() {
+        while (running) {
+            // do one small unit of work
+        }
+    }
+
+    public void stop() {
+        running = false;                       // called from another thread
+    }
+}</pre>
+  <p>Without <code>volatile</code>, the JIT may turn <code>while (running)</code> into "read once, loop forever", and <code>stop()</code> appears to do nothing. A <b>volatile</b> field guarantees that every read sees the latest write, and that anything written before a volatile write is visible to a thread after it reads that field.</p>
+  <div class="callout warn"><b>volatile is not atomic</b> <code>volatile int count; count++;</code> still loses updates, because read, add and write are still three steps. volatile fits flags and "publish once" references; counters need atomics or locks. The lab shows both failing and the fixes working.</div>
+</section>
+
+<section class="part">
+  <h3>The Java Memory Model in plain words</h3>
+  <p>The <b>Java Memory Model</b> (JMM) says when a write by one thread is guaranteed to be visible to a read by another. The key idea is <b>happens-before</b>: if action A happens-before action B, then B sees everything A did. The main rules:</p>
+  <ul>
+    <li><b>Program order:</b> within one thread, each statement happens-before the next.</li>
+    <li><b>Locks:</b> releasing a lock happens-before any later acquiring of the same lock.</li>
+    <li><b>volatile:</b> a write to a volatile field happens-before any later read of that field.</li>
+    <li><b>Thread start and join:</b> <code>t.start()</code> happens-before everything in thread t; everything in t happens-before another thread's successful <code>t.join()</code>.</li>
+    <li><b>final fields:</b> once a constructor finishes, other threads see the correct values of the object's <code>final</code> fields, as long as <code>this</code> did not escape during construction.</li>
+  </ul>
+  <p>A <b>data race</b> is two threads accessing the same variable, at least one of them writing, with no happens-before order between them. A program without data races behaves as if the threads' steps were simply interleaved; with data races, stale and surprising values are allowed. Almost every tool in this lesson is a way to create a happens-before edge.</p>
+</section>
+
+<section class="part">
+  <h3>Atomic classes and compare-and-set</h3>
+  <p><code>AtomicInteger</code>, <code>AtomicLong</code> and <code>AtomicReference</code> update a value without a lock, using a CPU instruction called <b>compare-and-set</b> (CAS): "set the value to <code>next</code> only if it is still <code>expected</code>; tell me whether it worked". <code>incrementAndGet()</code> is, in effect, this loop:</p>
+  <pre data-snip="java">int prev, next;
+do {
+    prev = value.get();
+    next = prev + 1;
+} while (!value.compareAndSet(prev, next));   // someone changed it meanwhile: try again</pre>
+  <p>No thread ever blocks; a thread that loses the race simply retries. Under very heavy contention those retries add up, so for a counter that many threads hit and few threads read (request counts, metrics), <code>LongAdder</code> is faster: contending threads add into separate cells, and <code>sum()</code> adds the cells together. One known CAS pitfall is the <b>ABA problem</b>: the value changes from A to B and back to A, and CAS cannot tell; <code>AtomicStampedReference</code> adds a version number when that matters.</p>
+</section>
+
+<section class="part">
+  <h3>ExecutorService and thread pools</h3>
+  <p>Creating a thread is fairly expensive, and thousands of platform threads use a lot of memory (each has its own stack). A <b>thread pool</b> keeps a fixed set of worker threads and feeds them tasks from a queue. You submit work to an <code>ExecutorService</code> and get a <code>Future</code> back.</p>
+  <p>The class behind most pools is <code>ThreadPoolExecutor</code>, and its rules are a classic interview question:</p>
+  <ol class="steps">
+    <li>Fewer than <b>core</b> threads running: start a new thread for the task.</li>
+    <li>Otherwise: put the task in the <b>queue</b>.</li>
+    <li>Queue full: start an extra thread, up to <b>max</b>.</li>
+    <li>Queue full and max threads busy: <b>reject</b> the task with the rejection policy.</li>
+  </ol>
+  <p>Step 3 surprises people: extra threads appear only when the queue is <b>full</b>. <code>Executors.newFixedThreadPool(n)</code> uses an unbounded queue, so under overload tasks pile up in memory until the JVM runs out. <code>Executors.newCachedThreadPool()</code> has no thread limit, so under overload it can create thousands of threads. For servers, build the pool yourself with explicit limits:</p>
+  <pre data-snip="java" data-name="Pools.java">import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+public class Pools {
+    static ThreadPoolExecutor emailPool() {
+        return new ThreadPoolExecutor(
+                16,                                    // core threads
+                32,                                    // maximum threads
+                60, TimeUnit.SECONDS,                  // extra idle threads stop after 60 s
+                new ArrayBlockingQueue&lt;&gt;(500),         // at most 500 waiting tasks
+                new ThreadPoolExecutor.CallerRunsPolicy());  // when full, the caller runs it: natural back-pressure
+    }
+}</pre>
+  <p><b>Sizing.</b> For CPU-bound work, about one thread per core (<code>Runtime.getRuntime().availableProcessors()</code>); more threads only add switching. For work that mostly waits on a database or other services, a common estimate is <b>threads ≈ cores × (1 + wait time ÷ compute time)</b>. Cross-check with <b>Little's law</b>: requests in flight = arrival rate × time each request takes. Then check what is downstream: 80 threads in front of a database pool of 20 connections will mostly queue for connections.</p>
+  <textarea data-play="js" data-name="Try it: how many threads?">
+const cores = 8;
+const computeMs = 10;    // CPU time per request
+const waitMs = 90;       // time blocked on the database or other services
+
+const ioThreads = Math.round(cores * (1 + waitMs / computeMs));
+console.log(`CPU-bound work: about ${cores} threads`);
+console.log(`This request: ${cores} x (1 + ${waitMs}/${computeMs}) = ${ioThreads} threads`);
+
+// Little's law: requests in flight = arrival rate x time per request
+const requestsPerSecond = 400;
+const secondsPerRequest = (computeMs + waitMs) / 1000;
+const inFlight = Math.round(requestsPerSecond * secondsPerRequest);
+console.log(`Little's law: ${requestsPerSecond} req/s x ${secondsPerRequest} s = ${inFlight} requests in flight`);
+console.log(`So about ${inFlight} threads are busy at this load; at ${ioThreads} busy threads all ${cores} cores would be fully used.`);
+</textarea>
+  <p>Always shut pools down: <code>shutdown()</code> stops new tasks and lets queued ones finish, <code>awaitTermination</code> waits, and <code>shutdownNow()</code> interrupts running tasks.</p>
+</section>
+
+<section class="part">
+  <h3>CompletableFuture</h3>
+  <p><code>CompletableFuture</code> chains asynchronous steps without blocking a thread at each one, much like a JavaScript promise. A profile page needs the user (about 100 ms) and their orders (about 150 ms). Done one after the other: 250 ms. Started together: about 150 ms.</p>
+  <pre data-snip="java" data-name="ProfilePage.java">import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public class ProfilePage {
+    record Profile(String user, List&lt;String&gt; orders) {}
+
+    static String fetchUser(long id) { return "Asha"; }                         // imagine a 100 ms call
+    static List&lt;String&gt; fetchOrders(long id) { return List.of("101", "103"); }  // imagine a 150 ms call
+
+    public static void main(String[] args) {
+        ExecutorService io = Executors.newFixedThreadPool(8);
+        CompletableFuture&lt;String&gt; user = CompletableFuture.supplyAsync(() -&gt; fetchUser(1), io);
+        CompletableFuture&lt;List&lt;String&gt;&gt; orders = CompletableFuture.supplyAsync(() -&gt; fetchOrders(1), io);
+
+        Profile profile = user.thenCombine(orders, Profile::new)   // both calls run at the same time
+                .orTimeout(2, TimeUnit.SECONDS)
+                .exceptionally(ex -&gt; new Profile("unknown", List.of()))
+                .join();
+        System.out.println(profile);
+        io.shutdown();
+    }
+}</pre>
+  <ul>
+    <li><code>thenApply</code> transforms a result (like <code>map</code>); <code>thenCompose</code> chains another async call (like <code>flatMap</code>); <code>thenCombine</code> joins two independent ones.</li>
+    <li>Without an executor argument, async steps run on the shared <code>ForkJoinPool.commonPool()</code>, which is sized for CPU work. Pass your own executor for blocking I/O, or one slow call can starve everything else using the common pool.</li>
+  </ul>
+  <p>The same idea in JavaScript, which you can run here:</p>
+  <textarea data-play="js" data-name="Try it: one after the other, or together">
+const sleep = (ms, value) => new Promise(resolve => setTimeout(() => resolve(value), ms));
+const fetchUser = () => sleep(100, 'Asha');
+const fetchOrders = () => sleep(150, ['101', '103']);
+
+async function main() {
+  let start = Date.now();
+  await fetchUser();
+  await fetchOrders();
+  console.log(`one after the other: about ${Date.now() - start} ms`);
+
+  start = Date.now();
+  const [user, orders] = await Promise.all([fetchUser(), fetchOrders()]);   // like thenCombine
+  console.log(`at the same time:    about ${Date.now() - start} ms (${user}, ${orders.length} orders)`);
+}
+main();
+</textarea>
+</section>
+
+<section class="part">
+  <h3>ConcurrentHashMap</h3>
+  <p>A plain <code>HashMap</code> used by several threads can lose entries or corrupt its internal structure. <code>Collections.synchronizedMap</code> fixes that with one lock around the whole map, so every thread waits for every other. <code>ConcurrentHashMap</code> is built for sharing: reads mostly take no lock, and writes lock only the one bucket they change (using CAS when the bucket is empty), so threads working on different keys rarely block each other.</p>
+  <p>But a thread-safe map does not make <b>your sequence</b> of calls safe. This is still a race, exactly like <code>count++</code>:</p>
+  <pre data-snip="java">// WRONG: two threads can both read 7 and both write 8
+Integer old = counts.get(word);
+counts.put(word, old == null ? 1 : old + 1);
+
+// RIGHT: the whole read-modify-write happens atomically inside the map
+counts.merge(word, 1, Integer::sum);
+
+// RIGHT: build a value only once per key
+List&lt;String&gt; list = groups.computeIfAbsent(city, k -&gt; new ArrayList&lt;&gt;());</pre>
+  <p>Other details interviewers like: <code>ConcurrentHashMap</code> allows no <code>null</code> keys or values (so <code>get</code> returning <code>null</code> always means "absent"); its iterators never throw <code>ConcurrentModificationException</code> but may or may not show changes made during iteration; and the function given to <code>computeIfAbsent</code> must be short and must not modify the same map.</p>
+</section>
+
+<section class="part">
+  <h3>Deadlock</h3>
+  <p>A <b>deadlock</b> is a set of threads each waiting for a lock that another one holds, so none can ever continue. The classic example is a bank transfer that locks the source account and then the destination:</p>
+  <svg viewBox="0 0 600 210" width="100%" role="img" aria-label="Thread A holds the lock on account X and waits for Y. Thread B holds the lock on account Y and waits for X. The waits form a cycle.">
+    <rect class="d-box" x="40" y="20" width="140" height="44" rx="6"/>
+    <text class="d-text" x="110" y="47" text-anchor="middle">Thread A</text>
+    <rect class="d-box" x="420" y="20" width="140" height="44" rx="6"/>
+    <text class="d-text" x="490" y="47" text-anchor="middle">Thread B</text>
+    <rect class="d-amber" x="40" y="136" width="140" height="44" rx="6"/>
+    <text class="d-text" x="110" y="163" text-anchor="middle">lock on X</text>
+    <rect class="d-amber" x="420" y="136" width="140" height="44" rx="6"/>
+    <text class="d-text" x="490" y="163" text-anchor="middle">lock on Y</text>
+    <line class="d-line" x1="110" y1="64" x2="110" y2="136"/>
+    <text class="d-muted" x="118" y="104">holds</text>
+    <line class="d-line" x1="490" y1="64" x2="490" y2="136"/>
+    <text class="d-muted" x="498" y="104">holds</text>
+    <line class="d-arrow" x1="180" y1="50" x2="418" y2="146"/>
+    <polyline class="d-arrow" points="413.9,139.1 418,146 410.3,148.1"/>
+    <text class="d-muted" x="196" y="40">waits for Y</text>
+    <line class="d-arrow" x1="420" y1="50" x2="182" y2="146"/>
+    <polyline class="d-arrow" points="189.7,148.1 182,146 186.1,139.1"/>
+    <text class="d-muted" x="404" y="40" text-anchor="end">waits for X</text>
+    <text class="d-muted" x="300" y="202" text-anchor="middle">Each holds one lock and waits for the other: a cycle, so neither can continue.</text>
+  </svg>
+  <p>A deadlock needs all four of these conditions (the <b>Coffman conditions</b>), so breaking any one prevents it:</p>
+  <ol class="steps">
+    <li><b>Mutual exclusion:</b> a lock can be held by only one thread.</li>
+    <li><b>Hold and wait:</b> a thread holds one lock while waiting for another.</li>
+    <li><b>No preemption:</b> nobody can take a lock away from a thread.</li>
+    <li><b>Circular wait:</b> A waits for B, B waits for A (or a longer cycle).</li>
+  </ol>
+  <pre data-snip="java" data-name="Transfers.java">// Deadlock-prone: thread A runs transfer(x, y) while thread B runs transfer(y, x)
+void transfer(Account from, Account to, long amount) {
+    synchronized (from) {
+        synchronized (to) {
+            from.debit(amount);
+            to.credit(amount);
+        }
+    }
+}
+
+// Fix: always lock in one global order (here, by account id), so no cycle can form
+void transferSafely(Account from, Account to, long amount) {
+    Account first = from.getId() &lt; to.getId() ? from : to;
+    Account second = (first == from) ? to : from;
+    synchronized (first) {
+        synchronized (second) {
+            from.debit(amount);
+            to.credit(amount);
+        }
+    }
+}</pre>
+  <p>Other fixes: <code>tryLock</code> with a timeout (breaks "no preemption": give up and retry), holding fewer locks, or one coarser lock. To find a deadlock in a running JVM, take a <b>thread dump</b> with <code>jstack &lt;pid&gt;</code> or <code>jcmd &lt;pid&gt; Thread.print</code>; the JVM detects monitor cycles and prints "Found one Java-level deadlock". Related problems: <b>livelock</b> (threads keep reacting to each other and make no progress, like two people stepping aside the same way in a corridor) and <b>starvation</b> (a thread never gets the lock because others always win).</p>
+</section>
+
+<section class="part">
+  <h3>Virtual threads</h3>
+  <p>A normal Java thread (a <b>platform thread</b>) is a thin wrapper over an operating-system thread: it has a large stack and is costly to create, so servers keep a few hundred in a pool. In a thread-per-request server, a thread that waits 90 ms for the database is a thread doing nothing.</p>
+  <p><b>Virtual threads</b> (standard since Java 21) are lightweight threads managed by the JVM. Many of them run on a small pool of platform threads called <b>carriers</b>. When a virtual thread blocks on I/O, the JVM unmounts it and the carrier runs another virtual thread. You can have hundreds of thousands, and simple blocking code scales like asynchronous code.</p>
+  <pre data-snip="java">try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    for (int i = 0; i &lt; 10_000; i++) {
+        int id = i;
+        executor.submit(() -&gt; {
+            Thread.sleep(1000);      // blocking is cheap: the carrier thread is freed meanwhile
+            return id;
+        });
+    }
+}   // close() waits for all tasks: 10,000 sleeping tasks finish in about one second</pre>
+  <ul>
+    <li><b>Good for</b> many concurrent tasks that mostly wait: HTTP calls, database queries. Spring Boot can run request handling on virtual threads with <code>spring.threads.virtual.enabled=true</code>.</li>
+    <li><b>Not for</b> CPU-heavy work: they do not add CPU cores.</li>
+    <li><b>Do not pool them.</b> Create one per task. To limit load on a database, use a semaphore or the connection pool, not a small pool of virtual threads.</li>
+    <li><b>Pinning.</b> In Java 21, a virtual thread that blocks inside a <code>synchronized</code> block stays stuck to its carrier ("pinned"), which can starve the carriers. Newer releases (Java 24 onwards) removed this for <code>synchronized</code>; it is still a common interview question. Be careful with large <code>ThreadLocal</code> values too, since there can be millions of threads.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>The JVM: heap and stack</h3>
+  <svg viewBox="0 0 620 250" width="100%" role="img" aria-label="Thread 1's stack has frames main and placeOrder; thread 2's stack has run and sendEmail. Both top frames point to the same Order object on the shared heap, which points to a Customer object.">
+    <text class="d-muted" x="20" y="22">Thread 1 stack</text>
+    <rect class="d-box" x="20" y="30" width="250" height="64" rx="6"/>
+    <rect class="d-hl" x="30" y="40" width="100" height="44" rx="5"/>
+    <text class="d-text" x="80" y="67" text-anchor="middle">main()</text>
+    <rect class="d-hl" x="140" y="40" width="120" height="44" rx="5"/>
+    <text class="d-text" x="200" y="67" text-anchor="middle">placeOrder()</text>
+    <text class="d-muted" x="20" y="132">Thread 2 stack</text>
+    <rect class="d-box" x="20" y="140" width="250" height="64" rx="6"/>
+    <rect class="d-hl" x="30" y="150" width="100" height="44" rx="5"/>
+    <text class="d-text" x="80" y="177" text-anchor="middle">run()</text>
+    <rect class="d-hl" x="140" y="150" width="120" height="44" rx="5"/>
+    <text class="d-text" x="200" y="177" text-anchor="middle">sendEmail()</text>
+    <text class="d-muted" x="360" y="22">Heap (shared by all threads)</text>
+    <rect class="d-box" x="360" y="30" width="240" height="174" rx="6"/>
+    <rect class="d-amber" x="400" y="60" width="160" height="40" rx="5"/>
+    <text class="d-text" x="480" y="85" text-anchor="middle">Order 111</text>
+    <rect class="d-amber" x="400" y="140" width="160" height="40" rx="5"/>
+    <text class="d-text" x="480" y="165" text-anchor="middle">Customer Asha</text>
+    <line class="d-arrow" x1="260" y1="62" x2="398" y2="80"/>
+    <polyline class="d-arrow" points="392.3,74.4 398,80 391,83.9"/>
+    <line class="d-arrow" x1="260" y1="172" x2="398" y2="92"/>
+    <polyline class="d-arrow" points="390.1,91 398,92 394.9,99.4"/>
+    <line class="d-line" x1="480" y1="100" x2="480" y2="138"/>
+    <polyline class="d-line" points="484.8,131.6 480,138 475.2,131.6"/>
+    <text class="d-muted" x="310" y="226" text-anchor="middle">Each thread has its own stack of calls. Objects live on the one shared heap,</text>
+    <text class="d-muted" x="310" y="242" text-anchor="middle">so two threads can reach the same Order: that is where races happen.</text>
+  </svg>
+  <table class="mini">
+    <tr><th></th><th>Stack</th><th>Heap</th></tr>
+    <tr><td>Holds</td><td>one frame per method call: local variables, primitives, references</td><td>all objects and arrays</td></tr>
+    <tr><td>Owned by</td><td>one thread</td><td>shared by all threads</td></tr>
+    <tr><td>Freed</td><td>automatically when the method returns</td><td>by the garbage collector, when nothing references the object</td></tr>
+    <tr><td>When full</td><td><code>StackOverflowError</code> (often runaway recursion)</td><td><code>OutOfMemoryError: Java heap space</code></td></tr>
+    <tr><td>Size set by</td><td><code>-Xss</code></td><td><code>-Xms</code> (start) and <code>-Xmx</code> (maximum)</td></tr>
+  </table>
+  <p>Class metadata lives in a separate native area called <b>metaspace</b>. Local variables on a stack are never shared, which is why they need no locking; anything reachable from the heap might be.</p>
+</section>
+
+<section class="part">
+  <h3>Garbage collection and pauses</h3>
+  <p>The garbage collector (GC) finds objects that nothing references any more and reuses their memory. Most collectors are <b>generational</b>, based on a simple observation: most objects die young (a request's temporary strings and lists), while a few live long (caches, singletons).</p>
+  <ol class="steps">
+    <li>New objects are created in the <b>young generation</b>, in an area called <b>Eden</b>.</li>
+    <li>When Eden fills, a <b>minor GC</b> runs: live objects are copied to a <b>survivor</b> space, and everything left in Eden is dead and reclaimed at once. This is quick, because few objects survive.</li>
+    <li>Objects that survive several minor GCs are <b>promoted</b> to the <b>old generation</b>.</li>
+    <li>When the old generation fills, a bigger collection runs. A <b>full GC</b> of the whole heap is the slowest kind.</li>
+  </ol>
+  <p>A <b>stop-the-world pause</b> is a moment when the GC stops all application threads. During it, no request makes progress. If a service with 200 ms client timeouts hits a 500 ms pause, the requests in flight time out and the latency graph shows a spike at p99, even though the average looks fine. Collectors trade throughput against pause length:</p>
+  <ul>
+    <li><b>G1</b>, the default on servers: splits the heap into regions and aims for a pause target (<code>-XX:MaxGCPauseMillis</code>, 200 ms by default).</li>
+    <li><b>ZGC</b> and <b>Shenandoah</b>: do almost all work while the application runs, aiming for pauses of around a millisecond even on large heaps, at some cost in CPU.</li>
+    <li><b>Parallel GC</b>: highest throughput with longer pauses; fine for batch jobs.</li>
+  </ul>
+  <p>Turn on GC logging with <code>-Xlog:gc</code> and look at pause times before tuning anything. The most common fix is not a flag but fewer allocations or a right-sized heap.</p>
+</section>
+
+<section class="part">
+  <h3>Memory leaks in a garbage-collected language</h3>
+  <p>The GC frees only what is unreachable. A <b>leak</b> in Java is an object you no longer need that is still reachable. The usual suspects:</p>
+  <ul>
+    <li><b>Static collections that only grow</b>, such as a <code>static Map</code> used as a cache with no size limit or expiry.</li>
+    <li><b>ThreadLocal values in thread pools.</b> Pool threads live forever, so their ThreadLocal values do too. Always call <code>remove()</code> in a <code>finally</code>.</li>
+    <li><b>Listeners and callbacks</b> registered and never removed.</li>
+    <li><b>Unclosed resources:</b> streams, result sets, connections. Use try-with-resources.</li>
+    <li><b>Broken <code>equals</code>/<code>hashCode</code></b> on map keys: the "same" key is added again and again as new entries.</li>
+    <li><b>Inner classes</b> and lambdas that capture a large outer object and are stored somewhere long-lived.</li>
+  </ul>
+  <p>Symptom: the heap used after each full GC keeps climbing until <code>OutOfMemoryError</code>. Diagnosis: start the JVM with <code>-XX:+HeapDumpOnOutOfMemoryError</code> (or take a dump with <code>jcmd &lt;pid&gt; GC.heap_dump /tmp/heap.hprof</code>), open it in Eclipse MAT or VisualVM, and look for the biggest retained objects and what keeps them alive. Java Flight Recorder (JFR) records allocations and GC behaviour in production with low overhead.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab first replays one lost update by hand, then runs 4 real threads adding to a plain int, a volatile int, a synchronized counter, an <code>AtomicInteger</code> and a <code>LongAdder</code>, and finally compares a get-then-put on a <code>ConcurrentHashMap</code> with <code>merge</code>. It prints whether each total is correct.</p>
+  <div data-lab="11_race_condition"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Why is count++ not thread-safe, and how do you fix it?"</b> Three steps, interleaving, lost update; fixes are <code>synchronized</code>, <code>AtomicInteger</code> or <code>LongAdder</code>, and say why <code>volatile</code> is not enough.</li>
+    <li><b>"volatile versus synchronized?"</b> volatile gives visibility and ordering for one variable; synchronized gives mutual exclusion plus visibility for a block. Mention happens-before.</li>
+    <li><b>"How would you size a thread pool?"</b> CPU-bound ≈ cores; I/O-bound ≈ cores × (1 + wait ÷ compute); check with Little's law and the downstream limits; bounded queue and a rejection policy.</li>
+    <li><b>"Explain a deadlock and how to prevent it."</b> The four conditions, the transfer example, lock ordering or <code>tryLock</code>, and thread dumps to find one.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "Why does <code>newFixedThreadPool</code> risk running out of memory?" (unbounded queue). "When would you use virtual threads, and when not?" (many blocking tasks yes; CPU-bound work no; do not pool them). "Our p99 latency spikes every few minutes. Could it be GC?" (check GC logs for pause times; look at allocation rate, heap size and collector choice).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Calling <code>run()</code> instead of <code>start()</code>.</b> The code runs on the current thread; no new thread is created.</li>
+    <li><b>Using volatile for counters.</b> Visibility is not atomicity; <code>count++</code> still loses updates.</li>
+    <li><b>Check-then-act on a concurrent map.</b> <code>get</code> then <code>put</code> is a race; use <code>merge</code>, <code>compute</code> or <code>computeIfAbsent</code>.</li>
+    <li><b>Locking only the writes.</b> Reads without the lock (or volatile) may see stale values.</li>
+    <li><b>Unbounded pools and queues.</b> Overload turns into thousands of threads or an out-of-memory crash instead of a clear rejection.</li>
+    <li><b>Taking locks in different orders.</b> Sooner or later two threads deadlock.</li>
+    <li><b>Forgetting <code>ThreadLocal.remove()</code> in pooled threads.</b> Values leak, and one request can see the previous request's data.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Read, add, write: three steps, so lock it or make it atomic. volatile shows, it does not protect. Same lock order everywhere."</div>
+</section>

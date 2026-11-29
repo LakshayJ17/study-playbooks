@@ -1,0 +1,101 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Store the running total up to every position. Then the sum of any range is "total at the end of the range" minus "total just before it": one subtraction, no loop.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A car's <b>odometer</b> shows the total kilometres driven since the car was new. You never add up daily trips by hand. If the odometer showed 1,200 km on Monday morning and 1,450 km on Friday evening, you drove <b>1,450 − 1,200 = 250 km</b> this week.</p>
+  <p>A bank passbook works the same way: the "balance" column is a running total. The money spent between two dates is the difference of two balances.</p>
+  <div class="cells"><span>3</span><span>1</span><span class="win">4</span><span class="win">1</span><span class="win">5</span><span>9</span></div>
+  <div class="cells-cap">the numbers (we want the sum of the three teal ones)</div>
+  <div class="cells"><span>0</span><span>3</span><span class="cur">4</span><span>8</span><span>9</span><span class="ans">14</span><span>23</span></div>
+  <div class="cells-cap">prefix = running totals, starting with 0. Answer: 14 − 4 = 10 = 4 + 1 + 5</div>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <ol class="steps">
+    <li>Make an array <code>prefix</code> of size <code>n + 1</code> and set <code>prefix[0] = 0</code>. It means "the sum of zero numbers".</li>
+    <li>For each <code>i</code> from 0 to n−1: <code>prefix[i + 1] = prefix[i] + a[i]</code>. So <code>prefix[k]</code> is the sum of the first <code>k</code> numbers.</li>
+    <li>To get the sum of <code>a[l]</code> through <code>a[r]</code> (both included): <code>prefix[r + 1] − prefix[l]</code>.</li>
+  </ol>
+  <p><b>Worked example.</b> <code>a = [3, 1, 4, 1, 5, 9]</code>, so <code>prefix = [0, 3, 4, 8, 9, 14, 23]</code>.</p>
+  <table class="mini">
+    <tr><th>Question</th><th>Lookup</th><th>Answer</th></tr>
+    <tr><td>sum of a[2..4] = 4+1+5</td><td>prefix[5] − prefix[2] = 14 − 4</td><td>10</td></tr>
+    <tr><td>sum of a[0..2] = 3+1+4</td><td>prefix[3] − prefix[0] = 8 − 0</td><td>8</td></tr>
+    <tr><td>sum of a[5..5] = 9</td><td>prefix[6] − prefix[5] = 23 − 14</td><td>9</td></tr>
+  </table>
+  <div class="callout tip"><b>Why the extra 0 at the front?</b> Without it, a range that starts at index 0 would need a special case ("if l == 0 ..."). With <code>prefix[0] = 0</code>, the same formula works for every range.</div>
+  <p><b>Why bother?</b> With <code>q</code> questions, adding each range by a loop costs up to <code>n</code> per question, so <code>n × q</code> in total. With <code>n = q = 10<sup>5</sup></code> that is 10<sup>10</sup> steps, far too slow. With prefix sums it is <code>n + q</code> = 2 &times; 10<sup>5</sup> steps.</p>
+  <p><b>2D prefix sums (briefly).</b> For a grid, <code>P[i][j]</code> = sum of the rectangle from the top-left corner to cell <code>(i−1, j−1)</code>. A rectangle sum is then <code>P[r2+1][c2+1] − P[r1][c2+1] − P[r2+1][c1] + P[r1][c1]</code>: take the big rectangle, cut off the top strip and the left strip, and add back the corner you cut twice.</p>
+  <p><b>Prefix sum + hash map: "count subarrays with sum = k".</b> A subarray <code>l..r</code> has sum <code>k</code> exactly when <code>prefix[r+1] − prefix[l] = k</code>, that is, when an earlier prefix equals <code>prefix[r+1] − k</code>. Walk once, keep a map "prefix value → how many times seen", and at each step add <code>map[current − k]</code> to the answer. This works even with negative numbers.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <div data-tracer="prefix-sum"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>Task: read <code>n</code> numbers into <code>a</code>, then <code>q</code> queries <code>l r</code> (0-based, both ends included). Print the sum of each range. Limits: n and q up to 10<sup>5</sup>, each number from &minus;10<sup>9</sup> to 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6
+3 1 4 1 5 9
+3
+2 4
+0 2
+5 5</pre></div>
+    <div><b>Output</b><pre>10
+8
+9</pre></div>
+  </div>
+  <p class="why"><b>Why 10, 8, 9?</b> These are the three rows of the worked example above. The player shows the first query, <code>l = 2</code>, <code>r = 4</code>.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n + q)</span><span>Space: O(n)</span></p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"sum from index l to r", many queries</span><span class="tech">prefix array, answer each in O(1)</span></li>
+    <li><span class="clue">"subarray sum equals k", "number of subarrays with sum"</span><span class="tech">prefix sum + hash map of counts</span></li>
+    <li><span class="clue">"equilibrium index", "left sum equals right sum"</span><span class="tech">total − prefix gives the right side</span></li>
+    <li><span class="clue">"average of every range", "range queries", no updates</span><span class="tech">prefix sums</span></li>
+    <li><span class="clue">"sum of a sub-rectangle" in a grid</span><span class="tech">2D prefix sums</span></li>
+    <li><span class="clue">"add x to every element from l to r", many times</span><span class="tech">difference array (prefix sum in reverse)</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> If values change between queries (updates mixed with queries), a prefix array goes stale; you would need a Fenwick tree or segment tree. For a single query, just loop once.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why <code>prefix[i + 1] = prefix[i] + a[i]</code>, with <code>i + 1</code> on the left?</b> The prefix array is shifted one place to the right of <code>a</code>, because <code>prefix[0]</code> is the empty total. So <code>prefix[i + 1]</code> is the total up to and including <code>a[i]</code>. For <code>i = 2</code>: <code>prefix[3] = prefix[2] + a[2] = 4 + 4 = 8</code>, which is 3 + 1 + 4.</p>
+  <p><b>Why <code>r + 1</code> but plain <code>l</code>?</b> For <code>l = 2</code>, <code>r = 4</code>: <code>prefix[5] = 14</code> is 3 + 1 + 4 + 1 + 5, which includes <code>a[4]</code>. <code>prefix[2] = 4</code> is 3 + 1, which stops just before <code>a[2]</code>. Subtracting removes the 3 + 1 and leaves 4 + 1 + 5 = 10.</p>
+  <p><b>How does the Python code find each query in <code>data</code>?</b> All the input is one list of words. For the sample, <code>data[0]</code> is <code>n</code> = 6, <code>data[1]</code> to <code>data[6]</code> are the numbers, <code>data[7]</code> is <code>q</code> = 3, so the first query starts at <code>data[8]</code>, which is <code>pos = 2 + n</code>. Each query uses two words, so <code>pos += 2</code> moves to the next pair.</p>
+  <p><b>Why is <code>prefix</code> a <code>long[]</code> in Java?</b> One test has four numbers of 10<sup>9</sup>. Then <code>prefix[4]</code> = 4000000000, but an <code>int</code> stops at 2147483647. A <code>long</code> holds up to about 9.2 &times; 10<sup>18</sup>, far more than 10<sup>5</sup> &times; 10<sup>9</sup> = 10<sup>14</sup>.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Off by one.</b> The formula is <code>prefix[r + 1] − prefix[l]</code>, not <code>prefix[r] − prefix[l]</code>. Test it on a one-element range.</li>
+    <li><b>Overflow.</b> Totals grow fast: 10<sup>5</sup> values of 10<sup>9</sup> make 10<sup>14</sup>. Use <code>long</code> in Java for the prefix array.</li>
+    <li><b>1-based vs 0-based queries.</b> Read the statement: if queries are 1-based, the formula becomes <code>prefix[r] − prefix[l − 1]</code>.</li>
+    <li><b>Forgetting map[0] = 1</b> in the "subarray sum equals k" trick. It counts subarrays that start at index 0.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Difference array:</b> to add <code>v</code> to <code>a[l..r]</code>, do <code>d[l] += v; d[r+1] −= v</code>. After all updates, a prefix sum of <code>d</code> gives the final array.</li>
+    <li><b>Prefix XOR:</b> the same idea with XOR instead of +. XOR of <code>a[l..r]</code> = <code>px[r+1] ^ px[l]</code>.</li>
+    <li><b>Prefix counts:</b> keep "how many even numbers so far" or "how many 'a' so far" to answer counting questions on ranges. <a href="#problem-prime-queries">Primes in a Range</a> keeps "how many primes so far".</li>
+    <li><b>Count subarrays with sum k:</b> count how often each prefix sum has appeared; at each new prefix p, add the count of p − k. See <a href="#problem-subarray-sum-k">Count Subarrays with Sum K</a>.</li>
+    <li><b>Prefix maximum / suffix maximum:</b> running max from the left and from the right. Used in <a href="#problem-trapping-rain">Trapping Rain Water</a>.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Odometer at the end minus odometer at the start."</div>
+</section>

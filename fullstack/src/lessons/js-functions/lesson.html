@@ -1,0 +1,331 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A function is a reusable recipe. Where you write it decides which variables it can see (its <b>scope</b>), it carries those variables with it wherever it goes (a <b>closure</b>), and how you call it decides what <code>this</code> means.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Imagine a function as a person leaving home with a <b>backpack</b>. Inside the backpack are the variables from the place where the function was created. Even far from home, it can open the backpack and use them. That backpack is a closure.</p>
+  <svg viewBox="0 0 600 200" width="100%" role="img" aria-label="Two functions, c1 and c2, each with its own backpack. The backpack of c1 holds count equals 3. The backpack of c2 holds count equals 1. Each call to makeCounter packs a new backpack.">
+    <rect class="d-hl" x="30" y="20" width="240" height="44" rx="8"/>
+    <text class="d-text" x="56" y="47">c1: the returned function</text>
+    <line class="d-line" x1="150" y1="64" x2="150" y2="92"/>
+    <rect class="d-amber" x="60" y="92" width="180" height="58" rx="12"/>
+    <text class="d-text" x="104" y="116">its backpack</text>
+    <text class="d-text" x="108" y="138">count = 3</text>
+
+    <rect class="d-hl" x="330" y="20" width="240" height="44" rx="8"/>
+    <text class="d-text" x="356" y="47">c2: the returned function</text>
+    <line class="d-line" x1="450" y1="64" x2="450" y2="92"/>
+    <rect class="d-amber" x="360" y="92" width="180" height="58" rx="12"/>
+    <text class="d-text" x="404" y="116">its backpack</text>
+    <text class="d-text" x="408" y="138">count = 1</text>
+
+    <text class="d-muted" x="160" y="184">Each call to makeCounter() packs a new backpack.</text>
+  </svg>
+  <p>We will build exactly these two counters later in this lesson and trace them line by line.</p>
+</section>
+
+<section class="part">
+  <h3>Three ways to write a function</h3>
+  <table class="mini">
+    <tr><th>Style</th><th>Looks like</th><th>Good to know</th></tr>
+    <tr><td><b>Declaration</b></td><td><code>function area(w, h) {…}</code></td><td>can be called before the line it is written on (hoisted)</td></tr>
+    <tr><td><b>Expression</b></td><td><code>const area = function (w, h) {…};</code></td><td>a function stored in a variable; follows that variable's rules</td></tr>
+    <tr><td><b>Arrow</b></td><td><code>const area = (w, h) =&gt; w * h;</code></td><td>short; no <code>this</code> of its own; cannot be used with <code>new</code></td></tr>
+  </table>
+  <p>Arrow functions have two shortcuts. With one parameter you may drop the brackets: <code>x =&gt; x * x</code>. With one expression and no <code>{ }</code>, the value is returned by itself. To return an object that way, wrap it in brackets, <code>name =&gt; ({ name })</code>, or the <code>{</code> is read as the start of a block.</p>
+  <p>Functions in JavaScript are <b>values</b>, like numbers. You can store them, pass them to other functions (as you did with <code>map</code>) and return them. A function that takes or returns another function is called a <b>higher-order function</b>.</p>
+  <p>Run it, then change the GST percentage in <code>withGst(100, 5)</code>.</p>
+  <textarea data-play="js" data-name="Try it: three ways to write a function">
+function area(w, h) {                       // declaration
+  return w * h;
+}
+const perimeter = function (w, h) {         // expression
+  return 2 * (w + h);
+};
+const square = x => x * x;                  // arrow, one parameter
+const fullName = (first, last) => `${first} ${last}`;
+const makeUser = name => ({ name, active: true });   // object needs ( )
+
+console.log(area(3, 4), perimeter(3, 4), square(5));  // 12 14 25
+console.log(fullName('Neha', 'Gupta'));
+console.log(makeUser('Neha'));
+
+function withGst(amount, percent = 18) {    // default value
+  return amount + (amount * percent) / 100;
+}
+console.log(withGst(100), withGst(100, 5)); // 118 105
+
+function sumAll(...nums) {                  // rest: nums is a real array
+  return nums.reduce((s, n) => s + n, 0);
+}
+console.log(sumAll(1, 2, 3, 4));            // 10
+
+const twice = (f, x) => f(f(x));            // takes a function
+console.log(twice(square, 3));              // square(square(3)) = 81
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Scope: who can see which variable</h3>
+  <p><b>Scope</b> is the region of code where a name exists. There are three kinds:</p>
+  <ul>
+    <li><b>Global scope</b>: names declared outside every function. Visible everywhere, so keep them few.</li>
+    <li><b>Function scope</b>: names declared inside a function, including its parameters.</li>
+    <li><b>Block scope</b>: names declared with <code>let</code> or <code>const</code> inside any <code>{ }</code>, such as an <code>if</code> or a <code>for</code>.</li>
+  </ul>
+  <p>An inner function can see the names of the functions around it, but not the other way round. When JavaScript meets a name, it looks in the current scope, then the one outside it, and so on up to global. This chain of lookups is the <b>scope chain</b>. Because it depends only on where the code is <b>written</b>, it is called <b>lexical scope</b>.</p>
+  <pre data-snip="javascript">const shop = 'Kirana';            // global
+function bill() {
+  const total = 250;              // function scope
+  if (total &gt; 100) {
+    const discount = 20;          // block scope
+    console.log(shop, total, discount);   // sees all three
+  }
+  // console.log(discount);       // ReferenceError: discount lived only in the if block
+}</pre>
+</section>
+
+<section class="part">
+  <h3>Hoisting and the temporal dead zone</h3>
+  <p>Before running your code, JavaScript scans each scope and registers every declared name. This is called <b>hoisting</b>, as if the declarations were lifted to the top. What you get before the line actually runs depends on how the name was declared:</p>
+  <table class="mini">
+    <tr><th>Declared with</th><th>Used before its line</th></tr>
+    <tr><td><code>function add() {}</code></td><td>works: the whole function is ready</td></tr>
+    <tr><td><code>var x = 5</code></td><td>gives <code>undefined</code>: the name exists, the value comes later</td></tr>
+    <tr><td><code>let</code> / <code>const</code></td><td><b>ReferenceError</b>: the name exists but may not be touched yet</td></tr>
+    <tr><td><code>const f = () =&gt; {}</code></td><td>ReferenceError, because it is a <code>const</code></td></tr>
+  </table>
+  <p>The stretch from the start of the block to the <code>let</code> or <code>const</code> line is the <b>temporal dead zone</b> (TDZ). It exists to catch mistakes: reading a variable before you have given it a value is almost always a bug, and <code>var</code> silently hid that bug with <code>undefined</code>.</p>
+  <p>Run it. The error messages differ a little between browsers, so the code prints only the error's name.</p>
+  <textarea data-play="js" data-name="Try it: hoisting and the TDZ">
+console.log(add(2, 3));          // 5: declarations are hoisted whole
+function add(a, b) {
+  return a + b;
+}
+
+console.log(city);               // undefined: var is hoisted without its value
+var city = 'Delhi';
+console.log(city);               // Delhi
+
+try {
+  console.log(score);            // score is in the temporal dead zone
+} catch (e) {
+  console.log('score:', e.name); // ReferenceError
+}
+let score = 10;
+console.log(score);              // 10
+
+if (true) {
+  let inside = 'stays in the block';
+  var leaks = 'escapes the block';
+}
+console.log(typeof inside);      // undefined: not visible out here
+console.log(leaks);              // var ignores blocks
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Closures, traced step by step</h3>
+  <p>A <b>closure</b> is a function together with the variables from the scope where it was created. Normally a function's local variables vanish when it returns. But if an inner function still uses them, they are kept alive for it.</p>
+  <pre data-snip="javascript">function makeCounter() {
+  let count = 0;
+  return function () {
+    count = count + 1;
+    return count;
+  };
+}
+const c1 = makeCounter();
+const c2 = makeCounter();</pre>
+  <table class="mini">
+    <tr><th>Step</th><th>Code</th><th>What happens</th><th>c1's count</th><th>c2's count</th></tr>
+    <tr><td>1</td><td><code>c1 = makeCounter()</code></td><td>makeCounter runs, makes <code>count = 0</code> and returns the inner function. The call is over, but the inner function still holds <code>count</code>.</td><td>0</td><td>–</td></tr>
+    <tr><td>2</td><td><code>c1()</code></td><td>opens its backpack: 0 + 1, returns 1</td><td>1</td><td>–</td></tr>
+    <tr><td>3</td><td><code>c1()</code></td><td>1 + 1, returns 2</td><td>2</td><td>–</td></tr>
+    <tr><td>4</td><td><code>c2 = makeCounter()</code></td><td>a new call, so a new <code>count = 0</code> in a new backpack</td><td>2</td><td>0</td></tr>
+    <tr><td>5</td><td><code>c2()</code></td><td>returns 1; c1 is not affected</td><td>2</td><td>1</td></tr>
+    <tr><td>6</td><td><code>c1()</code></td><td>returns 3: c1 kept its own count all along</td><td><b>3</b></td><td>1</td></tr>
+  </table>
+  <p>Notice that no code outside can reach <code>count</code> directly. Only the returned function can. That is how JavaScript makes <b>private state</b> without classes. Closures are also behind event handlers, timers, <code>once()</code> helpers and caches.</p>
+  <p>The second half of the playground is a favourite interview question. Predict the output before you press Run.</p>
+  <textarea data-play="js" data-name="Try it: a closure counter and the loop question">
+function makeCounter() {
+  let count = 0;
+  return function () {
+    count = count + 1;
+    return count;
+  };
+}
+const c1 = makeCounter();
+console.log(c1());          // 1
+console.log(c1());          // 2
+const c2 = makeCounter();
+console.log(c2());          // 1
+console.log(c1());          // 3
+console.log(typeof count);  // undefined: nobody outside can touch it
+
+// One i shared by every round, read after the loop has ended
+for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log('var i =', i), 10);
+}
+// A fresh j for every round: each timer closes over its own j
+for (let j = 0; j < 3; j++) {
+  setTimeout(() => console.log('let j =', j), 20);
+}
+</textarea>
+  <div class="callout note"><b>A first look: why the timers wait</b> <code>setTimeout</code> never runs its function straight away, even with a short delay. JavaScript finishes the whole loop first, then runs the waiting functions. With <code>var</code>, all three see the same <code>i</code>, which by then is 3. The next lesson, <a href="#lesson-js-async">Async JavaScript and the Event Loop</a>, shows exactly how that waiting works.</div>
+</section>
+
+<section class="part">
+  <h3>this, in four cases</h3>
+  <p>In Java, <code>this</code> is always the current object. In JavaScript, <code>this</code> is decided <b>each time a function is called</b>, by how it is called. Look at the call, not at where the function was written.</p>
+  <table class="mini">
+    <tr><th>How it is called</th><th>Example</th><th><code>this</code> is</th></tr>
+    <tr><td>1. As a method</td><td><code>user.greet()</code></td><td>the object before the dot: <code>user</code></td></tr>
+    <tr><td>2. Plain call</td><td><code>greet()</code></td><td><code>undefined</code> in strict mode (the global object in old sloppy mode)</td></tr>
+    <tr><td>3. With <code>new</code></td><td><code>new Person('Arjun')</code></td><td>the brand-new object being built</td></tr>
+    <tr><td>4. Explicitly</td><td><code>greet.call(asha)</code></td><td>whatever you pass: <code>asha</code></td></tr>
+  </table>
+  <p><b>Arrow functions are the exception.</b> They have no <code>this</code> of their own; they use the <code>this</code> of the code around them, like any other outer variable. That makes them perfect for callbacks inside methods, and wrong as methods themselves.</p>
+  <p><b>Strict mode</b>, switched on by <code>'use strict'</code> at the top of a file, makes several silent mistakes into errors. Classes and modern modules are always strict, so case 2 gives <code>undefined</code> in nearly all code you will write.</p>
+  <p>The most common real bug is losing <code>this</code> by passing a method somewhere else, for example <code>setTimeout(timer.tick, 1000)</code>. The timer later calls it as a plain function, case 2, so <code>this</code> is no longer <code>timer</code>. Fix it with <code>timer.tick.bind(timer)</code> or <code>() =&gt; timer.tick()</code>.</p>
+</section>
+
+<section class="part">
+  <h3>call, apply and bind</h3>
+  <p>All three let you choose <code>this</code> yourself (case 4).</p>
+  <ul>
+    <li><code>f.call(obj, a, b)</code> runs <code>f</code> now, with <code>this = obj</code>, arguments one by one.</li>
+    <li><code>f.apply(obj, [a, b])</code> does the same, but takes the arguments as one array.</li>
+    <li><code>f.bind(obj, a)</code> runs nothing. It returns a new function with <code>this</code> (and any arguments you gave) fixed for ever.</li>
+  </ul>
+  <p>Run it, then try calling <code>introduce.call(</code> with an object of your own.</p>
+  <textarea data-play="js" data-name="Try it: this in four cases, call, apply and bind">
+'use strict';
+const user = {
+  name: 'Meera',
+  greet() { return `Hi, I am ${this.name}`; },
+};
+console.log(user.greet());                  // 1. method: Hi, I am Meera
+
+const greetFn = user.greet;                 // taken off the object
+try { greetFn(); }                          // 2. plain call: this is undefined
+catch (e) { console.log('plain call:', e.name); }
+
+function Person(name) { this.name = name; }
+console.log(new Person('Arjun').name);      // 3. new: Arjun
+
+function introduce(city, year) {
+  return `${this.name} from ${city}, year ${year}`;
+}
+const asha = { name: 'Asha' };
+console.log(introduce.call(asha, 'Pune', 3));     // 4. call: commas
+console.log(introduce.apply(asha, ['Pune', 3]));  //    apply: an array
+const later = introduce.bind(asha, 'Pune');       //    bind: fixed, for later
+console.log(later(4));
+
+const team = {
+  name: 'Team Blue',
+  members: ['Asha', 'Ravi'],
+  list() {   // the arrow inside borrows this from list()
+    return this.members.map(m => `${m} is in ${this.name}`);
+  },
+  badList: () => this === team,   // an arrow as a method: a mistake
+};
+console.log(team.list());
+console.log(team.badList());     // false: this is not team
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Prototypes and classes, in plain words</h3>
+  <p>Every object has a hidden link to another object, called its <b>prototype</b>. When you read a property the object does not have, JavaScript follows the link and looks there, then follows that object's link, and so on. This is the <b>prototype chain</b>. It ends at <code>null</code>.</p>
+  <p>A <b>class</b> is a tidy way to set up such links. The constructor puts the data on each new object; the methods are stored once, on <code>ClassName.prototype</code>, and every object links to it. So a thousand accounts share one copy of <code>deposit</code>.</p>
+  <svg viewBox="0 0 600 300" width="100%" role="img" aria-label="The prototype chain of the object meera. meera holds its own data. Its link goes to SavingsAccount.prototype with addInterest and describe, then to Account.prototype with deposit and describe, then to Object.prototype with toString, then to null.">
+    <rect class="d-hl" x="20" y="14" width="230" height="40" rx="8"/>
+    <text class="d-text" x="40" y="39">meera</text>
+    <text class="d-muted" x="270" y="39">own data: owner, balance, rate</text>
+    <line class="d-arrow" x1="135" y1="54" x2="135" y2="82"/>
+    <path class="d-arrow" d="M 129 75 L 135 83 L 141 75"/>
+    <rect class="d-box" x="20" y="86" width="230" height="40" rx="8"/>
+    <text class="d-text" x="40" y="111">SavingsAccount.prototype</text>
+    <text class="d-muted" x="270" y="111">addInterest(), describe()</text>
+    <line class="d-arrow" x1="135" y1="126" x2="135" y2="154"/>
+    <path class="d-arrow" d="M 129 147 L 135 155 L 141 147"/>
+    <rect class="d-box" x="20" y="158" width="230" height="40" rx="8"/>
+    <text class="d-text" x="40" y="183">Account.prototype</text>
+    <text class="d-muted" x="270" y="183">deposit(), describe()</text>
+    <line class="d-arrow" x1="135" y1="198" x2="135" y2="226"/>
+    <path class="d-arrow" d="M 129 219 L 135 227 L 141 219"/>
+    <rect class="d-box" x="20" y="230" width="230" height="40" rx="8"/>
+    <text class="d-text" x="40" y="255">Object.prototype</text>
+    <text class="d-muted" x="270" y="255">toString(), hasOwnProperty() …</text>
+    <text class="d-muted" x="40" y="292">and after that: null, the end of the chain</text>
+  </svg>
+  <p>Follow <code>meera.deposit(500)</code>: is <code>deposit</code> on <code>meera</code>? No. On <code>SavingsAccount.prototype</code>? No. On <code>Account.prototype</code>? Yes, use it, with <code>this = meera</code> because of the dot. And <code>describe()</code> is found on the second box first, so the child's version wins: that is <b>overriding</b>.</p>
+  <p>The syntax looks like Java, and <code>extends</code> and <code>super</code> mean what you expect. Underneath, though, a class is a function, and inheritance is just these links between objects.</p>
+  <p>Run it, then add a <code>withdraw(amount)</code> method to <code>Account</code> and call it on <code>meera</code>.</p>
+  <textarea data-play="js" data-name="Try it: prototypes and classes">
+// Plain objects can link to each other directly
+const animal = { speak() { return `${this.name} makes a sound`; } };
+const dog = Object.create(animal);     // dog's prototype is animal
+dog.name = 'Tommy';
+console.log(dog.speak());              // found on animal, this = dog
+
+class Account {
+  constructor(owner, balance = 0) {
+    this.owner = owner;                // data goes on each object
+    this.balance = balance;
+  }
+  deposit(amount) {                    // methods go on Account.prototype
+    this.balance += amount;
+    return this.balance;
+  }
+  describe() { return `${this.owner} has ₹${this.balance}`; }
+}
+
+class SavingsAccount extends Account {
+  constructor(owner, balance, rate) {
+    super(owner, balance);             // run the parent constructor first
+    this.rate = rate;
+  }
+  addInterest() { return this.deposit(this.balance * this.rate); }
+  describe() { return `${super.describe()} at ${this.rate * 100}% a year`; }
+}
+
+const meera = new SavingsAccount('Meera', 1000, 0.05);
+meera.addInterest();
+console.log(meera.describe());         // Meera has ₹1050 at 5% a year
+console.log(Object.keys(meera));       // only her own data
+console.log(meera.hasOwnProperty('deposit'));   // false: it is on the chain
+console.log(Object.getPrototypeOf(meera) === SavingsAccount.prototype); // true
+const ravi = new Account('Ravi');
+console.log(ravi.deposit === meera.deposit);   // true: one shared copy
+console.log(typeof Account);           // function: a class is a function
+</textarea>
+  <div class="callout note"><b>A first look: private fields</b> Modern JavaScript lets a class hide data with a <code>#</code> name, such as <code>#balance</code>. Code outside the class cannot read it at all, much like <code>private</code> in Java. Before this existed, closures (the backpack) were the usual way to keep data private.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"What is a closure? Give an example."</b> One sentence of definition, then <code>makeCounter</code>, and one real use: private state, event handlers, or a <code>once()</code> helper. Mention that each call to the outer function makes a fresh set of variables.</li>
+    <li><b>"What does this loop print?"</b> The <code>var</code> plus <code>setTimeout</code> question. Answer 3 3 3, explain the single shared <code>i</code>, and give both fixes: <code>let</code>, or an extra function that captures the value.</li>
+    <li><b>"How is this decided?"</b> Walk through the four cases and the arrow exception. Interviewers like the "lost this" bug with <code>setTimeout(obj.method)</code> and its <code>bind</code> fix.</li>
+    <li><b>"Arrow versus normal function?"</b> Shorter syntax, no own <code>this</code> or <code>arguments</code>, cannot be called with <code>new</code>, and not hoisted like a declaration.</li>
+    <li><b>"How does inheritance work in JavaScript?"</b> Through the prototype chain; classes are a cleaner syntax over it. Methods live once on the prototype.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Arrow functions as object methods.</b> <code>{ hello: () =&gt; this.name }</code> does not see the object. Use the short method syntax <code>hello() { … }</code>.</li>
+    <li><b>Passing a method as a callback.</b> <code>button.addEventListener('click', obj.save)</code> loses <code>this</code>. Use <code>obj.save.bind(obj)</code> or an arrow wrapper.</li>
+    <li><b>Using var.</b> It leaks out of blocks and shares one variable across loop rounds. Use <code>let</code> and <code>const</code>.</li>
+    <li><b>Forgetting the return in a multi-line arrow.</b> <code>x =&gt; { x * 2 }</code> returns <code>undefined</code>. With braces you need <code>return</code>.</li>
+    <li><b>Calling super late.</b> In a child constructor, <code>this</code> cannot be used until <code>super(...)</code> has run; doing so throws a ReferenceError.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "A closure carries a backpack. this looks left of the dot. Arrows borrow this; call and apply lend it now; bind lends it for good."</div>
+</section>

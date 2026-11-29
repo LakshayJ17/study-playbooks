@@ -1,0 +1,182 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> wall heights standing side by side, each 1 unit wide. Rain falls and fills every dip it can.
+  Water spills over the sides when there is no wall to hold it. How many units of water stay trapped?</p>
+  <p>Input format used by the code: <code>n</code>, then the <code>n</code> heights (the array <code>h</code>).
+  Limits: 1 &le; n &le; 10<sup>5</sup>, 0 &le; each height &le; 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>12
+0 1 0 2 1 0 1 3 2 1 2 1</pre></div>
+    <div><b>Output</b><pre>6</pre></div>
+  </div>
+  <p class="why"><b>Why 6?</b> The picture below shows it: water (teal) collects in the dips between taller walls. The second sample, <code>4 2 0 3 2 5</code>, traps 9.</p>
+  <svg viewBox="0 0 384 156" width="100%" role="img" aria-label="Bar chart of heights 0 1 0 2 1 0 1 3 2 1 2 1 with 6 units of water trapped in the dips">
+    <rect class="d-box" x="14" y="8" width="12" height="12"/>
+    <text class="d-muted" x="32" y="18" font-size="11">wall</text>
+    <rect class="d-hl" x="70" y="8" width="12" height="12"/>
+    <text class="d-muted" x="88" y="18" font-size="11">trapped water (6 units)</text>
+    <rect class="d-box" x="44" y="92" width="26" height="28"/>
+    <rect class="d-hl" x="74" y="92" width="26" height="28"/>
+    <rect class="d-box" x="104" y="64" width="26" height="56"/>
+    <rect class="d-hl" x="134" y="64" width="26" height="28"/>
+    <rect class="d-box" x="134" y="92" width="26" height="28"/>
+    <rect class="d-hl" x="164" y="64" width="26" height="56"/>
+    <rect class="d-hl" x="194" y="64" width="26" height="28"/>
+    <rect class="d-box" x="194" y="92" width="26" height="28"/>
+    <rect class="d-box" x="224" y="36" width="26" height="84"/>
+    <rect class="d-box" x="254" y="64" width="26" height="56"/>
+    <rect class="d-hl" x="284" y="64" width="26" height="28"/>
+    <rect class="d-box" x="284" y="92" width="26" height="28"/>
+    <rect class="d-box" x="314" y="64" width="26" height="56"/>
+    <rect class="d-box" x="344" y="92" width="26" height="28"/>
+    <line class="d-line" x1="10" y1="120" x2="374" y2="120"/>
+    <text class="d-muted" x="27" y="138" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="57" y="138" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="87" y="138" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="117" y="138" font-size="11" text-anchor="middle">2</text>
+    <text class="d-muted" x="147" y="138" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="177" y="138" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="207" y="138" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="237" y="138" font-size="11" text-anchor="middle">3</text>
+    <text class="d-muted" x="267" y="138" font-size="11" text-anchor="middle">2</text>
+    <text class="d-muted" x="297" y="138" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="327" y="138" font-size="11" text-anchor="middle">2</text>
+    <text class="d-muted" x="357" y="138" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="192" y="153" font-size="10" text-anchor="middle">numbers under the bars are the wall heights</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>water above one position</td><td>limited by the <b>tallest wall on its left</b> and the <b>tallest wall on its right</b></td></tr>
+    <tr><td>the shorter of those two walls</td><td>sets the water level (water spills over the lower side)</td></tr>
+    <tr><td>total water</td><td>add up the water above every position</td></tr>
+  </table>
+  <p>Stand at one position and look left and right. Find the tallest wall on each side. The water level here is the <b>lower</b> of those two
+  walls (like the lower edge of a bucket). Water above this spot = that level minus the height of this spot, or 0 if it would be negative.</p>
+  <p class="why"><b>Formula for one spot:</b> water above spot <code>i</code> = <code>min(left_max[i], right_max[i]) - h[i]</code>,
+  where <code>left_max[i]</code> is the tallest wall from 0 to <code>i</code> and <code>right_max[i]</code> the tallest from <code>i</code> to <code>n - 1</code>.
+  (Java: <code>leftMax</code> and <code>rightMax</code>.)</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"tallest to the left" / "tallest to the right"</span><span class="tech">prefix maximum and suffix maximum arrays</span></li>
+    <li><span class="clue">answer at each spot depends on both sides</span><span class="tech">precompute both sides, or squeeze with two pointers</span></li>
+    <li><span class="clue">heights, bars, elevation map</span><span class="tech">draw it; the picture shows the rule</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">O(n) needed; O(n<sup>2</sup>) scans time out</span></li>
+  </ul>
+  <p>It combines <a href="#concept-prefix-sum">Prefix Sums</a> (here prefix <i>maximums</i>) and <a href="#concept-two-pointers">Two Pointers</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For every position, scan left to find the tallest wall and scan right to find the tallest wall, then apply the formula.
+  That is <code>O(n<sup>2</sup>)</code>. It is correct and easy, so write it first if you are short of time: it passes the small test cases.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <p><b>Step up 1: precompute both sides (O(n) time, O(n) space).</b></p>
+  <ol class="steps">
+    <li><code>left_max[i]</code> = tallest wall from 0 to i. Fill left to right: <code>left_max[i] = max(left_max[i-1], h[i])</code>.</li>
+    <li><code>right_max[i]</code> = tallest wall from i to n-1. Fill right to left the same way.</li>
+    <li>Add up <code>min(left_max[i], right_max[i]) - h[i]</code> for every i. (This version is Way 2 under "Other ways to solve it", with code.)</li>
+  </ol>
+  <table class="mini">
+    <tr><th>h</th><td>0</td><td>1</td><td>0</td><td>2</td><td>1</td><td>0</td><td>1</td><td>3</td><td>2</td><td>1</td><td>2</td><td>1</td></tr>
+    <tr><th>left_max</th><td>0</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td><td>2</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
+    <tr><th>right_max</th><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>2</td><td>2</td><td>2</td><td>1</td></tr>
+    <tr><th>water above the spot</th><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td><b>1</b></td><td><b>2</b></td><td><b>1</b></td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>0</td></tr>
+  </table>
+  <p><b>Step up 2: two pointers (O(n) time, O(1) space)</b> — this is what the code uses.</p>
+  <ol class="steps">
+    <li>Put <code>L</code> at the left end and <code>R</code> at the right end. Keep <code>left_max</code> and <code>right_max</code> (now single numbers: the tallest wall
+    seen so far from each side), both starting at 0, and the total <code>water = 0</code>.</li>
+    <li>If <code>h[L] &lt; h[R]</code>: the right side has a wall at least as tall as <code>h[L]</code>, so the <b>left</b> side decides the level at L.
+    Update <code>left_max</code>, add <code>left_max - h[L]</code> to <code>water</code>, move <code>L</code> right.</li>
+    <li>Otherwise do the same on the right side: update <code>right_max</code>, add <code>right_max - h[R]</code> to <code>water</code>, move <code>R</code> left.</li>
+    <li>Stop when <code>L</code> meets <code>R</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> The level at a spot is the smaller of its two maximums. When <code>h[L] &lt; h[R]</code>,
+  there is a wall at least <code>h[R]</code> tall somewhere on the right of L. Also, every wall we already passed on the left was passed
+  only because something on the right was taller than it. So the right side is always at least as tall as <code>left_max</code>, which makes the
+  left side the shorter one: <code>left_max</code> alone decides the level at L. We never need the exact right maximum.</div>
+  <div class="callout note"><b>Memory hook</b> "The shorter side decides, so move the shorter side."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="trapping-rain"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: two helper arrays (prefix and suffix maximums).</b> This is "Step up 1" from The smart idea, written as code. Fill
+  <code>left_max[i]</code> (tallest wall from 0 to <code>i</code>) from left to right, and <code>right_max[i]</code> (tallest wall from <code>i</code>
+  to <code>n - 1</code>) from right to left. Then one more loop adds <code>min(left_max[i], right_max[i]) - h[i]</code> for every spot.
+  Each spot is worked out on its own, so there is no "which side decides" reasoning to trust.</p>
+  <table class="mini">
+    <tr><th>spot <code>i</code></th><td>2</td><td>4</td><td>5</td><td>6</td><td>9</td></tr>
+    <tr><th><code>h[i]</code></th><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+    <tr><th><code>min(left_max[i], right_max[i])</code></th><td>min(1, 3) = 1</td><td>min(2, 3) = 2</td><td>min(2, 3) = 2</td><td>min(2, 3) = 2</td><td>min(3, 2) = 2</td></tr>
+    <tr><th>water above the spot</th><td>1</td><td>1</td><td>2</td><td>1</td><td>1</td></tr>
+  </table>
+  <p>These are the only spots that hold water: 1 + 1 + 2 + 1 + 1 = <b>6</b>. The full table is in The smart idea.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits easily: two extra arrays of 10<sup>5</sup> numbers are small. Prefer it in the exam if the two-pointer argument feels shaky;
+  it is easier to get right, and you can check it against the table by hand.</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: a stack, filling the water in flat layers.</b> Walk left to right and keep a <code>stack</code> of wall indexes whose heights go down.
+  When wall <code>i</code> is taller than the wall on top, that top wall is the floor (<code>bottom</code>) of a dip. The new top of the stack is the
+  wall on the <code>left</code> of the dip, and wall <code>i</code> is on its right. So one flat layer of water fits between them:
+  <code>width = i - left - 1</code> spots wide and <code>level = min(h[left], h[i]) - h[bottom]</code> tall. Keep popping while wall <code>i</code> is taller.</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>bottom</code></th><th><code>left</code></th><th><code>width</code></th><th><code>level</code></th><th><code>water</code></th></tr>
+    <tr><td>3 (h 2)</td><td>2 (h 0)</td><td>1 (h 1)</td><td>1</td><td>min(1, 2) &minus; 0 = 1</td><td>1</td></tr>
+    <tr><td>6 (h 1)</td><td>5 (h 0)</td><td>4 (h 1)</td><td>1</td><td>min(1, 1) &minus; 0 = 1</td><td>2</td></tr>
+    <tr><td>7 (h 3)</td><td>6 (h 1)</td><td>4 (h 1)</td><td>2</td><td>min(1, 3) &minus; 1 = 0</td><td>2</td></tr>
+    <tr><td>7 (h 3)</td><td>4 (h 1)</td><td>3 (h 2)</td><td>3</td><td>min(2, 3) &minus; 1 = 1</td><td>5</td></tr>
+    <tr><td>10 (h 2)</td><td>9 (h 1)</td><td>8 (h 2)</td><td>1</td><td>min(2, 2) &minus; 1 = 1</td><td>6</td></tr>
+  </table>
+  <p>Spot 5 gets its 2 units in two layers: 1 when wall 6 arrives, and 1 more when wall 7 arrives (the layer over spots 4, 5 and 6).
+  Total <b>6</b>, as before. (Popping wall 0 at <code>i = 1</code>, wall 1 at <code>i = 3</code> and wall 3 at <code>i = 7</code> adds nothing, because no wall is left of them.)</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits: each index is pushed once and popped at most once. It counts water by rows instead of by columns, which some people find
+  closer to how water really fills. The same stack idea solves <a href="#problem-histogram-rectangle">the largest rectangle in a histogram</a>.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why is <code>left_max</code> updated before the water is added?</b> So that a new tallest wall adds 0, never a negative amount. At <code>L = 3</code>
+  (<code>h[L] = 2</code>), <code>left_max</code> was 1. The code first makes it <code>max(1, 2) = 2</code>, then adds 2 &minus; 2 = 0.
+  Adding first would add 1 &minus; 2 = &minus;1.</p>
+  <p><b>How can the code use <code>left_max</code> at L without knowing the tallest wall on the right?</b> At <code>L = 5</code> (<code>h[L] = 0</code>),
+  <code>left_max</code> = 2 and <code>R = 7</code> has <code>h[R] = 3</code>. Some wall on the right is at least 3 tall, so the level at spot 5 is
+  min(2, something &ge; 3) = 2, whatever the exact right maximum is. The water there is 2 &minus; 0 = 2.</p>
+  <p><b>What happens when <code>h[L]</code> equals <code>h[R]</code>?</b> <code>h[L] &lt; h[R]</code> is false, so the code works on the right side.
+  On the sample this happens first at <code>L = 1</code>, <code>R = 11</code> (both 1): R moves left. Either side would be correct, because each side
+  has a wall at least as tall as the other.</p>
+  <p><b>Why does the loop stop when L meets R?</b> Only the pointer on the shorter wall moves (or the right one on a tie), so the two pointers
+  always meet on a tallest wall: index 7, height 3, in the sample. A tallest wall has nothing taller on either side, so it holds no water and there is nothing left to add.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Using max instead of min.</b> The water level is set by the <b>shorter</b> of the two tallest walls.</li>
+    <li><b>Negative water.</b> With prefix arrays that include <code>h[i]</code> itself, the result is never negative. If your maximums exclude <code>h[i]</code>, clamp at 0.</li>
+    <li><b>Overflow.</b> 10<sup>5</sup> spots with heights up to 10<sup>9</sup> can total about 10<sup>14</sup>. Use <code>long</code> in Java for the sum.</li>
+    <li><b>Ends of the array.</b> The first and last spots can never hold water (nothing on the outside to hold it).</li>
+  </ul>
+</section>

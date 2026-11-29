@@ -1,0 +1,99 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Before you write any code, look at the biggest number in the constraints. It tells you how many steps your program is allowed to take, and that points straight at the right technique.</p>
+  <p>Most test platforms allow about <b>1 second</b> per test case. In that second, Java can do roughly
+  <b>100 million (10<sup>8</sup>) simple steps</b>. Python manages about <b>10 million (10<sup>7</sup>)</b>.
+  If your idea needs more steps than that, you get <b>TLE</b> (Time Limit Exceeded) on the big test cases.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Imagine you must find one friend in a stadium of <code>n</code> people.</p>
+  <table class="mini">
+    <tr><th>Plan</th><th>Steps for n = 1,00,000</th><th>Name</th></tr>
+    <tr><td>Everyone sits in sorted seat order by name. Open the middle, throw away half, repeat.</td><td>about 17</td><td>O(log n)</td></tr>
+    <tr><td>Walk past every person once.</td><td>1,00,000</td><td>O(n)</td></tr>
+    <tr><td>First sort everyone by name, then walk once.</td><td>about 17,00,000</td><td>O(n log n)</td></tr>
+    <tr><td>For every person, compare them with every other person.</td><td>10,00,00,00,000 (10<sup>10</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+  </table>
+  <p>The first three finish in well under a second. The last one takes more than a minute. Same stadium, same friend, but the plan decides everything.
+  <b>Big-O</b> is only a short name for "how the number of steps grows when n grows".</p>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <ol class="steps">
+    <li><b>Count the loops.</b> One loop over n items is O(n). A loop inside a loop is O(n<sup>2</sup>). Sorting is O(n log n). Halving each time is O(log n).</li>
+    <li><b>Put the biggest n into it.</b> For n = 10<sup>5</sup>: O(n<sup>2</sup>) = 10<sup>10</sup> steps. That is 100 times more than 10<sup>8</sup>, so it is too slow.</li>
+    <li><b>Compare with 10<sup>8</sup></b> (or 10<sup>7</sup> in Python). Under it: safe. Near it: risky. Over it: you need a better idea.</li>
+    <li><b>Use the table below backwards.</b> The constraint tells you the complexity you are allowed. The complexity tells you the family of techniques.</li>
+  </ol>
+  <p><b>Worked example.</b> "1 &le; N &le; 10<sup>5</sup>". Two nested loops need 10<sup>10</sup> steps, so they are out. We need O(n log n) or O(n). That means
+  <a href="#concept-sorting-greedy">sorting</a>, <a href="#concept-hashing">hashing</a>, <a href="#concept-prefix-sum">prefix sums</a>,
+  <a href="#concept-two-pointers">two pointers</a>, <a href="#concept-sliding-window">a sliding window</a> or <a href="#concept-binary-search">binary search</a>.</p>
+  <table class="mini">
+    <tr><th>If n is up to</th><th>You can afford</th><th>Techniques that fit</th></tr>
+    <tr><td>10 &ndash; 11</td><td>O(n!)</td><td>try every order (permutations)</td></tr>
+    <tr><td>20 &ndash; 25</td><td>O(2<sup>n</sup>)</td><td>every subset, backtracking, bitmasks</td></tr>
+    <tr><td>100 &ndash; 500</td><td>O(n<sup>3</sup>)</td><td>three nested loops, small 2D/3D DP</td></tr>
+    <tr><td>1,000 &ndash; 5,000</td><td>O(n<sup>2</sup>)</td><td>two nested loops, 2D DP (LCS, knapsack)</td></tr>
+    <tr><td>10<sup>5</sup> &ndash; 10<sup>6</sup></td><td>O(n log n) or O(n)</td><td>sort, hash map, prefix sums, two pointers, sliding window, greedy, binary search</td></tr>
+    <tr><td>10<sup>9</sup> &ndash; 10<sup>18</sup></td><td>O(log n) or O(1)</td><td>a maths formula, binary search on the answer, bit tricks</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>Drag the slider to change n. Each bar shows how long that plan would take. Anything past the 1-second line will get TLE.</p>
+  <div data-widget="speed"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>Slow input reading is the most common reason a correct O(n) solution still gets TLE. This template reads <code>n</code> numbers fast and prints their sum. Start every exam program from it.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>For the input <code>5</code> / <code>1 2 3 4 5</code> it prints <code>15</code>. (Space is O(n) because Python keeps all the words in <code>data</code>; the Java versions add each number to <code>total</code> as they read it.)</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">N &le; 20</span><span class="tech">you may try every subset (2<sup>20</sup> &asymp; 10<sup>6</sup>)</span></li>
+    <li><span class="clue">N &le; 1000 or 5000</span><span class="tech">an O(n<sup>2</sup>) DP or double loop is fine</span></li>
+    <li><span class="clue">N &le; 10<sup>5</sup> or 2&times;10<sup>5</sup></span><span class="tech">O(n log n): sort, binary search, heap, or one smart pass</span></li>
+    <li><span class="clue">N &le; 10<sup>6</sup></span><span class="tech">O(n) and fast input; avoid heavy objects in Java</span></li>
+    <li><span class="clue">values up to 10<sup>9</sup> or 10<sup>18</sup></span><span class="tech">use long in Java; maybe binary search on the value</span></li>
+    <li><span class="clue">"print the answer modulo 10<sup>9</sup>+7"</span><span class="tech">the true answer is huge: counting with DP or combinatorics</span></li>
+    <li><span class="clue">Q queries, each up to 10<sup>5</sup></span><span class="tech">answer each query in O(1) or O(log n) after preprocessing</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> Do not chase a faster idea when the plain one already fits. If n is at most 1,000, an O(n<sup>2</sup>) double loop (10<sup>6</sup> steps) is fast enough and easier to get right. The 10<sup>8</sup> rule is only a rough guide: it ignores how much work each step does, so a step count close to the limit is "risky", not "safe".</p>
+  <div class="callout note"><b>Memory hook</b> "Ten to the eight, then it's too late." Keep your step count under 10<sup>8</sup>.</div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why is <code>total</code> a <code>long</code> in Java?</b> One test is three numbers of 10<sup>9</sup>. Their sum is 3,000,000,000, but an <code>int</code> stops at 2,147,483,647, so an <code>int</code> total would print a wrong, negative number. A <code>long</code> holds up to about 9.2 &times; 10<sup>18</sup>. Python's integers never overflow.</p>
+  <p><b>What does <code>sys.stdin.read().split()</code> give?</b> All the input as one list of words, wherever the line breaks are. For the input <code>4</code> / <code>1 2</code> / <code>3 4</code>, <code>data</code> is <code>['4', '1', '2', '3', '4']</code>, so <code>n = int(data[0]) = 4</code> and <code>data[1:1 + n]</code> is the four numbers. One big read is also much faster than calling <code>input()</code> once per line.</p>
+  <p><b>What is the <code>next()</code> helper in the BufferedReader version for?</b> A <code>StringTokenizer</code> only splits the one line it was given. With the same input, after reading <code>1</code> and <code>2</code> the tokenizer is empty, so <code>next()</code> reads the next line, <code>3 4</code>, and carries on. <code>Scanner</code> does this by itself.</p>
+  <p><b>The Scanner version is shown first. Is it fast enough?</b> Both versions print the same answer. With 10 lakh (10<sup>6</sup>) numbers, Scanner took about 0.5 s and BufferedReader about 0.15 s on our test machine, and exam machines are often slower. For small inputs use whichever you can type without mistakes; when there are 10<sup>5</sup> numbers or more, switch to the BufferedReader version (the button above the Java code).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Ignoring hidden loops.</b> <code>list.index()</code>, <code>x in list</code>, <code>str +=</code> in a loop, and <code>ArrayList.remove(0)</code> are all O(n) each. Inside another loop they quietly make O(n<sup>2</sup>).</li>
+    <li><b>Slow input.</b> <code>input()</code> in Python and <code>Scanner</code> in Java are slow for 10<sup>5</sup>+ numbers. Use the template.</li>
+    <li><b>Forgetting the number of test cases.</b> If there are T test cases and each has n up to 10<sup>5</sup>, check whether the statement limits the <i>total</i> n.</li>
+    <li><b>Integer overflow.</b> 10<sup>5</sup> values of 10<sup>9</sup> sum to 10<sup>14</sup>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>Space limits.</b> A 2D array of 10<sup>4</sup> &times; 10<sup>4</sup> ints is 400 MB: too much. Often only the previous DP row is needed.</li>
+    <li><b>Partial marks.</b> Infosys scores by test cases passed. A slow but correct brute force still earns the small test cases. Write it first if you are stuck.</li>
+    <li><b>Recursion depth.</b> Python stops at about 1000 nested calls by default. Use <code>sys.setrecursionlimit</code> or turn the recursion into a loop.</li>
+  </ul>
+</section>

@@ -1,0 +1,325 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">JavaScript is the language every browser runs. You store <b>values</b> (numbers, text, lists) under names, compare them, and transform lists with three workhorse methods: <code>map</code>, <code>filter</code> and <code>reduce</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a variable as a <b>name tag on a string</b>, tied to a value. The value lives on its own; the tag only points at it.</p>
+  <svg viewBox="0 0 600 210" width="100%" role="img" aria-label="Three name tags. const price points at 499. let qty points at 3, and the note says it was 2 and let lets the tag move. const cart points at an array of pen and bag, and the note says the contents can change but the tag cannot move.">
+    <rect class="d-hl" x="20" y="20" width="130" height="38" rx="8"/>
+    <text class="d-text" x="38" y="44">const price</text>
+    <line class="d-arrow" x1="150" y1="39" x2="222" y2="39"/>
+    <path class="d-arrow" d="M 214 33 L 222 39 L 214 45"/>
+    <rect class="d-box" x="226" y="20" width="150" height="38" rx="8"/>
+    <text class="d-text" x="285" y="44">499</text>
+    <text class="d-muted" x="392" y="44">fixed tag, fixed value</text>
+
+    <rect class="d-hl" x="20" y="86" width="130" height="38" rx="8"/>
+    <text class="d-text" x="50" y="110">let qty</text>
+    <line class="d-arrow" x1="150" y1="105" x2="222" y2="105"/>
+    <path class="d-arrow" d="M 214 99 L 222 105 L 214 111"/>
+    <rect class="d-box" x="226" y="86" width="150" height="38" rx="8"/>
+    <text class="d-text" x="296" y="110">3</text>
+    <text class="d-muted" x="392" y="102">was 2; let allows the</text>
+    <text class="d-muted" x="392" y="118">tag to move to a new value</text>
+
+    <rect class="d-hl" x="20" y="152" width="130" height="38" rx="8"/>
+    <text class="d-text" x="40" y="176">const cart</text>
+    <line class="d-arrow" x1="150" y1="171" x2="222" y2="171"/>
+    <path class="d-arrow" d="M 214 165 L 222 171 L 214 177"/>
+    <rect class="d-amber" x="226" y="152" width="150" height="38" rx="8"/>
+    <text class="d-text" x="246" y="176">['pen', 'bag']</text>
+    <text class="d-muted" x="392" y="168">the contents can change;</text>
+    <text class="d-muted" x="392" y="184">the tag cannot move</text>
+  </svg>
+  <p>Keep this picture in mind. It explains why <code>const</code> arrays can still grow, and why copying an array with <code>=</code> does not really copy it.</p>
+</section>
+
+<section class="part">
+  <h3>Values and types</h3>
+  <p>In Java you write <code>int qty = 2;</code> and the variable has a type for ever. In JavaScript the <b>value</b> has a type, and a variable can point at any value. There are seven simple types, called <b>primitives</b>, and everything else is an <b>object</b>.</p>
+  <table class="mini">
+    <tr><th>Type</th><th>Example</th><th><code>typeof</code> says</th></tr>
+    <tr><td>number</td><td><code>42</code>, <code>3.5</code>, <code>-1</code></td><td>"number" (no separate int and float)</td></tr>
+    <tr><td>string</td><td><code>'Asha'</code>, <code>"Pune"</code></td><td>"string"</td></tr>
+    <tr><td>boolean</td><td><code>true</code>, <code>false</code></td><td>"boolean"</td></tr>
+    <tr><td>undefined</td><td>a variable with no value yet</td><td>"undefined"</td></tr>
+    <tr><td>null</td><td>"no value", set on purpose</td><td>"object" (a famous old bug)</td></tr>
+    <tr><td>bigint, symbol</td><td><code>10n</code>, <code>Symbol('id')</code></td><td>rare in day-to-day code</td></tr>
+    <tr><td>object</td><td><code>{ name: 'Asha' }</code>, <code>[1, 2]</code>, functions</td><td>"object" (functions say "function")</td></tr>
+  </table>
+  <p><b>Declaring variables.</b> Use <code>const</code> for a name that will never point at another value, and <code>let</code> for one you will reassign, such as a loop counter. Both live only inside the nearest <code>{ }</code> block. You will also see the old <code>var</code> in older code; it ignores blocks, and the next lesson shows why that causes bugs. A good habit: write <code>const</code> first and change it to <code>let</code> only when you need to.</p>
+  <p>Press Run, then try changing <code>price = 599</code> to <code>qty = 4</code> and see the error go away.</p>
+  <textarea data-play="js" data-name="Try it: types, let and const">
+console.log(typeof 42);           // number
+console.log(typeof 3.5);          // number too
+console.log(typeof 'Asha');       // string
+console.log(typeof true);         // boolean
+console.log(typeof undefined);    // undefined
+console.log(typeof null);         // object (the old bug)
+console.log(typeof [1, 2]);       // object: arrays are objects
+console.log(Array.isArray([1, 2])); // true: the right test for an array
+
+let qty = 2;
+qty = 3;                          // fine: let can be reassigned
+const price = 499;
+console.log(`qty is ${qty}, price is ${price}`);
+
+const cart = ['pen'];
+cart.push('bag');                 // fine: the array itself may change
+console.log(cart);
+
+try {
+  price = 599;                    // not allowed: the tag is fixed
+} catch (e) {
+  console.log('Error:', e.name);  // TypeError
+}
+</textarea>
+</section>
+
+<section class="part">
+  <h3>== versus ===</h3>
+  <p><code>===</code> is <b>strict equality</b>: same type and same value, nothing else. <code>==</code> is <b>loose equality</b>: if the types differ, JavaScript first converts one side (this is called <b>type coercion</b>) and then compares. The conversion rules are long and surprising.</p>
+  <table class="mini">
+    <tr><th>Expression</th><th><code>==</code></th><th><code>===</code></th><th>Why</th></tr>
+    <tr><td><code>1 == '1'</code></td><td>true</td><td>false</td><td>the string '1' becomes the number 1</td></tr>
+    <tr><td><code>0 == ''</code></td><td>true</td><td>false</td><td>'' becomes the number 0</td></tr>
+    <tr><td><code>0 == '0'</code></td><td>true</td><td>false</td><td>'0' becomes 0</td></tr>
+    <tr><td><code>'' == '0'</code></td><td>false</td><td>false</td><td>both are strings, so no conversion: different text</td></tr>
+    <tr><td><code>false == 0</code></td><td>true</td><td>false</td><td>false becomes 0</td></tr>
+    <tr><td><code>[] == false</code></td><td>true</td><td>false</td><td>[] becomes '' becomes 0; false becomes 0</td></tr>
+    <tr><td><code>null == undefined</code></td><td>true</td><td>false</td><td>a special rule: these two are "loosely equal" only to each other</td></tr>
+    <tr><td><code>NaN == NaN</code></td><td>false</td><td>false</td><td><b>NaN</b> ("not a number") is never equal to anything, even itself</td></tr>
+  </table>
+  <p>Look at rows two to four: <code>0 == ''</code> and <code>0 == '0'</code> are both true, yet <code>'' == '0'</code> is false. That is why teams simply use <code>===</code> everywhere. To test for NaN, use <code>Number.isNaN(x)</code>.</p>
+  <div class="callout tip"><b>The one common exception</b> <code>x == null</code> is true when <code>x</code> is <code>null</code> or <code>undefined</code>, and false for everything else. Some codebases allow this single use of <code>==</code> as a short way to say "is it missing?".</div>
+</section>
+
+<section class="part">
+  <h3>Truthy and falsy</h3>
+  <p>An <code>if</code> does not need a real boolean. JavaScript turns any value into true or false. The values that become false are called <b>falsy</b>, and the list is short: six everyday ones, plus two rare number forms.</p>
+  <div class="formula">false   0   ''   null   undefined   NaN        (rare: -0 and 0n)</div>
+  <p>Everything else is <b>truthy</b>, including some that look empty: <code>'0'</code>, <code>'false'</code>, <code>' '</code> (a space), <code>[]</code> and <code>{}</code>.</p>
+  <p>This is handy (<code>if (name)</code> means "if a name was typed"), with one trap. <code>a || b</code> gives <code>b</code> whenever <code>a</code> is falsy, so a real value of <code>0</code> gets replaced. The newer <code>??</code> (<b>nullish coalescing</b>) only steps in for <code>null</code> and <code>undefined</code>.</p>
+  <p>Run it, then add your own value to the <code>samples</code> list, such as <code>['-0.0', -0.0]</code>.</p>
+  <textarea data-play="js" data-name="Try it: equality, truthy and falsy">
+console.log(1 == '1', 1 === '1');                    // true false
+console.log(0 == '', 0 == '0', '' == '0');           // true true false
+console.log(null == undefined, null === undefined);  // true false
+console.log(NaN === NaN, Number.isNaN(0 / 0));       // false true
+
+const samples = [
+  ['0', 0], ["''", ''], ['null', null],
+  ['undefined', undefined], ['NaN', NaN], ['false', false],
+  ["'0'", '0'], ["'false'", 'false'], ["' '", ' '],
+  ['[]', []], ['{}', {}], ['-1', -1]
+];
+for (const s of samples) {
+  console.log(s[0].padEnd(10), s[1] ? 'truthy' : 'falsy');
+}
+
+const typedQty = 0;              // the user really typed 0
+console.log(typedQty || 10);     // 10: || replaced a real 0
+console.log(typedQty ?? 10);     // 0:  ?? keeps it
+</textarea>
+</section>
+
+<section class="part">
+  <h3>Strings and template literals</h3>
+  <p>A <b>string</b> is text. You can write it with single quotes, double quotes or backticks. Strings never change in place: methods like <code>toUpperCase()</code> return a <b>new</b> string.</p>
+  <p>Backticks make a <b>template literal</b>: you can drop values in with <code>${ }</code> and spread the text over several lines. It replaces long chains of <code>+</code>.</p>
+  <pre data-snip="javascript">const item = 'Notebook', price = 60, qty = 3;
+'' + qty + ' x ' + item + ' = ₹' + price * qty;   // the old way
+`${qty} x ${item} = ₹${price * qty}`;              // the same text: 3 x Notebook = ₹180</pre>
+  <p>Watch the <code>+</code> sign. If either side is a string, <code>+</code> joins text: <code>'5' + 3</code> is <code>'53'</code>. Other maths signs turn strings into numbers: <code>'5' - 3</code> is <code>2</code>. Values typed into a web form always arrive as strings, so convert them with <code>Number(value)</code> before adding.</p>
+  <p>Change the name, or the price and quantity, and run again.</p>
+  <textarea data-play="js" data-name="Try it: strings and template literals">
+const raw = '  Priya Sharma ';
+const name = raw.trim();
+console.log(name.length);             // 12
+console.log(name.toUpperCase());      // PRIYA SHARMA
+console.log(name.slice(0, 5));        // Priya
+console.log(name.includes('Sharma')); // true
+console.log(name.split(' '));         // ["Priya","Sharma"]
+
+const item = 'Notebook';
+const price = 60;
+const qty = 3;
+const total = price * qty;
+console.log(`${qty} x ${item} = ₹${total}`);
+
+const bill = `Bill for ${name}
+  ${item.padEnd(10)} ₹${String(total).padStart(7)}
+  ${'GST 18%'.padEnd(10)} ₹${(total * 0.18).toFixed(2).padStart(7)}`;
+console.log(bill);
+
+console.log('5' + 3, '5' - 3, '5' * '2');   // 53 2 10
+console.log(Number('5') + 3);               // 8
+console.log(0.1 + 0.2);                      // not exactly 0.3
+</textarea>
+  <div class="callout note"><b>A first look: numbers are not exact</b> Every JavaScript number is a 64-bit <b>floating-point</b> value, the same as a Java <code>double</code>. Some decimals cannot be stored exactly, which is why <code>0.1 + 0.2</code> prints <code>0.30000000000000004</code>. For money, shops usually store whole paise (₹499.50 as <code>49950</code>) and only format with two decimals when showing it.</div>
+</section>
+
+<section class="part">
+  <h3>Arrays and objects</h3>
+  <p>An <b>array</b> is an ordered list, counted from index 0, like a Java <code>ArrayList</code> that can hold any mix of values. An <b>object</b> is a set of <b>key: value</b> pairs, a bit like a Java <code>HashMap</code> with string keys. Most real data is arrays of objects.</p>
+  <p>Remember the name tags: <code>const b = a</code> ties a second tag to the <b>same</b> array. It does not copy. Run this and look at the line marked "surprise".</p>
+  <textarea data-play="js" data-name="Try it: arrays and objects">
+const marks = [72, 85, 64];
+console.log(marks[0], marks.length);     // 72 3
+marks.push(90);                          // add at the end
+console.log(marks);                      // [72,85,64,90]
+console.log(marks.includes(85), marks.indexOf(64)); // true 2
+
+const student = { name: 'Ravi', city: 'Chennai', marks: marks };
+console.log(student.name);               // dot: when you know the key
+const key = 'city';
+console.log(student[key]);               // brackets: when the key is in a variable
+student.year = 3;                        // add a new key
+console.log(Object.keys(student));       // ["name","city","marks","year"]
+console.log(student.phone);              // undefined: no such key, no error
+
+const same = marks;                      // a second tag, same array
+same.push(50);
+console.log('surprise:', marks);         // marks changed too
+console.log(same === marks);             // true: one array, two names
+</textarea>
+</section>
+
+<section class="part">
+  <h3>map, filter and reduce, by hand</h3>
+  <p>These three methods replace most loops over arrays. Each one takes a small function and calls it once per item. Here is a cart we will use for all three.</p>
+  <pre data-snip="javascript">const cart = [
+  { name: 'Pen',      price: 20,  qty: 3 },
+  { name: 'Notebook', price: 60,  qty: 2 },
+  { name: 'Bag',      price: 799, qty: 1 },
+  { name: 'Eraser',   price: 5,   qty: 4 },
+];</pre>
+  <p><b>map: change every item.</b> <code>cart.map(item =&gt; item.price * item.qty)</code> calls the function four times and collects the answers in a <b>new</b> array of the same length.</p>
+  <div class="formula">Pen       20 × 3 =  60
+Notebook  60 × 2 = 120
+Bag      799 × 1 = 799
+Eraser     5 × 4 =  20      →  [60, 120, 799, 20]</div>
+  <p><b>filter: keep some items.</b> <code>cart.filter(item =&gt; item.price * item.qty &gt;= 100)</code> keeps the items where the function returns true. Pen (60) and Eraser (20) are dropped; Notebook and Bag stay. The result is a new, shorter array of the original objects.</p>
+  <p><b>reduce: boil the list down to one value.</b> <code>cart.reduce((sum, item) =&gt; sum + item.price * item.qty, 0)</code>. The function gets a running value called the <b>accumulator</b> (here <code>sum</code>) and the next item. Whatever it returns becomes the next <code>sum</code>. The <code>0</code> at the end is the starting value.</p>
+  <table class="mini">
+    <tr><th>Step</th><th>sum before</th><th>item</th><th>price × qty</th><th>sum after</th></tr>
+    <tr><td>1</td><td>0</td><td>Pen</td><td>60</td><td>60</td></tr>
+    <tr><td>2</td><td>60</td><td>Notebook</td><td>120</td><td>180</td></tr>
+    <tr><td>3</td><td>180</td><td>Bag</td><td>799</td><td>979</td></tr>
+    <tr><td>4</td><td>979</td><td>Eraser</td><td>20</td><td><b>999</b></td></tr>
+  </table>
+  <p>If you think in Java, reduce is exactly this loop:</p>
+  <pre data-snip="javascript">let sum = 0;                          // the starting value
+for (const item of cart) {
+  sum = sum + item.price * item.qty;  // the function body
+}
+// sum is 999</pre>
+  <p>Because map and filter return arrays, you can <b>chain</b> them. Run the playground, then try a filter of your own, such as "items with qty above 1".</p>
+  <textarea data-play="js" data-name="Try it: map, filter and reduce">
+const cart = [
+  { name: 'Pen',      price: 20,  qty: 3 },
+  { name: 'Notebook', price: 60,  qty: 2 },
+  { name: 'Bag',      price: 799, qty: 1 },
+  { name: 'Eraser',   price: 5,   qty: 4 },
+];
+
+const lineTotals = cart.map(item => item.price * item.qty);
+console.log('map:', lineTotals);                  // [60,120,799,20]
+
+const big = cart.filter(item => item.price * item.qty >= 100);
+console.log('filter:', big.map(item => item.name)); // ["Notebook","Bag"]
+
+const total = cart.reduce((sum, item) => {
+  const next = sum + item.price * item.qty;
+  console.log(`  reduce: ${sum} + ${item.name} = ${next}`);
+  return next;
+}, 0);
+console.log('total:', total);                     // 999
+
+// Two more you will use often
+console.log(cart.find(item => item.price > 500).name);  // Bag
+console.log(cart.some(item => item.qty > 3));           // true
+
+// sort compares as text unless you give it a compare function
+console.log([10, 9, 1, 100].sort());                    // [1,10,100,9]
+console.log([10, 9, 1, 100].sort((a, b) => a - b));     // [1,9,10,100]
+</textarea>
+  <p class="why"><code>forEach</code> also loops, but it returns nothing (<code>undefined</code>). Use <code>map</code> when you want a new array back, and <code>forEach</code> only when you just want to do something for each item, such as print it.</p>
+</section>
+
+<section class="part">
+  <h3>Destructuring and spread</h3>
+  <p><b>Destructuring</b> pulls values out of an object or array into separate names in one line. <b>Spread</b>, written <code>...</code>, opens an array or object up so its items can be placed into a new one. Together they give you a clean way to make <b>copies</b> instead of sharing one value under two names.</p>
+  <pre data-snip="javascript">const user = { name: 'Asha', city: 'Pune' };
+const { name, city } = user;              // name = 'Asha', city = 'Pune'
+const [first, ...rest] = [10, 20, 30];    // first = 10, rest = [20, 30]
+const copy = [...rest, 40];               // a NEW array [20, 30, 40]
+const moved = { ...user, city: 'Indore' };// a NEW object; the later key wins</pre>
+  <p>Run it, then try adding <code>age: 23</code> to the <code>moved</code> object.</p>
+  <textarea data-play="js" data-name="Try it: destructuring and spread">
+const user = { name: 'Asha', city: 'Pune', age: 23 };
+
+const { name, city } = user;
+console.log(name, city);                 // Asha Pune
+const { age: years, phone = 'not given' } = user;   // rename, and a default
+console.log(years, phone);               // 23 not given
+
+const [first, second, ...rest] = [10, 20, 30, 40];
+console.log(first, second, rest);        // 10 20 [30,40]
+
+let a = 1, b = 2;
+[a, b] = [b, a];                         // swap without a temporary variable
+console.log(a, b);                       // 2 1
+
+const marks = [70, 80];
+const copy = [...marks, 90];             // a new array
+console.log(marks, copy);                // [70,80] [70,80,90]
+
+const moved = { ...user, city: 'Indore' };
+console.log(user.city, moved.city);      // Pune Indore
+
+console.log(Math.max(...[4, 9, 2]));     // 9: spread into arguments
+
+function greet({ name, city = 'somewhere' }) {
+  return `Hello ${name} from ${city}`;
+}
+console.log(greet(user));                // Hello Asha from Pune
+console.log(greet({ name: 'Dev' }));     // Hello Dev from somewhere
+
+// Spread copies only one level deep
+const order = { id: 7, items: ['pen'] };
+const shallow = { ...order };
+shallow.items.push('bag');
+console.log(order.items);                // ["pen","bag"]: still shared
+const deep = structuredClone(order);
+deep.items.push('ink');
+console.log(order.items.length, deep.items.length);  // 2 3
+</textarea>
+  <div class="callout note"><b>A first look: why React loves spread</b> React decides what to redraw by checking whether your data is a <b>new</b> object or array. So in React you never <code>push</code> into state; you write <code>setItems([...items, newItem])</code> or <code>setUser({ ...user, city: 'Indore' })</code>. You will meet this in <a href="#lesson-react">React</a>.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Difference between == and ===?"</b> <code>===</code> checks type and value with no conversion. <code>==</code> converts types first, with odd results such as <code>0 == ''</code> being true. Say you use <code>===</code> by default, and give one example.</li>
+    <li><b>"Which values are falsy?"</b> List them: false, 0, -0, 0n, '', null, undefined, NaN. Then add that <code>'0'</code>, <code>[]</code> and <code>{}</code> are truthy, which shows you know the traps. Mention <code>??</code> for defaults when 0 is valid.</li>
+    <li><b>"let, const or var?"</b> const and let are block-scoped; const cannot be reassigned, but a const object or array can still change inside. var is function-scoped and hoisted, so it is avoided in new code.</li>
+    <li><b>"map, filter, reduce, forEach?"</b> map returns a new array of the same length, filter a new shorter array, reduce a single value built with an accumulator; forEach returns nothing. Being able to write the cart total with reduce, out loud, is a common small test.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Using == by habit.</b> It mostly works, then fails on <code>0</code>, <code>''</code> or <code>null</code>. Type <code>===</code>.</li>
+    <li><b>Adding form values.</b> Input values are strings: <code>'2' + '3'</code> is <code>'23'</code>. Convert with <code>Number()</code> first.</li>
+    <li><b>Thinking const freezes an object.</b> const only fixes the name tag. <code>cart.push()</code> still works on a const array.</li>
+    <li><b>Copying with =.</b> <code>const b = a</code> shares one array. Use <code>[...a]</code> or <code>{ ...obj }</code>, and remember spread is only one level deep.</li>
+    <li><b>reduce without a starting value.</b> On an empty array, <code>[].reduce((s, x) =&gt; s + x)</code> throws a TypeError. Always pass the second argument, such as <code>0</code>.</li>
+    <li><b>Sorting numbers with plain sort().</b> It sorts as text. Pass <code>(a, b) =&gt; a - b</code>.</li>
+    <li><b>Using || for defaults.</b> A real 0 or empty string gets replaced. Use <code>??</code> when 0 or '' are valid answers.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Three equals, no surprises. Six falsy friends; everything else is true. map changes, filter keeps, reduce boils down."</div>
+</section>

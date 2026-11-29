@@ -1,0 +1,21 @@
+{
+  "id": "sd-cases",
+  "title": "System Design Case Studies",
+  "part": "senior",
+  "order": 420,
+  "minutes": 100,
+  "short": "Four designs worked at senior depth with requirements, estimates, API, data model, diagram, deep dives and trade-offs: a URL shortener, a rate limiter, a notification system and an e-commerce checkout.",
+  "labs": ["13_rate_limiter"],
+  "revise": {
+    "idea": "Every case follows one route: requirements, numbers, API, data, diagram, then two or three deep dives where the real difficulty lives (ID generation, atomic counters, priority queues and retries, inventory and payments), each ending in a stated trade-off.",
+    "remember": "62^6 ≈ 56.8 billion and 62^7 ≈ 3.5 trillion codes. A token bucket of capacity 3 and 1 token/s passes 6 of the 10 sample requests. Checkout needs an idempotency key, a guarded UPDATE for stock and a saga with compensations."
+  },
+  "quiz": [
+    {"q": "How many different 6-character base62 codes are there, and is that enough for 6 billion links?", "a": "62<sup>6</sup> = 56,800,235,584, about <b>56.8 billion</b>: enough, with roughly 9 times headroom. Five characters (about 916 million) would not be."},
+    {"q": "A token bucket has capacity 3 and refills 1 token per second. Requests arrive at 0, 0.2, 0.4 and 0.6 s. Which pass?", "a": "The first three use the stored tokens. At 0.6 s the bucket holds only 0.4 + 0.2 = <b>0.6</b> tokens, so the fourth gets a 429."},
+    {"q": "Why can a fixed-window limit of 100 per minute let about 200 requests through in two seconds?", "a": "100 can arrive at 12:00:59 (end of one window) and 100 more at 12:01:00 (start of the next). Each window sees only 100. Sliding windows and token buckets do not have this edge."},
+    {"q": "A client's <code>POST /checkout</code> times out and the app retries. How do you make sure only one order is created?", "a": "The client sends the same <b>Idempotency-Key</b> on both tries. The server stores the key with the result under a unique constraint, in the same transaction as the order; the retry finds the key and returns the stored order."},
+    {"q": "In the checkout saga, stock is reserved and then the payment fails. What happens?", "a": "The orchestrator runs the <b>compensations</b> of the finished steps in reverse order: release the stock, then cancel the order. Each is its own local transaction."},
+    {"q": "Why does a URL shortener that needs click counts usually redirect with 302 rather than 301?", "a": "Browsers cache a 301, often with no expiry, and stop asking, so you lose click counts and cannot change or expire the link. A 302 is not cached by default, so every click comes back to the server."}
+  ]
+}

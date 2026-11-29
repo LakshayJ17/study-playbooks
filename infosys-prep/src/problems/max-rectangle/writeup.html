@@ -1,0 +1,131 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get a grid of 0s and 1s. Find the <b>largest rectangle</b> made only of 1s, and print its area (the number of cells inside it).
+  The rectangle's sides must follow the grid lines. If the grid has no 1 at all, print 0.</p>
+  <p>Input format used by the code: <code>R C</code> on the first line (rows and columns), then <code>R</code> lines with <code>C</code> numbers, each 0 or 1.
+  Limits: 1 &le; R, C &le; 500.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4 5
+0 1 1 0 1
+1 1 1 1 0
+1 1 1 1 1
+1 1 1 0 1</pre></div>
+    <div><b>Output</b><pre>9</pre></div>
+  </div>
+  <p class="why"><b>Why 9?</b> Rows 1 to 3 and columns 0 to 2 are all 1s: 3 rows &times; 3 columns = 9 cells. The wide block in rows 1 and 2 (columns 0 to 3) has only
+  2 &times; 4 = 8.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>rectangle of 1s</td><td>rows <code>r1..r2</code> and columns <code>c1..c2</code> where every cell is 1</td></tr>
+    <tr><td>area</td><td>(number of rows) &times; (number of columns)</td></tr>
+    <tr><td>stand on row <code>r</code></td><td>the rectangle's bottom edge is row <code>r</code></td></tr>
+    <tr><td>bar height <code>h[c]</code></td><td>how many 1s stand one above another in column <code>c</code>, ending at row <code>r</code></td></tr>
+  </table>
+  <p>Picture standing on one row and looking up. Above each cell you see a stack of 1s, stopped by the first 0. Those stacks are bars of a bar chart. Any rectangle of
+  1s whose bottom edge is this row fits under these bars. So "largest rectangle of 1s" becomes "largest rectangle under a bar chart", once for every row. That is
+  exactly <a href="#problem-histogram-rectangle">Largest Rectangle in a Histogram</a>.</p>
+  <p>The bars for each row of the sample:</p>
+  <table class="mini">
+    <tr><th>floor row</th><th><code>h</code> (bar heights)</th><th>largest rectangle under them</th></tr>
+    <tr><td>0</td><td>0, 1, 1, 0, 1</td><td>1 &times; 2 = 2</td></tr>
+    <tr><td>1</td><td>1, 2, 2, 1, 0</td><td>1 &times; 4 = 4 (or 2 &times; 2)</td></tr>
+    <tr><td>2</td><td>2, 3, 3, 2, 1</td><td>2 &times; 4 = 8</td></tr>
+    <tr><td>3</td><td>3, 4, 4, 0, 2</td><td>3 &times; 3 = <b>9</b></td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"largest rectangle", "all 1s", binary matrix</span><span class="tech">one histogram per row</span></li>
+    <li><span class="clue">heights that grow down a column and reset at a 0</span><span class="tech">a tiny DP: <code>h[c] = h[c] + 1</code> or 0</span></li>
+    <li><span class="clue">"largest rectangle under bars"</span><span class="tech">nearest shorter bar on each side, with a monotonic stack</span></li>
+    <li><span class="clue">grid up to 500 &times; 500</span><span class="tech">about R &times; C work is needed</span></li>
+  </ul>
+  <p>Two ideas join here. The heights are a one-line <a href="#concept-dp">DP</a> carried from row to row. The rectangle under the bars is the
+  <a href="#concept-stack">monotonic stack</a> method: for each bar, find the nearest shorter bar on the left and on the right.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every rectangle: every top row, bottom row, left column and right column, and check that all its cells are 1. For a 5 &times; 5 grid that is fine. For
+  500 &times; 500 there are about 1.6 &times; 10<sup>10</sup> rectangles, each with many cells to check: hopeless. A middle step (fix two rows, then scan the
+  columns) is about R &times; R &times; C = 1.25 &times; 10<sup>8</sup> steps: possible in Java, slow in Python, and a fine fallback for partial marks.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Keep a list <code>h</code> of <code>C</code> zeros: <code>h[c]</code> is the bar height in column <code>c</code>.</li>
+    <li>For each row <code>r</code>, update the bars: if the cell is 1, <code>h[c] = h[c] + 1</code>; if it is 0, <code>h[c] = 0</code> (a 0 breaks the column).</li>
+    <li>Call <code>largest(h)</code>. It finds, for every bar <code>i</code>, <code>left[i]</code> and <code>right[i]</code>, the nearest <b>shorter</b> bars on each side, with a stack.</li>
+    <li>Bar <code>i</code> can be the shortest bar of a rectangle that spans everything strictly between them: <code>width = right[i] - left[i] - 1</code>, area <code>h[i] * width</code>.</li>
+    <li>Keep the largest area over all bars and all rows in <code>best</code>, and print it.</li>
+  </ol>
+  <p>On row 3 of the sample, <code>h</code> = 3, 4, 4, 0, 2. For bar 0 (height 3) there is no shorter bar on its left (<code>left[0] = -1</code>), and the first shorter
+  bar on its right is bar 3, height 0 (<code>right[0] = 3</code>). So <code>width = 3 - (-1) - 1 = 3</code> and the area is 3 &times; 3 = 9.</p>
+  <div class="callout tip"><b>Why this works</b> Take the best rectangle of 1s and look at its bottom row <code>r</code>. Above every column of that rectangle, the 1s
+  reach at least as high as the rectangle, so the rectangle fits under the bars of row <code>r</code>. And every rectangle under those bars is made of 1s, because a bar
+  of height <code>h[c]</code> means <code>h[c]</code> real 1s. So the best rectangle is found when its own bottom row is the floor, and nothing false is ever counted.</div>
+  <div class="callout note"><b>Memory hook</b> "Every row is a floor. Build the bars, then solve the histogram."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="max-rectangle"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: DP with height, start and end (no stack).</b> Carry three lists from row to row. <code>h[c]</code> is the bar height as before. <code>start[c]</code> is
+  the first column, and <code>end[c]</code> is one past the last column, that a rectangle of the full height <code>h[c]</code> can stretch to. In each row, walk left to right
+  and track <code>cur_start</code>, where the current run of 1s began (Java: <code>curStart</code>). A 1 cell gets <code>start[c] = max(start[c], cur_start)</code>: it is held back by
+  the rows above <i>and</i> by this row. Walk right to left the same way with <code>cur_end</code> for <code>end[c]</code>. A 0 cell resets its column. The area is
+  <code>h[c] &times; (end[c] &minus; start[c])</code>.</p>
+  <table class="mini">
+    <tr><th>row 3, column <code>c</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th><code>h</code></th><td>3</td><td>4</td><td>4</td><td>0</td><td>2</td></tr>
+    <tr><th><code>start</code></th><td>0</td><td>1</td><td>1</td><td>0</td><td>4</td></tr>
+    <tr><th><code>end</code></th><td>3</td><td>3</td><td>3</td><td>5</td><td>5</td></tr>
+    <tr><th>area</th><td><b>3 &times; 3 = 9</b></td><td>4 &times; 2 = 8</td><td>4 &times; 2 = 8</td><td>0</td><td>2 &times; 1 = 2</td></tr>
+  </table>
+  <p>Column 1 has height 4, and row 0 already stopped it at column 1 on the left (row 0 is <code>0 1 1 0 1</code>), so <code>start[1] = 1</code>. The 0 in row 3,
+  column 3 stops it on the right, so <code>end[1] = 3</code>.</p>
+  <p class="cx"><span>Time: O(R &times; C)</span><span>Space: O(C)</span></p>
+  <p>It fits the limits just as well: three short passes over each row, no stack. Prefer it if the stack method feels slippery, or if you want the code to be three
+  plain loops. The stack method is worth knowing anyway, because the histogram problem itself is asked on its own.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does a 0 set <code>h[c]</code> to 0, and not just leave it?</b> A rectangle of 1s cannot pass through a 0. In row 3, column 3 is 0, so the bar there becomes 0
+  even though it was 2 in row 2. That 0 is what stops the 3-tall rectangle at column 2.</p>
+  <p><b>Why look for the nearest <i>shorter</i> bar?</b> If bar <code>i</code> is the shortest bar of a rectangle, the rectangle can stretch sideways until it meets a bar that
+  is lower than <code>h[i]</code>. In row 3, bar 1 (height 4) meets bar 0 (height 3) on the left and bar 3 (height 0) on the right, so its widest rectangle is columns 1 to 2:
+  4 &times; 2 = 8.</p>
+  <p><b>Why is the stack code the same as in the Histogram problem?</b> Because it is the same task. Here it simply runs once per row, on the bars of that row. The names
+  <code>h</code>, <code>left</code>, <code>right</code>, <code>stack</code>, <code>width</code> and <code>best</code> are the same on both pages.</p>
+  <p><b>Does the answer fit in an <code>int</code>?</b> Yes. The largest possible area is 500 &times; 500 = 250,000.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Using only the last row.</b> The best rectangle may sit on any row. In the sample, row 2 alone gives 8 and row 3 gives 9. Keep <code>best</code> over all rows.</li>
+    <li><b><code>&gt;</code> instead of <code>&gt;=</code> in the stack loop.</b> The stack must pop every bar that is <i>not shorter</i>, so that <code>left</code> and
+    <code>right</code> are the nearest <i>strictly</i> shorter bars. With <code>&gt;</code>, equal bars stop each other: for <code>h</code> = 2, 2, 2 every bar would get width 1,
+    and the answer would be 2 instead of 6.</li>
+    <li><b>Reading the grid as text.</b> The cells are separated by spaces, so read numbers (or tokens), not characters. A row like <code>1 1 0</code> has 3 cells, not 5.</li>
+    <li><b>Width off by one.</b> The rectangle lies <i>strictly between</i> <code>left[i]</code> and <code>right[i]</code>, so the width is <code>right[i] &minus; left[i] &minus; 1</code>.</li>
+  </ul>
+</section>

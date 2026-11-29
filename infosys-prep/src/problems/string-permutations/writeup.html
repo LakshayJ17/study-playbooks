@@ -1,0 +1,199 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>Meera has some letter tiles, for example <code>a</code>, <code>a</code> and <code>b</code>. She wants to write down every word she can make
+  by laying out <b>all</b> the tiles in a row, each tile exactly once. The words do not need to mean anything.</p>
+  <p>Two tiles with the same letter look the same. Swapping them does not make a new word. So print each <b>different</b> word only once,
+  in <b>dictionary order</b>, one word per line.</p>
+  <p>Input format used by the code: one line holding the string <code>s</code>. It has only lowercase letters <code>a</code> to <code>z</code>,
+  letters may repeat, and 1 &le; length &le; 8.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>aab</pre></div>
+    <div><b>Output</b><pre>aab
+aba
+baa</pre></div>
+  </div>
+  <p class="why"><b>Why only 3 lines?</b> Three tiles can be laid out in 3 &times; 2 &times; 1 = 6 orders. But the two <code>a</code> tiles look the same,
+  so the 6 orders pair up into only 3 different words. With <code>abc</code> every letter is different, so you get all 6 words:
+  <code>abc acb bac bca cab cba</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>lay out all the tiles, each once</td><td>a <b>permutation</b>: an ordering of all n letters</td></tr>
+    <tr><td>tiles that look the same</td><td>repeated letters, which make some orderings equal</td></tr>
+    <tr><td>each different word once</td><td>no duplicate lines in the output</td></tr>
+    <tr><td>dictionary order</td><td>sorted like words in a dictionary: <code>aab</code>, then <code>aba</code>, then <code>baa</code></td></tr>
+  </table>
+  <p>Count first, so you know how big the output is. With n different letters there are n! words (n! means n &times; (n-1) &times; ... &times; 1):</p>
+  <table class="mini">
+    <tr><th>Letters</th><th>Different words</th></tr>
+    <tr><td><code>abc</code></td><td>3! = 6</td></tr>
+    <tr><td><code>abcde</code></td><td>5! = 120</td></tr>
+    <tr><td><code>abcdefgh</code></td><td>8! = 40,320 (the largest output)</td></tr>
+    <tr><td><code>aab</code></td><td>3! / 2! = 3 (the two a's can swap in 2! ways)</td></tr>
+  </table>
+  <p>Think of filling 3 empty places, one at a time. For the first place you pick any tile. For the second place you pick any tile that is
+  still free, and so on. When every place is filled, you have one word. Then you go back and pick differently.</p>
+  <div class="cells"><span>a</span><span>a</span><span>b</span></div>
+  <div class="cells-cap">The tiles after sorting, kept in the list <code>letters</code>. Tile 0 and tile 1 (<code>letters[0]</code> and <code>letters[1]</code>) hold the same letter. They sit side by side, which the skip rule below needs.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"print all", "every arrangement", "all orders"</span><span class="tech">backtracking</span></li>
+    <li><span class="clue">"use each letter exactly once"</span><span class="tech">a <code>used[]</code> array: one true/false per tile</span></li>
+    <li><span class="clue">"letters may repeat", "each word once", "distinct"</span><span class="tech">sort first, then skip a repeated letter whose twin before it is still free</span></li>
+    <li><span class="clue">"in dictionary order"</span><span class="tech">sort the letters and try them from left to right</span></li>
+    <li><span class="clue">length at most 8</span><span class="tech">8! = 40,320 is small, so listing everything is fine</span></li>
+  </ul>
+  <p>This is the backtracking recipe from <a href="#concept-recursion">Recursion &amp; Backtracking</a>: <b>choose, explore, un-choose</b>.
+  The concept page builds subsets, where each step asks "take this number or leave it?". Here each step asks a different question:
+  "which free tile goes in the next place?". The concept page lists this as the <i>Permutations</i> variation.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Make all n! orders of the tiles, repeats included. Put them into a set to remove repeats, then sort the set.</p>
+<pre>from itertools import permutations
+words = sorted(set(''.join(p) for p in permutations(s)))</pre>
+  <p>For length 8 this is at most 40,320 orders, so it does run in time. It is a fine answer if you are stuck.
+  But it builds every repeat and then throws it away: for <code>aaaaaaaa</code> it makes 40,320 copies of one word. Then it sorts on top of that.
+  Also, an interviewer may say "no library functions". In the reported Infosys interview, the candidate used a built-in function first and was then asked
+  to write the logic by hand. So learn the version below.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Sort the letters of <code>s</code> into <code>letters</code>. Now equal letters sit side by side, for example <code>a a b</code>.</li>
+    <li>Keep a <code>used</code> array (<code>used[i]</code> is true while tile <code>i</code> is on the path) and a <code>path</code> (the letters placed so far).</li>
+    <li>Base case: when <code>path</code> holds <code>n</code> letters, it is one finished word. Add it to <code>out</code> and return.</li>
+    <li>Otherwise try every tile <code>i</code> from left to right. Pass over it if <code>used[i]</code> is true.</li>
+    <li><b>Skip rule:</b> also pass over tile <code>i</code> if <code>letters[i] == letters[i - 1]</code> and tile <code>i - 1</code> is <b>not</b> used (<code>not used[i - 1]</code> in Python, <code>!used[i - 1]</code> in Java).</li>
+    <li>Otherwise <b>choose</b> it (mark it used, add its letter to the path), <b>explore</b> (call <code>solve()</code> for the next place), then
+    <b>un-choose</b> (remove the letter, mark it free again).</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> The skip rule makes equal letters go in <b>left-to-right order</b>. The second <code>a</code>
+  may only be placed after the first <code>a</code> is already on the path. So each word can be built in exactly one way, and no word comes out twice.
+  No word is lost either: any word can be built by placing the copies of each letter in their tile order, and that way is never skipped.
+  The order is right too: at every place we try smaller letters first, so the words come out already sorted.</div>
+  <p>Here is the whole search for <code>aab</code>. Each level fills one more place.</p>
+  <svg viewBox="0 0 520 280" width="100%" role="img" aria-label="Search tree for aab. From the start, the first a and b are chosen, and the second a is skipped. Under a, the words aab and aba are built. Under b, the word baa is built, and the second a is skipped again. The three green leaves are aab, aba and baa.">
+    <line x1="260" y1="40" x2="110" y2="80" class="d-line"/>
+    <line x1="260" y1="40" x2="260" y2="80" class="d-line"/>
+    <line x1="260" y1="40" x2="410" y2="80" class="d-line"/>
+    <line x1="110" y1="110" x2="60" y2="150" class="d-line"/>
+    <line x1="110" y1="110" x2="160" y2="150" class="d-line"/>
+    <line x1="410" y1="110" x2="360" y2="150" class="d-line"/>
+    <line x1="410" y1="110" x2="470" y2="150" class="d-line"/>
+    <line x1="60" y1="180" x2="60" y2="220" class="d-line"/>
+    <line x1="160" y1="180" x2="160" y2="220" class="d-line"/>
+    <line x1="360" y1="180" x2="360" y2="220" class="d-line"/>
+    <rect x="215" y="10" width="90" height="30" rx="6" class="d-box"/>
+    <text x="260" y="30" text-anchor="middle" font-size="14" class="d-text">start</text>
+    <rect x="75" y="80" width="70" height="30" rx="6" class="d-box"/>
+    <text x="110" y="100" text-anchor="middle" font-size="14" class="d-text">a</text>
+    <rect x="210" y="80" width="100" height="30" rx="6" class="d-bad"/>
+    <text x="260" y="100" text-anchor="middle" font-size="13" class="d-text">2nd a: skip</text>
+    <rect x="375" y="80" width="70" height="30" rx="6" class="d-box"/>
+    <text x="410" y="100" text-anchor="middle" font-size="14" class="d-text">b</text>
+    <rect x="25" y="150" width="70" height="30" rx="6" class="d-box"/>
+    <text x="60" y="170" text-anchor="middle" font-size="14" class="d-text">aa</text>
+    <rect x="125" y="150" width="70" height="30" rx="6" class="d-box"/>
+    <text x="160" y="170" text-anchor="middle" font-size="14" class="d-text">ab</text>
+    <rect x="325" y="150" width="70" height="30" rx="6" class="d-box"/>
+    <text x="360" y="170" text-anchor="middle" font-size="14" class="d-text">ba</text>
+    <rect x="422" y="150" width="96" height="30" rx="6" class="d-bad"/>
+    <text x="470" y="170" text-anchor="middle" font-size="13" class="d-text">2nd a: skip</text>
+    <rect x="25" y="220" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="60" y="240" text-anchor="middle" font-size="14" class="d-text">aab</text>
+    <rect x="125" y="220" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="160" y="240" text-anchor="middle" font-size="14" class="d-text">aba</text>
+    <rect x="325" y="220" width="70" height="30" rx="6" class="d-ok"/>
+    <text x="360" y="240" text-anchor="middle" font-size="14" class="d-text">baa</text>
+    <text x="260" y="272" text-anchor="middle" font-size="12" class="d-muted">Red: cut by the skip rule. Green: the 3 words, each built once.</text>
+  </svg>
+  <p>Look at the red box on the top row. Starting with the second <code>a</code> would give exactly the same words as starting with the first
+  <code>a</code>. The skip rule cuts that whole branch before it starts. Under <code>a</code>, the second <code>a</code> <i>is</i> allowed,
+  because the first one is already on the path.</p>
+  <div class="callout note"><b>Memory hook</b> Twins go in order: the second copy waits until the first copy is on the path.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>Green tiles are on the path. Try <code>abc</code> to see a search with no skips, or <code>aaa</code> to see almost everything skipped.</p>
+  <div data-tracer="string-permutations"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: next word in dictionary order (next permutation).</b> No recursion at all. Start from the sorted word, which is the smallest word.
+  Then change it, again and again, into the very next word in dictionary order, until the letters fall all the way (the largest word).
+  One change has three steps: (1) from the right, find the first <code>i</code> with <code>letters[i] &lt; letters[i + 1]</code>;
+  (2) from the right, find the first <code>j</code> with <code>letters[j] &gt; letters[i]</code>, and swap the two;
+  (3) reverse everything after place <code>i</code>. The strict &lt; and &gt; tests never swap two equal letters, so no word appears twice.</p>
+  <table class="mini">
+    <tr><th>word now</th><th>step 1: <code>i</code></th><th>step 2: <code>j</code>, swap</th><th>step 3: reverse after <code>i</code></th></tr>
+    <tr><td>aab</td><td>1 (a &lt; b)</td><td>2 (b): aba</td><td>only one letter after place 1: <b>aba</b></td></tr>
+    <tr><td>aba</td><td>0 (a &lt; b)</td><td>1 (b): baa</td><td>"aa" reversed is "aa": <b>baa</b></td></tr>
+    <tr><td>baa</td><td>none (b &ge; a &ge; a)</td><td colspan="2">the letters fall all the way, so stop</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n) besides the output</span></p>
+  <p>It fits easily: at most 40,320 words, each made in about 8 steps. Prefer it when the interviewer says "no recursion", or asks only for
+  the next word after a given one (LeetCode 31 in the practice list is exactly that step).</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: count the letters instead of tracking tiles.</b> Keep <code>count[c]</code> = how many tiles of letter <code>c</code> are still free
+  (<code>c = 0</code> for a, 1 for b, and so on). At each place, try the letters a to z that have <code>count[c] &gt; 0</code>:
+  subtract 1, explore, then add the 1 back. Each place tries each <b>letter</b> once, not each tile, so two equal tiles can never start
+  two copies of the same branch. No sorting and no skip rule are needed.</p>
+  <table class="mini">
+    <tr><th>path</th><th><code>count[0]</code> (a)</th><th><code>count[1]</code> (b)</th><th>what happens</th></tr>
+    <tr><td>(empty)</td><td>2</td><td>1</td><td>place 1 tries a first</td></tr>
+    <tr><td>a</td><td>1</td><td>1</td><td>place 2 tries a, then later b</td></tr>
+    <tr><td>a a</td><td>0</td><td>1</td><td>only b is left: <b>aab</b></td></tr>
+    <tr><td>a b</td><td>1</td><td>0</td><td>only a is left: <b>aba</b></td></tr>
+    <tr><td>b</td><td>2</td><td>0</td><td>back at place 1, b is tried once: <b>baa</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n) plus 26 counts</span></p>
+  <p>It fits the limits too. Each call loops over all 26 letters even when only two or three kinds are left, which is a little extra work,
+  but still tiny for 8 letters. Prefer it if the skip rule feels tricky: "try each letter that still has a free tile" is easy to get right.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>used</code> mark tiles, not letters?</b> <code>letters = a a b</code> has two a tiles. <code>used = [True, False, False]</code>
+  says "the a in tile 0 is on the path, the a in tile 1 is still free". A plain "is a used?" flag could not tell the two a's apart,
+  and the word aab needs both of them.</p>
+  <p><b>Why does the skip rule look at <code>used[i - 1]</code>?</b> Look at tile 1 (the second a) at two moments. At place 1, <code>path</code> is empty and
+  <code>used[0]</code> is false: starting with tile 1 would repeat everything tile 0 starts, so skip it. At place 2, <code>path</code> is ["a"] from tile 0,
+  so <code>used[0]</code> is true: tile 1 is allowed, and we get "aa" and then aab.</p>
+  <p><b>Why does every place start <code>i</code> from 0 again?</b> Any free tile may go in the next place, even one to the left of the tile chosen
+  last. The word baa puts tile 2 (b) in place 1, and then tiles 0 and 1 in places 2 and 3. Starting at 0 and passing over used tiles allows that.</p>
+  <p><b>What does <code>out</code> hold as the search goes?</b> First ["aab"]. Then the search backs up to place 2, tries b, and adds "aba".
+  Then it backs up to place 1, skips tile 1, chooses b, and adds "baa". At the end <code>out</code> = ["aab", "aba", "baa"], printed one per line.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Forgetting to sort.</b> The skip rule only compares a tile with its neighbour. For <code>aba</code> unsorted, the two a's are not
+    neighbours, so every word is printed twice. The output is also not in dictionary order: <code>aba</code> comes out first.</li>
+    <li><b>Skipping every repeat.</b> If you skip a letter just because it equals the one before it, the second <code>a</code> can never be placed,
+    and <code>aab</code> prints nothing. Skip it only while the earlier twin is still <b>free</b>.</li>
+    <li><b>Forgetting to un-choose.</b> If you never set <code>used[i]</code> back to false (or never remove the letter from the path), later branches
+    think the tile is taken, and words go missing.</li>
+    <li><b>Saving the path itself.</b> In Python, <code>out.append(path)</code> saves the list that keeps changing. Save <code>''.join(path)</code>, a finished string.</li>
+    <li><b>Slow printing.</b> Up to 40,320 lines. Calling <code>print</code> for each line is slow. Collect the lines and write once:
+    <code>sys.stdout.write('\n'.join(out) + '\n')</code> in Python, one <code>StringBuilder</code> in Java.</li>
+  </ul>
+</section>

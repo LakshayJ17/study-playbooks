@@ -1,0 +1,126 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get a list of <code>n</code> numbers. Count the pairs of places <code>i &lt; j</code> where the earlier number is <b>bigger</b> than the later one,
+  <code>a[i] &gt; a[j]</code>. Such a pair is called an <b>inversion</b>: two numbers that stand in the wrong order.</p>
+  <p>Equal numbers are not an inversion: <code>a[i] = a[j]</code> does not count. A sorted list has 0 inversions; a list sorted backwards has the most.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers. Limits: 1 &le; n &le; 10<sup>5</sup>,
+  1 &le; each number &le; 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>5
+5 3 2 4 1</pre></div>
+    <div><b>Output</b><pre>8</pre></div>
+  </div>
+  <p class="why"><b>Why 8?</b> 5 is bigger than all four numbers after it (3, 2, 4, 1): 4 pairs. 3 is bigger than 2 and 1: 2 pairs. 2 is bigger than 1:
+  1 pair. 4 is bigger than 1: 1 pair. In total 4 + 2 + 1 + 1 = 8.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>inversion</td><td>a pair <code>i &lt; j</code> with <code>a[i] &gt; a[j]</code></td></tr>
+    <tr><td>"how unsorted is the list?"</td><td>the number of inversions</td></tr>
+    <tr><td>equal numbers</td><td>not counted (we need strictly bigger)</td></tr>
+  </table>
+  <p>Think of students standing in a queue, to be arranged by height. Each time a taller student stands in front of a shorter one, that is one
+  "wrong pair". The count of wrong pairs is also the number of swaps of neighbours that a bubble sort would need.</p>
+  <div class="cells"><span class="bad">5</span><span class="cmp">3</span><span class="cmp">2</span><span class="cmp">4</span><span class="cmp">1</span></div>
+  <div class="cells-cap">5 (red) makes a wrong pair with each of the 4 numbers after it (outlined).</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"pairs i &lt; j with a[i] &gt; a[j]"</span><span class="tech">inversions: merge sort can count them</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">checking all pairs (5 &times; 10<sup>9</sup>) is too slow; need about n log n</span></li>
+    <li><span class="clue">"minimum adjacent swaps to sort"</span><span class="tech">the same number: count inversions</span></li>
+    <li><span class="clue">the answer can pass 2 &times; 10<sup>9</sup></span><span class="tech">use <code>long</code> in Java</span></li>
+  </ul>
+  <p>The idea is divide and conquer from <a href="#concept-recursion">Recursion</a>: split the list in half, count inside each half, then count the pairs
+  that cross the middle. Crossing pairs are easy to count while the two sorted halves are being merged, as in <a href="#concept-sorting-greedy">Sorting</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For every <code>i</code>, look at every <code>j &gt; i</code> and count when <code>a[i] &gt; a[j]</code>. That is <code>n &times; (n &minus; 1) / 2</code>
+  checks: about 5 &times; 10<sup>9</sup> for <code>n = 10<sup>5</sup></code>, too slow. For <code>n</code> up to a few thousand it is fine and earns
+  partial marks. It is also the checker for the fast code.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Write <code>sort_count(a, temp, lo, hi)</code> (Java: <code>sortCount</code>): it sorts <code>a[lo:hi]</code> and returns the number of inversions inside it.
+    A part with 0 or 1 numbers returns 0.</li>
+    <li>Split at <code>mid = (lo + hi) // 2</code>. Call it on the left half and on the right half and add the two answers into <code>inv</code>.
+    Now both halves are sorted.</li>
+    <li>Merge the halves with two pointers: <code>i</code> walks the left half, <code>j</code> walks the right half, and the smaller number goes into <code>temp[k]</code>.</li>
+    <li>If <code>a[i] &le; a[j]</code>, take <code>a[i]</code>: no new inversion. Otherwise take <code>a[j]</code> and add <code>mid &minus; i</code> to <code>inv</code>:
+    <code>a[j]</code> is smaller than <code>a[i]</code> and than every left number after it, because the left half is sorted.</li>
+    <li>Copy the leftovers, copy <code>temp[lo:hi]</code> back into <code>a</code>, and return <code>inv</code>.</li>
+  </ol>
+  <p>In the last merge of the sample, the left half is [3, 5] and the right half is [1, 2, 4]. When 1 is taken, <code>i</code> is at 3, so
+  <code>mid &minus; i = 2</code>: the pairs (3, 1) and (5, 1). The same happens for 2. When 4 is taken, only 5 is still waiting: 1 more. That merge adds 5,
+  and the smaller merges found 3, so the total is 8.</p>
+  <div class="callout tip"><b>Why this works</b> Each pair is split apart at exactly one level of the recursion: the level where one number lands in the
+  left half and the other in the right half. Below that level the pair is inside one half and is counted there. Sorting each half does not change
+  which numbers are on the left and which are on the right, so the crossing pairs are still the same pairs, just easier to count.</div>
+  <div class="callout note"><b>Memory hook</b> "When a right number jumps ahead, it jumps over everyone still waiting on the left."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="count-inversions"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: walk left to right with a Fenwick tree.</b> Stand at place <code>i</code>. The <code>i</code> numbers before it are either bigger than
+  <code>a[i]</code> or not. If we can quickly count the ones that are <b>not bigger</b> (<code>not_bigger</code>; Java <code>notBigger</code>), then
+  <code>i &minus; not_bigger</code> of them are bigger, and those are the inversions that end at <code>i</code>. A Fenwick tree (also called a Binary Indexed
+  Tree, the list <code>tree</code>) does exactly this: <code>add(r)</code> records one more number of rank <code>r</code>, and <code>query(r)</code> counts the
+  recorded numbers with rank 1 to <code>r</code>. Both take about log n steps. Values up to 10<sup>9</sup> are first turned into ranks 1, 2, 3, ...
+  (smallest value = rank 1), so the tree needs only one box per different value.</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>a[i]</code> (rank <code>r</code>)</th><th>seen before</th><th><code>not_bigger</code> = <code>query(r)</code></th><th><code>i &minus; not_bigger</code></th><th><code>inv</code></th></tr>
+    <tr><td>0</td><td>5 (5)</td><td>none</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>1</td><td>3 (3)</td><td>5</td><td>0</td><td>1</td><td>1</td></tr>
+    <tr><td>2</td><td>2 (2)</td><td>5, 3</td><td>0</td><td>2</td><td>3</td></tr>
+    <tr><td>3</td><td>4 (4)</td><td>5, 3, 2</td><td>2 (the 3 and the 2)</td><td>1</td><td>4</td></tr>
+    <tr><td>4</td><td>1 (1)</td><td>5, 3, 2, 4</td><td>0</td><td>4</td><td><b>8</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits easily: 10<sup>5</sup> numbers, about 17 steps each for <code>add</code> and <code>query</code>. Prefer it when the question asks for
+  "how many bigger numbers before each place" one place at a time, or when the list must not be reordered. The two short loops with <code>r &amp; -r</code>
+  are worth learning by heart: <code>r &amp; -r</code> is the lowest set bit of <code>r</code>, and it tells each loop how far to jump.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why add <code>mid &minus; i</code>, and not just 1?</b> In the last merge, <code>lo = 0</code>, <code>mid = 2</code>, the left half is [3, 5] and the
+  right half is [1, 2, 4]. When 1 is taken, <code>i = 0</code>, so <code>mid &minus; i = 2</code>. Both left numbers that are still waiting, 3 and 5, are bigger
+  than 1, so both pairs (3, 1) and (5, 1) are counted at once. Adding 1 would miss (5, 1).</p>
+  <p><b>Why <code>a[i] &lt;= a[j]</code> and not <code>a[i] &lt; a[j]</code>?</b> Equal numbers are not an inversion. Merge [2] with [2]: with
+  <code>&lt;=</code> the left 2 is taken first and nothing is counted, which is right. With <code>&lt;</code> the right 2 would jump ahead and add 1 wrongly.</p>
+  <p><b>Why copy <code>temp</code> back into <code>a</code>?</b> The bigger merge one level up needs both halves sorted. In the sample, [5] and [3] become
+  [3, 5] only after the copy. Without it the next merge would see [5, 3] and count wrongly.</p>
+  <p><b>Why is the answer <code>long</code> in Java?</b> 10<sup>5</sup> numbers in falling order have 10<sup>5</sup> &times; 99,999 / 2 = 4,999,950,000
+  inversions. An <code>int</code> stops at 2,147,483,647.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Counting equal numbers.</b> Use <code>a[i] &lt;= a[j]</code> in the merge, so that a tie takes the left number and adds nothing.</li>
+    <li><b>Overflow.</b> Keep <code>inv</code> and the function's return type <code>long</code> in Java. With 70,000 numbers in falling order the answer is already 2,449,965,000.</li>
+    <li><b>Using <code>mid &minus; j</code> or <code>hi &minus; i</code>.</b> The numbers still waiting in the left half are the places <code>i</code> to <code>mid &minus; 1</code>,
+    which is <code>mid &minus; i</code> of them.</li>
+    <li><b>A new list at every merge.</b> It works, but it is slow and uses much more memory. One shared <code>temp</code> of size <code>n</code> is enough.</li>
+  </ul>
+</section>

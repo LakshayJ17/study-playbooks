@@ -1,0 +1,21 @@
+{
+  "id": "generation",
+  "title": "How an LLM Writes",
+  "part": "llms",
+  "order": 110,
+  "minutes": 40,
+  "short": "The generation loop: probabilities for the next token, pick one, append, repeat. Greedy picking, sampling, temperature, top-k and top-p, and why output tokens cost more.",
+  "labs": ["09_tiny_language_model"],
+  "revise": {
+    "idea": "An LLM writes one token at a time: predict probabilities for the next token, pick one, append it, repeat until an end token or max_tokens. Greedy always takes the top token; sampling picks at random by probability, shaped by temperature, top-k and top-p.",
+    "remember": "\"A cup of hot ___\" with scores 4, 3, 2.5, 1, 0: probabilities 0.603, 0.222, 0.134, 0.030, 0.011. Top-p 0.9 keeps tea, coffee, milk (0.959), renormalised to 0.629, 0.231, 0.140; r = 0.7 picks coffee. Current Claude models reject temperature, top_p and top_k."
+  },
+  "quiz": [
+    {"q": "Probabilities are tea 0.603, coffee 0.222, milk 0.134, water 0.030, soup 0.011. Which words does top-p = 0.8 keep?", "a": "0.603 is below 0.8; 0.603 + 0.222 ≈ 0.82 reaches it. So top-p keeps <b>tea and coffee</b>."},
+    {"q": "What happens to the probabilities as the temperature gets close to 0?", "a": "The gaps between scores grow without limit, so the top token's probability goes towards 1. Sampling then behaves like greedy picking."},
+    {"q": "Why can the same prompt give a different answer each time?", "a": "At every step the next token is <b>sampled</b> from the probabilities, not always the top one. One different early pick changes everything after it."},
+    {"q": "A Claude Opus 5.5 request uses 2,000 input tokens and 500 output tokens. What does it cost?", "a": "Input: 2,000 × $4 ÷ 1,000,000 = $0.008. Output: 500 × $20 ÷ 1,000,000 = $0.010. Total <b>$0.018</b>: the output is a fifth of the tokens but more than half the cost."},
+    {"q": "Why are output tokens slower than input tokens?", "a": "The whole prompt can be processed in parallel, but each output token needs its own pass through the model, because the next token depends on the one just written."},
+    {"q": "You add <code>temperature=0.2</code> to a Claude Opus 5.5 request. What happens?", "a": "The request is rejected. Current Claude models do not accept <code>temperature</code>, <code>top_p</code> or <code>top_k</code>; the model handles sampling. Steer the output with the prompt instead."}
+  ]
+}

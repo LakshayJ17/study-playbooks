@@ -1,0 +1,163 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get an array of <code>N</code> non-negative numbers. Pick a <b>subsequence</b> (keep the original order, you may skip elements) such that:</p>
+  <ul>
+    <li>it is <b>strictly increasing</b>, and</li>
+    <li>for every two neighbours <code>x</code> then <code>y</code> in your pick, <code>(x &amp; y) * 2 &lt; (x | y)</code>.</li>
+  </ul>
+  <p>Print the <b>length</b> of the longest such subsequence. A single element always counts, so the answer is at least 1.</p>
+  <p>Input format used by the code: <code>N</code>, then the <code>N</code> numbers. In the code, N is <code>n</code> and the array is <code>a</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>7
+17 16 12 2 8 17 17</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> Take <code>2, 8, 17</code>. It is increasing. <code>2 &amp; 8 = 0</code>, and <code>0 * 2 = 0 &lt; 10 = 2 | 8</code>.
+  <code>8 &amp; 17 = 0</code>, and <code>0 &lt; 25 = 8 | 17</code>. No longer valid pick exists.</p>
+  <p>Two more samples: <code>15 6 5 12 1</code> gives <code>2</code> (for example <code>6, 12</code>), and <code>9 17 2 15 5 2</code> gives <code>2</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Statement says</th><th>It really means</th></tr>
+    <tr><td>subsequence</td><td>choose some positions, left to right, gaps allowed</td></tr>
+    <tr><td>strictly increasing</td><td>each chosen number is bigger than the one before it</td></tr>
+    <tr><td><code>(x &amp; y) * 2 &lt; (x | y)</code></td><td>an extra "are these two allowed to be neighbours?" test</td></tr>
+    <tr><td>longest</td><td>maximise the count, so we keep the best length ending at each position</td></tr>
+  </table>
+  <p>Without the bitwise test this is the famous <b>Longest Increasing Subsequence (LIS)</b>. The bitwise part only adds one more check
+  before we are allowed to extend a chain. So the plan is: learn plain LIS, then add the check.</p>
+  <p>Quick reminder of the two operators, on <code>6 = 110</code> and <code>12 = 1100</code> in binary:</p>
+  <table class="mini">
+    <tr><th></th><th>binary</th><th>value</th></tr>
+    <tr><td>6</td><td><code>0110</code></td><td>6</td></tr>
+    <tr><td>12</td><td><code>1100</code></td><td>12</td></tr>
+    <tr><td>6 &amp; 12 (bits on in <b>both</b>)</td><td><code>0100</code></td><td>4</td></tr>
+    <tr><td>6 | 12 (bits on in <b>either</b>)</td><td><code>1110</code></td><td>14</td></tr>
+  </table>
+  <p>Test: <code>4 * 2 = 8 &lt; 14</code>, so 6 and 12 may be neighbours.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"longest subsequence"</span><span class="tech">LIS-style DP: best length ending at each index</span></li>
+    <li><span class="clue">"strictly increasing"</span><span class="tech">only extend from a smaller earlier value</span></li>
+    <li><span class="clue">rule about adjacent pairs</span><span class="tech">one extra check inside the DP loop</span></li>
+    <li><span class="clue">&amp;, | in the rule</span><span class="tech">look at binary; the highest set bit often decides everything</span></li>
+  </ul>
+  <p>"Longest subsequence with a rule between neighbours" is the LIS family of <a href="#concept-dp">Dynamic Programming</a>.
+  The AND/OR rule is a hint to think in <a href="#concept-bits">bits</a>, which later gives a big speed-up.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every subset of positions (there are <code>2<sup>n</sup></code>), check if it is increasing and passes the rule, keep the longest.
+  For <code>n = 20</code> that is about a million subsets, which works. For <code>n = 1000</code> it is impossible.
+  Use it only to grab partial marks on tiny test cases.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <p><b>Level 1: LIS DP, O(n<sup>2</sup>).</b></p>
+  <ol class="steps">
+    <li>Let <code>dp[i]</code> = length of the best valid chain that <b>ends</b> at position <code>i</code>. Start every <code>dp[i] = 1</code> (the element alone).</li>
+    <li>For each <code>i</code>, look at every earlier <code>j &lt; i</code>.</li>
+    <li>If <code>a[j] &lt; a[i]</code> <b>and</b> <code>(a[j] &amp; a[i]) * 2 &lt; (a[j] | a[i])</code>, then the chain ending at <code>j</code> can be extended by <code>a[i]</code>:
+      <code>dp[i] = max(dp[i], dp[j] + 1)</code>.</li>
+    <li>The answer is the largest value in <code>dp</code>.</li>
+  </ol>
+<pre>for i in range(n):
+    dp[i] = 1
+    for j in range(i):
+        if a[j] &lt; a[i] and (a[j] &amp; a[i]) * 2 &lt; (a[j] | a[i]):
+            dp[i] = max(dp[i], dp[j] + 1)
+answer = max(dp)</pre>
+  <p>This is enough for <code>n</code> up to about 5,000.</p>
+
+  <p><b>Level 2: the bit trick, O(32 &middot; n).</b> Test a few pairs and a pattern appears:</p>
+  <table class="mini">
+    <tr><th>x</th><th>y</th><th>top bit of x</th><th>top bit of y</th><th>(x&amp;y)*2 &lt; (x|y)?</th></tr>
+    <tr><td>5 (101)</td><td>6 (110)</td><td>4</td><td>4</td><td>8 &lt; 7? <b>no</b></td></tr>
+    <tr><td>6 (110)</td><td>12 (1100)</td><td>4</td><td>8</td><td>8 &lt; 14? <b>yes</b></td></tr>
+    <tr><td>16 (10000)</td><td>17 (10001)</td><td>16</td><td>16</td><td>32 &lt; 17? <b>no</b></td></tr>
+    <tr><td>2 (10)</td><td>8 (1000)</td><td>2</td><td>8</td><td>0 &lt; 10? <b>yes</b></td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> If <code>x</code> and <code>y</code> share the same highest bit <code>2<sup>h</sup></code>, that bit is in <code>x &amp; y</code>,
+  so <code>(x &amp; y) * 2 &ge; 2<sup>h+1</sup></code>. But <code>x | y</code> is below <code>2<sup>h+1</sup></code>. The test fails.
+  If their highest bits differ, the shared part is small enough that the test always passes. So the rule really says:
+  <b>neighbours must have different highest bits</b>. In an increasing chain that means the "bit length" must strictly go up.</div>
+  <ol class="steps">
+    <li>Turn each number <code>x</code> into its bit length <code>L</code> (number of binary digits: 12 &rarr; 4, 2 &rarr; 2, 0 &rarr; 0). Python has <code>x.bit_length()</code>; Java writes <code>64 - Long.numberOfLeadingZeros(x)</code>.</li>
+    <li>Keep <code>best[L]</code> = longest chain seen so far that ends with a number of bit length <code>L</code>. There are only 32 possible <code>L</code> values.</li>
+    <li>For each number: <code>cur = 1 + max(best[0..L-1])</code>, then <code>best[L] = max(best[L], cur)</code>. (Python writes the first part as <code>1 + max(best[:L], default=0)</code>; <code>best[:L]</code> is best[0] up to best[L-1].)</li>
+    <li>The answer is the largest value in <code>best</code>.</li>
+  </ol>
+  <p>If bit lengths strictly increase, the numbers strictly increase too, so the "increasing" rule is handled for free.</p>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>The first player shows Level 1 (the O(n<sup>2</sup>) DP), because that is the pattern you will reuse in other problems.</p>
+  <div data-tracer="lis-bitwise"></div>
+  <p>The second player runs the code below (Level 2) on the same sample: one box <code>best[L]</code> per bit length, filled one number at a time.</p>
+  <div data-tracer="lis-bitwise-code"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <p>The code uses the Level 2 bit-length idea, which is fast for any <code>n</code>. The Level 1 loop above gives the same answers.</p>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: plain LIS on the bit lengths, with "tails".</b> Write down the bit length <code>L</code> of every number. The answer is the longest strictly increasing subsequence of those <code>L</code> values.
+  Keep a list <code>tails</code>, where <code>tails[k]</code> is the smallest bit length that can end a valid chain of length <code>k + 1</code>. For each <code>L</code>, binary search for the first tail that is <code>&ge; L</code> and replace it; if there is none, append <code>L</code>.
+  The answer is the length of <code>tails</code>.</p>
+  <table class="mini">
+    <tr><th>x</th><th>L</th><th>first tail &ge; L</th><th>tails after</th></tr>
+    <tr><td>17</td><td>5</td><td>none, append</td><td>[5]</td></tr>
+    <tr><td>16</td><td>5</td><td>tails[0] = 5</td><td>[5]</td></tr>
+    <tr><td>12</td><td>4</td><td>tails[0] = 5</td><td>[4]</td></tr>
+    <tr><td>2</td><td>2</td><td>tails[0] = 4</td><td>[2]</td></tr>
+    <tr><td>8</td><td>4</td><td>none, append</td><td>[2, 4]</td></tr>
+    <tr><td>17</td><td>5</td><td>none, append</td><td>[2, 4, 5]</td></tr>
+    <tr><td>17</td><td>5</td><td>tails[2] = 5</td><td>[2, 4, 5]</td></tr>
+  </table>
+  <p><code>tails</code> ends with 3 entries, so the answer is 3, the same as the main code. Note that <code>tails</code> is not itself a chain you can pick; only its length matters.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits easily. Prefer it if you already know the standard O(n log n) LIS template: the only new step is "turn each number into its bit length first".
+  The main code is shorter, because there are only about 31 possible bit lengths.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>best</code> hold after each number?</b> On the sample <code>17 16 12 2 8 17 17</code> the bit lengths are 5, 5, 4, 2, 4, 5, 5. Only boxes 0 to 5 matter:</p>
+  <table class="mini">
+    <tr><th>x</th><th>L</th><th>max of best[0..L-1]</th><th>cur</th><th>best[0..5] after</th></tr>
+    <tr><td>17</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
+    <tr><td>16</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
+    <tr><td>12</td><td>4</td><td>0</td><td>1</td><td>0 0 0 0 1 1</td></tr>
+    <tr><td>2</td><td>2</td><td>0</td><td>1</td><td>0 0 1 0 1 1</td></tr>
+    <tr><td>8</td><td>4</td><td>1 (from best[2], the 2)</td><td>2</td><td>0 0 1 0 2 1</td></tr>
+    <tr><td>17</td><td>5</td><td>2 (from best[4], the 8)</td><td>3</td><td>0 0 1 0 2 3</td></tr>
+    <tr><td>17</td><td>5</td><td>2</td><td>3</td><td>0 0 1 0 2 3</td></tr>
+  </table>
+  <p>The biggest box is <code>best[5] = 3</code>: the chain 2, 8, 17.</p>
+  <p><b>Why does the loop stop before <code>best[L]</code> itself?</b> Two numbers with the same bit length can never be neighbours. 16 and 17 both have <code>L = 5</code>: <code>16 &amp; 17 = 16</code>, and <code>16 * 2 = 32</code> is not below <code>16 | 17 = 17</code>. So only boxes with a smaller <code>L</code> may come before <code>x</code>. That is why Python uses <code>best[:L]</code> and Java loops <code>s &lt; L</code>.</p>
+  <p><b>Why 64 boxes?</b> Numbers up to 10<sup>9</sup> have at most 30 binary digits (2<sup>30</sup> is about 1.07 &times; 10<sup>9</sup>), so boxes 0 to 30 are enough. 64 boxes is a safe round size: it covers any <code>long</code>, and the extra boxes simply stay 0.</p>
+  <p><b>What does <code>default=0</code> do?</b> When <code>x = 0</code>, <code>L = 0</code> and <code>best[:0]</code> is an empty list. Python's <code>max</code> of an empty list is an error, so <code>default=0</code> makes it 0, and <code>cur = 1</code>: the 0 alone is a chain of length 1. In Java the loop simply runs zero times and <code>cur</code> stays 1.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Operator precedence.</b> In Java and Python, <code>x &amp; y * 2</code> means <code>x &amp; (y * 2)</code>. Always write <code>(x &amp; y) * 2</code> with brackets.</li>
+    <li><b>Strictly increasing.</b> Equal values (like the two 17s) can never be neighbours. Use <code>&lt;</code>, not <code>&le;</code>.</li>
+    <li><b>Answer is never 0.</b> One element is a valid chain, so start every <code>dp[i]</code> at 1.</li>
+    <li><b>Bit length of 0 is 0.</b> <code>0</code> can sit before any positive number, and the formula handles it if you count bit length as 0.</li>
+  </ul>
+</section>

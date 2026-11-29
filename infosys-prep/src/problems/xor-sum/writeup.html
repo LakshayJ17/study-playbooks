@@ -1,0 +1,131 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get an array <code>A</code> of <code>N</code> numbers and a limit <code>K</code>. For any number <code>x</code>, define</p>
+  <p><code>XorSum(x) = (x XOR A[0]) + (x XOR A[1]) + ... + (x XOR A[N-1])</code></p>
+  <p>Choose <code>x</code> with <code>0 &le; x &le; K</code> to make <code>XorSum(x)</code> as large as possible, and print that <b>largest sum</b>.</p>
+  <p>Input format used by the code: <code>N K</code>, then the <code>N</code> numbers. Limits: <code>N &le; 10<sup>5</sup></code>, <code>K, A[i] &le; 10<sup>9</sup></code>.
+  In the code these are <code>n</code>, <code>k</code> and the array <code>a</code>, and <code>value(x)</code> works out <code>XorSum(x)</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>3 7
+1 6 3</pre></div>
+    <div><b>Output</b><pre>14</pre></div>
+  </div>
+  <p class="why"><b>Why 14?</b> Pick <code>x = 4</code>: <code>4^1 = 5</code>, <code>4^6 = 2</code>, <code>4^3 = 7</code>, and <code>5 + 2 + 7 = 14</code>. No <code>x</code> from 0 to 7 does better.</p>
+  <p>Two more samples: <code>N=1, K=0, A=[989898]</code> gives <code>989898</code> (only <code>x = 0</code> is allowed), and <code>N=4, K=9, A=[7 4 0 3]</code> gives <code>46</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <p>XOR works <b>bit by bit</b>: a result bit is 1 when the two bits are different. And a sum of numbers can also be split bit by bit:
+  each bit position <code>b</code> is worth <code>2<sup>b</sup></code> for every number that has it.</p>
+  <p>So look at one bit position at a time. Say <code>cnt[b]</code> of the <code>n</code> numbers have bit <code>b</code> switched on.</p>
+  <table class="mini">
+    <tr><th>If x's bit b is</th><th>XOR result has bit b on for</th><th>this bit adds to the sum</th></tr>
+    <tr><td>0</td><td>the <code>cnt[b]</code> numbers that have it on</td><td><code>cnt[b] &times; 2<sup>b</sup></code></td></tr>
+    <tr><td>1</td><td>the <code>n - cnt[b]</code> numbers that have it off</td><td><code>(n - cnt[b]) &times; 2<sup>b</sup></code></td></tr>
+  </table>
+  <p>Bits do not affect each other. If there were no limit <code>k</code>, we would set each bit of <code>x</code> to whichever choice gives more.
+  The only difficulty is the rule <code>x &le; k</code>.</p>
+  <p>Example with <code>a = [1, 6, 3]</code>, in binary <code>001, 110, 011</code>:</p>
+  <table class="mini">
+    <tr><th>bit <code>b</code></th><th>2<sup>b</sup></th><th><code>cnt[b]</code> (on)</th><th>gain if x bit = 0</th><th>gain if x bit = 1</th><th>better</th></tr>
+    <tr><td>2</td><td>4</td><td>1</td><td>1&times;4 = 4</td><td>2&times;4 = 8</td><td>1</td></tr>
+    <tr><td>1</td><td>2</td><td>2</td><td>2&times;2 = 4</td><td>1&times;2 = 2</td><td>0</td></tr>
+    <tr><td>0</td><td>1</td><td>2</td><td>2&times;1 = 2</td><td>1&times;1 = 1</td><td>0</td></tr>
+  </table>
+  <p>The best choice with no limit is <code>free = 100 = 4</code>, which is within <code>k = 7</code>, giving <code>8 + 4 + 2 = 14</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">XOR inside a sum</span><span class="tech">split the sum by bit positions</span></li>
+    <li><span class="clue">"choose x to maximise"</span><span class="tech">decide x one bit at a time, highest bit first</span></li>
+    <li><span class="clue">"0 &le; x &le; K"</span><span class="tech">"match k's bits, then drop below k at one bit" trick</span></li>
+    <li><span class="clue">K up to 10<sup>9</sup></span><span class="tech">we cannot try every x; only about 31 candidates</span></li>
+  </ul>
+  <p>Problems that say "pick a number up to k that makes something about bits best" usually use this <a href="#concept-bits">bit-by-bit</a> idea:
+  a number below <code>k</code> must agree with <code>k</code> on some top bits, then have a 0 where <code>k</code> has a 1, and after that it is free.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every <code>x</code> from 0 to <code>k</code> and compute the sum in O(n). That is <code>O(k &times; n)</code>, up to
+  <code>10<sup>9</sup> &times; 10<sup>5</sup></code> operations. Far too slow, but it works for tiny <code>k</code> and is great for checking your fast answer.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>For every bit <code>b</code> from 0 to 30, count <code>cnt[b]</code> = how many numbers have that bit on.</li>
+    <li>Write a helper <code>value(x)</code> that adds up, for each bit, <code>(n - cnt[b]) &times; 2<sup>b</sup></code> if x has the bit, else <code>cnt[b] &times; 2<sup>b</sup></code>. That is <code>XorSum(x)</code> in 31 steps instead of n.</li>
+    <li>Make <code>free</code> = the best bit pattern with no limit: bit <code>b</code> is on when <code>n - cnt[b] &gt; cnt[b]</code>.</li>
+    <li>Candidate 1: <code>x = k</code> itself. <code>best</code> starts as <code>value(k)</code>.</li>
+    <li>For every bit <code>b</code> where <code>k</code> has a 1: <code>high</code> = k's bits above <code>b</code> (with 0 at <code>b</code>), and <code>low</code> = <code>free</code>'s bits below <code>b</code>. The candidate <code>high | low</code> is smaller than <code>k</code>, so it is allowed.</li>
+    <li>Keep the largest <code>value</code> of every candidate (at most 32 of them) in <code>best</code> and print it.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> Any <code>x &lt; k</code> agrees with <code>k</code> on the top bits until the first bit where they differ. There,
+  <code>k</code> has 1 and <code>x</code> has 0. Below that bit, anything is allowed, so the best is the free choice. Trying every such "first difference" bit, plus <code>x = k</code>, covers every possible <code>x</code>.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="xor-sum"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: walk the bits from the top with two running bests.</b> No candidate list. Go from the highest bit down and keep two numbers for the
+  bits done so far: <code>tight</code> = the best sum while <code>x</code> still equals <code>k</code> on those bits, and <code>loose</code> = the best sum
+  once <code>x</code> is already below <code>k</code> (&minus;1 while that is not possible yet). At bit <code>b</code>, <code>gain0 = cnt[b] &lt;&lt; b</code> and
+  <code>gain1 = (n - cnt[b]) &lt;&lt; b</code>. A loose <code>x</code> takes the bigger gain. Where <code>k</code> has a 1, a tight <code>x</code> may put 0 and
+  become loose (<code>tight + gain0</code>), or copy the 1 and stay tight. Where <code>k</code> has a 0, a tight <code>x</code> must put 0.
+  (<code>new_loose</code> is called <code>newLoose</code> in Java.)</p>
+  <table class="mini">
+    <tr><th>bit <code>b</code></th><th>k's bit</th><th><code>gain0</code></th><th><code>gain1</code></th><th><code>loose</code> after</th><th><code>tight</code> after</th></tr>
+    <tr><td>2</td><td>1</td><td>1 &times; 4 = 4</td><td>2 &times; 4 = 8</td><td>0 + 4 = 4</td><td>0 + 8 = 8</td></tr>
+    <tr><td>1</td><td>1</td><td>2 &times; 2 = 4</td><td>1 &times; 2 = 2</td><td>max(4 + 4, 8 + 4) = 12</td><td>8 + 2 = 10</td></tr>
+    <tr><td>0</td><td>1</td><td>2 &times; 1 = 2</td><td>1 &times; 1 = 1</td><td>max(12 + 2, 10 + 2) = 14</td><td>10 + 1 = 11</td></tr>
+  </table>
+  <p>The answer is <code>max(tight, loose)</code> = max(11, 14) = <b>14</b>. <code>tight</code> = 11 is <code>value(7)</code>, the sum for <code>x = k</code>.</p>
+  <p class="cx"><span>Time: O(31 &middot; n)</span><span>Space: O(31)</span></p>
+  <p>It fits the limits just like the main code: the bit counting is the slow part, and the walk is only 31 steps. This "tight or already below"
+  idea is the start of <i>digit DP</i>, which solves many "count or maximise over all numbers up to k" questions. Prefer the candidate list if
+  you find it easier to picture.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What are the candidates on the sample?</b> <code>k = 7 = 111</code> and <code>free = 100</code>. The code tries <code>x = k</code> first, then
+  each bit where <code>k</code> has a 1, from bit 0 up:</p>
+  <table class="mini">
+    <tr><th>candidate</th><th><code>high</code></th><th><code>low</code></th><th><code>x = high | low</code></th><th><code>value(x)</code></th></tr>
+    <tr><td><code>x = k</code></td><td colspan="2">&ndash;</td><td>111 = 7</td><td>6 + 1 + 4 = 11</td></tr>
+    <tr><td><code>b = 0</code></td><td>110</td><td>000</td><td>110 = 6</td><td>7 + 0 + 5 = 12</td></tr>
+    <tr><td><code>b = 1</code></td><td>100</td><td>000</td><td>100 = 4</td><td>5 + 2 + 7 = <b>14</b></td></tr>
+    <tr><td><code>b = 2</code></td><td>000</td><td>000</td><td>000 = 0</td><td>1 + 6 + 3 = 10</td></tr>
+  </table>
+  <p><b>What does <code>(n - cnt[b]) &lt;&lt; b</code> mean?</b> <code>&lt;&lt; b</code> multiplies by 2<sup>b</sup>. For bit 2 on the sample, <code>cnt[2] = 1</code>
+  (only 6 has it), so an <code>x</code> with bit 2 on lights it up in the other 3 &minus; 1 = 2 numbers: <code>2 &lt;&lt; 2</code> = 2 &times; 4 = 8.</p>
+  <p><b>How do <code>high</code> and <code>low</code> work?</b> <code>(k &gt;&gt; (b + 1)) &lt;&lt; (b + 1)</code> pushes bits 0 to <code>b</code> off the end and brings
+  zeros back: for <code>b = 1</code>, 111 becomes 1, then 100. <code>(1 &lt;&lt; b) - 1</code> is a mask of <code>b</code> ones (for <code>b = 2</code>: 100 &minus; 1 = 011),
+  so <code>free &amp; mask</code> keeps only <code>free</code>'s bits below <code>b</code>: 100 &amp; 011 = 000.</p>
+  <p><b>Why is <code>high | low</code> always allowed?</b> It matches <code>k</code> on every bit above <code>b</code> and has 0 where <code>k</code> has 1 at bit <code>b</code>.
+  That bit alone makes it smaller than <code>k</code>, whatever the lower bits are: 100 = 4 is below 111 = 7 even if the low bits were 11.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Overflow.</b> Each <code>x ^ a[i]</code> is below 2<sup>30</sup> (about 1.07 &times; 10<sup>9</sup>), so the sum can reach about <code>10<sup>5</sup> &times; 10<sup>9</sup> = 10<sup>14</sup></code>. Use <code>long</code> in Java, and shift with <code>1L &lt;&lt; b</code> (plain <code>1 &lt;&lt; b</code> breaks past bit 30).</li>
+    <li><b>Printing x instead of the sum.</b> The question asks for the maximum XorSum value, not the best x.</li>
+    <li><b>Forgetting x = k.</b> The "drop below k" candidates are all smaller than <code>k</code>. <code>k</code> itself must be checked separately.</li>
+    <li><b>Ties.</b> When <code>n - cnt[b] = cnt[b]</code>, either choice gives the same gain. Picking 0 is safe.</li>
+  </ul>
+</section>

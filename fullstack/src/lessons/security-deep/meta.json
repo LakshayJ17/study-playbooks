@@ -1,0 +1,20 @@
+{
+  "id": "security-deep",
+  "title": "Security in Depth: Tokens, CORS, CSRF and OWASP",
+  "part": "senior",
+  "order": 390,
+  "minutes": 80,
+  "short": "OAuth2 with PKCE and OpenID Connect step by step, the JWT mistakes that get systems broken, CORS and CSRF precisely, XSS with CSP, SSRF, brute-force limits, secrets and dependencies, then a threat model of a login API.",
+  "labs": [],
+  "revise": {
+    "idea": "Authentication proves who you are, authorisation decides what you may do. Use the authorisation code flow with PKCE, verify tokens with a fixed algorithm and short expiry, and remember that CORS only controls which pages may read responses; CSRF and XSS need their own defences.",
+    "remember": "PKCE: code_challenge = BASE64URL(SHA-256(code_verifier)). Cookies for sessions: HttpOnly; Secure; SameSite=Lax. With credentials, Access-Control-Allow-Origin must be an exact origin, never *."
+  },
+  "quiz": [
+    {"q": "An attacker steals an authorisation code from a redirect. Why can they not swap it for tokens when PKCE is used?", "a": "The token endpoint also needs the <code>code_verifier</code>. The server hashes it with SHA-256 and compares it with the <code>code_challenge</code> sent at the start. Only the app that started the login knows the verifier."},
+    {"q": "A token arrives with the header <code>{\"alg\": \"none\"}</code> and an empty signature. What single rule stops a library from accepting it?", "a": "The server chooses the algorithm, not the token: verify with an <b>allow-list</b>, for example only <code>HS256</code> with this key, and reject everything else."},
+    {"q": "A script on evil.example calls <code>fetch('https://api.shop.com/orders', { credentials: 'include' })</code> and the API answers <code>Access-Control-Allow-Origin: *</code>. Can the script read the orders?", "a": "No. With credentials the browser refuses a wildcard; it needs the exact origin plus <code>Access-Control-Allow-Credentials: true</code>. Note the GET request itself may still reach the server."},
+    {"q": "Your API is called by a Python script with no browser. Does CORS protect it?", "a": "No. CORS is enforced only by browsers, to stop other web pages reading responses with the user's cookies. A script ignores it. Protect the API with authentication, authorisation and rate limits."},
+    {"q": "The session cookie is <code>SameSite=Lax</code>. Is it sent when evil.example auto-submits a hidden POST form to your site? And when the user clicks a plain link to your site?", "a": "Not on the cross-site POST, so that CSRF fails. Yes on the top-level GET link click, which is why GET requests must never change data."}
+  ]
+}

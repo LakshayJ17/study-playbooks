@@ -1,0 +1,116 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get two words. Decide whether they are <b>anagrams</b>: the second word uses exactly the same letters as the first, each letter the same number of times,
+  only in a different order. Print <code>YES</code> or <code>NO</code>.</p>
+  <p>Input format used by the code: the first word on line 1 and the second on line 2. In the code they are <code>s</code> and <code>t</code>.
+  Limits: each word has 1 to 10<sup>5</sup> letters, small letters <code>a</code> to <code>z</code> only.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>listen
+silent</pre></div>
+    <div><b>Output</b><pre>YES</pre></div>
+  </div>
+  <p class="why"><b>Why YES?</b> Both words use one each of e, i, l, n, s and t. Only the order differs.
+  For <code>rat</code> and <code>car</code> the answer is NO: rat has a t and car has a c.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>same letters</td><td>every letter has the <b>same count</b> in both words</td></tr>
+    <tr><td>different order</td><td>positions do not matter at all, only counts</td></tr>
+    <tr><td>small letters only</td><td>26 possible letters, so 26 counters are enough</td></tr>
+  </table>
+  <p>Think of two bags of letter tiles, like in Scrabble. They are anagrams if the bags hold the same tiles. To check, tip the first bag's tiles onto a tray
+  with 26 slots, one per letter. Then take the second bag's tiles <i>off</i> the tray, one by one. If every slot ends empty, the bags matched.</p>
+  <table class="mini">
+    <tr><th>letter</th><td>e</td><td>i</td><td>l</td><td>n</td><td>s</td><td>t</td></tr>
+    <tr><th>count in listen</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th>count in silent</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"same letters, any order"</span><span class="tech">compare letter <b>counts</b>, not positions</span></li>
+    <li><span class="clue">"small letters a to z"</span><span class="tech">an array of 26 counters: <code>count[ch - 'a']</code></span></li>
+    <li><span class="clue">words up to 10<sup>5</sup> letters</span><span class="tech">one pass per word; searching inside the other word each time is too slow</span></li>
+  </ul>
+  <p>This is the counting idea from <a href="#concept-hashing">Hashing &amp; Counting</a>, with a plain array as the "map": letter <code>a</code> lives in box 0, <code>b</code> in box 1, and so on.
+  The same counting trick groups many words at once in <a href="#problem-group-anagrams">Group Anagrams</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For each letter of <code>s</code>, search <code>t</code> for a copy that is not used yet and cross it out. If some letter finds no copy, the answer is NO.
+  Each search can walk all of <code>t</code>, so this is O(n<sup>2</sup>): about 10<sup>10</sup> steps for two words of 10<sup>5</sup> letters. Too slow, but fine for short words and partial marks.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>If <code>len(s) != len(t)</code>, print <code>NO</code> at once: a different number of tiles can never match.</li>
+    <li>Make <code>count</code>, 26 boxes, all 0. Box 0 is for <code>a</code>, box 1 for <code>b</code>, ..., box 25 for <code>z</code>.</li>
+    <li>For every letter <code>ch</code> of <code>s</code>, add 1 to its box: Python <code>count[ord(ch) - ord('a')] += 1</code>, Java <code>count[ch - 'a']++</code>.</li>
+    <li>For every letter <code>ch</code> of <code>t</code>, take 1 away from its box.</li>
+    <li>If every box is back to 0, print <code>YES</code>; if any box is not 0, print <code>NO</code>.</li>
+  </ol>
+  <p>On the sample, here are the boxes <code>listen</code> touches. Each goes up to 1 during the pass over <code>s</code>, and <code>silent</code> brings each back to 0:</p>
+  <table class="mini">
+    <tr><th>letter <code>ch</code></th><td>e</td><td>i</td><td>l</td><td>n</td><td>s</td><td>t</td></tr>
+    <tr><th>box <code>ord(ch) - ord('a')</code></th><td>4</td><td>8</td><td>11</td><td>13</td><td>18</td><td>19</td></tr>
+    <tr><th><code>count</code> after <code>s</code></th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th><code>count</code> after <code>t</code></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> After both passes, box k holds (how many times letter k is in <code>s</code>) minus (how many times it is in <code>t</code>).
+  That is 0 for every letter exactly when both words have the same count of every letter, which is what "anagram" means.</div>
+  <div class="callout note"><b>Memory hook</b> "s puts tiles in, t takes them out, an empty tray means YES."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="anagram-check"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: sort both words.</b> Sort the letters of each word. Anagrams have the same letters, so after sorting they become exactly the same string.
+  Python: <code>sorted_s = sorted(s)</code> (Java: <code>sortedS</code>, a sorted <code>char[]</code>), and the same for <code>t</code>; then compare.</p>
+  <table class="mini">
+    <tr><th>word</th><th>sorted letters</th></tr>
+    <tr><td>listen</td><td>e i l n s t</td></tr>
+    <tr><td>silent</td><td>e i l n s t</td></tr>
+  </table>
+  <p>The two sorted lists are equal, so the answer is YES. For <code>rat</code> and <code>car</code> they are <code>a r t</code> and <code>a c r</code>: different, so NO.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits: sorting 10<sup>5</sup> letters is about 1.7 million steps. Prefer it when the words may contain <i>any</i> characters (capitals, digits, signs),
+  because it needs no 26-box array. The counting way is faster and is what interviewers expect as the "best" answer.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>count[ord(ch) - ord('a')]</code> really pick?</b> Every character has a number code. <code>ord('a')</code> is 97 and <code>ord('l')</code> is 108,
+  so for <code>ch = 'l'</code> the box is 108 &minus; 97 = 11. In Java a <code>char</code> already is a number, so <code>ch - 'a'</code> gives the same 11. This turns the letters
+  a to z into the box numbers 0 to 25.</p>
+  <p><b>Is the length check needed?</b> Not for correctness. If the lengths differ, the boxes cannot all end at 0, because their total is <code>len(s) - len(t)</code>.
+  The check is a quick exit that saves both passes, and it makes the reason for NO clear.</p>
+  <p><b>Why one array and not two?</b> You could count <code>s</code> into one array and <code>t</code> into another and then compare the 26 pairs. One array with "add, then subtract" does the
+  same job with less code: on the sample every box goes 0 &rarr; 1 &rarr; 0.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Comparing letter sets instead of counts.</b> <code>aab</code> and <code>abb</code> use the same letters a and b, but not the same number of times. The answer is NO.</li>
+    <li><b>Capital letters with a 26-box array.</b> For <code>'A'</code>, <code>ch - 'a'</code> is &minus;32: Java crashes with an index error, and in Python a capital like <code>'Z'</code> gives &minus;7,
+    which quietly uses box 19 (the box for t). If the statement allows capitals, lower-case first, or use a 256-box array or a map.</li>
+    <li><b>Reading with spaces.</b> Both words are read as separate tokens (<code>split()</code>, <code>next()</code>), so line breaks or extra spaces between them do not matter.</li>
+  </ul>
+</section>

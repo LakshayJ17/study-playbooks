@@ -1,0 +1,179 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Dynamic Programming (DP) means: answer each small sub-question once, write the answer down in a table, and build bigger answers from that table.</p>
+  <p>It sounds fancy, but it is just <b>recursion with a memory</b>. In Infosys papers the third, hardest question is very often a DP question, so this page is worth your time.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p><b>The notebook trick.</b> Write <code>1+1+1+1+1+1+1+1</code> on a page and ask a friend the total. They count: 8.
+  Now add one more <code>+1</code>. They say 9 instantly. They did not count again; they <i>remembered</i> 8 and added 1. That is DP.</p>
+  <p><b>Climbing stairs.</b> You climb a staircase of <code>n</code> steps, taking 1 or 2 steps at a time. How many different ways are there to reach the top?
+  Think about your <b>last move</b>. You arrived at step <code>n</code> either from step <code>n-1</code> (a 1-step) or from step <code>n-2</code> (a 2-step).
+  So the ways to reach <code>n</code> = ways to reach <code>n-1</code> + ways to reach <code>n-2</code>.</p>
+  <table class="mini">
+    <tr><th>step n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>ways(n)</th><td>1</td><td>2</td><td>1+2 = 3</td><td>2+3 = 5</td><td>3+5 = 8</td><td>5+8 = 13</td></tr>
+  </table>
+  <p>Each box uses the two boxes before it. Nothing is ever worked out twice. Plain recursion, without the notebook, repeats work again and again:</p>
+  <svg viewBox="0 0 520 250" width="100%" role="img" aria-label="Recursion tree of fib(4). fib(4) calls fib(3) and fib(2). fib(3) calls fib(2) and fib(1). fib(2) appears twice, highlighted, showing repeated work.">
+    <line x1="260" y1="38" x2="150" y2="72" class="d-line"/>
+    <line x1="260" y1="38" x2="370" y2="72" class="d-line"/>
+    <line x1="150" y1="98" x2="90" y2="132" class="d-line"/>
+    <line x1="150" y1="98" x2="210" y2="132" class="d-line"/>
+    <line x1="370" y1="98" x2="320" y2="132" class="d-line"/>
+    <line x1="370" y1="98" x2="420" y2="132" class="d-line"/>
+    <line x1="90" y1="158" x2="50" y2="192" class="d-line"/>
+    <line x1="90" y1="158" x2="130" y2="192" class="d-line"/>
+    <rect x="226" y="12" width="68" height="26" rx="6" class="d-box"/>
+    <text x="260" y="30" text-anchor="middle" font-size="13" class="d-text">fib(4)</text>
+    <rect x="116" y="72" width="68" height="26" rx="6" class="d-box"/>
+    <text x="150" y="90" text-anchor="middle" font-size="13" class="d-text">fib(3)</text>
+    <rect x="336" y="72" width="68" height="26" rx="6" class="d-amber"/>
+    <text x="370" y="90" text-anchor="middle" font-size="13" class="d-text">fib(2)</text>
+    <rect x="56" y="132" width="68" height="26" rx="6" class="d-amber"/>
+    <text x="90" y="150" text-anchor="middle" font-size="13" class="d-text">fib(2)</text>
+    <rect x="176" y="132" width="68" height="26" rx="6" class="d-box"/>
+    <text x="210" y="150" text-anchor="middle" font-size="13" class="d-text">fib(1)</text>
+    <rect x="286" y="132" width="68" height="26" rx="6" class="d-box"/>
+    <text x="320" y="150" text-anchor="middle" font-size="13" class="d-text">fib(1)</text>
+    <rect x="386" y="132" width="68" height="26" rx="6" class="d-box"/>
+    <text x="420" y="150" text-anchor="middle" font-size="13" class="d-text">fib(0)</text>
+    <rect x="16" y="192" width="68" height="26" rx="6" class="d-box"/>
+    <text x="50" y="210" text-anchor="middle" font-size="13" class="d-text">fib(1)</text>
+    <rect x="96" y="192" width="68" height="26" rx="6" class="d-box"/>
+    <text x="130" y="210" text-anchor="middle" font-size="13" class="d-text">fib(0)</text>
+    <text x="260" y="242" text-anchor="middle" font-size="12" class="d-muted">fib(2) is worked out twice (amber). fib(40) needs over 33 crore calls.</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p>Every DP solution answers the same four questions. Write them down in plain words <b>before</b> you write code.</p>
+  <ol class="steps">
+    <li><b>State.</b> Finish the sentence "<code>dp[i]</code> means ...". Example: "<code>dp[i]</code> = the number of ways to reach step <code>i</code>".</li>
+    <li><b>Choices (transition).</b> What was the last decision? Each choice points to a smaller state. Example: last move was 1 step or 2 steps, so <code>dp[i] = dp[i-1] + dp[i-2]</code>.</li>
+    <li><b>Base case.</b> The smallest states you know without thinking. Example: <code>dp[1] = 1</code>, <code>dp[2] = 2</code>.</li>
+    <li><b>Answer.</b> Which cell holds the final answer? Example: <code>dp[n]</code>. Sometimes it is the max over all cells.</li>
+  </ol>
+  <p>Use the word for the job: <b>count</b> the ways means add the choices; <b>best</b> (max or min) means take the max or min of the choices.</p>
+
+  <p><b>Three versions of the same function.</b> Fibonacci is the classic example: <code>fib(n) = fib(n-1) + fib(n-2)</code>.</p>
+<pre># 1. Plain recursion: correct but repeats work. fib(40) takes over 33 crore calls.
+def fib(n):
+    if n &lt;= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+# 2. Top-down (memoization): same recursion, plus a notebook.
+memo = {}
+def fib(n):
+    if n &lt;= 1:
+        return n
+    if n in memo:                     # solved before? reuse the note
+        return memo[n]
+    memo[n] = fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+# 3. Bottom-up (tabulation): fill the table from small to big with a loop.
+def fib(n):
+    dp = [0] * (n + 1)
+    if n &gt;= 1:
+        dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]   # both cells are already filled
+    return dp[n]</pre>
+  <table class="mini">
+    <tr><th></th><th>Top-down (memo)</th><th>Bottom-up (table)</th></tr>
+    <tr><td>Starts from</td><td>the big question, asks smaller ones</td><td>the smallest cells, builds up</td></tr>
+    <tr><td>Easy to write when</td><td>you already have the brute-force recursion</td><td>you know the order to fill cells</td></tr>
+    <tr><td>Risk</td><td>recursion limit in Python for deep n</td><td>getting the loop order wrong</td></tr>
+  </table>
+  <div class="callout tip"><b>Exam path</b> Write the brute-force recursion first (it may already earn partial marks on small test cases).
+  Then add a memo dictionary or array. That alone often turns "too slow" into "accepted".</div>
+
+  <p><b>Worked example: House Robber.</b> Houses in a row hold money <code>[2, 7, 9, 3, 1]</code>. You cannot rob two neighbours. What is the most you can take?</p>
+  <ol class="steps">
+    <li><b>State:</b> <code>dp[i]</code> = the most money from houses <code>0..i</code>.</li>
+    <li><b>Choices:</b> skip house <code>i</code> (keep <code>dp[i-1]</code>) or rob it (then house <code>i-1</code> is off-limits, so <code>dp[i-2] + money[i]</code>). Take the bigger.</li>
+    <li><b>Base:</b> <code>dp[0] = money[0]</code>, <code>dp[1] = max(money[0], money[1])</code>.</li>
+    <li><b>Answer:</b> <code>dp[n-1]</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>money</th><td>2</td><td>7</td><td>9</td><td>3</td><td>1</td></tr>
+    <tr><th>skip</th><td></td><td></td><td>7</td><td>11</td><td>11</td></tr>
+    <tr><th>rob</th><td></td><td></td><td>2+9 = 11</td><td>7+3 = 10</td><td>11+1 = 12</td></tr>
+    <tr><th>dp</th><td>2</td><td>7</td><td>11</td><td>11</td><td><b>12</b></td></tr>
+  </table>
+  <p>Answer 12: rob houses 0, 2 and 4 (2 + 9 + 1).</p>
+  <p><b>How to recognise a DP question.</b> It asks to <b>count the ways</b> or find the <b>max / min</b>; each step has a few choices; a choice now changes
+  what is allowed later; and a greedy "take the best right now" idea fails on some example. If plain recursion would repeat the same sub-question, DP is the fix.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>Watch the table fill for House Robber. At every house we compare "skip it" with "rob it". At the end, the houses actually robbed light up.</p>
+  <div data-tracer="dp"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>This program solves House Robber: it reads <code>n</code> and the money in <code>n</code> houses, and prints the largest total with no two neighbours robbed.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>One pass over <code>n</code> houses. You can cut space to O(1) by keeping only the last two dp values, but the full table is easier to debug.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"number of ways", "how many ways", "count"</span><span class="tech">counting DP: add the choices (often modulo 10<sup>9</sup>+7)</span></li>
+    <li><span class="clue">"maximum", "minimum", "best" with choices at each step</span><span class="tech">optimisation DP: max/min of the choices</span></li>
+    <li><span class="clue">"cannot pick two adjacent", "no two neighbours"</span><span class="tech">rob / skip DP</span></li>
+    <li><span class="clue">"capacity", "weight limit", "budget"</span><span class="tech">knapsack DP over capacity</span></li>
+    <li><span class="clue">"subsequence" (keeps order, may skip items)</span><span class="tech">LIS / LCS style DP</span></li>
+    <li><span class="clue">"split into K parts", "partition"</span><span class="tech">dp[k][i] over groups and prefixes</span></li>
+    <li><span class="clue">"answer modulo 10<sup>9</sup>+7"</span><span class="tech">almost always counting DP</span></li>
+    <li><span class="clue">n &le; 1000 to 5000</span><span class="tech">an O(n<sup>2</sup>) DP is allowed</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> If a simple greedy rule is provably right (see <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>), DP is extra work.
+  If the question asks you to <i>list</i> every answer, use <a href="#concept-recursion">backtracking</a>; DP counts or optimises, it does not list.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does the loop start at <code>i = 2</code>?</b> <code>dp[0]</code> and <code>dp[1]</code> are the base cases, filled before the loop. The rule reads <code>dp[i - 2]</code>, and for <code>i = 1</code> that would be <code>dp[-1]</code>: Java crashes, and Python quietly reads the <i>last</i> cell, a wrong value. With <code>money = [2, 7, 9, 3, 1]</code>, <code>dp[0] = 2</code> and <code>dp[1] = 7</code> are set first, and the loop begins at house 2 (money 9).</p>
+  <p><b>Why <code>dp[1] = max(money[0], money[1])</code> and not just <code>money[1]</code>?</b> <code>dp[i]</code> means "the most from houses 0..i", not "the most if house i is robbed". For <code>2 1</code>, <code>dp[1] = max(2, 1) = 2</code>: rob house 0 and skip house 1. In the worked example, <code>dp[3] = 11</code> even though house 3 is not robbed.</p>
+  <p><b>Why check <code>n &gt; 1</code> before setting <code>dp[1]</code>?</b> With one house (input <code>1</code> / <code>5</code>) there is no <code>money[1]</code>, so reading it would crash. The answer is then just <code>dp[0] = 5</code>.</p>
+  <p><b>Why <code>long</code> in Java?</b> Five houses of 1,000,000,000 each give an answer of 3,000,000,000 (rob houses 0, 2 and 4). That is past an <code>int</code>'s limit of 2,147,483,647, so <code>money</code> and <code>dp</code> are <code>long</code> arrays.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Starting with code instead of the state sentence.</b> If you cannot finish "dp[i] means ...", you are not ready to code yet.</li>
+    <li><b>Wrong base case or array size.</b> Make the array <code>n + 1</code> long when you use <code>dp[n]</code>. Check <code>n = 1</code> separately.</li>
+    <li><b>Wrong fill order.</b> A cell must only read cells that are already filled.</li>
+    <li><b>Overflow.</b> Sums grow fast. Use <code>long</code> in Java, and apply <code>% MOD</code> after every addition when the question asks for it.</li>
+    <li><b>0/1 knapsack loop direction.</b> In the 1D version, loop capacity from high to low, or an item gets used twice.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <p>These are the DP families that show up in Infosys-style papers. Learn the state sentence for each one.</p>
+  <table class="mini">
+    <tr><th>Family</th><th>State sentence</th><th>Practise</th></tr>
+    <tr><td>1D, best up to i</td><td>dp[i] = best answer that ends at (or uses up to) item i</td><td><a href="#problem-kadane">Kadane</a>, House Robber above</td></tr>
+    <tr><td>1D, count the ways</td><td>dp[i] = number of ways to reach step i</td><td><a href="#problem-climb-stairs">Climbing Stairs</a></td></tr>
+    <tr><td>1D, make an amount</td><td>dp[x] = fewest coins that make x</td><td><a href="#problem-coin-change">Coin Change</a></td></tr>
+    <tr><td>Knapsack</td><td>dp[w] = best value with capacity w</td><td><a href="#problem-knapsack">0/1 Knapsack</a></td></tr>
+    <tr><td>2D, two strings</td><td>dp[i][j] = answer for the first i letters of A and first j letters of B</td><td><a href="#problem-lcs">Longest Common Subsequence</a>, <a href="#problem-edit-distance">Edit Distance</a></td></tr>
+    <tr><td>Longest chain (LIS)</td><td>dp[i] = longest valid chain that ends at i (look back at every j &lt; i)</td><td><a href="#problem-lis-bitwise">LIS with a Bitwise Condition</a></td></tr>
+    <tr><td>Partition into K groups</td><td>dp[k][i] = best using k groups for the first i items</td><td><a href="#problem-gift-boxes">Gift Boxes</a></td></tr>
+    <tr><td>Counting chains</td><td>dp[len][v] = number of ways to build length len ending in v</td><td><a href="#problem-divisible-chain">Divisible-Chain Arrays</a></td></tr>
+    <tr><td>Grid paths</td><td>dp[r][c] = ways to reach cell (r, c) from the top or the left</td><td>a 2D version of <a href="#problem-climb-stairs">Climbing Stairs</a></td></tr>
+  </table>
+  <div class="callout note"><b>Memory hook</b> State, choices, base, answer. Say the state sentence out loud before you code.</div>
+</section>

@@ -1,0 +1,117 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> positive numbers. Can you split them into <b>two groups with the same sum</b>? Every number must go into exactly one of the two
+  groups. Print <code>Yes</code> or <code>No</code>.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers. Limits: 1 &le; n &le; 200,
+  1 &le; each number &le; 100.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>5
+3 1 4 2 2</pre></div>
+    <div><b>Output</b><pre>Yes</pre></div>
+  </div>
+  <p class="why"><b>Why Yes?</b> The total is 12. The group 3 + 1 + 2 = 6 and the group 4 + 2 = 6 have the same sum.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>two groups with the same sum</td><td>each group adds up to <code>total / 2</code></td></tr>
+    <tr><td>every number in one group</td><td>if group A adds up to half, group B (the rest) is the other half</td></tr>
+    <tr><td>can it be done?</td><td>does some group of the numbers add up to exactly <code>target = total / 2</code>?</td></tr>
+  </table>
+  <p>Think of two friends sharing a bag of sweet boxes of different weights. They want exactly equal shares. One friend only needs to find boxes that weigh exactly
+  half the total; the other friend takes the rest. So the question shrinks to: <b>can some boxes make exactly half?</b></p>
+  <p>The code answers it for every sum from 0 to <code>target</code> at once, in a list <code>dp</code>. After all the numbers of the sample, with <code>target = 6</code>:</p>
+  <table class="mini">
+    <tr><th>sum <code>s</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>one way to make it</th><td>pick nothing</td><td>1</td><td>2</td><td>3</td><td>3 + 1</td><td>1 + 4</td><td><b>3 + 1 + 2</b></td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"split into two groups with equal sum"</span><span class="tech">find one group with sum <code>total / 2</code></span></li>
+    <li><span class="clue">"pick some of the numbers" (each at most once)</span><span class="tech">subset sum, the 0/1 knapsack shape</span></li>
+    <li><span class="clue">small numbers (up to 100), n up to 200</span><span class="tech">the sums are small too (at most 10,000): a dp over sums fits</span></li>
+    <li><span class="clue">odd total</span><span class="tech">answer No straight away</span></li>
+  </ul>
+  <p>This is <a href="#concept-dp">Dynamic Programming</a> over sums, the same idea as <a href="#problem-knapsack">0/1 Knapsack</a> without the values:
+  each number is either taken or not, and we only ask which sums are reachable.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every way to put each number into group A or group B and check if the sums match. There are 2<sup>n</sup> ways: 32 for the sample, fine.
+  For <code>n = 30</code> it is already about 10<sup>9</sup> ways, and for <code>n = 200</code> it is impossible. Good for partial marks on tiny inputs only.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Add up all the numbers into <code>total</code>. If it is odd, print No.</li>
+    <li>Set <code>target = total // 2</code>. Make <code>dp</code> with <code>target + 1</code> cells, all false, and set <code>dp[0] = True</code> (pick nothing).</li>
+    <li>For each number <code>x</code>, walk <code>s</code> <b>downwards</b> from <code>target</code> to <code>x</code>. If <code>dp[s - x]</code> is true, set <code>dp[s] = True</code>:
+    the old way of making <code>s &minus; x</code>, plus <code>x</code>, makes <code>s</code>.</li>
+    <li>Print Yes if <code>dp[target]</code> is true, otherwise No.</li>
+  </ol>
+  <p>On the sample, after 3 and 1 the reachable sums are 0, 1, 3, 4. Then <code>x = 4</code> adds 5 (from 1). Then <code>x = 2</code> adds 6 (from 4) and 2
+  (from 0). <code>dp[6]</code> is true, so the answer is Yes.</p>
+  <div class="callout tip"><b>Why this works</b> After we have handled some of the numbers, <code>dp[s]</code> is true exactly when some of <i>those</i> numbers
+  add up to <code>s</code>. A new number <code>x</code> can either stay out (the old sums stay true) or join (every old sum <code>s &minus; x</code> now also gives
+  <code>s</code>). Walking downwards makes sure <code>dp[s - x]</code> still holds the old value, from before <code>x</code> arrived, so <code>x</code> joins at most once.</div>
+  <div class="callout note"><b>Memory hook</b> "Half or nothing. Walk the sums downwards so each number is used once."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="partition-equal-subset"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: all sums as bits of one big number (bitset).</b> Keep one number <code>bits</code> whose bit <code>s</code> is 1 when the sum <code>s</code> can
+  be made. Start with <code>bits = 1</code> (only sum 0). For a number <code>x</code>, <code>bits &lt;&lt; x</code> moves every bit up by <code>x</code>, which means
+  "add <code>x</code> to every sum we can already make". OR-ing it with the old <code>bits</code> keeps the sums without <code>x</code> too. At the end, check bit
+  <code>target</code>. Python integers can be as long as needed; Java uses <code>BigInteger</code> with <code>shiftLeft</code>, <code>or</code> and <code>testBit</code>.</p>
+  <table class="mini">
+    <tr><th>after <code>x</code></th><th>sums that can be made (the 1-bits of <code>bits</code>)</th></tr>
+    <tr><td>start</td><td>0</td></tr>
+    <tr><td>3</td><td>0, 3</td></tr>
+    <tr><td>1</td><td>0, 1, 3, 4</td></tr>
+    <tr><td>4</td><td>0, 1, 3, 4, 5, 7, 8</td></tr>
+    <tr><td>2</td><td>0 to 10, every sum</td></tr>
+    <tr><td>2</td><td>0 to 12: bit <code>target</code> = 6 is 1, so <b>Yes</b></td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n &times; total), many bits per step</span><span>Space: O(total) bits</span></p>
+  <p>It fits the limits easily: 200 shifts of a 20,000-bit number, and the computer handles dozens of bits in one step. It is the shortest code of all.
+  Prefer it in Python when time is tight. The dp list is easier to explain and to change (for example, to count the ways instead).</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why must <code>s</code> go downwards?</b> Take <code>2 / 1 3</code>: total 4, <code>target = 2</code>. Walking <b>up</b> with <code>x = 1</code>: at <code>s = 1</code>,
+  <code>dp[0]</code> is true, so <code>dp[1]</code> becomes true. Then at <code>s = 2</code>, <code>dp[1]</code> is <i>already</i> true, so <code>dp[2]</code> becomes true:
+  that used the 1 twice, and wrongly says Yes. Walking <b>down</b>, <code>s = 2</code> comes first, while <code>dp[1]</code> is still false, so the right answer No comes out.</p>
+  <p><b>Why look only for <code>total / 2</code>?</b> If one group adds up to 6 out of 12, all the other numbers add up to 12 &minus; 6 = 6 on their own. We never need to
+  build the second group.</p>
+  <p><b>Why stop early when the total is odd?</b> Two equal whole-number sums always add up to an even number. For <code>1 2</code>, total 3, the halves would be 1.5 each.
+  Without the check, <code>target = 3 // 2 = 1</code> and <code>dp[1]</code> is true, which would wrongly print Yes.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Walking <code>s</code> upwards.</b> In a one-row dp that lets one number be used many times (that is the coin-change rule, not this one).</li>
+    <li><b>Forgetting the odd check.</b> With an odd total, <code>total // 2</code> rounds down and can be reachable. Print No first.</li>
+    <li><b>Starting <code>dp[0]</code> as false.</b> Then nothing can ever become true. Sum 0 is always possible: pick nothing.</li>
+    <li><b>Going past the list.</b> The inner loop stops at <code>s = x</code>, so <code>s &minus; x</code> is never negative. A number bigger than <code>target</code> simply changes nothing.</li>
+  </ul>
+</section>

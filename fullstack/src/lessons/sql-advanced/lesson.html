@@ -1,0 +1,348 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><code>GROUP BY</code> squeezes many rows into one row per group, so you can count and add them up. A <b>window function</b> does a similar calculation but keeps every row, and writes the answer next to each one.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A class teacher has a pile of answer sheets. She can sort them into piles by section and write one number per pile: "Section A: 32 students". The sheets are now summarised; she cannot see a single student any more. That is <b>GROUP BY</b>.</p>
+  <p>Or she can keep every sheet and write the student's rank in the top corner of each one. Nothing is squeezed; each sheet just gets one more number. That is a <b>window function</b>.</p>
+  <svg viewBox="0 0 620 250" width="100%" role="img" aria-label="Six order rows on the left. GROUP BY customer turns them into three rows: Asha 3, Rahul 2, Sana 1. A window function keeps all six rows and adds the count to each row.">
+    <text class="d-muted" x="85" y="20" text-anchor="middle">six order rows</text>
+    <text class="d-muted" x="300" y="20" text-anchor="middle">GROUP BY customer</text>
+    <text class="d-muted" x="525" y="20" text-anchor="middle">window: count per customer</text>
+    <rect class="d-box" x="10" y="34" width="150" height="26" rx="4"/>
+    <rect class="d-box" x="10" y="64" width="150" height="26" rx="4"/>
+    <rect class="d-box" x="10" y="94" width="150" height="26" rx="4"/>
+    <rect class="d-box" x="10" y="124" width="150" height="26" rx="4"/>
+    <rect class="d-box" x="10" y="154" width="150" height="26" rx="4"/>
+    <rect class="d-box" x="10" y="184" width="150" height="26" rx="4"/>
+    <text class="d-text" x="22" y="52">101 · Asha</text>
+    <text class="d-text" x="22" y="82">103 · Asha</text>
+    <text class="d-text" x="22" y="112">108 · Asha</text>
+    <text class="d-text" x="22" y="142">102 · Rahul</text>
+    <text class="d-text" x="22" y="172">106 · Rahul</text>
+    <text class="d-text" x="22" y="202">104 · Sana</text>
+    <line class="d-line" x1="160" y1="47" x2="230" y2="77"/>
+    <line class="d-line" x1="160" y1="77" x2="230" y2="77"/>
+    <line class="d-line" x1="160" y1="107" x2="230" y2="77"/>
+    <line class="d-line" x1="160" y1="137" x2="230" y2="152"/>
+    <line class="d-line" x1="160" y1="167" x2="230" y2="152"/>
+    <line class="d-line" x1="160" y1="197" x2="230" y2="197"/>
+    <rect class="d-hl" x="230" y="64" width="140" height="26" rx="4"/>
+    <rect class="d-hl" x="230" y="139" width="140" height="26" rx="4"/>
+    <rect class="d-hl" x="230" y="184" width="140" height="26" rx="4"/>
+    <text class="d-text" x="242" y="82">Asha · 3</text>
+    <text class="d-text" x="242" y="157">Rahul · 2</text>
+    <text class="d-text" x="242" y="202">Sana · 1</text>
+    <rect class="d-box" x="440" y="34" width="170" height="26" rx="4"/>
+    <rect class="d-box" x="440" y="64" width="170" height="26" rx="4"/>
+    <rect class="d-box" x="440" y="94" width="170" height="26" rx="4"/>
+    <rect class="d-box" x="440" y="124" width="170" height="26" rx="4"/>
+    <rect class="d-box" x="440" y="154" width="170" height="26" rx="4"/>
+    <rect class="d-box" x="440" y="184" width="170" height="26" rx="4"/>
+    <text class="d-text" x="452" y="52">101 · Asha · 3</text>
+    <text class="d-text" x="452" y="82">103 · Asha · 3</text>
+    <text class="d-text" x="452" y="112">108 · Asha · 3</text>
+    <text class="d-text" x="452" y="142">102 · Rahul · 2</text>
+    <text class="d-text" x="452" y="172">106 · Rahul · 2</text>
+    <text class="d-text" x="452" y="202">104 · Sana · 1</text>
+    <text class="d-muted" x="300" y="236" text-anchor="middle">6 rows in, 3 rows out</text>
+    <text class="d-muted" x="525" y="236" text-anchor="middle">6 rows in, 6 rows out</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>Aggregate functions</h3>
+  <p>An <b>aggregate function</b> takes many values and returns one. There are five you will use every day:</p>
+  <table class="mini">
+    <tr><th>Function</th><th>On products (10 rows)</th><th>Answer</th></tr>
+    <tr><td><code>COUNT(*)</code></td><td>how many rows</td><td>10</td></tr>
+    <tr><td><code>SUM(stock)</code></td><td>units in stock, added up</td><td>452</td></tr>
+    <tr><td><code>MIN(price)</code></td><td>cheapest</td><td>80 (Graph Paper)</td></tr>
+    <tr><td><code>MAX(price)</code></td><td>dearest</td><td>1999 (Headphones)</td></tr>
+    <tr><td><code>AVG(price)</code></td><td>average price</td><td>704.4</td></tr>
+  </table>
+  <p>One detail that interviewers like: <code>COUNT(*)</code> counts rows, but <code>COUNT(email)</code> counts only the non-NULL values in that column. On customers, the first gives 8 and the second gives 7, because Neha has no email. SUM, AVG, MIN and MAX also skip NULLs.</p>
+  <p>Run it, then replace it with the query in the comment to see 8 and 7 side by side.</p>
+  <textarea data-sql data-name="Try it: aggregates">SELECT COUNT(*)   AS products,
+       SUM(stock) AS units,
+       MIN(price) AS cheapest,
+       MAX(price) AS dearest,
+       AVG(price) AS avg_price
+FROM products;
+
+-- Then try:
+-- SELECT COUNT(*), COUNT(email) FROM customers;</textarea>
+</section>
+
+<section class="part">
+  <h3>GROUP BY: one small example, fully worked</h3>
+  <p>"How many orders has each customer placed?" Read the <code>customer_id</code> of the 10 orders in id order:</p>
+  <div class="formula">orders 101 to 110:   1, 2, 1, 3, 4, 2, 5, 1, 6, 4
+
+pile for 1:  101, 103, 108   → 3
+pile for 2:  102, 106        → 2
+pile for 3:  104             → 1
+pile for 4:  105, 110        → 2
+pile for 5:  107             → 1
+pile for 6:  109             → 1</div>
+  <p><code>GROUP BY customer_id</code> makes exactly these piles, and <code>COUNT(*)</code> counts each pile. Ten rows go in; six rows come out. Join customers to show names instead of ids:</p>
+  <pre data-snip="sql">SELECT c.name, COUNT(*) AS orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY orders DESC;</pre>
+  <p>Asha comes first with 3, then Rahul and Vikram with 2, then Sana, Meera and Arjun with 1. Neha and Kabir are missing because the INNER JOIN drops them; a LEFT JOIN with <code>COUNT(o.id)</code> would show them with 0.</p>
+  <p class="why"><b>The GROUP BY rule.</b> After grouping, each output row stands for a whole pile. So every column in SELECT must either be in GROUP BY (same for the whole pile) or be inside an aggregate (one value made from the pile). <code>SELECT c.name, o.status ... GROUP BY c.name</code> makes no sense: Asha's pile has three different statuses. PostgreSQL rejects it; SQLite and some MySQL settings quietly pick one value, which hides the bug.</p>
+  <p>Try the query, then swap in the second query in the comments: revenue per category. Electronics should lead with 7,394 rupees.</p>
+  <textarea data-sql data-name="Try it: GROUP BY">SELECT c.name, COUNT(*) AS orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY orders DESC;
+
+-- Revenue per category (cancelled orders left out):
+-- SELECT cat.name AS category,
+--        SUM(oi.quantity * oi.unit_price) AS revenue
+-- FROM order_items oi
+-- JOIN orders o ON o.id = oi.order_id
+-- JOIN products p ON p.id = oi.product_id
+-- JOIN categories cat ON cat.id = p.category_id
+-- WHERE o.status <> 'cancelled'
+-- GROUP BY cat.name
+-- ORDER BY revenue DESC;</textarea>
+</section>
+
+<section class="part">
+  <h3>WHERE versus HAVING</h3>
+  <p>Both filter, but at different moments. <b>WHERE</b> filters single rows <i>before</i> grouping. <b>HAVING</b> filters whole groups <i>after</i> grouping, so it can use COUNT, SUM and the rest.</p>
+  <p>Question: "Which customers have at least 2 orders that were not cancelled?" Follow the row counts:</p>
+  <pre data-snip="sql">SELECT customer_id, COUNT(*) AS orders
+FROM orders
+WHERE status &lt;&gt; 'cancelled'   -- row filter: 10 rows → 9
+GROUP BY customer_id          -- 9 rows → 5 groups
+HAVING COUNT(*) &gt;= 2;         -- 5 groups → 3 groups</pre>
+  <table class="mini">
+    <tr><th>Step</th><th>What is left</th></tr>
+    <tr><td>FROM orders</td><td>10 rows</td></tr>
+    <tr><td>WHERE status &lt;&gt; 'cancelled'</td><td>9 rows (order 104, Sana's only order, is gone)</td></tr>
+    <tr><td>GROUP BY customer_id</td><td>5 groups: customers 1, 2, 4, 5 and 6</td></tr>
+    <tr><td>HAVING COUNT(*) &gt;= 2</td><td>3 groups: customer 1 with 3, customers 2 and 4 with 2</td></tr>
+  </table>
+  <p>You cannot swap them. <code>WHERE COUNT(*) &gt;= 2</code> fails, because when WHERE runs no groups exist yet (SQLite says "misuse of aggregate"). The full order in which the database works is:</p>
+  <div class="formula">FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</div>
+  <p>Run it, then change <code>&gt;= 2</code> to <code>&gt;= 3</code>: only customer 1 is left.</p>
+  <textarea data-sql data-name="Try it: WHERE and HAVING">SELECT customer_id, COUNT(*) AS orders
+FROM orders
+WHERE status <> 'cancelled'
+GROUP BY customer_id
+HAVING COUNT(*) >= 2;</textarea>
+</section>
+
+<section class="part">
+  <h3>Subqueries: a query inside a query</h3>
+  <p>A <b>subquery</b> is a SELECT in brackets, used inside another query. There are four shapes worth knowing.</p>
+  <ol class="steps">
+    <li><b>Scalar subquery</b>: returns one value. "Products dearer than the average price": <code>WHERE price &gt; (SELECT AVG(price) FROM products)</code>. The inner query gives 704.4, so we get Headphones 1999, USB-C Charger 1299 and Hoodie 1199.</li>
+    <li><b>IN subquery</b>: returns a list. "Customers with a delivered order": <code>WHERE id IN (SELECT customer_id FROM orders WHERE status = 'delivered')</code> gives Asha, Rahul, Vikram and Meera.</li>
+    <li><b>Correlated subquery</b>: the inner query uses a column from the outer row, so think of it as running once per outer row. "The dearest product in each category": <code>WHERE p.price = (SELECT MAX(p2.price) FROM products p2 WHERE p2.category_id = p.category_id)</code> gives Java Basics 450, Headphones 1999, Notebook 250 and Hoodie 1199.</li>
+    <li><b>EXISTS</b>: true if the inner query finds at least one row. It stops at the first match. "Customers with an order still placed": <code>WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'placed')</code> gives Asha and Rahul.</li>
+  </ol>
+  <p>Run the scalar version, then try the others from the comments.</p>
+  <textarea data-sql data-name="Try it: subqueries">SELECT name, price
+FROM products
+WHERE price > (SELECT AVG(price) FROM products)
+ORDER BY price DESC;
+
+-- Correlated: dearest product in each category
+-- SELECT p.name, p.category_id, p.price
+-- FROM products p
+-- WHERE p.price = (SELECT MAX(p2.price) FROM products p2
+--                  WHERE p2.category_id = p.category_id);
+
+-- EXISTS: customers with an order still 'placed'
+-- SELECT c.name FROM customers c
+-- WHERE EXISTS (SELECT 1 FROM orders o
+--               WHERE o.customer_id = c.id AND o.status = 'placed');</textarea>
+</section>
+
+<section class="part">
+  <h3>CTEs: name a step, then use it</h3>
+  <p>Big queries with subqueries inside subqueries get hard to read. A <b>CTE</b> (common table expression) lets you give a step a name with <code>WITH</code>, then use that name like a table. It works like a variable for a result.</p>
+  <p>"How much has each customer spent?" Step 1: the total of each order. Step 2: add up those totals per customer.</p>
+  <pre data-snip="sql">WITH order_totals AS (
+  SELECT order_id, SUM(quantity * unit_price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT c.name, SUM(t.total) AS spent
+FROM order_totals t
+JOIN orders o ON o.id = t.order_id
+JOIN customers c ON c.id = o.customer_id
+WHERE o.status &lt;&gt; 'cancelled'
+GROUP BY c.id, c.name
+ORDER BY spent DESC;</pre>
+  <p>Order 101, for example, is 1 × 450 + 2 × 250 = 950. The final list starts with Vikram at 4,645 (orders 105 and 110: 1,347 + 3,298) and Asha at 4,347 (950 + 1,999 + 1,398). Run it and check one more total by hand.</p>
+  <textarea data-sql data-name="Try it: a CTE">WITH order_totals AS (
+  SELECT order_id, SUM(quantity * unit_price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT c.name, SUM(t.total) AS spent
+FROM order_totals t
+JOIN orders o ON o.id = t.order_id
+JOIN customers c ON c.id = o.customer_id
+WHERE o.status <> 'cancelled'
+GROUP BY c.id, c.name
+ORDER BY spent DESC;</textarea>
+  <div class="callout note"><b>A first look: recursive CTEs</b> A CTE can refer to itself with <code>WITH RECURSIVE</code>. It starts from some rows (for example Priya, the head), then repeatedly adds the rows linked to the ones it already has (her reports, then their reports). This is how you walk a tree stored in a table, like an org chart or nested comment replies. On the sample data it finds Priya at level 0, Rohan and Isha at level 1, and the other four at level 2. You rarely need it in a fresher interview, but it is good to know it exists.</div>
+</section>
+
+<section class="part">
+  <h3>Window functions</h3>
+  <p>A window function looks like an aggregate followed by <code>OVER (...)</code>. The brackets describe the <b>window</b>: which rows to look at for each row.</p>
+  <div class="formula">function()  OVER ( PARTITION BY ...   ORDER BY ... )
+                     split into groups   order inside each group</div>
+  <p>Leave PARTITION BY out and the window is the whole result. For example <code>SUM(salary) OVER ()</code> writes the total payroll, 9,30,000, on every employee row, and no row disappears.</p>
+
+  <p><b>ROW_NUMBER, RANK and DENSE_RANK.</b> All three number the rows in order. They differ only when there is a tie. Let us create a tie: a new developer, Asif, joins with 90,000, the same as Dev.</p>
+  <table class="mini">
+    <tr><th>name</th><th>salary</th><th>ROW_NUMBER</th><th>RANK</th><th>DENSE_RANK</th></tr>
+    <tr><td>Priya Nair</td><td>250000</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>Rohan Gupta</td><td>180000</td><td>2</td><td>2</td><td>2</td></tr>
+    <tr><td>Isha Kapoor</td><td>175000</td><td>3</td><td>3</td><td>3</td></tr>
+    <tr><td>Dev Malhotra</td><td>90000</td><td>4</td><td>4</td><td>4</td></tr>
+    <tr><td>Asif Ali</td><td>90000</td><td>5</td><td>4</td><td>4</td></tr>
+    <tr><td>Tara Sen</td><td>85000</td><td>6</td><td><b>6</b></td><td><b>5</b></td></tr>
+    <tr><td>Kunal Shah</td><td>80000</td><td>7</td><td>7</td><td>6</td></tr>
+    <tr><td>Lata Pillai</td><td>70000</td><td>8</td><td>8</td><td>7</td></tr>
+  </table>
+  <ul>
+    <li><b>ROW_NUMBER</b> always counts 1, 2, 3, … with no repeats. Which of two tied rows gets 4 and which gets 5 is not promised, so add a tie-breaker such as <code>ORDER BY salary DESC, id</code>.</li>
+    <li><b>RANK</b> gives ties the same number, then skips: 4, 4, 6. Like a race where two runners share fourth place, so nobody is fifth.</li>
+    <li><b>DENSE_RANK</b> gives ties the same number and does not skip: 4, 4, 5.</li>
+  </ul>
+  <textarea data-sql data-name="Try it: ROW_NUMBER, RANK, DENSE_RANK">INSERT INTO employees
+VALUES (8, 'Asif Ali', 'Backend Developer', 2, 90000);
+
+SELECT name, salary,
+  ROW_NUMBER() OVER (ORDER BY salary DESC, id) AS row_num,
+  RANK()       OVER (ORDER BY salary DESC) AS rnk,
+  DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rnk
+FROM employees;</textarea>
+
+  <p><b>Running totals.</b> With ORDER BY inside OVER, <code>SUM()</code> adds up "all rows so far". Here are the shop's takings day by day, leaving out the cancelled order:</p>
+  <table class="mini">
+    <tr><th>order</th><th>date</th><th>total</th><th>running_total</th></tr>
+    <tr><td>101</td><td>2025-08-01</td><td>950</td><td>950</td></tr>
+    <tr><td>102</td><td>2025-08-02</td><td>1059</td><td>2009</td></tr>
+    <tr><td>103</td><td>2025-08-05</td><td>1999</td><td>4008</td></tr>
+    <tr><td>105</td><td>2025-08-10</td><td>1347</td><td>5355</td></tr>
+    <tr><td>…</td><td>…</td><td>…</td><td>…</td></tr>
+    <tr><td>110</td><td>2025-08-25</td><td>3298</td><td>14047</td></tr>
+  </table>
+  <p>Each running total is the previous one plus this row: 950 + 1,059 = 2,009, then 2,009 + 1,999 = 4,008. Run it and check the last rows.</p>
+  <textarea data-sql data-name="Try it: a running total">WITH order_totals AS (
+  SELECT order_id, SUM(quantity * unit_price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT o.id, o.order_date, t.total,
+  SUM(t.total) OVER (ORDER BY o.order_date) AS running_total
+FROM orders o
+JOIN order_totals t ON t.order_id = o.id
+WHERE o.status <> 'cancelled'
+ORDER BY o.order_date;</textarea>
+
+  <p><b>PARTITION BY: the top product in each category.</b> PARTITION BY restarts the numbering for every group, like GROUP BY but without squeezing. Number the products inside each category by price, then keep number 1. The answer is Headphones (Electronics, 1999), Hoodie (Clothing, 1199), Java Basics (Books, 450) and Notebook (Stationery, 250).</p>
+  <p>Window functions run after WHERE, so you cannot write <code>WHERE rn = 1</code> in the same query. Compute <code>rn</code> in a CTE first, then filter it outside. Change <code>rn = 1</code> to <code>rn &lt;= 2</code> for the top two of each category.</p>
+  <textarea data-sql data-name="Try it: top product per category">WITH ranked AS (
+  SELECT cat.name AS category, p.name AS product, p.price,
+    ROW_NUMBER() OVER (PARTITION BY p.category_id
+                       ORDER BY p.price DESC) AS rn
+  FROM products p
+  JOIN categories cat ON cat.id = p.category_id
+)
+SELECT category, product, price
+FROM ranked
+WHERE rn = 1
+ORDER BY price DESC;</textarea>
+
+  <p><b>LAG: look at the previous row.</b> <code>LAG(order_date)</code> gives the value from the row before, inside the same window. With <code>PARTITION BY customer_id</code> we see each customer's previous order. Asha ordered on 1, 5 and 20 August, so her gaps are 4 days and then 15 days. Her first order has no previous row, so LAG gives NULL. <code>LEAD</code> is the same idea looking forward.</p>
+  <textarea data-sql data-name="Try it: LAG">SELECT customer_id, id, order_date,
+  LAG(order_date) OVER (PARTITION BY customer_id
+                        ORDER BY order_date) AS previous_order
+FROM orders
+ORDER BY customer_id, order_date;</textarea>
+  <p>To get the gap in days, SQLite uses <code>julianday(order_date) - julianday(previous_order)</code>; MySQL has <code>DATEDIFF</code>, and in PostgreSQL you can subtract two dates directly. Window functions themselves are standard: PostgreSQL, SQL Server, Oracle and SQLite all have them, and MySQL added them in version 8.</p>
+</section>
+
+<section class="part">
+  <h3>Classic interview queries</h3>
+  <p><b>Second highest salary.</b> The highest is 2,50,000, so the second highest is the largest salary below it: 1,80,000.</p>
+  <pre data-snip="sql">SELECT MAX(salary) AS second_highest
+FROM employees
+WHERE salary &lt; (SELECT MAX(salary) FROM employees);</pre>
+  <p><b>Nth highest salary.</b> The cleanest general answer uses DENSE_RANK, because ties should share a place. Another common answer is <code>SELECT DISTINCT salary ... ORDER BY salary DESC LIMIT 1 OFFSET N-1</code>; the DISTINCT matters when salaries repeat.</p>
+  <p>The box below adds Asif (a tie at 90,000) and asks for the 4th highest. DENSE_RANK returns both Dev and Asif. Change <code>rnk = 4</code> to <code>rnk = 5</code> and you get Tara with 85,000. Then switch DENSE_RANK to RANK and ask for 5 again: no rows, because RANK skipped 5.</p>
+  <textarea data-sql data-name="Try it: Nth highest salary">INSERT INTO employees
+VALUES (8, 'Asif Ali', 'Backend Developer', 2, 90000);
+
+WITH ranked AS (
+  SELECT name, salary,
+    DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk
+  FROM employees
+)
+SELECT name, salary
+FROM ranked
+WHERE rnk = 4;</textarea>
+
+  <p><b>Employees who earn more than their manager.</b> A self-join puts each employee next to their manager, then compares salaries. Nobody does in the sample data, so the box first gives Lata a big raise to 2,00,000. The result: Lata Pillai, 2,00,000, manager Rohan Gupta, 1,80,000.</p>
+  <textarea data-sql data-name="Try it: earns more than the manager">UPDATE employees SET salary = 200000 WHERE id = 7;
+
+SELECT e.name AS employee, e.salary,
+       m.name AS manager, m.salary AS manager_salary
+FROM employees e
+JOIN employees m ON m.id = e.manager_id
+WHERE e.salary > m.salary;</textarea>
+
+  <p><b>Duplicates.</b> "Find values that appear more than once" is GROUP BY plus HAVING. On customers, <code>GROUP BY city HAVING COUNT(*) &gt; 1</code> gives Mumbai 2 and Pune 2. To see the actual rows, wrap it: <code>WHERE city IN (that query)</code>. To delete duplicate rows but keep one, a common pattern keeps the smallest id per value: <code>DELETE FROM t WHERE id NOT IN (SELECT MIN(id) FROM t GROUP BY email)</code>. (MySQL does not allow a DELETE to read its own table in a subquery like this, so there you wrap the inner query in one more subquery, or use a self-join.)</p>
+
+  <p><b>Customers who never ordered.</b> Three correct answers, all giving Neha Joshi and Kabir Das: LEFT JOIN with <code>WHERE o.id IS NULL</code> (from <a href="#lesson-sql-basics">SQL Basics</a>), <code>NOT EXISTS</code>, and <code>NOT IN</code>. The box uses NOT EXISTS; the comment shows the duplicates query.</p>
+  <textarea data-sql data-name="Try it: never ordered, and duplicates">SELECT c.name
+FROM customers c
+WHERE NOT EXISTS (
+  SELECT 1 FROM orders o WHERE o.customer_id = c.id
+);
+
+-- Duplicates: cities with more than one customer
+-- SELECT city, COUNT(*) AS customers
+-- FROM customers
+-- GROUP BY city
+-- HAVING COUNT(*) > 1;</textarea>
+  <div class="callout warn"><b>The NOT IN and NULL trap</b> "Employees who manage nobody" looks like <code>WHERE id NOT IN (SELECT manager_id FROM employees)</code>. It returns <b>no rows at all</b>, even though Dev, Tara, Kunal and Lata manage nobody. Priya's manager_id is NULL, so the list contains a NULL, and "id is not equal to unknown" is never true. Add <code>WHERE manager_id IS NOT NULL</code> inside, or use NOT EXISTS, which handles NULLs safely. Type both versions into the box above and compare.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"WHERE versus HAVING?"</b> WHERE filters rows before grouping; HAVING filters groups after grouping and can use aggregates. Say the order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.</li>
+    <li><b>"RANK versus DENSE_RANK versus ROW_NUMBER?"</b> Show it with a tie: 4, 4, 6 versus 4, 4, 5 versus 4, 5, 6. Then say which one you would use for "Nth highest salary" (DENSE_RANK) and why.</li>
+    <li><b>"Second highest salary"</b> is asked very often. Know the MAX-below-MAX version and the DENSE_RANK version, and mention ties.</li>
+    <li><b>"GROUP BY versus window function?"</b> GROUP BY returns one row per group; a window function keeps every row and adds a value. Top-N-per-group is the classic window-function question.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>A plain column in SELECT that is not grouped.</b> Every SELECT column must be in GROUP BY or inside an aggregate. SQLite may not complain, but PostgreSQL will, and the answer is unreliable either way.</li>
+    <li><b>An aggregate in WHERE.</b> <code>WHERE COUNT(*) &gt; 1</code> fails. Group filters go in HAVING.</li>
+    <li><b>COUNT(*) where you meant COUNT(column).</b> After a LEFT JOIN, <code>COUNT(*)</code> counts the NULL row as 1. Use <code>COUNT(o.id)</code> to get 0 for customers with no orders.</li>
+    <li><b>NOT IN with a NULL in the list.</b> It quietly returns nothing. Prefer NOT EXISTS.</li>
+    <li><b>Filtering a window result in the same query.</b> <code>WHERE rn = 1</code> next to the ROW_NUMBER fails. Use a CTE or subquery.</li>
+    <li><b>ROW_NUMBER for "Nth highest" with ties.</b> It gives tied people different numbers. Use DENSE_RANK.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "GROUP BY squeezes, OVER keeps. WHERE before the piles, HAVING after."</div>
+</section>

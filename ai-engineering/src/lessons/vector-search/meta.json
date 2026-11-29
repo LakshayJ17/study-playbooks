@@ -1,0 +1,20 @@
+{
+  "id": "vector-search",
+  "title": "Vector Databases and Fast Search",
+  "part": "build",
+  "order": 180,
+  "minutes": 35,
+  "short": "Why comparing with every vector gets slow, how IVF and HNSW indexes search only a small part, and what a vector database adds.",
+  "labs": ["17_vector_index"],
+  "revise": {
+    "idea": "Brute force costs N × d multiply-adds per query. Approximate nearest neighbour indexes such as IVF (search only the nearest clusters) and HNSW (a layered graph of neighbours) look at a small part of the data, trading a little recall for a lot of speed. Measure recall@k against brute force.",
+    "remember": "1 million × 1,024 ≈ 10⁹ per query. IVF with 1,000 clusters, searching 10: (1,000 + 10,000) × 1,024 ≈ 11 million, about 91 times less. Tiny example: query (4, 6), nprobe 1 finds (2, 8) at 8 but misses (3, 4) at 5."
+  },
+  "quiz": [
+    {"q": "How many multiply-adds does brute force need for one query over 200,000 vectors of 768 numbers?", "a": "200,000 × 768 = <b>153,600,000</b>, about 1.5 × 10⁸."},
+    {"q": "An IVF index has 500 clusters of about 400 vectors each, vectors of 1,000 numbers. With nprobe = 5, how many multiply-adds per query, and how many times fewer than brute force?", "a": "Centroids 500 + searched 5 × 400 = 2,000, so 2,500 × 1,000 = <b>2.5 million</b>. Brute force: 200,000 × 1,000 = 200 million, so <b>80 times</b> fewer."},
+    {"q": "Brute force says the top 5 are {a, b, c, d, e}. The index returns {a, c, d, x, y}. What is recall@5?", "a": "3 of the true 5 were found: 3 ÷ 5 = <b>0.6</b>."},
+    {"q": "Why can IVF miss the true nearest vector?", "a": "The nearest vector can sit near the edge of a cluster whose centroid is not among the closest, so that cluster is never opened. In the lesson, (3, 4) in cluster A is missed with nprobe = 1. Searching more clusters fixes it at a higher cost."},
+    {"q": "You have 3,000 chunks for a college help-desk bot. Do you need a vector database?", "a": "Usually not. Brute force with numpy is a few million multiply-adds per question, which takes milliseconds. Add a database when you need its features or have far more vectors."}
+  ]
+}

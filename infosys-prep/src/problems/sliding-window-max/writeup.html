@@ -1,0 +1,134 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> numbers and a window size <code>k</code>. Slide a window of <code>k</code> neighbouring numbers from the left end to the right end, one place at a time.
+  For each position of the window, print the <b>biggest</b> number inside it.</p>
+  <p>Input format used by the code: <code>n k</code> on the first line, then the <code>n</code> numbers (the array <code>a</code>). Print the <code>n - k + 1</code> answers on one line.
+  Limits: 1 &le; k &le; n &le; 10<sup>5</sup>, -10<sup>9</sup> &le; each number &le; 10<sup>9</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>8 3
+4 2 12 3 8 7 1 9</pre></div>
+    <div><b>Output</b><pre>12 12 12 8 8 9</pre></div>
+  </div>
+  <p class="why"><b>Why?</b> The six windows are [4 2 12], [2 12 3], [12 3 8], [3 8 7], [8 7 1] and [7 1 9]. Their biggest numbers are 12, 12, 12, 8, 8 and 9.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>window of size k</td><td>places <code>i - k + 1</code> to <code>i</code>, for every <code>i</code> from <code>k - 1</code> to <code>n - 1</code></td></tr>
+    <tr><td>slides one place</td><td>one number comes in on the right, one leaves on the left</td></tr>
+    <tr><td>maximum of each window</td><td>n &minus; k + 1 answers, in order</td></tr>
+  </table>
+  <div class="cells"><span class="dim">4</span><span class="dim">2</span><span class="win">12</span><span class="win">3</span><span class="cur">8</span><span>7</span><span>1</span><span>9</span></div>
+  <div class="cells-cap">The window a[2..4] = [12 3 8] (teal; the amber 8 just came in). Its maximum is 12.</div>
+  <p>Think of a queue for a ride where only the tallest of the last k people matters. When a tall person joins, everyone shorter standing in front of them can never be "the tallest"
+  again while that person is in the window, so they may as well step out. That leaves a short line of people, tallest at the front.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"every window of size k"</span><span class="tech">a fixed-size sliding window</span></li>
+    <li><span class="clue">"maximum (or minimum) of each window"</span><span class="tech">a running sum does not work for a maximum; use a deque of indexes</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup>, k can be large</span><span class="tech">O(n &times; k) is too slow; each number must be handled O(1) times</span></li>
+  </ul>
+  <p>This is the "maximum of every window" variation in <a href="#concept-sliding-window">Sliding Window</a>. The window idea alone is not enough: when the biggest number leaves,
+  we need the next biggest at once. The deque keeps exactly those "next biggest" candidates, in order. It is close to the stack in <a href="#problem-next-greater">Next Greater Element</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For every window, scan its <code>k</code> numbers and take the biggest. That is (n &minus; k + 1) &times; k steps. With n = 10<sup>5</sup> and k = 5 &times; 10<sup>4</sup>
+  it is about 2.5 &times; 10<sup>9</sup> steps: too slow. When k is small it is fine, so it can earn partial marks. In the GeeksforGeeks report, the interviewer first asked for exactly this.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Keep a deque <code>dq</code> of <b>indexes</b>. Their values fall from front to back, so <code>a[dq[0]]</code> is the biggest of the window.</li>
+    <li>For each <code>i</code>: if the front index is <code>&le; i - k</code>, it has slid out of the window; pop it from the front.</li>
+    <li>While the back index holds a value <code>&le; a[i]</code>, pop it from the back. That number can never be a maximum again: <code>a[i]</code> is at least as big and stays in the window longer.</li>
+    <li>Push <code>i</code> at the back.</li>
+    <li>Once <code>i &ge; k - 1</code> the window is full: add <code>a[dq[0]]</code> to <code>out</code>.</li>
+  </ol>
+  <p>On the sample (k = 3), <code>dq</code> is shown as index: value, front first:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>a[i]</code></th><th>removed</th><th><code>dq</code> after</th><th>added to <code>out</code></th></tr>
+    <tr><td>0</td><td>4</td><td></td><td>0: 4</td><td></td></tr>
+    <tr><td>1</td><td>2</td><td></td><td>0: 4, 1: 2</td><td></td></tr>
+    <tr><td>2</td><td>12</td><td>back: 1, 0 (2 and 4 are smaller)</td><td>2: 12</td><td>12</td></tr>
+    <tr><td>3</td><td>3</td><td></td><td>2: 12, 3: 3</td><td>12</td></tr>
+    <tr><td>4</td><td>8</td><td>back: 3 (3 is smaller)</td><td>2: 12, 4: 8</td><td>12</td></tr>
+    <tr><td>5</td><td>7</td><td>front: 2 (2 &le; 5 &minus; 3, it left)</td><td>4: 8, 5: 7</td><td>8</td></tr>
+    <tr><td>6</td><td>1</td><td></td><td>4: 8, 5: 7, 6: 1</td><td>8</td></tr>
+    <tr><td>7</td><td>9</td><td>front: 4; back: 6, 5</td><td>7: 9</td><td>9</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> A number is popped from the back only when a bigger-or-equal number arrives after it. That newer number stays in the window at least as long,
+  so the popped one can never be the maximum again. Everything left in <code>dq</code> is inside the window, with values falling from front to back, so the front is the maximum.
+  Each index is pushed once and popped at most once, so all the work together is O(n).</div>
+  <div class="callout note"><b>Memory hook</b> "Old ones leave at the front, small ones leave at the back, the front is the answer."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="sliding-window-max"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: a max-heap with lazy removal.</b> Push <code>(value, index)</code> for every number into a heap that keeps the biggest value on top. Before reading the top for a window,
+  throw away tops whose index has slid out (<code>&le; i - k</code>). Old entries further down are not removed until they reach the top, which is why it is called "lazy".
+  Python's <code>heapq</code> keeps the smallest on top, so the code stores <code>-value</code>.</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th>top of the heap (value @ index)</th><th>what happens</th><th>answer</th></tr>
+    <tr><td>2</td><td>12 @ 2</td><td>inside the window</td><td>12</td></tr>
+    <tr><td>3, 4</td><td>12 @ 2</td><td>still inside</td><td>12, 12</td></tr>
+    <tr><td>5</td><td>12 @ 2</td><td>2 &le; 5 &minus; 3: thrown away; new top 8 @ 4</td><td>8</td></tr>
+    <tr><td>6</td><td>8 @ 4</td><td>inside</td><td>8</td></tr>
+    <tr><td>7</td><td>9 @ 7</td><td>inside</td><td>9</td></tr>
+  </table>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits: about 1.7 million heap steps for n = 10<sup>5</sup>. Prefer it if a heap feels more natural than the deque rule; it is the usual first "better" answer in an interview.</p>
+  <div data-alt="1"></div>
+
+  <p><b>Way 3: blocks of size k.</b> Cut the list into blocks of <code>k</code> places: [4 2 12], [3 8 7], [1 9]. Inside each block, <code>pre[i]</code> is the maximum from the block's start up to
+  <code>i</code>, and <code>suf[i]</code> the maximum from <code>i</code> to the block's end. Any window of size <code>k</code> is the tail of one block plus the head of the next, so its maximum is
+  <code>max(suf[i], pre[i + k - 1])</code>.</p>
+  <table class="mini">
+    <tr><th>place</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+    <tr><th><code>a</code></th><td>4</td><td>2</td><td>12</td><td>3</td><td>8</td><td>7</td><td>1</td><td>9</td></tr>
+    <tr><th><code>pre</code></th><td>4</td><td>4</td><td>12</td><td>3</td><td>8</td><td>8</td><td>1</td><td>9</td></tr>
+    <tr><th><code>suf</code></th><td>12</td><td>12</td><td>12</td><td>8</td><td>8</td><td>7</td><td>9</td><td>9</td></tr>
+  </table>
+  <p>Window 1 (places 1 to 3): <code>max(suf[1], pre[3])</code> = max(12, 3) = 12. Window 5 (places 5 to 7): <code>max(suf[5], pre[7])</code> = max(7, 9) = 9.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
+  <p>It fits the limits and uses only plain arrays: three simple passes, like prefix sums with <code>max</code> in place of <code>+</code>. Prefer it if the deque rules feel slippery.</p>
+  <div data-alt="2"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>dq</code> hold indexes and not values?</b> To know when the front has left the window. At <code>i</code> = 5 the front is index 2 (value 12), and 2 &le; 5 &minus; 3 tells us
+  it is outside the window [3 8 7]. A deque of values would only say "12", with no way to tell where that 12 was.</p>
+  <p><b>Why is the front check an <code>if</code> and not a <code>while</code>?</b> The window start moves by exactly one place per step, so at most one index can leave: index <code>i - k</code>.
+  The indexes in <code>dq</code> rise from front to back, so if it is there, it is at the front. A <code>while</code> would also be correct, just never loops twice.</p>
+  <p><b>Why pop on <code>&lt;=</code> and not only on <code>&lt;</code>?</b> When two numbers are equal, the newer one stays in the window longer, so the older one is never needed.
+  Popping on <code>&lt;</code> only would also give right answers; it just keeps extra equal entries.</p>
+  <p><b>Why does output start at <code>i &ge; k - 1</code>?</b> The first full window is places 0 to <code>k - 1</code>. With k = 3, the first answer is added at <code>i</code> = 2.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Printing before the window is full.</b> There are only <code>n - k + 1</code> answers: 6 for the sample, not 8.</li>
+    <li><b>Forgetting the front check.</b> Without it, the 12 at index 2 would be printed for every later window, giving <code>12 12 12 12 12 12</code>.</li>
+    <li><b>Storing values in the deque.</b> You can no longer tell when the front has left the window.</li>
+    <li><b>Java: <code>==</code> on two <code>Integer</code>s.</b> Compare indexes from the deque with <code>&lt;=</code> or as <code>int</code>; <code>==</code> between two boxed <code>Integer</code> objects can be false for equal numbers above 127.</li>
+  </ul>
+</section>

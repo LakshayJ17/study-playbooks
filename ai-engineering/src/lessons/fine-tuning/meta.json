@@ -1,0 +1,21 @@
+{
+  "id": "fine-tuning",
+  "title": "Fine-Tuning and LoRA",
+  "part": "ship",
+  "order": 210,
+  "minutes": 35,
+  "short": "When training a model further on your own examples is worth it, and how LoRA does it by learning two thin matrices instead of one huge one.",
+  "labs": ["20_lora_math"],
+  "revise": {
+    "idea": "Fine-tuning continues training on your own examples; it teaches habits (style, format, a narrow task) better than facts. Climb the ladder prompt → few-shot → RAG → fine-tune, and prove each step on a held-out eval set. LoRA freezes W and learns A (d × r) and B (r × d), training 2 × d × r numbers.",
+    "remember": "d = 4,096, r = 8: full fine-tuning trains 16,777,216 numbers, LoRA trains 2 × 4,096 × 8 = 65,536, about 0.39% (1 in 256). Facts that change belong in RAG."
+  },
+  "quiz": [
+    {"q": "With d = 1,024 and rank r = 4, how many numbers does LoRA train for one matrix, and what share of the full matrix is that?", "a": "2 × 1,024 × 4 = <b>8,192</b>. The full matrix has 1,024 × 1,024 = 1,048,576, so the share is 8,192 ÷ 1,048,576 = 2r ÷ d = 8 ÷ 1,024 ≈ <b>0.78%</b>."},
+    {"q": "A shop's prices change every week and the bot must quote them. Fine-tune or RAG?", "a": "<b>RAG.</b> Facts that change belong in documents fetched at answer time. A fine-tuned model could keep quoting last week's price with confidence."},
+    {"q": "Why does LoRA start with one of the two matrices set to all zeros?", "a": "Then A·B is all zeros, so W + A·B = W and the model starts exactly as the original. Training moves it only as far as the examples push it."},
+    {"q": "A, rank 1, is [1, 0, 2, 1] and B is [0, 1, 0, -1]. What is row 2 of A·B?", "a": "A[2] × B = 2 × [0, 1, 0, -1] = <b>[0, 2, 0, -2]</b>."},
+    {"q": "Your fine-tuned model scores 98% on its own training examples. Why is that not good news yet?", "a": "It may only have memorised them. Score it, and the base model with your best prompt, on a <b>held-out test set</b> it never saw; only that comparison shows a real gain."},
+    {"q": "About how much memory do the weights of a 7 billion parameter model need in 16-bit numbers, and in 4-bit numbers as in QLoRA?", "a": "16-bit is 2 bytes each: 7 × 10<sup>9</sup> × 2 = <b>14 GB</b>. 4-bit is half a byte: about <b>3.5 GB</b>, a quarter of the memory."}
+  ]
+}

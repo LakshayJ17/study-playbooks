@@ -1,0 +1,110 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">When the data is sorted (or the yes/no answer flips only once), look at the middle, decide which half cannot contain the answer, and throw that half away. Repeat.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A friend thinks of a number between 1 and 100. You guess 50. They say "higher". Now you know 1 to 50 are all wrong, so you guess 75. "Lower". Guess 62... Every guess cuts the possibilities in half. You never need more than 7 guesses, because 100 → 50 → 25 → 13 → 7 → 4 → 2 → 1.</p>
+  <p>Looking up a word in a paper dictionary works the same way: open the middle, see if your word comes before or after, and ignore the other half.</p>
+  <table class="mini">
+    <tr><th>Items to search</th><th>Linear search (check one by one)</th><th>Binary search</th></tr>
+    <tr><td>100</td><td>up to 100 checks</td><td>7 checks</td></tr>
+    <tr><td>10<sup>6</sup> (ten lakh)</td><td>up to 10<sup>6</sup></td><td>20 checks</td></tr>
+    <tr><td>10<sup>9</sup> (hundred crore)</td><td>up to 10<sup>9</sup></td><td>30 checks</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>How it works</h3>
+  <p>We will use one style for every binary search: <b>keep a range <code>lo..hi</code>, check the middle, remember the best answer so far, and keep shrinking</b>. It avoids most off-by-one bugs.</p>
+  <p><b>Use 1: lower bound</b>, the first index where <code>a[i] &ge; x</code>.</p>
+  <ol class="steps">
+    <li>Set <code>lo = 0</code>, <code>hi = n − 1</code>, and <code>ans = n</code> (meaning "not found, would go at the end").</li>
+    <li>While <code>lo &le; hi</code>: <code>mid = lo + (hi − lo) / 2</code>.</li>
+    <li>If <code>a[mid] &ge; x</code>: mid is a possible answer. Save <code>ans = mid</code> and look for an even earlier one: <code>hi = mid − 1</code>.</li>
+    <li>Else <code>a[mid]</code> is too small, and so is everything to its left: <code>lo = mid + 1</code>.</li>
+    <li>When the loop ends, <code>ans</code> is the first index with <code>a[i] &ge; x</code>.</li>
+  </ol>
+  <p><b>Worked example.</b> <code>a = [2, 5, 8, 12, 16, 23, 38, 56]</code>, <code>x = 16</code>.</p>
+  <table class="mini">
+    <tr><th>lo</th><th>hi</th><th>mid</th><th>a[mid]</th><th>Decision</th></tr>
+    <tr><td>0</td><td>7</td><td>3</td><td>12</td><td>12 &lt; 16, go right: lo = 4</td></tr>
+    <tr><td>4</td><td>7</td><td>5</td><td>23</td><td>23 &ge; 16, ans = 5, go left: hi = 4</td></tr>
+    <tr><td>4</td><td>4</td><td>4</td><td>16</td><td>16 &ge; 16, ans = 4, go left: hi = 3</td></tr>
+  </table>
+  <p>Now <code>lo = 4 &gt; hi = 3</code>, so we stop. Answer: index <b>4</b>.</p>
+
+  <p><b>Use 2: binary search on the answer.</b> This is the one that wins hard questions. Many problems ask "what is the <i>minimum</i> X such that something is possible?" (minimum days, minimum speed, minimum capacity). If you can answer "is X enough?" with yes/no, and the answers look like this:</p>
+  <div class="cells"><span class="bad">no</span><span class="bad">no</span><span class="bad">no</span><span class="bad">no</span><span class="ok">yes</span><span class="ok">yes</span><span class="ok">yes</span><span class="ok">yes</span></div>
+  <div class="cells-cap">X = 1, 2, 3, ... the answer flips from "no" to "yes" exactly once</div>
+  <p>then you can binary search on X itself, even though there is no array. Find the first "yes".</p>
+  <p>Example: integer square root of <code>m = 40</code>, the largest <code>v</code> with <code>v × v &le; 40</code>. Ask "is <code>v × v &le; 40</code>?" for v = 0, 1, 2, ...: yes, yes, ..., yes (v = 6, since 36 &le; 40), then no from v = 7 (49 &gt; 40). Binary search finds the last "yes": <b>6</b>.</p>
+  <p>In the code (<code>int_sqrt</code>, Java: <code>intSqrt</code>) the guess is called <code>mid</code>. It starts with <code>lo = 0</code>, <code>hi = min(m, 10<sup>9</sup>) = 40</code> and <code>ans = 0</code>. This time a "yes" saves <code>ans = mid</code> and moves <b>right</b> (<code>lo = mid + 1</code>), because we want the <i>last</i> yes:</p>
+  <table class="mini">
+    <tr><th>lo</th><th>hi</th><th>mid</th><th>mid × mid</th><th>Decision</th></tr>
+    <tr><td>0</td><td>40</td><td>20</td><td>400</td><td>400 &gt; 40, no: hi = 19</td></tr>
+    <tr><td>0</td><td>19</td><td>9</td><td>81</td><td>81 &gt; 40, no: hi = 8</td></tr>
+    <tr><td>0</td><td>8</td><td>4</td><td>16</td><td>16 &le; 40, yes: ans = 4, lo = 5</td></tr>
+    <tr><td>5</td><td>8</td><td>6</td><td>36</td><td>36 &le; 40, yes: ans = 6, lo = 7</td></tr>
+    <tr><td>7</td><td>8</td><td>7</td><td>49</td><td>49 &gt; 40, no: hi = 6</td></tr>
+  </table>
+  <p>Now <code>lo = 7 &gt; hi = 6</code>, so we stop with <code>ans = 6</code>. Five checks instead of trying 0, 1, 2, ..., 7 one by one.</p>
+  <div class="callout tip"><b>Why mid = lo + (hi − lo) / 2?</b> It equals <code>(lo + hi) / 2</code>, but in Java <code>lo + hi</code> can overflow an <code>int</code> once the total passes about 2.1 &times; 10<sup>9</sup> (for example, lo and hi both around 1.5 &times; 10<sup>9</sup>). Writing it this way never overflows. Python integers never overflow, but the same habit costs nothing.</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <div data-tracer="binary-search"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>Task: read <code>n</code> and <code>x</code>, then <code>n</code> sorted numbers, then <code>m</code>. Print (1) the first index with <code>a[i] &ge; x</code> (or <code>n</code> if none) and (2) the integer square root of <code>m</code>, found by binary search on the answer.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(log n) and O(log m)</span><span>Space: O(1) besides the array</span></p>
+  <p>On the worked example (input <code>8 16</code>, the array above, then <code>40</code>) it prints <code>4</code> and then <code>6</code>, the same as the player.</p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"sorted array" + "find", "first occurrence", "last occurrence"</span><span class="tech">lower bound / upper bound</span></li>
+    <li><span class="clue">"minimum X such that ...", "least number of days / speed / capacity"</span><span class="tech">binary search on the answer, find first "yes"</span></li>
+    <li><span class="clue">"maximum X such that ..." (max minimum distance, max pages)</span><span class="tech">binary search on the answer, find last "yes"</span></li>
+    <li><span class="clue">constraints like values up to 10<sup>9</sup> or 10<sup>18</sup></span><span class="tech">the answer range is huge but log<sub>2</sub> of it is ~30–60</span></li>
+    <li><span class="clue">"count of elements less than x" in a sorted list</span><span class="tech">lower bound gives the count directly</span></li>
+    <li><span class="clue">"rotated sorted array", "peak element"</span><span class="tech">binary search with a smarter half rule</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> The data is not sorted and you cannot sort it (positions matter). Or the yes/no answer goes back and forth (no, yes, no, yes): then there is no single flip point to find.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>ans</code> start at <code>n</code> in <code>lower_bound</code> (Java: <code>lowerBound</code>)?</b> If no value is big enough, the loop never saves anything, and <code>ans</code> must still mean something. With <code>a = [1, 2, 3, 4, 5]</code> and <code>x = 100</code>, every check says "too small", so the code prints <code>5</code>, which is <code>n</code>: "100 would go after the last item".</p>
+  <p><b>Why <code>hi = mid − 1</code> and not <code>hi = mid</code>, when <code>mid</code> might be the answer?</b> It is already saved in <code>ans</code>, so we lose nothing by dropping it. And <code>hi = mid</code> can get stuck: in the last row of the first table, <code>lo = hi = mid = 4</code>, so <code>hi = mid</code> would leave the range as 4..4 forever.</p>
+  <p><b>Why does a "yes" move left in <code>lower_bound</code> but right in <code>int_sqrt</code>?</b> <code>lower_bound</code> wants the <i>first</i> yes (the smallest index with <code>a[i] &ge; 16</code>), so after a yes it looks for an earlier one. <code>int_sqrt</code> wants the <i>last</i> yes (the biggest <code>mid</code> with <code>mid × mid &le; 40</code>), so after a yes it looks for a bigger one.</p>
+  <p><b>Why <code>hi = min(m, 10<sup>9</sup>)</code>, and why <code>long</code> in Java?</b> The answer is never more than <code>m</code> (for <code>m = 40</code> that gives 40), and never more than 10<sup>9</sup> because 10<sup>9</sup> × 10<sup>9</sup> = 10<sup>18</sup>, the largest <code>m</code>. Even a middle guess like <code>mid = 500,000,000</code> gives <code>mid × mid</code> = 2.5 × 10<sup>17</sup>, far past an <code>int</code>'s limit of about 2.1 × 10<sup>9</sup>, so <code>lo</code>, <code>hi</code> and <code>mid</code> are <code>long</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Infinite loop.</b> Every branch must move <code>lo</code> or <code>hi</code> past <code>mid</code> (<code>mid + 1</code> or <code>mid − 1</code>). Writing <code>lo = mid</code> with <code>lo &le; hi</code> can loop forever.</li>
+    <li><b>Overflow in mid or in the check.</b> Use <code>lo + (hi − lo) / 2</code>, and compute <code>mid × mid</code> in <code>long</code> (Java).</li>
+    <li><b>Wrong initial range.</b> For binary search on the answer, <code>lo</code> must be a value that could be the answer and <code>hi</code> must be large enough to surely be "yes".</li>
+    <li><b>Searching an unsorted array.</b> Sort first, or the halves you throw away may contain the answer.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Variations you will meet</h3>
+  <ul>
+    <li><b>First and last occurrence:</b> lower bound for the first; "first index with <code>a[i] &gt; x</code>" minus 1 for the last. See <a href="#problem-first-occurrence">First Occurrence</a>.</li>
+    <li><b>Minimum days to make m bouquets / minimum eating speed:</b> binary search on days or speed; the check is a simple loop. See <a href="#problem-min-eating-speed">Minimum Speed to Finish in Time</a>.</li>
+    <li><b>Search in a rotated sorted array:</b> one half around <code>mid</code> is always sorted; check whether the target lies inside that half. See <a href="#problem-rotated-search">Search in a Rotated Sorted Array</a>.</li>
+    <li><b>Allocate books / split array largest sum:</b> binary search on the maximum allowed load, greedily check how many groups it needs.</li>
+    <li><b>Library calls:</b> Python <code>bisect_left</code> / <code>bisect_right</code>, Java <code>Arrays.binarySearch</code> (careful: with duplicates it returns any match, not the first).</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Check the middle, save if good, throw away the useless half."</div>
+</section>

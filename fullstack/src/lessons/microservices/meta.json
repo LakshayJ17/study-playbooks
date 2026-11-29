@@ -1,0 +1,21 @@
+{
+  "id": "microservices",
+  "title": "Microservices and Resilience",
+  "part": "senior",
+  "order": 340,
+  "minutes": 70,
+  "short": "When to split a system into services, how they talk, and how to stop one slow service from taking down the rest: timeouts, retries, circuit breakers, idempotency and sagas.",
+  "labs": ["10_circuit_breaker"],
+  "revise": {
+    "idea": "Microservices buy independent deploys and scaling at the price of network calls that fail. Every remote call needs a timeout, careful retries (backoff with jitter, only for idempotent work), a circuit breaker and a bulkhead. Cross-service changes use sagas with compensations, and events leave through a transactional outbox.",
+    "remember": "Five services at 99.9% each give 0.999^5 ≈ 99.5% for a request that needs all of them. Backoff: 100, 200, 400, 800 ms ceilings, with a random wait below each."
+  },
+  "quiz": [
+    {"q": "A request passes through 4 services, each available 99.9% of the time. Roughly how available is the request?", "a": "0.999<sup>4</sup> ≈ <b>99.6%</b>. Availability multiplies along a chain of synchronous calls."},
+    {"q": "Why add random jitter to exponential backoff?", "a": "Without it, all clients that failed together retry at the same moments (100, 300, 700 ms ...) and hit the recovering service in synchronised waves. Jitter spreads the retries out."},
+    {"q": "A circuit breaker is OPEN. What happens to a call, and what happens when the open time is over?", "a": "The call fails immediately without reaching the service (or a fallback is returned). After the open time the breaker goes <b>HALF-OPEN</b> and lets a few trial calls through: success closes it, a failure opens it again."},
+    {"q": "The client retries a payment because the response was lost. How do you avoid charging twice?", "a": "An <b>idempotency key</b>: the client sends the same unique key with every retry; the server stores the key with the result under a unique constraint and returns the stored result for a repeated key."},
+    {"q": "In an order saga, payment succeeded but inventory reservation failed. What happens?", "a": "Compensating actions run in reverse order: refund the payment, then cancel the order. A saga has no global rollback; it undoes completed steps with new actions."},
+    {"q": "Why not just save the order and then publish the event to Kafka?", "a": "That is a dual write: a crash between the two loses the event (or publishing first can announce an order that was rolled back). The <b>transactional outbox</b> writes the event into a table in the same local transaction, and a relay publishes it."}
+  ]
+}

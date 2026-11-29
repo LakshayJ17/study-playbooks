@@ -1,0 +1,327 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">JavaScript does one thing at a time. Slow work such as timers and network calls is handed off, and when it is ready its callback waits in a queue. The <b>event loop</b> picks those callbacks up in a fixed order whenever the code in hand has finished.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A small restaurant has <b>one cook</b>. The cook never stands and watches rice boil. They set a timer and carry on with the dish in hand. Two things can be waiting for them:</p>
+  <ul>
+    <li><b>Small follow-ups</b> for the dish in hand ("add salt, then plate it"). The cook does all of these before looking at anything new.</li>
+    <li><b>New tickets</b> on the rail: a timer that rang, a new order. The cook takes <b>one</b> ticket at a time, and after each one handles any follow-ups again.</li>
+  </ul>
+  <p>In JavaScript the cook is the <b>call stack</b>, the follow-ups are <b>microtasks</b>, and the tickets are <b>tasks</b>.</p>
+  <svg viewBox="0 0 620 250" width="100%" role="img" aria-label="The call stack on the left runs one thing at a time. It hands waiting work to timers and the network, outside your code. When ready, their callbacks join the task queue. The microtask queue holds promise callbacks. The event loop moves microtasks to the stack first, all of them, then one task.">
+    <rect class="d-hl" x="20" y="20" width="180" height="216" rx="10"/>
+    <text class="d-text" x="40" y="48">Call stack</text>
+    <text class="d-muted" x="40" y="68">one thing at a time</text>
+    <rect class="d-box" x="36" y="150" width="148" height="32" rx="6"/>
+    <text class="d-muted" x="66" y="171">console.log</text>
+    <rect class="d-box" x="36" y="188" width="148" height="32" rx="6"/>
+    <text class="d-muted" x="66" y="209">main script</text>
+
+    <rect class="d-box" x="300" y="20" width="290" height="56" rx="8"/>
+    <text class="d-text" x="316" y="44">Timers, network, files</text>
+    <text class="d-muted" x="316" y="64">the waiting happens outside your code</text>
+    <rect class="d-amber" x="300" y="100" width="290" height="56" rx="8"/>
+    <text class="d-text" x="316" y="124">Microtask queue</text>
+    <text class="d-muted" x="316" y="144">promise callbacks, code after await</text>
+    <rect class="d-box" x="300" y="180" width="290" height="56" rx="8"/>
+    <text class="d-text" x="316" y="204">Task queue</text>
+    <text class="d-muted" x="316" y="224">timer callbacks, clicks, replies</text>
+
+    <line class="d-arrow" x1="200" y1="48" x2="294" y2="48"/>
+    <path class="d-arrow" d="M 286 42 L 294 48 L 286 54"/>
+    <text class="d-muted" x="214" y="40">hand off</text>
+    <path class="d-arrow" d="M 590 48 H 608 V 208 H 596"/>
+    <path class="d-arrow" d="M 602 202 L 594 208 L 602 214"/>
+    <line class="d-arrow" x1="300" y1="128" x2="206" y2="128"/>
+    <path class="d-arrow" d="M 214 122 L 206 128 L 214 134"/>
+    <text class="d-muted" x="222" y="120">1st: all</text>
+    <line class="d-arrow" x1="300" y1="208" x2="206" y2="208"/>
+    <path class="d-arrow" d="M 214 202 L 206 208 L 214 214"/>
+    <text class="d-muted" x="222" y="200">2nd: one</text>
+  </svg>
+  <p>The arrow on the right is the timer ringing: its callback joins the task queue. The two arrows into the stack are the event loop's choices, always in that order.</p>
+</section>
+
+<section class="part">
+  <h3>Why one thread?</h3>
+  <p>A <b>thread</b> is one line of work the computer follows, step by step. Java programs often use many threads at once. JavaScript was made for web pages, where two threads changing the same page together would be chaos. So your JavaScript runs on <b>one thread</b> with one <b>call stack</b>: the same stack you know from recursion in DSA, holding the function calls in progress.</p>
+  <p>One thread is simple, but it has a cost. If a function takes 2 seconds, nothing else happens for 2 seconds: buttons do not respond, the page cannot scroll. So JavaScript never <b>waits</b> on the stack. Anything slow is <b>asynchronous</b>: you start it, hand over a function to call when it is done, and move on at once.</p>
+</section>
+
+<section class="part">
+  <h3>Callbacks</h3>
+  <p>A <b>callback</b> is a function you pass to someone else to call later. <code>setTimeout(fn, 300)</code> means "call <code>fn</code> after at least 300 ms". Run this and notice that the line written last prints second.</p>
+  <textarea data-play="js" data-name="Try it: callbacks run later">
+console.log('1. order placed');
+setTimeout(() => console.log('4. food ready (300 ms)'), 300);
+setTimeout(() => console.log('3. drinks ready (100 ms)'), 100);
+console.log('2. the cook takes the next order');
+
+// A callback in the Node style: the first argument is an error, or null
+function getUser(id, callback) {
+  setTimeout(() => {
+    if (id <= 0) callback(new Error('no user with id ' + id));
+    else callback(null, { id, name: 'Asha' });
+  }, 200);
+}
+getUser(7, (err, user) => {
+  if (err) return console.log('failed:', err.message);
+  console.log('got user (200 ms):', user.name);
+});
+</textarea>
+  <p>Callbacks work, but when each step needs the one before, they nest deeper and deeper. Every level repeats its own error check. People call this shape <b>callback hell</b>.</p>
+  <pre data-snip="javascript">getUser(1, (err, user) =&gt; {
+  if (err) return showError(err);
+  getOrders(user, (err, orders) =&gt; {
+    if (err) return showError(err);
+    getInvoice(orders[0], (err, invoice) =&gt; {
+      if (err) return showError(err);
+      show(invoice);            // three levels deep, and growing
+    });
+  });
+});</pre>
+</section>
+
+<section class="part">
+  <h3>Promises</h3>
+  <p>A <b>promise</b> is an object that stands for a value that will arrive later, like the token you get at a food counter. It is always in one of three states:</p>
+  <svg viewBox="0 0 560 160" width="100%" role="img" aria-label="A promise starts pending. resolve with a value makes it fulfilled. reject with an error makes it rejected. Once settled it never changes.">
+    <rect class="d-amber" x="20" y="54" width="150" height="48" rx="8"/>
+    <text class="d-text" x="62" y="83">pending</text>
+    <line class="d-arrow" x1="170" y1="70" x2="364" y2="38"/>
+    <path class="d-arrow" d="M 355 34 L 364 38 L 357 45"/>
+    <text class="d-muted" x="218" y="40">resolve(value)</text>
+    <line class="d-arrow" x1="170" y1="86" x2="364" y2="120"/>
+    <path class="d-arrow" d="M 357 113 L 364 120 L 355 124"/>
+    <text class="d-muted" x="222" y="128">reject(error)</text>
+    <rect class="d-ok" x="370" y="14" width="170" height="48" rx="8"/>
+    <text class="d-text" x="388" y="43">fulfilled: a value</text>
+    <rect class="d-bad" x="370" y="96" width="170" height="48" rx="8"/>
+    <text class="d-text" x="388" y="125">rejected: an error</text>
+  </svg>
+  <p>Fulfilled and rejected together are called <b>settled</b>. Once settled, a promise never changes again. You react to it with three methods:</p>
+  <ul>
+    <li><code>.then(fn)</code> runs <code>fn(value)</code> when it is fulfilled. Whatever <code>fn</code> returns becomes the value of the <b>next</b> promise, so you can chain steps. If <code>fn</code> returns a promise, the chain waits for it.</li>
+    <li><code>.catch(fn)</code> runs <code>fn(error)</code> if any earlier step failed. One catch at the end covers the whole chain.</li>
+    <li><code>.finally(fn)</code> runs either way, for clean-up such as hiding a spinner.</li>
+  </ul>
+  <p>Run it, then change <code>getUser(1)</code> to <code>getUser(0)</code> and watch the chain jump straight to <code>catch</code>.</p>
+  <textarea data-play="js" data-name="Try it: a promise chain">
+function getUser(id) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (id > 0) resolve({ id, name: 'Asha' });
+      else reject(new Error('no user with id ' + id));
+    }, 100);
+  });
+}
+function getOrders(user) {
+  const orders = [{ item: 'Pen', price: 20 }, { item: 'Bag', price: 799 }];
+  return new Promise(resolve => {
+    setTimeout(() => resolve(orders), 100);
+  });
+}
+
+console.log('asking for user 1');
+getUser(1)
+  .then(user => {
+    console.log('got user:', user.name);
+    return getOrders(user);            // the next then waits for this promise
+  })
+  .then(orders => console.log('orders:', orders.map(o => o.item)))
+  .catch(err => console.log('failed:', err.message))
+  .finally(() => console.log('done (finally runs either way)'));
+console.log('this line does not wait');
+</textarea>
+</section>
+
+<section class="part">
+  <h3>async and await</h3>
+  <p><code>async</code> and <code>await</code> are a cleaner way to write the same promise code, so it reads top to bottom like ordinary code.</p>
+  <ul>
+    <li>An <code>async</code> function <b>always returns a promise</b>. Returning <code>5</code> really returns a promise of 5; throwing an error returns a rejected promise.</li>
+    <li><code>await somePromise</code> pauses <b>this function only</b> until the promise settles, then gives you its value, or throws its error. The thread is not blocked: other code runs during the pause.</li>
+    <li>Errors are handled with an ordinary <code>try { } catch (err) { } finally { }</code>.</li>
+  </ul>
+  <p>Run it. <code>showOrders(1)</code> succeeds and <code>showOrders(0)</code> fails into the catch block. Try removing the <code>try</code> and <code>catch</code> to see what an unhandled error looks like.</p>
+  <textarea data-play="js" data-name="Try it: async, await and try/catch">
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function getUser(id) {
+  await wait(100);                          // pretend this is the network
+  if (id <= 0) throw new Error(`no user with id ${id}`);
+  return { id, name: 'Asha' };
+}
+async function getOrders(user) {
+  await wait(100);
+  return [{ item: 'Pen', price: 20 }, { item: 'Bag', price: 799 }];
+}
+
+async function showOrders(id) {
+  try {
+    const user = await getUser(id);
+    const orders = await getOrders(user);
+    const total = orders.reduce((sum, o) => sum + o.price, 0);
+    console.log(`${user.name} has ${orders.length} orders worth ₹${total}`);
+  } catch (err) {
+    console.log('could not load:', err.message);
+  } finally {
+    console.log(`finished id ${id}`);
+  }
+}
+
+async function main() {
+  await showOrders(1);
+  await showOrders(0);
+  const p = showOrders(1);         // no await: we get the promise itself
+  console.log('returned a promise:', typeof p.then === 'function');
+  await p;
+}
+main();
+</textarea>
+  <p>In real code the waiting is usually a network call with <code>fetch</code>:</p>
+  <pre data-snip="javascript" data-name="api.js">async function loadUser(id) {
+  const res = await fetch(`/api/users/${id}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);  // fetch does not throw on 404 or 500
+  return res.json();                                   // also a promise
+}</pre>
+</section>
+
+<section class="part">
+  <h3>Waiting for several things: all, allSettled, race</h3>
+  <p>A page often needs a profile, orders and offers. Awaiting them one by one adds the times up. If they do not depend on each other, start them all and wait together.</p>
+  <table class="mini">
+    <tr><th>Method</th><th>Fulfils when</th><th>Rejects when</th><th>Use it for</th></tr>
+    <tr><td><code>Promise.all</code></td><td>every promise fulfils; values in the same order</td><td>the <b>first</b> one rejects</td><td>you need every result</td></tr>
+    <tr><td><code>Promise.allSettled</code></td><td>every promise settles, with each <code>status</code></td><td>never</td><td>show what worked, report what failed</td></tr>
+    <tr><td><code>Promise.race</code></td><td>the first one settles, if it fulfilled</td><td>the first one settles, if it rejected</td><td>a time limit: race a request against a timer</td></tr>
+    <tr><td><code>Promise.any</code></td><td>the first one fulfils</td><td>all of them reject</td><td>try several servers, take the first answer</td></tr>
+  </table>
+  <p>Run it and compare the two timings. Then make <code>offers</code> fail too in the allSettled line.</p>
+  <textarea data-play="js" data-name="Try it: Promise.all, allSettled and race">
+// A fake request: after ms milliseconds it gives back value,
+// or fails with that text when fail is true
+function wait(ms, value, fail) {
+  return new Promise((resolve, reject) => setTimeout(() => {
+    if (fail) reject(new Error(value));
+    else resolve(value);
+  }, ms));
+}
+function about(start) {   // elapsed time, rounded to 50 ms
+  return `about ${Math.round((Date.now() - start) / 50) * 50} ms`;
+}
+
+async function main() {
+  let start = Date.now();
+  const a = await wait(150, 'profile');
+  const b = await wait(50, 'orders');
+  const c = await wait(100, 'offers');
+  console.log('one by one:', [a, b, c], about(start)); // 150+50+100
+
+  start = Date.now();
+  const all = await Promise.all([
+    wait(150, 'profile'), wait(50, 'orders'), wait(100, 'offers'),
+  ]);
+  console.log('Promise.all:', all, about(start));      // the slowest
+
+  try {
+    await Promise.all([
+      wait(150, 'profile'), wait(50, 'orders failed', true),
+    ]);
+  } catch (e) {
+    console.log('Promise.all rejected:', e.message);
+  }
+
+  const settled = await Promise.allSettled([
+    wait(150, 'profile'), wait(50, 'orders failed', true),
+  ]);
+  for (const r of settled) {
+    const detail = r.status === 'fulfilled' ? r.value : r.reason.message;
+    console.log('allSettled:', r.status, detail);
+  }
+
+  const winner = await Promise.race([
+    wait(150, 'slow server'), wait(50, 'fast server'),
+  ]);
+  console.log('Promise.race winner:', winner);
+}
+main();
+</textarea>
+</section>
+
+<section class="part">
+  <h3>The event loop, exactly</h3>
+  <p>Now the precise rule. A <b>task</b> (some books say <b>macrotask</b>) is a big unit of work: the main script itself, a timer callback, a click handler, a network reply. A <b>microtask</b> is a small follow-up: a <code>.then</code> callback, the rest of an async function after <code>await</code>, or a function given to <code>queueMicrotask</code>.</p>
+  <ol class="steps">
+    <li>Run the current task (at first, your whole script) until the call stack is empty.</li>
+    <li>Run <b>every</b> microtask in the microtask queue, front to back. If a microtask adds another, run that too, until the queue is empty.</li>
+    <li>The browser may redraw the screen here.</li>
+    <li>Take <b>one</b> task from the task queue and go back to step 1.</li>
+  </ol>
+  <p>Here is the classic interview snippet. Predict the printed order before you read on.</p>
+  <pre data-snip="javascript">console.log('A');
+setTimeout(() =&gt; console.log('B'), 0);
+Promise.resolve().then(() =&gt; console.log('C'));
+queueMicrotask(() =&gt; console.log('D'));
+console.log('E');</pre>
+  <p>Answer: <b>A E C D B</b>. A and E are plain lines in the script (step 1). C and D are microtasks, queued in that order (step 2). B is a task, so it waits for everything else (step 4), even with 0 ms.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player runs that snippet one step at a time and shows the call stack, both queues and the console. Each line of the box is one statement: <code>log A</code> is <code>console.log('A')</code>, <code>timeout B</code> is <code>setTimeout</code> with 0 ms, <code>then C</code> is a promise <code>.then</code>, and <code>microtask D</code> is <code>queueMicrotask</code>. Then try changing line 2 to <code>timeout B: then F</code>, which queues a promise callback from inside the timer, and add a line <code>timeout G</code>. Where does F land?</p>
+  <div data-tracer="event-loop"></div>
+  <p>Now run the real thing. Swap lines around, or add <code>setTimeout</code> inside a <code>then</code>, and predict before you press Run.</p>
+  <textarea data-play="js" data-name="Try it: predict the order">
+console.log('A');
+setTimeout(() => console.log('B'), 0);
+Promise.resolve().then(() => console.log('C'));
+queueMicrotask(() => console.log('D'));
+console.log('E');
+
+// Puzzle 2 runs after the first one, once its timer fires
+setTimeout(() => {
+  console.log('--- puzzle 2 ---');
+  async function f() {
+    console.log('f starts');
+    await null;                       // the rest becomes a microtask
+    console.log('f continues');
+  }
+  f();
+  console.log('after calling f');
+}, 50);
+</textarea>
+  <div class="callout note"><b>A first look: the Node event loop serving many requests</b> <a href="#lesson-node-express">Node.js</a> runs servers with this same single thread and event loop. While request 1 waits 50 ms for the database, the thread is free, so it accepts requests 2, 3 and 4 and starts their database calls too. The waiting itself is done by the operating system and a small pool of helper threads inside Node, not by your code. This is why one Node process can keep thousands of slow connections open, and also why one heavy calculation in a handler makes <b>every</b> user wait. Node also has <code>process.nextTick</code>, which runs even before promise callbacks; you will rarely need it.</div>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab runs six small snippets in Node, records the order in which their lines print, and checks it against the rule: the classic snippet above, a microtask inside a timer, <code>await</code>, a long <code>then</code> chain, a busy loop that blocks a timer, and three fake requests sharing one thread.</p>
+  <div data-lab="02_event_loop"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"What is the output?"</b> Expect a snippet like the one above. Name each line's kind (sync, microtask, task), then apply the rule out loud. Interviewers care more about the reasoning than the answer.</li>
+    <li><b>"Explain the event loop."</b> One call stack; slow work handed to the browser or Node; callbacks queue up; after each task, all microtasks run before the next task. Mention that a long synchronous loop blocks everything.</li>
+    <li><b>"Promises versus async/await?"</b> Same thing underneath: await is a nicer way to write <code>.then</code>, and try/catch replaces <code>.catch</code>. An async function always returns a promise.</li>
+    <li><b>"Promise.all versus allSettled?"</b> all rejects at the first failure; allSettled always gives every outcome. Also say that independent requests should run in parallel, not one <code>await</code> after another.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Forgetting await.</b> <code>const user = getUser(1)</code> gives a promise, not a user. <code>user.name</code> is then <code>undefined</code>.</li>
+    <li><b>await inside forEach.</b> forEach does not wait for async callbacks. Use <code>for...of</code> with await, or <code>Promise.all(items.map(...))</code>.</li>
+    <li><b>Needless one-by-one awaits.</b> Three independent requests awaited in a row take the sum of their times. Start them together with <code>Promise.all</code>.</li>
+    <li><b>No error handling.</b> A rejected promise with no <code>catch</code> or try/catch becomes an "unhandled rejection". In Node this stops the process by default.</li>
+    <li><b>Trusting fetch to throw.</b> fetch only rejects when the network fails. A 404 or 500 still fulfils, so check <code>res.ok</code>.</li>
+    <li><b>Thinking setTimeout 0 means now.</b> It means "after the current code and all microtasks". It is also only a minimum delay; a busy thread makes it later.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Stack first, then all the micros, then one macro, and repeat. A E C D B."</div>
+</section>

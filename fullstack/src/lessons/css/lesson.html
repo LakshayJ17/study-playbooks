@@ -1,0 +1,307 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>CSS</b> (Cascading Style Sheets) picks elements with <b>selectors</b> and sets how they look. The <b>box model</b> decides how big each element is, and <b>Flexbox</b> and <b>Grid</b> decide where the boxes go.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a school dress code. The general rule says every student wears a white shirt. A rule for Class 10 says they wear a blue tie. A note for one student, Ravi, says he may wear a cap. When rules disagree, the <b>more specific</b> rule wins: Ravi's note beats the class rule, which beats the general rule.</p>
+  <p>CSS works the same way. <code>p</code> is a rule for every paragraph, <code>.note</code> is a rule for a group (a <b>class</b>), and <code>#intro</code> is a rule for one element (an <b>id</b>).</p>
+</section>
+
+<section class="part">
+  <h3>How a CSS rule looks</h3>
+  <pre data-snip="css" data-name="style.css">/* selector    { property: value; } */
+p              { color: #333; line-height: 1.6; }
+.note          { background: #fff7e0; padding: 12px; }
+#intro         { font-size: 1.25rem; }
+nav a          { text-decoration: none; }   /* every a inside a nav */
+button:hover   { background: #e8eef5; }      /* while the mouse is over it */
+input[type="email"] { width: 100%; }</pre>
+  <table class="mini">
+    <tr><th>Selector</th><th>Picks</th></tr>
+    <tr><td><code>p</code></td><td>every element of that <b>type</b></td></tr>
+    <tr><td><code>.note</code></td><td>every element with <code>class="note"</code></td></tr>
+    <tr><td><code>#intro</code></td><td>the one element with <code>id="intro"</code></td></tr>
+    <tr><td><code>nav a</code></td><td><code>a</code> elements anywhere inside a <code>nav</code> (a <b>descendant</b>); <code>nav &gt; a</code> means direct children only</td></tr>
+    <tr><td><code>[type="email"]</code></td><td>elements with that <b>attribute</b> value</td></tr>
+    <tr><td><code>:hover</code>, <code>:focus</code>, <code>:first-child</code></td><td><b>pseudo-classes</b>: elements in a certain state or position</td></tr>
+    <tr><td><code>::before</code>, <code>::placeholder</code></td><td><b>pseudo-elements</b>: a part of an element</td></tr>
+  </table>
+  <p>CSS usually lives in its own file, linked from the HTML head with <code>&lt;link rel="stylesheet" href="style.css"&gt;</code>. It can also sit in a <code>&lt;style&gt;</code> block, as in the playgrounds here.</p>
+</section>
+
+<section class="part">
+  <h3>The cascade and specificity, counted</h3>
+  <p>When two rules set the same property on the same element, the browser decides in this order:</p>
+  <ol class="steps">
+    <li><b>Importance:</b> a declaration marked <code>!important</code> beats normal ones.</li>
+    <li><b>Specificity:</b> the more specific selector wins.</li>
+    <li><b>Order:</b> if they are equally specific, the rule written later wins.</li>
+  </ol>
+  <p><b>Specificity</b> is three counts, written (ids, classes, elements). Classes include attribute selectors and pseudo-classes; elements include pseudo-elements. Here is one worked out:</p>
+  <div class="formula">#intro p.note
+
+ids:       #intro          1
+classes:   .note           1
+elements:  p               1
+
+specificity = (1, 1, 1)</div>
+  <table class="mini">
+    <tr><th>Selector</th><th>(ids, classes, elements)</th></tr>
+    <tr><td><code>p</code></td><td>(0, 0, 1)</td></tr>
+    <tr><td><code>.note</code></td><td>(0, 1, 0)</td></tr>
+    <tr><td><code>p.note</code></td><td>(0, 1, 1)</td></tr>
+    <tr><td><code>nav ul li a:hover</code></td><td>(0, 1, 4)</td></tr>
+    <tr><td><code>#intro p.note</code></td><td>(1, 1, 1)</td></tr>
+  </table>
+  <p>Compare the counts from the left, like comparing dates written year-month-day. The first number that differs decides. So one id, (1, 0, 0), beats eleven classes, (0, 11, 0). An <b>inline style</b> (a <code>style</code> attribute written on the element itself) beats any selector, and <code>!important</code> beats both. That is why reaching for them makes CSS hard to change later.</p>
+  <p>Some properties are also <b>inherited</b>: a child takes its parent's <code>color</code> and <code>font</code> unless a rule says otherwise. Sizes and spacing, such as <code>margin</code> and <code>border</code>, are not inherited.</p>
+  <p>The paragraph below matches all three rules. Predict its colour, run it, then delete the <code>#intro</code> rule and run again.</p>
+  <textarea data-play="html" data-name="Try it: which rule wins?">
+<p id="intro" class="note">Which colour am I?</p>
+
+<style>
+  p      { color: black; }   /* (0, 0, 1) */
+  .note  { color: green; }   /* (0, 1, 0) */
+  #intro { color: blue; }    /* (1, 0, 0) */
+</style>
+
+<script>
+  const names = { "rgb(0, 0, 0)": "black", "rgb(0, 128, 0)": "green", "rgb(0, 0, 255)": "blue" };
+  const colour = getComputedStyle(document.getElementById("intro")).color;
+  console.log("The paragraph is", names[colour] || colour);
+</script>
+  </textarea>
+</section>
+
+<section class="part">
+  <h3>The box model</h3>
+  <p>Every element is a rectangle made of four layers. Think of a framed photo on a wall: the photo is the <b>content</b>, the card mount around it is the <b>padding</b>, the wooden frame is the <b>border</b>, and the empty wall between frames is the <b>margin</b>.</p>
+  <svg viewBox="0 0 640 290" width="100%" role="img" aria-label="Four nested boxes. The outer one is the margin, then the border, then the padding, and in the middle the content, 200 pixels wide. Below: 200 plus 2 times 20 plus 2 times 5 equals 250 pixels visible; plus 2 times 10 equals 270 pixels with margins.">
+    <rect class="d-amber" x="40" y="10" width="560" height="232" rx="6"/>
+    <text class="d-muted" x="56" y="32">margin 10px (outside, invisible)</text>
+    <rect class="d-hl" x="80" y="44" width="480" height="168" rx="4"/>
+    <text class="d-muted" x="96" y="66">border 5px</text>
+    <rect class="d-box" x="110" y="78" width="420" height="110" rx="3"/>
+    <text class="d-muted" x="126" y="100">padding 20px (inside, takes the background)</text>
+    <rect class="d-ok" x="190" y="114" width="260" height="52" rx="3"/>
+    <text class="d-text" x="320" y="145" text-anchor="middle">content: width 200px</text>
+    <text class="d-text" x="320" y="268" text-anchor="middle">200 + 2×20 + 2×5 = 250px visible, + 2×10 = 270px with margins</text>
+  </svg>
+  <p>By default, <code>width</code> sets the content only. This is <code>box-sizing: content-box</code>. So a box with <code>width: 200px; padding: 20px; border: 5px solid; margin: 10px</code> is really:</p>
+  <div class="formula">content-box:
+  visible width = 200 + 2×20 + 2×5 = 250px
+  space taken   = 250 + 2×10      = 270px
+
+border-box (width includes padding and border):
+  content       = 200 − 2×20 − 2×5 = 150px
+  visible width = 200px
+  space taken   = 200 + 2×10      = 220px</div>
+  <p>With <code>box-sizing: border-box</code>, the width you write is the width you see, which makes layouts much easier to plan. Many projects start their CSS with this line:</p>
+  <pre data-snip="css">*, *::before, *::after { box-sizing: border-box; }</pre>
+  <p>Step through the sums in the player. Try a padding of <code>100</code> with border-box, or switch to <code>border-box</code> and watch the visible width stay put.</p>
+  <div data-tracer="css"></div>
+  <p>The same two boxes in a real browser. <code>offsetWidth</code> reports the visible width. Change the padding and predict both numbers before you run it.</p>
+  <textarea data-play="html" data-name="Try it: content-box and border-box">
+<div class="box a">content-box</div>
+<div class="box b">border-box</div>
+
+<style>
+  .box { width: 200px; padding: 20px; border: 5px solid #6a9e86; margin: 10px; background: #eef5f1; }
+  .a { box-sizing: content-box; }
+  .b { box-sizing: border-box; }
+</style>
+
+<script>
+  // This practice frame gets its size a moment after it loads: wait for it, then measure.
+  function measure() {
+    if (window.innerWidth === 0) { requestAnimationFrame(measure); return; }
+    for (const el of document.querySelectorAll(".box")) {
+      console.log(el.textContent + ": visible width " + el.offsetWidth + "px");
+    }
+  }
+  measure();
+</script>
+  </textarea>
+  <p>One surprise to know: when two blocks sit one above the other, their vertical margins <b>collapse</b>. A paragraph with <code>margin-bottom: 20px</code> followed by one with <code>margin-top: 30px</code> are 30px apart, not 50px: the larger margin wins. This does not happen inside Flexbox or Grid.</p>
+</section>
+
+<section class="part">
+  <h3>Display and position, briefly</h3>
+  <table class="mini">
+    <tr><th>Property</th><th>What it does</th></tr>
+    <tr><td><code>display: block</code></td><td>starts on a new line, fills the width (<code>div</code>, <code>p</code>)</td></tr>
+    <tr><td><code>display: inline</code></td><td>flows in the text; width and height are ignored (<code>span</code>, <code>a</code>)</td></tr>
+    <tr><td><code>display: inline-block</code></td><td>flows in the text but accepts width and height</td></tr>
+    <tr><td><code>display: none</code></td><td>removed from the page; takes no space (<code>visibility: hidden</code> hides it but keeps its space)</td></tr>
+    <tr><td><code>position: relative</code></td><td>moved by <code>top</code>/<code>left</code> from its normal place; its old space stays</td></tr>
+    <tr><td><code>position: absolute</code></td><td>taken out of the flow and placed inside the nearest ancestor that has a position other than static</td></tr>
+    <tr><td><code>position: fixed</code></td><td>placed relative to the screen; stays put when you scroll</td></tr>
+    <tr><td><code>position: sticky</code></td><td>scrolls normally, then sticks once it reaches, for example, <code>top: 0</code></td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Flexbox: boxes in a row or a column</h3>
+  <p><b>Flexbox</b> lays out items along one line. Put <code>display: flex</code> on the <b>container</b>, and its direct children become <b>flex items</b>.</p>
+  <ul>
+    <li><code>flex-direction</code>: <code>row</code> (default) or <code>column</code>. This sets the <b>main axis</b>.</li>
+    <li><code>justify-content</code>: spacing along the main axis (<code>flex-start</code>, <code>center</code>, <code>space-between</code>).</li>
+    <li><code>align-items</code>: alignment across it, the <b>cross axis</b> (<code>stretch</code>, <code>center</code>).</li>
+    <li><code>gap</code>: space between items. <code>flex-wrap: wrap</code>: let items move to a new line.</li>
+    <li><code>flex: 1</code> on an item: "share the leftover space". <code>flex: 2</code> takes twice as much.</li>
+  </ul>
+  <p>A worked example: a 300px row with two gaps of 12px, and items set to <code>flex: 1</code>, <code>flex: 2</code> and <code>flex: 1</code>.</p>
+  <div class="formula">space to share = 300 − 2×12 = 276px
+shares        = 1 + 2 + 1    = 4
+one share     = 276 ÷ 4      = 69px
+
+A = 1 × 69 = 69px    B = 2 × 69 = 138px    C = 1 × 69 = 69px</div>
+  <p>Run it to check the sums, then change <code>.b</code> to <code>flex: 1</code>. The second box shows the most asked CSS question of all: how to centre something.</p>
+  <textarea data-play="html" data-name="Try it: Flexbox shares and centring">
+<div class="row">
+  <div class="item a">A</div>
+  <div class="item b">B</div>
+  <div class="item c">C</div>
+</div>
+
+<div class="centre">I am in the middle</div>
+
+<style>
+  .row { display: flex; gap: 12px; width: 300px; }
+  .item { background: #dde8f3; text-align: center; line-height: 40px; }
+  .a { flex: 1; }
+  .b { flex: 2; }
+  .c { flex: 1; }
+
+  .centre {
+    display: flex;
+    justify-content: center;   /* along the main axis: left to right */
+    align-items: center;       /* along the cross axis: top to bottom */
+    height: 90px; width: 300px; margin-top: 12px; border: 1px dashed #999;
+  }
+</style>
+
+<script>
+  // This practice frame gets its size a moment after it loads: wait for it, then measure.
+  function measure() {
+    if (window.innerWidth === 0) { requestAnimationFrame(measure); return; }
+    for (const el of document.querySelectorAll(".item")) {
+      console.log(el.textContent + " is " + el.getBoundingClientRect().width + "px wide");
+    }
+  }
+  measure();
+</script>
+  </textarea>
+</section>
+
+<section class="part">
+  <h3>Grid: rows and columns together</h3>
+  <p><b>Grid</b> lays out items in two directions at once. Set <code>display: grid</code> and describe the columns with <code>grid-template-columns</code>. The <code>fr</code> unit means "a fraction of the space that is left".</p>
+  <div class="formula">grid-template-columns: 100px 1fr 2fr;   gap: 10px;   width: 330px
+
+left over = 330 − 100 − 2×10 = 210px
+1fr + 2fr = 3 shares, one share = 210 ÷ 3 = 70px
+
+columns:   100px   70px   140px</div>
+  <textarea data-play="html" data-name="Try it: Grid columns with fr">
+<div class="grid">
+  <div>1</div><div>2</div><div>3</div>
+  <div>4</div><div>5</div><div>6</div>
+</div>
+
+<style>
+  .grid { display: grid; grid-template-columns: 100px 1fr 2fr; gap: 10px; width: 330px; }
+  .grid div { background: #dde8f3; text-align: center; line-height: 36px; }
+</style>
+
+<script>
+  // This practice frame gets its size a moment after it loads: wait for it, then measure.
+  function measure() {
+    if (window.innerWidth === 0) { requestAnimationFrame(measure); return; }
+    const grid = document.querySelector(".grid");
+    console.log("columns:", getComputedStyle(grid).gridTemplateColumns);
+    console.log("rows:", getComputedStyle(grid).gridTemplateRows);
+  }
+  measure();
+</script>
+  </textarea>
+  <p>Change the columns to <code>repeat(3, 1fr)</code> (three equal columns), or add a seventh item and watch a new row appear. The pattern <code>repeat(auto-fit, minmax(150px, 1fr))</code> makes as many columns as fit, which you will use in <a href="#lesson-responsive">Responsive Design</a>.</p>
+  <table class="mini">
+    <tr><th>Use Flexbox when</th><th>Use Grid when</th></tr>
+    <tr><td>items go in one line: a nav bar, a row of buttons, centring one thing</td><td>you need rows and columns: a card gallery, a page layout</td></tr>
+    <tr><td>item sizes come from their content</td><td>the layout decides the sizes, and the content fills it</td></tr>
+  </table>
+  <p>They mix well: a Grid page layout often has Flexbox inside each card.</p>
+</section>
+
+<section class="part">
+  <h3>Units: px, rem, %, vw</h3>
+  <table class="mini">
+    <tr><th>Unit</th><th>Relative to</th><th>Example</th></tr>
+    <tr><td><code>px</code></td><td>nothing: a fixed CSS pixel</td><td><code>border: 1px</code></td></tr>
+    <tr><td><code>rem</code></td><td>the root (<code>html</code>) font size, usually 16px</td><td><code>1.5rem</code> = 1.5 × 16 = 24px</td></tr>
+    <tr><td><code>em</code></td><td>the element's own font size (for <code>font-size</code> itself, the parent's)</td><td>inside 20px text, <code>2em</code> = 40px</td></tr>
+    <tr><td><code>%</code></td><td>for widths, the parent's width</td><td><code>50%</code> of a 600px parent = 300px</td></tr>
+    <tr><td><code>vw</code>, <code>vh</code></td><td>1% of the <b>viewport</b> (the visible page area) width or height</td><td><code>50vw</code> on a 390px phone = 195px</td></tr>
+  </table>
+  <p>A good habit: <code>rem</code> for font sizes and spacing (they grow when a reader sets a bigger font in their phone settings), <code>%</code> or <code>fr</code> for widths, and <code>px</code> for thin details like borders. Run this to see the units turned into pixels. The answers depend on how wide this frame is on your screen.</p>
+  <textarea data-play="html" data-name="Try it: units become pixels">
+<div id="a" class="u">width: 50%</div>
+<div id="b" class="u">width: 10rem</div>
+<div id="c" class="u">width: 50vw</div>
+<p id="d">font-size: 1.5rem</p>
+
+<style>
+  .u { background: #dde8f3; margin: 4px 0; }
+  #a { width: 50%; }
+  #b { width: 10rem; }
+  #c { width: 50vw; }
+  #d { font-size: 1.5rem; }
+</style>
+
+<script>
+  // This practice frame gets its size a moment after it loads: wait for it, then measure.
+  function measure() {
+    if (window.innerWidth === 0) { requestAnimationFrame(measure); return; }
+    console.log("this frame (the viewport) is", window.innerWidth, "px wide");
+    for (const id of ["a", "b", "c"]) {
+      const el = document.getElementById(id);
+      console.log(el.textContent, "->", el.getBoundingClientRect().width + "px");
+    }
+    console.log("font-size: 1.5rem ->", getComputedStyle(document.getElementById("d")).fontSize);
+  }
+  measure();
+</script>
+  </textarea>
+  <p>Why is <code>50%</code> a little narrower than <code>50vw</code>? The percentage is of the parent, the <code>body</code>, and browsers give the body an 8px margin on each side. So in a 732px frame, 50% is (732 − 16) ÷ 2 = 358px, while 50vw is 732 ÷ 2 = 366px.</p>
+</section>
+
+<section class="part">
+  <h3>A first look: CSS variables</h3>
+  <div class="callout tip"><b>Write a value once, use it everywhere</b> A <b>custom property</b>, often called a CSS variable, is a name that starts with two dashes: <code>:root { --brand: #2a6f97; }</code>. Any rule can then use it with <code>var(--brand)</code>, for example <code>button { background: var(--brand); }</code>. Change the one line and every use updates. Redefining the variables inside a media query is a common way to build a dark theme.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Explain the box model."</b> Content, padding, border, margin. Say how <code>box-sizing</code> changes what <code>width</code> means, and work one example out loud: 200 + 40 + 10 = 250px.</li>
+    <li><b>"How does CSS decide which rule wins?"</b> Importance, then specificity counted as (ids, classes, elements), then source order. Mention that inline styles and <code>!important</code> are hard to override, so they are best avoided.</li>
+    <li><b>"Flexbox or Grid?"</b> Flexbox for one direction, Grid for two. Show how to centre: <code>display: flex; justify-content: center; align-items: center</code> (or <code>display: grid; place-items: center</code>).</li>
+    <li><b>"position absolute versus relative?"</b> Relative moves an element from its normal place and keeps its space; absolute removes it from the flow and places it inside the nearest positioned ancestor.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Forgetting that padding adds width.</b> With content-box, a <code>width: 100%</code> box with padding overflows its parent. Use border-box.</li>
+    <li><b>Winning with <code>!important</code>.</b> It works once, then the next fix needs another <code>!important</code>. Use a slightly more specific selector, or fix the order.</li>
+    <li><b>Styling with ids.</b> An id selector, (1, 0, 0), is so strong that classes can no longer override it. Style with classes.</li>
+    <li><b>Mixing up justify-content and align-items.</b> justify works along the main axis, align across it. With <code>flex-direction: column</code> the axes swap.</li>
+    <li><b>An absolute element flies to the page corner.</b> None of its ancestors has a position set. Add <code>position: relative</code> to the parent you want it placed in.</li>
+    <li><b>Font sizes in px.</b> They ignore the reader's font setting. Use rem.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Content, padding, border, margin, from the inside out. Ids beat classes beat elements. Flex for a line, Grid for a table."</div>
+</section>

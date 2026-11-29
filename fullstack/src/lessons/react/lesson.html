@@ -1,0 +1,352 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">React lets you describe what the screen should look like for the data you have now. When the data changes, React works out what is different and updates only those parts of the page.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Look at a shopping page. It is not one big thing. It is a header, a list of product cards and a footer, and every product card looks the same with different words in it. In React each of these pieces is a <b>component</b>: a small, reusable function that returns a piece of the screen.</p>
+  <svg viewBox="0 0 600 240" width="100%" role="img" aria-label="A tree of components. App at the top. Below it Header, ProductList and Footer. Below ProductList, three ProductCard boxes for Pen, Bag and Mug.">
+    <rect class="d-hl" x="240" y="12" width="120" height="44" rx="8"/>
+    <text class="d-text" x="300" y="39" text-anchor="middle">App</text>
+    <line class="d-line" x1="300" y1="56" x2="90" y2="98"/>
+    <line class="d-line" x1="300" y1="56" x2="300" y2="98"/>
+    <line class="d-line" x1="300" y1="56" x2="510" y2="98"/>
+    <rect class="d-box" x="30" y="98" width="120" height="42" rx="8"/>
+    <text class="d-text" x="90" y="124" text-anchor="middle">Header</text>
+    <rect class="d-box" x="235" y="98" width="130" height="42" rx="8"/>
+    <text class="d-text" x="300" y="124" text-anchor="middle">ProductList</text>
+    <rect class="d-box" x="450" y="98" width="120" height="42" rx="8"/>
+    <text class="d-text" x="510" y="124" text-anchor="middle">Footer</text>
+    <line class="d-line" x1="300" y1="140" x2="190" y2="176"/>
+    <line class="d-line" x1="300" y1="140" x2="300" y2="176"/>
+    <line class="d-line" x1="300" y1="140" x2="410" y2="176"/>
+    <rect class="d-amber" x="140" y="176" width="100" height="52" rx="8"/>
+    <text class="d-text" x="190" y="198" text-anchor="middle">ProductCard</text>
+    <text class="d-muted" x="190" y="217" text-anchor="middle">Pen ₹20</text>
+    <rect class="d-amber" x="250" y="176" width="100" height="52" rx="8"/>
+    <text class="d-text" x="300" y="198" text-anchor="middle">ProductCard</text>
+    <text class="d-muted" x="300" y="217" text-anchor="middle">Bag ₹499</text>
+    <rect class="d-amber" x="360" y="176" width="100" height="52" rx="8"/>
+    <text class="d-text" x="410" y="198" text-anchor="middle">ProductCard</text>
+    <text class="d-muted" x="410" y="217" text-anchor="middle">Mug ₹149</text>
+  </svg>
+  <p>One <code>ProductCard</code> component is written once and used three times with different data. Fix a bug in it once and all three cards are fixed.</p>
+</section>
+
+<section class="part">
+  <h3>Why not just change the page by hand?</h3>
+  <p>In <a href="#lesson-dom">The DOM and Events</a> you changed the page yourself: find an element, set its text. That works for one number. Now imagine the cart count is shown in three places: the header badge, the cart page title and the checkout button. Every time the cart changes, your code must remember to update all three. Forget one and the page shows "3 items" in one place and "2 items" in another.</p>
+  <p>React turns this around. You keep the data in one place, and you write each component as a recipe: "given this data, the screen looks like this". When the data changes, React runs the recipes again and fixes the page for you. People write this idea as <b>UI = f(state)</b>: the screen is a function of the data.</p>
+</section>
+
+<section class="part">
+  <h3>JSX: HTML-like code inside JavaScript</h3>
+  <p>React components are usually written in <b>JSX</b>, a syntax that lets you write HTML-like tags inside JavaScript. Here is a component that shows one product, and an <code>App</code> that uses it twice.</p>
+  <pre data-snip="javascript" data-name="App.jsx">function ProductCard({ name, price }) {
+  return (
+    &lt;div className="card"&gt;
+      &lt;h3&gt;{name}&lt;/h3&gt;
+      &lt;p&gt;₹{price}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+
+function App() {
+  return (
+    &lt;main&gt;
+      &lt;ProductCard name="Pen" price={20} /&gt;
+      &lt;ProductCard name="Bag" price={499} /&gt;
+    &lt;/main&gt;
+  );
+}</pre>
+  <p>A few rules make JSX different from plain HTML:</p>
+  <ul>
+    <li>Curly braces <code>{ }</code> hold any JavaScript expression: <code>{name}</code>, <code>{price * 2}</code>, <code>{user.isAdmin ? "Admin" : "Guest"}</code>.</li>
+    <li>Use <code>className</code> instead of <code>class</code>, because <code>class</code> is a JavaScript keyword. Event names are camelCase: <code>onClick</code>, <code>onChange</code>.</li>
+    <li>Every tag must be closed: <code>&lt;img /&gt;</code>, <code>&lt;input /&gt;</code>.</li>
+    <li>A component returns one parent element. If you do not want an extra <code>div</code>, wrap with an empty <b>fragment</b>: <code>&lt;&gt; … &lt;/&gt;</code>.</li>
+    <li>Component names start with a capital letter (<code>ProductCard</code>). Lowercase names like <code>div</code> are plain HTML tags.</li>
+  </ul>
+  <p>Browsers do not understand JSX. A build tool (for example Vite) turns each tag into an ordinary function call before the code reaches the browser. That call returns a plain JavaScript object describing the element:</p>
+  <pre data-snip="javascript">// &lt;h3 className="title"&gt;{name}&lt;/h3&gt;  becomes roughly:
+React.createElement("h3", { className: "title" }, name);
+
+// which returns a plain object like:
+// { type: "h3", props: { className: "title", children: "Pen" } }</pre>
+  <p>Newer build setups call a function named <code>jsx()</code> instead of <code>React.createElement</code>, but the idea is the same: JSX is just a neat way to build a tree of objects. Hold on to that; it is the key to the virtual DOM below.</p>
+</section>
+
+<section class="part">
+  <h3>Props: data passed in from the parent</h3>
+  <p><b>Props</b> (short for properties) are the inputs of a component, like the arguments of a function. In <code>&lt;ProductCard name="Pen" price={20} /&gt;</code> the parent passes two props. Inside, the component reads them from its first argument, usually unpacked as <code>{ name, price }</code>.</p>
+  <p>Text props can use quotes (<code>name="Pen"</code>). Anything else goes in braces: numbers (<code>price={20}</code>), arrays, objects and functions.</p>
+  <p>Props are <b>read-only</b>. A child must never change its props, just as a function should not change the values passed into it. If something needs to change, that is a job for state.</p>
+</section>
+
+<section class="part">
+  <h3>State: data that changes over time</h3>
+  <p><b>State</b> is data a component owns and can change, such as a counter, the text in a search box or whether a menu is open. You create it with the <code>useState</code> hook (hooks get a whole lesson next: <a href="#lesson-react-hooks">React Hooks</a>).</p>
+  <pre data-snip="javascript" data-name="Counter.jsx">import { useState } from "react";
+
+function Counter() {
+  const [count, setCount] = useState(0);   // start at 0
+
+  return (
+    &lt;button onClick={() =&gt; setCount(count + 1)}&gt;
+      Clicked {count} times
+    &lt;/button&gt;
+  );
+}</pre>
+  <p>Follow one click, step by step:</p>
+  <ol class="steps">
+    <li>First render: <code>useState(0)</code> gives <code>count = 0</code>. The button says "Clicked 0 times".</li>
+    <li>You click. The handler calls <code>setCount(0 + 1)</code>. This does not change <code>count</code> on the spot; it asks React to store 1 and render again.</li>
+    <li>React calls <code>Counter()</code> again. This time <code>useState</code> returns the stored value, so <code>count = 1</code>.</li>
+    <li>The function returns a button that says "Clicked 1 times". React compares it with the old one and changes only the number in the real page.</li>
+  </ol>
+  <p>Running the component function again is called a <b>re-render</b>. A component re-renders when its own state changes, when its parent re-renders, or when a <b>context</b> it reads changes (a context is a value, such as the logged-in user, that a parent shares with every component below it without passing props). A re-render does not mean the whole page is rebuilt; it means React gets a fresh description and then compares.</p>
+  <table class="mini">
+    <tr><th></th><th>Props</th><th>State</th></tr>
+    <tr><td>Who owns it</td><td>the parent</td><td>the component itself</td></tr>
+    <tr><td>Can the component change it?</td><td>no, read-only</td><td>yes, with its setter</td></tr>
+    <tr><td>Example</td><td><code>name</code>, <code>price</code> of a card</td><td>a counter, typed text, "is the menu open"</td></tr>
+    <tr><td>When it changes</td><td>the child re-renders with new props</td><td>the component re-renders</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Try it: the idea without React</h3>
+  <p>JSX needs a build step, so it cannot run inside this page. Below is the same idea in plain HTML and JavaScript: some state, a component function that turns state into HTML, and a <code>setState</code> that changes the state and draws again. Press <b>+1</b> a few times and watch the console. Then type something in the box and press <b>+1</b> again.</p>
+  <textarea data-play="html" data-name="Try it: a tiny render function">
+<style>
+  body { font-family: sans-serif; padding: 8px; }
+  button { margin-right: 6px; padding: 4px 12px; }
+</style>
+<div id="root"></div>
+<script>
+  // State: the data. The screen is always drawn from it.
+  let state = { count: 0 };
+  let renders = 0;
+
+  // A "component": a function from data to HTML.
+  function Counter(props) {
+    return `
+      <p>Clicks: <b>${props.count}</b></p>
+      <button id="plus">+1</button>
+      <button id="reset">Reset</button>
+      <p><input placeholder="type here, then press +1"></p>`;
+  }
+
+  const $ = id => document.getElementById(id);
+
+  // Draw the whole screen again from the state.
+  function render() {
+    renders++;
+    console.log("render #" + renders + ": count = " + state.count);
+    $("root").innerHTML = Counter({ count: state.count });
+    $("plus").addEventListener("click", () => setState({ count: state.count + 1 }));
+    $("reset").addEventListener("click", () => setState({ count: 0 }));
+  }
+
+  // Change the data, then draw again. This is what setCount does in React.
+  function setState(changes) {
+    state = { ...state, ...changes };
+    render();
+  }
+
+  render();
+</script>
+  </textarea>
+  <p>Did your typed text disappear? This tiny version throws away every element and builds new ones on each render, so the input box is brand new and empty. React avoids exactly this problem, as the next section shows.</p>
+</section>
+
+<section class="part">
+  <h3>Re-rendering and the virtual DOM</h3>
+  <p>Changing real page elements is slow compared with ordinary JavaScript, and rebuilding them loses things like typed text and focus. So React does not touch the page straight away. Every render produces a tree of plain objects (from the JSX). This tree is called the <b>virtual DOM</b>. React keeps the previous tree, compares it with the new one, and changes only the real elements that differ. The comparison is called <b>reconciliation</b> (or "diffing").</p>
+  <p>React uses two simple rules to keep the comparison quick:</p>
+  <ul>
+    <li><b>Same type, same place:</b> keep the real element and update only what changed (its text or attributes).</li>
+    <li><b>Different type</b> (a <code>p</code> became a <code>span</code>): throw the old element and everything inside it away, and build the new one.</li>
+  </ul>
+  <p>The player compares two trees, element by element. Each line is one element: a tag, an optional key, then a colon and its text; children are indented by two spaces. The sample is a cart where Eggs is added at the top of the list. Watch how many elements need real work.</p>
+  <div data-tracer="react"></div>
+  <p>With keys, React does 3 small changes: two texts and one new list item. Every other element on the page stays exactly as it was.</p>
+</section>
+
+<section class="part">
+  <h3>Lists and keys</h3>
+  <p>To show a list, turn an array of data into an array of elements with <code>map</code>. Give each element a <b>key</b>: a value that is unique among its siblings and stays the same for the same item, such as a database id.</p>
+  <pre data-snip="javascript" data-name="ShoppingList.jsx">const items = [
+  { id: 7, text: "Milk" },
+  { id: 9, text: "Bread" }
+];
+
+function ShoppingList() {
+  return (
+    &lt;ul&gt;
+      {items.map(item =&gt; (
+        &lt;li key={item.id}&gt;{item.text}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</pre>
+  <p>The key is how React recognises "the same item" between two renders. The playground imitates React pairing old and new list items, first with the position (index) as the key, then with the id. Eggs is added at the top. Try adding it at the end instead (<code>[...before, { id: 3, text: "Eggs" }]</code>) and see that index keys are then harmless.</p>
+  <textarea data-play="js" data-name="Try it: index keys vs id keys">
+// Two renders of a shopping list. "Eggs" is added at the TOP.
+const before = [{ id: 7, text: "Milk" }, { id: 9, text: "Bread" }];
+const after = [{ id: 3, text: "Eggs" }, ...before];
+
+// Pair old and new items by key, then do the smallest work, like React.
+function compare(keyOf) {
+  const old = new Map(before.map((item, i) => [keyOf(item, i), item]));
+  let work = 0;
+  after.forEach((item, i) => {
+    const k = keyOf(item, i);
+    const was = old.get(k);
+    if (!was) {
+      work++;
+      console.log(`  key ${k}: create a new <li> for ${item.text}`);
+    } else if (was.text !== item.text) {
+      work++;
+      console.log(`  key ${k}: reuse the <li>, rewrite ${was.text} to ${item.text}`);
+    } else {
+      console.log(`  key ${k}: same item, leave it alone`);
+    }
+  });
+  console.log(`  real DOM changes: ${work}`);
+}
+
+console.log("key = index (position in the list):");
+compare((item, i) => i);
+console.log("key = item.id:");
+compare(item => item.id);
+  </textarea>
+  <p>With index keys, React rewrites both old rows and creates a third: 3 changes instead of 1. Worse, suppose the Milk row had a ticked checkbox. That tick lives inside the first <code>&lt;li&gt;</code>, and with index keys the first <code>&lt;li&gt;</code> now says Eggs. The user ticked Milk, and the screen shows Eggs ticked. This is the classic bug that keys prevent.</p>
+  <div class="callout tip"><b>Rule of thumb</b> Use a stable id from your data as the key. Index keys are acceptable only when the list never reorders, never filters and never inserts in the middle. Never use <code>Math.random()</code>: a new key every render means React rebuilds every item every time.</div>
+</section>
+
+<section class="part">
+  <h3>Conditional rendering</h3>
+  <p>Because JSX is JavaScript, you show or hide things with ordinary JavaScript: the ternary <code>? :</code> for "this or that", and <code>&amp;&amp;</code> for "this or nothing".</p>
+  <pre data-snip="javascript" data-name="CartBar.jsx">function CartBar({ user, cart }) {
+  if (!user) return &lt;a href="/login"&gt;Log in&lt;/a&gt;;   // early return
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;Hello, {user.name}&lt;/p&gt;
+      {cart.length &gt; 0 &amp;&amp; &lt;button&gt;Checkout ({cart.length})&lt;/button&gt;}
+      {cart.length === 0 ? &lt;p&gt;Your cart is empty&lt;/p&gt; : null}
+    &lt;/div&gt;
+  );
+}</pre>
+  <p>React draws nothing for <code>null</code>, <code>undefined</code>, <code>true</code> and <code>false</code>. It does draw numbers, so <code>{cart.length &amp;&amp; …}</code> shows a stray <b>0</b> when the cart is empty. Compare with <code>&gt; 0</code> to get a real true or false.</p>
+</section>
+
+<section class="part">
+  <h3>Lifting state up</h3>
+  <p>Sometimes two components need the same data. A search box and a product list both need to know the search text. Neither can read the other's state, so you move the state up to their closest common parent. This is called <b>lifting state up</b>. The parent passes the value down as a prop, and passes a function down too, so the child can ask for a change.</p>
+  <svg viewBox="0 0 600 220" width="100%" role="img" aria-label="App holds the state query. It passes query and onQueryChange down to SearchBox, and query down to ProductList. Typing in SearchBox calls onQueryChange, which updates the state in App.">
+    <rect class="d-hl" x="200" y="12" width="200" height="58" rx="8"/>
+    <text class="d-text" x="300" y="37" text-anchor="middle">App</text>
+    <text class="d-muted" x="300" y="57" text-anchor="middle">state: query = "pen"</text>
+    <line class="d-arrow" x1="250" y1="70" x2="130" y2="148"/>
+    <line class="d-arrow" x1="350" y1="70" x2="470" y2="148"/>
+    <text class="d-muted" x="28" y="104">props: query,</text>
+    <text class="d-muted" x="28" y="120">onQueryChange</text>
+    <text class="d-muted" x="440" y="104">props: query</text>
+    <rect class="d-box" x="30" y="148" width="200" height="58" rx="8"/>
+    <text class="d-text" x="130" y="172" text-anchor="middle">SearchBox</text>
+    <text class="d-muted" x="130" y="192" text-anchor="middle">typing calls onQueryChange</text>
+    <rect class="d-box" x="370" y="148" width="200" height="58" rx="8"/>
+    <text class="d-text" x="470" y="172" text-anchor="middle">ProductList</text>
+    <text class="d-muted" x="470" y="192" text-anchor="middle">shows products matching query</text>
+  </svg>
+  <pre data-snip="javascript" data-name="App.jsx">import { useState } from "react";
+
+const PRODUCTS = [
+  { id: 1, name: "Pen" },
+  { id: 2, name: "Pencil" },
+  { id: 3, name: "Bag" }
+];
+
+function App() {
+  const [query, setQuery] = useState("");   // the shared state lives here
+  return (
+    &lt;&gt;
+      &lt;SearchBox query={query} onQueryChange={setQuery} /&gt;
+      &lt;ProductList query={query} /&gt;
+    &lt;/&gt;
+  );
+}
+
+function SearchBox({ query, onQueryChange }) {
+  return &lt;input value={query} onChange={e =&gt; onQueryChange(e.target.value)} /&gt;;
+}
+
+function ProductList({ query }) {
+  const shown = PRODUCTS.filter(p =&gt; p.name.toLowerCase().includes(query.toLowerCase()));
+  return &lt;ul&gt;{shown.map(p =&gt; &lt;li key={p.id}&gt;{p.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}</pre>
+  <p>Type "pen": <code>SearchBox</code> calls <code>onQueryChange("pen")</code>, which is really <code>setQuery</code>. <code>App</code> re-renders with <code>query = "pen"</code>, and both children get the new value. The list shows Pen and Pencil. Data flows down through props; requests to change it flow up through functions. This one-way flow is why React apps are easier to follow than pages where any code can change anything.</p>
+</section>
+
+<section class="part">
+  <h3>Mutating state: the silent bug</h3>
+  <p>React decides whether state changed by checking if it is the same object as before (with <code>Object.is</code>). So never change an array or object in place. Make a new one.</p>
+  <pre data-snip="javascript">// Wrong: the same array, changed in place. React sees "no change".
+items.push(newItem);
+setItems(items);
+
+// Right: a new array with the old items plus the new one
+setItems([...items, newItem]);
+
+// Right: a new object with one field changed
+setUser({ ...user, city: "Pune" });
+
+// Right: remove an item by building a new array without it
+setItems(items.filter(item =&gt; item.id !== idToRemove));</pre>
+  <p>The JavaScript below shows the check React does. It prints <code>true</code> for the pushed array (same object, so React skips the update) and <code>false</code> for the copy.</p>
+  <textarea data-play="js" data-name="Try it: same object or a new one?">
+const items = ["Milk", "Bread"];
+
+// Wrong way: change the array in place. React: "nothing changed".
+const pushed = items;
+pushed.push("Eggs");
+console.log("after push, same object?", Object.is(items, pushed));
+
+// Right way: a new array. React: "changed, re-render".
+const copied = [...items, "Tea"];
+console.log("after copy, same object?", Object.is(items, copied));
+console.log("old:", items, "new:", copied);
+  </textarea>
+</section>
+
+<section class="part">
+  <h3>A first look: two ideas you will meet later</h3>
+  <div class="callout note"><b>A first look: skipping work with memo</b> When a parent re-renders, its children re-render too, even if their props did not change. Usually that is fast enough. When a child is slow to render, you can wrap it: <code>const ProductCard = memo(function ProductCard(props) { … })</code>, imported from <code>react</code>. React then skips it when every prop is the same as last time. Its cousins <code>useMemo</code> and <code>useCallback</code> keep a value or a function the same between renders. Measure first; adding them everywhere makes code harder to read for little gain.</div>
+  <div class="callout note"><b>A first look: server-side rendering</b> Normally the browser downloads JavaScript, runs your components, and only then shows the page. With <b>server-side rendering</b> (SSR) the server runs the components first and sends ready-made HTML, so the first screen appears sooner and search engines can read it. The browser then runs the same components and attaches the click handlers to that HTML; this step is called <b>hydration</b>. Frameworks such as Next.js do this for you. See <a href="#lesson-frontend-scale">Frontend at Scale</a> for the deeper story.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"What is the virtual DOM?"</b> A tree of plain objects describing the UI. On every render React builds a new tree, compares it with the previous one (reconciliation) and applies only the differences to the real DOM. Mention the two rules: same type is updated in place, a different type is replaced.</li>
+    <li><b>"Props vs state?"</b> Props come from the parent and are read-only; state is owned by the component and changed with its setter, which triggers a re-render. Give one example of each.</li>
+    <li><b>"Why do lists need keys?"</b> So React can match items between renders. Explain the index-key bug with an insert at the top, and say you use a stable id.</li>
+    <li><b>"When does a component re-render?"</b> When its state changes, when its parent re-renders, or when a context it uses changes. A re-render is a function call, not a page rebuild.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Mutating state.</b> <code>items.push(x)</code> then <code>setItems(items)</code> does nothing visible. Always pass a new array or object.</li>
+    <li><b>Index as key in a changing list.</b> Inserting, deleting or sorting then mixes up rows and their inner state. Use a stable id.</li>
+    <li><b>Calling the handler instead of passing it.</b> <code>onClick={handleClick()}</code> runs it during render (and a setter there can loop forever). Write <code>onClick={handleClick}</code> or <code>onClick={() =&gt; handleClick(id)}</code>.</li>
+    <li><b>The stray 0.</b> <code>{list.length &amp;&amp; …}</code> prints 0 for an empty list. Use <code>{list.length &gt; 0 &amp;&amp; …}</code>.</li>
+    <li><b>Expecting state to change at once.</b> Right after <code>setCount(count + 1)</code>, <code>count</code> still holds the old value in that render. The new value arrives in the next render.</li>
+    <li><b>Lowercase component names.</b> <code>&lt;productCard /&gt;</code> is treated as an unknown HTML tag. Components must start with a capital letter.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Data down, events up. Change state by making a new copy, and React changes only what differs."</div>
+</section>

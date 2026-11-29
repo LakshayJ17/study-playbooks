@@ -1,0 +1,692 @@
+[
+ {
+  "term": "Accessibility (a11y)",
+  "def": "Making a page usable by everyone, including people who use a screen reader, only a keyboard, or zoomed text. Most of it comes from plain good HTML: real <code>&lt;button&gt;</code> and <code>&lt;label&gt;</code> elements, alt text on images and enough colour contrast.",
+  "see": "html"
+ },
+ {
+  "term": "ACID",
+  "def": "Four promises a database transaction makes: <b>atomicity</b> (all or nothing), <b>consistency</b> (rules such as foreign keys still hold), <b>isolation</b> (concurrent transactions do not see each other's half-done work) and <b>durability</b> (once committed, it survives a crash).",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "API gateway",
+  "def": "A single entry point in front of many services. It routes each request to the right service and often handles login checks, rate limiting and logging in one place.",
+  "see": "microservices"
+ },
+ {
+  "term": "Authentication and authorisation",
+  "def": "<b>Authentication</b> checks who you are (a login); <b>authorisation</b> checks what you may do, for example that only an admin may delete users. A 401 status means not authenticated, and 403 means authenticated but not allowed.",
+  "see": "auth"
+ },
+ {
+  "term": "Auto-configuration",
+  "def": "The Spring Boot feature that creates beans for you based on what is on the classpath and in your properties. Adding a database driver and a URL gives you a ready <code>DataSource</code>, and conditions such as <code>@ConditionalOnMissingBean</code> make it step aside when you define your own.",
+  "see": "spring-internals"
+ },
+ {
+  "term": "Back-of-the-envelope estimate",
+  "def": "A quick, rough calculation with round numbers, done early in a design. For example, 10 million requests a day is about 10,000,000 ÷ 86,400 ≈ 116 per second on average, and peaks are often a few times higher.",
+  "see": "sd-method"
+ },
+ {
+  "term": "Back-pressure",
+  "def": "A way for a slow consumer to make a fast producer slow down, instead of letting queues and memory grow without limit. Bounded queues, answering with 429 or 503, and pull-based consumers (as in Kafka) are common forms.",
+  "see": "messaging"
+ },
+ {
+  "term": "Bean scope",
+  "def": "How many instances of a bean Spring makes. <b>Singleton</b> (the default) means one per container, <b>prototype</b> means a new one each time it is requested, and web apps also have <b>request</b> and <b>session</b> scopes.",
+  "see": "spring-internals"
+ },
+ {
+  "term": "Box model",
+  "def": "Every element is a box made of content, padding, border and margin, from the inside out. With <code>box-sizing: border-box</code>, the width you set includes the padding and border, which makes layouts easier to reason about.",
+  "see": "css"
+ },
+ {
+  "term": "Branch (Git)",
+  "def": "A movable name that points at a line of commits, so you can work on a feature without touching <code>main</code>. Creating one is cheap, because it is only a small pointer.",
+  "see": "git"
+ },
+ {
+  "term": "Bulkhead",
+  "def": "Keeping separate pools of threads or connections for different dependencies, so one slow dependency cannot use up every thread and take the whole service down. The name comes from the walls that divide a ship's hull.",
+  "see": "microservices"
+ },
+ {
+  "term": "Cache-aside",
+  "def": "The most common caching pattern: the application reads the cache first, and on a miss reads the database and puts the result in the cache. On a write it updates the database and then deletes the cached copy.",
+  "see": "caching-deep"
+ },
+ {
+  "term": "Cache invalidation",
+  "def": "Removing or updating cached data when the source changes, so readers do not see stale values. Common tools are short TTLs, deleting the key after a database write, and events that tell caches what changed.",
+  "see": "caching-deep"
+ },
+ {
+  "term": "Cache stampede",
+  "def": "When a popular key expires and hundreds of requests miss at once and all hit the database together. Fixes include letting one request rebuild the value, refreshing early, and adding random jitter to TTLs.",
+  "see": "caching-deep"
+ },
+ {
+  "term": "Canary release",
+  "def": "Sending a small share of traffic, for example 5%, to a new version and watching its errors and latency before rolling it out to everyone.",
+  "see": "cicd-cloud"
+ },
+ {
+  "term": "CAP theorem",
+  "def": "During a network <b>partition</b>, a distributed store must choose between <b>consistency</b> (every read sees the latest write, or gets an error) and <b>availability</b> (every request gets an answer, perhaps a stale one). The choice is forced only when the network splits; the rest of the time you can have both.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "CDN",
+  "def": "A content delivery network: servers in many cities that keep copies of static files such as images, CSS and JavaScript close to users. A user in Chennai is served from a nearby edge server instead of one on another continent.",
+  "see": "system-design-intro"
+ },
+ {
+  "term": "Checked exception",
+  "def": "An exception the compiler forces you to catch or declare with <code>throws</code>, such as <code>IOException</code>. <b>Unchecked</b> exceptions extend <code>RuntimeException</code>, such as <code>NullPointerException</code>, and need no declaration.",
+  "see": "java-backend"
+ },
+ {
+  "term": "CI/CD",
+  "def": "<b>Continuous integration</b> builds and tests every push automatically; <b>continuous delivery</b> or <b>deployment</b> then ships passing builds to an environment. GitHub Actions is a common free choice.",
+  "see": "cicd-cloud"
+ },
+ {
+  "term": "Circuit breaker",
+  "def": "A guard around calls to another service. After too many failures it \"opens\" and fails fast for a while, then lets a few trial calls through (\"half-open\") and closes again if they succeed, so a struggling service is not hammered.",
+  "see": "microservices"
+ },
+ {
+  "term": "Closure",
+  "def": "A function together with the variables it remembers from the place where it was created. A counter function returned from <code>makeCounter()</code> keeps its own <code>count</code> even after <code>makeCounter</code> has finished.",
+  "see": "js-functions"
+ },
+ {
+  "term": "Code splitting",
+  "def": "Breaking a JavaScript bundle into smaller chunks that load only when needed, for example loading the admin pages only when an admin opens them, using <code>import()</code> and <code>React.lazy</code>.",
+  "see": "frontend-scale"
+ },
+ {
+  "term": "Composite index",
+  "def": "An index on more than one column, such as <code>(city, created_at)</code>. It helps queries that filter on the leftmost columns, <code>city</code> alone or <code>city</code> with <code>created_at</code>, but not <code>created_at</code> alone.",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "Connection pool",
+  "def": "A set of open database connections that requests borrow and return, because opening a new connection for every request is slow. Spring Boot uses <b>HikariCP</b> by default; a pool that is too small makes requests queue, and one that is too large can overload the database.",
+  "see": "orm-jpa"
+ },
+ {
+  "term": "Consistent hashing",
+  "def": "A way to spread keys over servers placed on a ring, so that adding or removing a server moves only a small share of the keys (about 1/N) instead of nearly all of them. <b>Virtual nodes</b> give each server many points on the ring to even out the load.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "Consumer group (Kafka)",
+  "def": "A set of consumers that share the work of a topic, with each partition read by exactly one consumer in the group. With 6 partitions, up to 6 consumers in a group work in parallel; a 7th would sit idle.",
+  "see": "messaging"
+ },
+ {
+  "term": "Container and image",
+  "def": "A Docker <b>image</b> is a read-only package of an app's files, libraries and start command, built in cached layers from a <code>Dockerfile</code>. A <b>container</b> is a running instance of an image, isolated from other processes but sharing the host's kernel, so it starts in seconds and runs the same on a laptop and in the cloud.",
+  "see": "docker"
+ },
+ {
+  "term": "Context (React)",
+  "def": "A way to pass a value, such as the logged-in user or the theme, to deeply nested components without threading props through every level. Every component that reads a context re-renders when its value changes.",
+  "see": "react-hooks"
+ },
+ {
+  "term": "Controlled component",
+  "def": "A form input whose value lives in React state and changes only through <code>onChange</code>. React is the single source of truth, which makes validating and resetting the form easy.",
+  "see": "react"
+ },
+ {
+  "term": "Cookie",
+  "def": "A small piece of data the server asks the browser to store and send back with every request to that site; login sessions usually live in one. Mark it <code>HttpOnly</code> (JavaScript cannot read it), <code>Secure</code> (HTTPS only) and <code>SameSite=Lax</code> or <code>Strict</code> (not sent on most cross-site requests, which stops most CSRF).",
+  "see": "auth"
+ },
+ {
+  "term": "Core Web Vitals",
+  "def": "Google's three measures of user experience: <b>LCP</b> (how fast the main content appears; good is 2.5 s or less), <b>INP</b> (how quickly the page responds to input; good is 200 ms or less) and <b>CLS</b> (how much the layout jumps; good is 0.1 or less).",
+  "see": "frontend-scale"
+ },
+ {
+  "term": "CORS",
+  "def": "Cross-Origin Resource Sharing: browser rules that decide whether a page from one origin, say <code>localhost:5173</code>, may read a response from another, say <code>localhost:8080</code>. The server allows it with headers such as <code>Access-Control-Allow-Origin</code>, and the browser enforces it.",
+  "see": "security-deep"
+ },
+ {
+  "term": "CSP",
+  "def": "Content Security Policy: a response header that tells the browser which sources of scripts, styles and images are allowed, for example only your own domain. A strict CSP stops most injected scripts from running, so it is a strong second line of defence against XSS.",
+  "see": "security-deep"
+ },
+ {
+  "term": "CSRF",
+  "def": "Cross-site request forgery: a malicious site makes the victim's browser send a request to your site, and the browser attaches the victim's cookies automatically. Defences are <code>SameSite</code> cookies, CSRF tokens and checking the <code>Origin</code> header.",
+  "see": "web-security"
+ },
+ {
+  "term": "CSS Grid",
+  "def": "A two-dimensional layout system that controls rows and columns at once, such as a page with a header, a sidebar and a main area. <code>grid-template-columns: repeat(3, 1fr)</code> makes three equal columns.",
+  "see": "css"
+ },
+ {
+  "term": "Deadlock",
+  "def": "Two or more threads each wait forever for a lock another holds: thread A holds lock 1 and wants lock 2, while thread B holds lock 2 and wants lock 1. Taking locks in one fixed order everywhere prevents it.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "Debounce",
+  "def": "Waiting until events stop for a short time, for example 300 ms after the last keystroke, before acting, so a search box sends one request instead of one per letter. <b>Throttle</b> instead limits an action to at most once per interval.",
+  "see": "dom"
+ },
+ {
+  "term": "Denormalisation",
+  "def": "Deliberately storing some data twice, for example keeping <code>customer_name</code> on each order, to make reads faster by avoiding joins. The cost is extra work to keep the copies in step.",
+  "see": "db-design"
+ },
+ {
+  "term": "Dependency injection",
+  "def": "Giving an object the things it needs (its dependencies) from outside instead of letting it create them. A <code>UserService</code> asks for a <code>UserRepository</code> in its constructor and Spring passes one in, which also makes testing with a fake easy.",
+  "see": "spring-boot"
+ },
+ {
+  "term": "Distributed tracing",
+  "def": "Recording each request's path across services as a tree of timed <b>spans</b> joined by a trace ID, which is also written on every log line (a <b>correlation ID</b>). It shows, for example, that 400 ms of a 500 ms request was spent waiting on one slow service; OpenTelemetry is the common open standard.",
+  "see": "observability"
+ },
+ {
+  "term": "DNS",
+  "def": "The Domain Name System, the internet's phone book, which turns a name such as <code>example.com</code> into an IP address. Answers are cached for a time (their TTL) at many levels, which is why DNS changes can take a while to spread.",
+  "see": "how-the-web-works"
+ },
+ {
+  "term": "Docker image",
+  "def": "A read-only package of an app's files, libraries and start command, built in layers from a Dockerfile. A <b>container</b> is a running instance of an image, the way an object is an instance of a class.",
+  "see": "docker"
+ },
+ {
+  "term": "DOM",
+  "def": "The Document Object Model: the browser's live tree of objects built from your HTML. JavaScript reads and changes it, for example with <code>document.querySelector</code>, and the page updates.",
+  "see": "dom"
+ },
+ {
+  "term": "DTO",
+  "def": "A data transfer object: a simple class or record shaped for what an API sends or receives, separate from the database entity. It stops you leaking fields such as <code>passwordHash</code> and lets the database and the API change independently.",
+  "see": "spring-boot"
+ },
+ {
+  "term": "equals and hashCode",
+  "def": "Two methods that define when objects count as \"the same\". The contract is that if <code>a.equals(b)</code> then <code>a.hashCode() == b.hashCode()</code>; break it and <code>HashMap</code> and <code>HashSet</code> lose or duplicate your objects.",
+  "see": "java-backend"
+ },
+ {
+  "term": "Event bubbling",
+  "def": "When you click a button, the click event fires on the button and then on each parent up to the document. <b>Event delegation</b> uses this: one listener on a list handles clicks for all its items, even items added later.",
+  "see": "dom"
+ },
+ {
+  "term": "Event loop",
+  "def": "The mechanism that lets single-threaded JavaScript handle many tasks. It runs the current code to the end, then all queued <b>microtasks</b> (such as promise callbacks), then the next <b>task</b> (such as a timer or a click), and repeats.",
+  "see": "js-async"
+ },
+ {
+  "term": "Eventual consistency",
+  "def": "A guarantee that if writes stop, all copies of the data become the same after a while. Meanwhile a read from a replica may briefly show an older value, such as a like count that is a second behind.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "Feature flag",
+  "def": "A switch in configuration that turns a feature on or off without a new deploy, for example showing a new checkout to 10% of users. It separates deploying code from releasing it, and lets you switch off a bad feature in seconds.",
+  "see": "cicd-cloud"
+ },
+ {
+  "term": "Flexbox",
+  "def": "A one-dimensional layout system for arranging items in a row or a column. <code>display: flex; justify-content: space-between; align-items: center</code> is the classic navigation bar.",
+  "see": "css"
+ },
+ {
+  "term": "Garbage collection",
+  "def": "The JVM automatically frees memory used by objects that nothing refers to any more. Most objects die young, so the heap is split into a young and an old generation, and collectors such as <b>G1</b> (the default in recent versions) and <b>ZGC</b> aim to keep pauses short.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "GROUP BY",
+  "def": "Collects rows with the same value into groups, so aggregates such as <code>COUNT</code> and <code>SUM</code> work per group. <code>WHERE</code> filters rows before grouping; <code>HAVING</code> filters groups after it.",
+  "see": "sql-advanced"
+ },
+ {
+  "term": "Happens-before",
+  "def": "The Java Memory Model rule that says when one thread's writes are guaranteed to be visible to another. Releasing a lock happens-before the next acquire of it, and a write to a <code>volatile</code> field happens-before every later read of it; without such a link, another thread may see stale values.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "HashMap",
+  "def": "Java's hash table. It turns a key's <code>hashCode()</code> into a bucket index, keeps colliding entries in a list (or a balanced tree once a bucket gets large), and doubles its table when it is 75% full, so gets and puts are O(1) on average.",
+  "see": "java-backend"
+ },
+ {
+  "term": "Hoisting",
+  "def": "JavaScript sets up declarations before it runs a scope. <code>var</code> variables exist from the start with the value <code>undefined</code> and function declarations can be called before their line, while <code>let</code> and <code>const</code> cannot be touched until their line (the <b>temporal dead zone</b>).",
+  "see": "js-functions"
+ },
+ {
+  "term": "Horizontal scaling",
+  "def": "Handling more load by adding more machines behind a load balancer, rather than buying a bigger machine (<b>vertical scaling</b>). It needs stateless servers, so that any server can handle any request.",
+  "see": "system-design-intro"
+ },
+ {
+  "term": "HTTPS and TLS",
+  "def": "HTTPS is HTTP sent inside an encrypted <b>TLS</b> connection. The server proves its identity with a certificate and both sides agree on keys, so nobody on the café Wi-Fi can read or change the traffic.",
+  "see": "how-the-web-works"
+ },
+ {
+  "term": "Idempotency key",
+  "def": "A unique ID the client sends with a request such as a payment, so the server can recognise a retry and return the first result instead of charging twice. The server stores each key with its result for a while, for example 24 hours.",
+  "see": "microservices"
+ },
+ {
+  "term": "Idempotent",
+  "def": "An operation is idempotent if doing it twice has the same effect as doing it once. <code>GET</code>, <code>PUT</code> and <code>DELETE</code> are idempotent by definition; <code>POST</code> usually is not, because two POSTs create two orders.",
+  "see": "http-rest"
+ },
+ {
+  "term": "Index (database)",
+  "def": "A separate sorted structure, usually a B-tree, that lets the database find rows without scanning the whole table, like the index at the back of a book. Reads get faster, but every insert and update must also update the index, and it takes space.",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "Integration test",
+  "def": "A test that checks several real parts working together, for example a Spring controller, its service and a real PostgreSQL database started by <b>Testcontainers</b>. It is slower than a unit test but catches wiring and SQL mistakes.",
+  "see": "testing"
+ },
+ {
+  "term": "Isolation level",
+  "def": "How much one transaction can see of others running at the same time. From weakest to strongest: <b>Read Uncommitted</b>, <b>Read Committed</b>, <b>Repeatable Read</b> and <b>Serializable</b>; stronger levels prevent more anomalies but allow less concurrency.",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "JPA",
+  "def": "The Jakarta Persistence API: the standard Java way to map classes to tables with annotations such as <code>@Entity</code> and <code>@OneToMany</code>. Spring Data JPA builds on it, so a <code>UserRepository</code> interface gets <code>save</code> and <code>findById</code> for free.",
+  "see": "orm-jpa"
+ },
+ {
+  "term": "JVM",
+  "def": "The Java Virtual Machine runs compiled Java bytecode (<code>.class</code> files) on any operating system. It manages memory with garbage collection and uses a <b>JIT compiler</b> to turn frequently run code into fast machine code while the program runs.",
+  "see": "java-backend"
+ },
+ {
+  "term": "JWT",
+  "def": "JSON Web Token: a signed token in three Base64URL parts, <code>header.payload.signature</code>. The server can check the signature without a database lookup, but the payload is only encoded, not encrypted, and a JWT cannot easily be revoked before it expires.",
+  "see": "auth"
+ },
+ {
+  "term": "Kafka",
+  "def": "A distributed log for events. Producers append messages to <b>topics</b> split into <b>partitions</b>, messages are kept for a set time, and each consumer group reads at its own pace by tracking an <b>offset</b>, so many independent consumers can read the same events.",
+  "see": "messaging"
+ },
+ {
+  "term": "Key (React)",
+  "def": "A stable, unique <code>key</code> prop on items in a list, usually a database id, that tells React which item is which between renders. Using the array index as the key can mix up state when items are inserted, removed or reordered.",
+  "see": "react"
+ },
+ {
+  "term": "Layered architecture",
+  "def": "Splitting a backend into a <b>controller</b> layer (HTTP in and out), a <b>service</b> layer (business rules) and a <b>repository</b> layer (database access). Each layer only calls the one below it, which keeps the code easy to test and change.",
+  "see": "spring-boot"
+ },
+ {
+  "term": "Lazy loading (JPA)",
+  "def": "Loading a related entity or collection only when you first touch it, rather than with its parent. It saves work, but touching it after the transaction ends gives <code>LazyInitializationException</code>, and touching it in a loop causes the N+1 problem.",
+  "see": "orm-jpa"
+ },
+ {
+  "term": "Little's law",
+  "def": "In a stable system, the average number of requests in progress equals the arrival rate times the average time each takes: L = λ × W. At 200 requests a second taking 50 ms each, about 200 × 0.05 = 10 are in progress at once, which helps size thread and connection pools.",
+  "see": "observability"
+ },
+ {
+  "term": "Load balancer",
+  "def": "A server that spreads incoming requests across several backend servers and stops sending to any that fail their health checks. Common rules are round robin and least connections.",
+  "see": "system-design-intro"
+ },
+ {
+  "term": "LRU",
+  "def": "Least recently used: when the cache is full, evict the entry that has gone longest without being read. A hash map plus a doubly linked list gives O(1) get and put, and in Java a <code>LinkedHashMap</code> in access order does it in a few lines.",
+  "see": "caching-deep"
+ },
+ {
+  "term": "Merge conflict",
+  "def": "When two branches change the same lines, Git cannot decide which to keep and marks the file with <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. You edit the file to the right result, then <code>git add</code> it and commit.",
+  "see": "git"
+ },
+ {
+  "term": "Microservice",
+  "def": "A small service that owns one business area and its own data, such as orders or payments, and is deployed on its own. Teams can move independently, but you pay with network calls, partial failures and harder debugging.",
+  "see": "microservices"
+ },
+ {
+  "term": "Microtask",
+  "def": "A small job, such as a promise's <code>.then</code> callback, that runs right after the current code finishes and before the next timer or event. That is why <code>Promise.resolve().then(...)</code> runs before <code>setTimeout(..., 0)</code>.",
+  "see": "js-async"
+ },
+ {
+  "term": "Middleware",
+  "def": "A function in the request pipeline that can read or change the request, end it, or pass it on with <code>next()</code>. In Express, logging, JSON parsing and login checks are usually middleware.",
+  "see": "node-express"
+ },
+ {
+  "term": "Mobile first and media queries",
+  "def": "Writing the base CSS for small screens, then adding <b>media queries</b> such as <code>@media (min-width: 768px) { ... }</code> that apply only on wider screens. Phones get the simplest, lightest styles, and the layout grows as space allows.",
+  "see": "responsive"
+ },
+ {
+  "term": "MVCC",
+  "def": "Multi-version concurrency control: the database keeps several versions of a row, so readers see a consistent snapshot without blocking writers, and writers do not block readers. PostgreSQL and MySQL's InnoDB both use it.",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "N+1 problem",
+  "def": "Running one query to load a list of N items and then one more query per item to load related data: 1 + 100 queries for 100 orders. A <code>JOIN FETCH</code>, an entity graph or batch fetching brings it down to one or two queries.",
+  "see": "orm-jpa"
+ },
+ {
+  "term": "Node.js",
+  "def": "A runtime that runs JavaScript outside the browser, on a server. It uses one main thread with an event loop and non-blocking I/O, so it handles many waiting connections well but is a poor fit for heavy CPU work on that thread.",
+  "see": "node-express"
+ },
+ {
+  "term": "Normalisation",
+  "def": "Organising tables so each fact is stored once. <b>1NF</b>: one value per cell; <b>2NF</b>: every column depends on the whole key; <b>3NF</b>: no column depends on another non-key column.",
+  "see": "db-design"
+ },
+ {
+  "term": "NoSQL",
+  "def": "Databases that do not use the relational table model, such as document stores (MongoDB), key-value stores (Redis), wide-column stores (Cassandra) and graph databases. They often trade joins and rich transactions for flexible schemas or easier horizontal scaling.",
+  "see": "nosql"
+ },
+ {
+  "term": "OAuth 2.0",
+  "def": "A standard that lets one app act on your behalf at another without your password, as in \"Sign in with Google\": you approve on Google's page and the app receives an access token. <b>OpenID Connect</b> adds an ID token that says who the user is.",
+  "see": "auth"
+ },
+ {
+  "term": "Optimistic locking",
+  "def": "Letting transactions proceed without locks and checking at write time that nobody changed the row meanwhile, usually with a version column: <code>UPDATE ... SET version = 6 WHERE id = 1 AND version = 5</code>. If no row is updated, someone else won and you retry; in JPA, add a <code>@Version</code> field.",
+  "see": "indexes-transactions"
+ },
+ {
+  "term": "ORM",
+  "def": "Object-relational mapping: a library that maps classes to tables and objects to rows, so you work with Java objects and it writes the SQL. <b>Hibernate</b> is the common Java ORM and the default in Spring Boot; it saves code but can hide slow queries, so watch the SQL it generates.",
+  "see": "orm-jpa"
+ },
+ {
+  "term": "Outbox pattern",
+  "def": "Writing an event into an <code>outbox</code> table in the same database transaction as the business change, then publishing it to the message broker from that table. It avoids the case where the database commit succeeds but sending the message fails, or the reverse.",
+  "see": "messaging"
+ },
+ {
+  "term": "OWASP Top 10",
+  "def": "A list, updated every few years by the OWASP community, of the most serious web application security risks, such as broken access control, injection and security misconfiguration. It is a common checklist in interviews and reviews.",
+  "see": "web-security"
+ },
+ {
+  "term": "p99 (99th percentile)",
+  "def": "The value that 99% of requests are faster than. If p99 latency is 800 ms, 1 request in 100 takes longer than 800 ms, even if the average is 120 ms; tail percentiles show what your slowest users feel.",
+  "see": "observability"
+ },
+ {
+  "term": "PACELC",
+  "def": "An extension of CAP: if there is a <b>P</b>artition, choose <b>A</b>vailability or <b>C</b>onsistency; <b>E</b>lse, when all is well, choose <b>L</b>atency or <b>C</b>onsistency. Waiting for a replica in another region to confirm each write is more consistent but slower.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "Pagination",
+  "def": "Returning a large list in pages. <b>Offset</b> pagination (<code>?page=3&amp;size=20</code>) is simple but slows down on deep pages, while <b>cursor</b> or keyset pagination (<code>?after=12345</code>) stays fast because it uses an index to start just after the last item seen.",
+  "see": "http-rest"
+ },
+ {
+  "term": "Partition (Kafka)",
+  "def": "One ordered, append-only slice of a topic. Kafka guarantees order only within a partition, so messages with the same key, such as one customer's orders, go to the same partition and stay in order.",
+  "see": "messaging"
+ },
+ {
+  "term": "Password hashing",
+  "def": "Storing a slow, salted, one-way hash of each password instead of the password itself, using an algorithm built for it such as <b>bcrypt</b> or <b>Argon2</b>. The random <b>salt</b> gives two users with the same password different hashes; never use fast hashes such as MD5 or plain SHA-256 for this.",
+  "see": "auth"
+ },
+ {
+  "term": "PKCE",
+  "def": "Proof Key for Code Exchange: an addition to the OAuth authorisation code flow for browser and mobile apps. The app sends a hash of a random secret at the start and the secret itself when exchanging the code, so a stolen code is useless to an attacker.",
+  "see": "security-deep"
+ },
+ {
+  "term": "Promise",
+  "def": "An object standing for a value that will arrive later, such as the result of <code>fetch</code>. It is <b>pending</b>, then either <b>fulfilled</b> with a value or <b>rejected</b> with an error, and <code>.then</code>, <code>.catch</code> or <code>await</code> read the outcome.",
+  "see": "js-async"
+ },
+ {
+  "term": "Props",
+  "def": "The inputs a parent passes to a child component, like function arguments: <code>&lt;Greeting name=\"Asha\" /&gt;</code>. A child must never change its own props.",
+  "see": "react"
+ },
+ {
+  "term": "Proxy (Spring)",
+  "def": "A generated wrapper that Spring puts in place of your bean to add behaviour around method calls, such as starting a transaction for <code>@Transactional</code>. Because the wrapper sits outside the object, a method calling another method on <code>this</code> skips it.",
+  "see": "spring-internals"
+ },
+ {
+  "term": "Race condition",
+  "def": "A bug where the result depends on the timing of threads. <code>count++</code> is really read, add and write, so two threads can both read 5 and both write 6, losing one increment; <code>AtomicInteger</code> or a lock fixes it.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "Rate limiting",
+  "def": "Capping how many requests a client may make in a time window, for example 100 a minute per API key, and answering extra requests with <code>429 Too Many Requests</code>. It protects services from abuse and overload.",
+  "see": "sd-cases"
+ },
+ {
+  "term": "Rebase (Git)",
+  "def": "Replaying your branch's commits on top of another branch, so the history looks as if you started from its latest commit. It gives a straight history; never rebase commits that others have already pulled.",
+  "see": "git"
+ },
+ {
+  "term": "Redis",
+  "def": "A very fast in-memory key-value store with data structures such as strings, hashes, lists, sets and sorted sets. It is common for caching, sessions, rate-limit counters and leaderboards, and it can also save its data to disk.",
+  "see": "nosql"
+ },
+ {
+  "term": "Refresh token",
+  "def": "A long-lived token used only to get new short-lived <b>access tokens</b>, for example a 7-day refresh token behind a 15-minute access token. It is stored more carefully, often in an <code>HttpOnly</code> cookie, can be revoked on the server, and is often replaced on each use to help detect theft.",
+  "see": "security-deep"
+ },
+ {
+  "term": "Replication",
+  "def": "Keeping copies of the same data on several database servers, usually with one <b>leader</b> taking writes and <b>followers</b> (read replicas) copying them. With asynchronous replication a follower may lag a little, so a user might not see their own write straight away.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "REST",
+  "def": "A style for designing web APIs around <b>resources</b> named by URLs, such as <code>/orders/42</code>, acted on with standard HTTP methods and status codes. Each request carries everything needed to handle it, so the server keeps no conversation state (it is <b>stateless</b>).",
+  "see": "http-rest"
+ },
+ {
+  "term": "Retry with backoff",
+  "def": "Trying a failed call again after waiting longer each time, for example 100, 200 and then 400 ms, plus random <b>jitter</b> so many clients do not retry at the same moment. Retry only idempotent operations, and cap the number of attempts.",
+  "see": "microservices"
+ },
+ {
+  "term": "Saga",
+  "def": "A way to run a business process across several services without one big transaction: a sequence of local transactions, each with a <b>compensating action</b> that undoes it if a later step fails. For example: reserve stock, charge the card, and if the charge fails, release the stock.",
+  "see": "microservices"
+ },
+ {
+  "term": "Same-origin policy",
+  "def": "The browser rule that a page may read responses only from its own <b>origin</b>: the same scheme, host and port. <code>https://shop.example</code> and <code>https://api.shop.example</code> are different origins, so the API must allow the shop through CORS.",
+  "see": "security-deep"
+ },
+ {
+  "term": "Semantic HTML",
+  "def": "Using elements that describe their meaning, such as <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code> and <code>&lt;button&gt;</code>, instead of <code>&lt;div&gt;</code> for everything. Screen readers, search engines and other developers all understand the page better.",
+  "see": "html"
+ },
+ {
+  "term": "Server-side rendering (SSR)",
+  "def": "Building a page's HTML on the server for each request, so the user sees content before the JavaScript has loaded. Frameworks such as Next.js do this for React; the browser then <b>hydrates</b> the page, attaching event handlers to the ready HTML so it becomes interactive.",
+  "see": "frontend-scale"
+ },
+ {
+  "term": "Session",
+  "def": "The server's memory of a logged-in user. After login the server stores the session (in memory, a database or Redis) and gives the browser a random session ID in a cookie; logging out simply deletes the session.",
+  "see": "auth"
+ },
+ {
+  "term": "Sharding",
+  "def": "Splitting one large data set across several databases, each holding a part (a <b>shard</b>), for example users by <code>user_id</code>. It spreads writes and storage, but cross-shard queries, joins and resharding become hard, so choosing the shard key is the key decision.",
+  "see": "db-scaling"
+ },
+ {
+  "term": "Single-page application (SPA)",
+  "def": "A web app that loads one HTML page and then updates the view with JavaScript as you move around, fetching data as JSON, instead of loading a new page from the server on each click. A typical React app built with Vite is an SPA.",
+  "see": "frontend-scale"
+ },
+ {
+  "term": "SLI, SLO, SLA and error budget",
+  "def": "An <b>SLI</b> is a measurement, such as the share of requests faster than 300 ms; an <b>SLO</b> is the target for it, such as 99.9% over 30 days; an <b>SLA</b> is a looser contract with customers, with penalties. The <b>error budget</b> is what the SLO allows to fail: 0.1% of 30 days is about 43 minutes of downtime.",
+  "see": "observability"
+ },
+ {
+  "term": "SOLID",
+  "def": "Five design principles: <b>S</b>ingle responsibility, <b>O</b>pen for extension but closed for modification, <b>L</b>iskov substitution, <b>I</b>nterface segregation and <b>D</b>ependency inversion. Together they aim for classes that are small, replaceable and easy to test.",
+  "see": "design-patterns"
+ },
+ {
+  "term": "Specificity (CSS)",
+  "def": "How the browser decides which rule wins when several target the same element: an id beats a class, a class beats an element name, and inline styles beat all three. If specificity ties, the later rule wins; <code>!important</code> overrides all this and is best avoided.",
+  "see": "css"
+ },
+ {
+  "term": "SQL injection",
+  "def": "An attack where user input is pasted into a SQL string and changes the query, for example a name of <code>' OR '1'='1</code>. Always use parameterised queries (<code>PreparedStatement</code> or JPA parameters), never string concatenation.",
+  "see": "web-security"
+ },
+ {
+  "term": "State (React)",
+  "def": "Data a component owns that can change over time, such as the text in a search box. Changing it with the setter from <code>useState</code> makes React render the component again.",
+  "see": "react"
+ },
+ {
+  "term": "Status code",
+  "def": "A three-digit number in every HTTP response that says how it went: 2xx success (200, 201, 204), 3xx redirect, 4xx client error (400, 401, 403, 404, 409, 429) and 5xx server error (500, 502, 503).",
+  "see": "http-rest"
+ },
+ {
+  "term": "Strategy pattern",
+  "def": "Putting each variant of an algorithm behind a common interface and choosing one at run time, for example <code>UpiPayment</code>, <code>CardPayment</code> and <code>WalletPayment</code> all implementing <code>PaymentMethod</code>. It replaces long <code>if</code> and <code>else</code> chains.",
+  "see": "design-patterns"
+ },
+ {
+  "term": "Strict equality (===)",
+  "def": "Compares value and type without converting, so <code>1 === '1'</code> is <code>false</code>. Loose equality <code>==</code> converts types first, so <code>1 == '1'</code> and even <code>0 == ''</code> are <code>true</code>; prefer <code>===</code>.",
+  "see": "js-basics"
+ },
+ {
+  "term": "String immutability (Java)",
+  "def": "A Java <code>String</code> can never change after it is created; methods like <code>toUpperCase()</code> return a new string. This makes strings safe to share between threads and to use as <code>HashMap</code> keys, and lets the JVM reuse literals from the <b>string pool</b>.",
+  "see": "java-backend"
+ },
+ {
+  "term": "this (JavaScript)",
+  "def": "A value set by how a function is called: in <code>user.greet()</code>, <code>this</code> is <code>user</code>. Arrow functions have no <code>this</code> of their own and use the one from the code around them.",
+  "see": "js-functions"
+ },
+ {
+  "term": "Thread pool",
+  "def": "A fixed set of reusable threads that take tasks from a queue, so you neither pay to create a thread per task nor create unlimited threads. In Java, <code>ExecutorService</code> and <code>ThreadPoolExecutor</code> provide them.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "Token bucket",
+  "def": "A rate-limiting method: a bucket holds up to N tokens and refills at a steady rate, for example 10 a second, and each request takes one token or is rejected if none are left. It allows short bursts up to N while keeping the average rate fixed.",
+  "see": "sd-cases"
+ },
+ {
+  "term": "Transaction propagation",
+  "def": "What Spring does when a <code>@Transactional</code> method is called while a transaction is already running. <code>REQUIRED</code> (the default) joins it, while <code>REQUIRES_NEW</code> pauses it and starts a separate one that commits on its own, useful for audit logs that must survive a rollback.",
+  "see": "spring-internals"
+ },
+ {
+  "term": "Transactional (Spring annotation)",
+  "def": "<code>@Transactional</code> runs a method inside a database transaction, committing at the end or rolling back on a runtime exception. It works through a proxy, so it is ignored on calls from inside the same class, and by default checked exceptions do not trigger a rollback.",
+  "see": "spring-internals"
+ },
+ {
+  "term": "Two-phase commit (2PC)",
+  "def": "A protocol where a coordinator first asks every participant to prepare, then tells all of them to commit only if every one said yes. It gives atomicity across databases but is slow and blocks if the coordinator fails, which is why microservices usually prefer sagas.",
+  "see": "microservices"
+ },
+ {
+  "term": "TypeScript",
+  "def": "JavaScript with types added, checked before the code runs and then removed. With <code>function total(price: number, qty: number): number</code>, a call such as <code>total(\"5\", 2)</code> is caught in the editor instead of in production.",
+  "see": "typescript"
+ },
+ {
+  "term": "Unit test",
+  "def": "A small, fast test of one piece of code on its own, such as one service method with its repository replaced by a mock. <b>JUnit</b> for Java and <b>Jest</b> or <b>Vitest</b> for JavaScript are common.",
+  "see": "testing"
+ },
+ {
+  "term": "useEffect",
+  "def": "A hook for side effects, such as fetching data or starting a timer, that runs after render. Its <b>dependency array</b> controls when it runs again: <code>[]</code> means once after the first render, <code>[userId]</code> means whenever <code>userId</code> changes, and the function it returns cleans up.",
+  "see": "react-hooks"
+ },
+ {
+  "term": "useMemo and useCallback",
+  "def": "Hooks that remember a value (<code>useMemo</code>) or a function (<code>useCallback</code>) between renders until their dependencies change. They help when a calculation is expensive or a memoised child needs a stable prop; elsewhere they add complexity for little gain.",
+  "see": "react-hooks"
+ },
+ {
+  "term": "Virtual DOM",
+  "def": "A lightweight description of the UI kept as plain JavaScript objects. On each render React builds a new one, compares it with the last (reconciliation) and changes only the parts of the real DOM that differ.",
+  "see": "react"
+ },
+ {
+  "term": "Virtual thread",
+  "def": "A lightweight thread managed by the JVM (Java 21 and newer) rather than the operating system, so you can run many thousands at once. When it blocks on I/O, the JVM parks it and frees the underlying carrier thread, which makes simple blocking code scale for I/O-heavy servers, though not for CPU-heavy work.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "volatile (Java)",
+  "def": "A Java keyword that makes every read of a field see the latest write from any thread, and stops the compiler and CPU reordering around it. It gives visibility, not atomicity, so <code>count++</code> on a volatile field is still unsafe.",
+  "see": "java-concurrency"
+ },
+ {
+  "term": "Window function",
+  "def": "A function that computes over a set of rows related to the current row without collapsing them into one, written with <code>OVER (...)</code>. <code>RANK() OVER (PARTITION BY dept ORDER BY salary DESC)</code> ranks employees within each department while keeping every row.",
+  "see": "sql-advanced"
+ },
+ {
+  "term": "Write-through and write-back",
+  "def": "Two ways to handle writes with a cache. <b>Write-through</b> writes to the cache and the database together, so the cache stays fresh but writes are slower; <b>write-back</b> writes to the cache first and to the database later, which is fast but can lose data if the cache fails.",
+  "see": "caching-deep"
+ },
+ {
+  "term": "XSS",
+  "def": "Cross-site scripting: an attacker gets their script to run in other users' pages, for example through a comment containing a <code>&lt;script&gt;</code> tag. Escape output (React does this by default), avoid <code>innerHTML</code> and <code>dangerouslySetInnerHTML</code> with user data, and add a CSP.",
+  "see": "web-security"
+ },
+ {
+  "term": "Primary key and foreign key",
+  "def": "A <b>primary key</b> uniquely identifies each row and cannot be null, such as <code>customers.id</code>. A <b>foreign key</b> refers to another table's primary key, such as <code>orders.customer_id</code>, so the database refuses an order for a customer who does not exist.",
+  "see": "db-design"
+ },
+ {
+  "term": "Delivery guarantees",
+  "def": "<b>At-most-once</b> may lose a message, <b>at-least-once</b> never loses one but may deliver it twice, and <b>exactly-once</b> means each message takes effect once. In practice exactly-once effect comes from at-least-once delivery plus idempotent consumers, or, inside Kafka, from the idempotent producer and transactions.",
+  "see": "messaging"
+ }
+]

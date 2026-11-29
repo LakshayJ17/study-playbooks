@@ -1,0 +1,20 @@
+{
+  "id": "java-concurrency",
+  "title": "Java Concurrency and the JVM",
+  "part": "senior",
+  "order": 360,
+  "minutes": 75,
+  "short": "Why count++ loses updates, how synchronized, volatile and atomics fix different problems, how to size thread pools, avoid deadlocks, use virtual threads, and what the heap, the stack and garbage collection pauses mean.",
+  "labs": ["11_race_condition"],
+  "revise": {
+    "idea": "count++ is read, add, write, so two threads can interleave and lose an update. synchronized and locks give mutual exclusion plus visibility; volatile gives visibility only; atomics use compare-and-set. Happens-before is the rule for when one thread is guaranteed to see another's writes.",
+    "remember": "Pool size for I/O-heavy work ≈ cores × (1 + wait ÷ compute): 8 cores, 90 ms waiting, 10 ms computing → 80 threads. Deadlock needs all four: mutual exclusion, hold and wait, no preemption, circular wait; a global lock order breaks the cycle."
+  },
+  "quiz": [
+    {"q": "Two threads each run <code>count++</code> once on a shared int that starts at 0. What final values are possible?", "a": "<b>1 or 2</b>. If both read 0 before either writes, both write 1 and one update is lost."},
+    {"q": "Does making the counter <code>volatile</code> fix the lost update?", "a": "<b>No.</b> volatile makes each write visible to other threads, but <code>count++</code> is still three separate steps. Use <code>AtomicInteger</code>, <code>LongAdder</code> or <code>synchronized</code>."},
+    {"q": "A <code>ThreadPoolExecutor</code> has core 10, max 50 and an unbounded <code>LinkedBlockingQueue</code>. How many threads will it ever run?", "a": "<b>10</b>. Extra threads above the core size are only created when the queue is full, and an unbounded queue is never full. Tasks just pile up in memory."},
+    {"q": "Thread A locks X then Y; thread B locks Y then X. What can happen, and what is the simplest fix?", "a": "A <b>deadlock</b>: each holds one lock and waits for the other forever. Fix: always take locks in one global order (for example by account id)."},
+    {"q": "What is the difference between <code>StackOverflowError</code> and <code>OutOfMemoryError: Java heap space</code>?", "a": "The first means one thread's call stack is full, usually from runaway recursion. The second means the shared heap has no room for new objects even after garbage collection: too many live objects or a leak."}
+  ]
+}

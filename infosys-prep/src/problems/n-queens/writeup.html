@@ -1,0 +1,151 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>A chess teacher gives her class a puzzle. Take an empty board with <code>N</code> rows and <code>N</code> columns, and <code>N</code> queens.
+  Put all <code>N</code> queens on the board so that <b>no two queens attack each other</b>.</p>
+  <p>A queen attacks every square in its <b>row</b>, every square in its <b>column</b>, and every square on its two <b>diagonals</b>, as far as the board goes.</p>
+  <p>Print the <b>number of different ways</b> to do it. Two ways are different if some square has a queen in one board and not in the other.</p>
+  <p>Input format used by the code: one whole number <code>N</code>, with 1 &le; N &le; 10. Output: one number, the count. In the code, N is <code>n</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4</pre></div>
+    <div><b>Output</b><pre>2</pre></div>
+  </div>
+  <p class="why"><b>Why 2?</b> On a 4 &times; 4 board only two boards work (shown below). Every other try leaves two queens on one row, column or diagonal.
+  For N = 2 and N = 3 no board works at all, so the answer is 0.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>N queens, and a queen attacks its whole row</td><td>each row holds <b>exactly one</b> queen</td></tr>
+    <tr><td>a queen attacks its whole column</td><td>each column holds exactly one queen too</td></tr>
+    <tr><td>a queen attacks along its diagonals</td><td>each diagonal holds <b>at most one</b> queen</td></tr>
+    <tr><td>number of ways</td><td>count the full, correct boards; we do not have to print them</td></tr>
+    <tr><td>N &le; 10</td><td>the board is tiny, so we are allowed to try choices</td></tr>
+  </table>
+  <p>Think of an exam hall with n rows of n seats and n students. The invigilator says: no two students in the same row, the same column,
+  or on the same slanting line of seats. How many seating plans are there?</p>
+  <p>Here are the two answers for n = 4. Rows and columns are numbered from 0, and <code>Q</code> is a queen.</p>
+  <div class="sample">
+    <div><b>Way 1</b><pre>. Q . .
+. . . Q
+Q . . .
+. . Q .</pre></div>
+    <div><b>Way 2</b><pre>. . Q .
+Q . . .
+. . . Q
+. Q . .</pre></div>
+  </div>
+  <p>Reading the queen's column row by row, way 1 is 1, 3, 0, 2 and way 2 is its mirror image 2, 0, 3, 1.</p>
+  <p>The fact "one queen per row" is the key. It means we can decide the rows <b>one at a time</b>: first choose a column for row 0, then for row 1, and so on.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"place N queens so that no two attack"</span><span class="tech">backtracking with a safety check before each placement</span></li>
+    <li><span class="clue">"number of ways"</span><span class="tech">count every full board the search reaches</span></li>
+    <li><span class="clue">N &le; 10</span><span class="tech">a search that grows very fast is still allowed</span></li>
+    <li><span class="clue">row, column and diagonal rules</span><span class="tech">keep one "taken" array for each kind of line</span></li>
+  </ul>
+  <p>This is the textbook example of <a href="#concept-recursion">Recursion &amp; Backtracking</a>. In each row we <b>choose</b> a column, <b>explore</b> the next row
+  by calling the same function, then <b>un-choose</b> and try the next column. The concept page lists N-Queens as one of its variations.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>The most direct idea: try every way to put n queens on the n &times; n squares, then check each board. For n = 8 that is 4,426,165,368 boards.</p>
+  <p>A better brute force uses "one queen per row". Give every row a column, in every possible way, then check each full board.
+  That is n &times; n &times; ... &times; n = n<sup>n</sup> boards: 256 for n = 4, 16,777,216 for n = 8, and 10<sup>10</sup> for n = 10.
+  Each board then needs a check of every pair of queens.</p>
+  <p>This earns partial marks up to about n = 7. At n = 10 it would take Python over 15 minutes just to list the boards.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <p>The brute force wastes time. If the queens in rows 0 and 1 already attack each other, every board built on top of them is broken.
+  Backtracking checks a square <b>before</b> it places a queen there, so a broken start is dropped at once.</p>
+  <ol class="steps">
+    <li>Start at row 0. In the current row, try each column <code>c</code> from 0 to n &minus; 1.</li>
+    <li>Square <code>(row, c)</code> is safe only if its column and both its diagonals are free. Three look-ups tell us:
+    <code>cols[c]</code>, <code>sums[row + c]</code> and <code>diffs[row - c + n - 1]</code>.</li>
+    <li>If it is safe: <b>choose</b> (place the queen and mark all three), <b>explore</b> (call the same function, <code>place(row + 1)</code>, and add what it returns to <code>ways</code>),
+    then <b>un-choose</b> (lift the queen and clear all three marks).</li>
+    <li>If it is not safe, skip that column.</li>
+    <li>Base case: when <code>row == n</code>, all n rows have a queen. Count 1 way and return.</li>
+    <li>The answer is <code>place(0)</code>: the total <code>ways</code> returned by the first call, for row 0.</li>
+  </ol>
+  <p><b>How one number names a diagonal.</b> Write <code>row + c</code> in every square of a 4 &times; 4 board:</p>
+  <table class="mini">
+    <tr><th></th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
+    <tr><th>row = 0</th><td>0</td><td>1</td><td>2</td><td><b>3</b></td></tr>
+    <tr><th>row = 1</th><td>1</td><td>2</td><td><b>3</b></td><td>4</td></tr>
+    <tr><th>row = 2</th><td>2</td><td><b>3</b></td><td>4</td><td>5</td></tr>
+    <tr><th>row = 3</th><td><b>3</b></td><td>4</td><td>5</td><td>6</td></tr>
+  </table>
+  <p>Each "/" diagonal has its own number. The 3s, for example, are (0, 3), (1, 2), (2, 1) and (3, 0). One square up and to the right makes
+  the row 1 smaller and the column 1 bigger, so the sum does not change. The numbers go from 0 to 6, so there are 7 = 2n &minus; 1 of these diagonals.</p>
+  <p>Now write <code>row - c + 3</code>. The <code>+ 3</code> is n &minus; 1. It only stops the numbers from going below 0, so they can be list positions.</p>
+  <table class="mini">
+    <tr><th></th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
+    <tr><th>row = 0</th><td><b>3</b></td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th>row = 1</th><td>4</td><td><b>3</b></td><td>2</td><td>1</td></tr>
+    <tr><th>row = 2</th><td>5</td><td>4</td><td><b>3</b></td><td>2</td></tr>
+    <tr><th>row = 3</th><td>6</td><td>5</td><td>4</td><td><b>3</b></td></tr>
+  </table>
+  <p>Each "\" diagonal has its own number too. One square down and to the right adds 1 to both the row and the column, so the difference does not change.</p>
+  <div class="callout tip"><b>Why this works</b> Every correct board has exactly one queen in each row. So deciding the rows in order, and trying every column in each row,
+  reaches every correct board exactly once. We skip a square only when a queen already attacks it, and such a board can never be correct, so nothing good is lost.
+  Un-choosing after each try keeps the three arrays honest: they always describe exactly the queens that are on the board right now.</div>
+  <div class="callout note"><b>Memory hook</b> "One queen per row. Column, sum, difference."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <p>The board shows the queens placed so far. A &times; marks a square in a lower row that is already attacked. Watch the search walk back when a row has no safe square.</p>
+  <div data-tracer="n-queens"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: check each square against the queens already placed.</b> Keep no diagonal arrays at all. Keep one list <code>queen</code>, where <code>queen[r]</code> is the column of the queen in row <code>r</code>.
+  To test square <code>(row, c)</code>, look at every earlier row <code>r</code>: the square is attacked if <code>queen[r] == c</code> (same column) or <code>abs(queen[r] - c) == row - r</code> (as many columns apart as rows apart, so the same diagonal).
+  If no earlier queen attacks it, set <code>queen[row] = c</code> and call <code>place(row + 1)</code>. There is nothing to un-mark: the next column simply overwrites <code>queen[row]</code>.</p>
+  <p>On the 4 &times; 4 board, with <code>queen = [1, 3]</code> placed in rows 0 and 1, row 2 tests:</p>
+  <table class="mini">
+    <tr><th>c</th><th>vs row 0 (queen[0] = 1)</th><th>vs row 1 (queen[1] = 3)</th><th>safe?</th></tr>
+    <tr><td>0</td><td>|1 &minus; 0| = 1, rows apart 2: fine</td><td>|3 &minus; 0| = 3, rows apart 1: fine</td><td><b>yes</b>, queen[2] = 0</td></tr>
+    <tr><td>1</td><td>same column</td><td></td><td>no</td></tr>
+    <tr><td>2</td><td>|1 &minus; 2| = 1, rows apart 2: fine</td><td>|3 &minus; 2| = 1, rows apart 1: <b>diagonal</b></td><td>no</td></tr>
+    <tr><td>3</td><td>|1 &minus; 3| = 2, rows apart 2: <b>diagonal</b></td><td></td><td>no</td></tr>
+  </table>
+  <p>Then row 3 finds <code>c = 2</code>, which completes way 1: 1, 3, 0, 2.</p>
+  <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n)</span></p>
+  <p>For n &le; 10 it is fast enough: about 1.3 million queen-against-queen checks for n = 10, well under a second. Prefer it if the <code>sums</code> and <code>diffs</code> index formulas feel hard to trust: the rule "same column, or as many columns apart as rows apart" is easy to check by hand. The main code is faster, because each safety test is 3 look-ups instead of a loop over the earlier rows.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>ways</code> hold in each call?</b> Each call has its own <code>ways</code>, which counts the full boards that can be built <i>below</i> its row. For n = 4, <code>place(0)</code> tries the four columns of row 0: a queen at <code>c = 0</code> leads to 0 boards, <code>c = 1</code> to 1 board, <code>c = 2</code> to 1 board and <code>c = 3</code> to 0 boards. So <code>place(0)</code> returns 0 + 1 + 1 + 0 = 2.</p>
+  <p><b>Why does <code>row == n</code> mean "one full board"?</b> Rows are numbered 0 to n &minus; 1. A call for row 4 on a 4 &times; 4 board can only happen after rows 0, 1, 2 and 3 each got a safe queen. So it returns 1, meaning "one complete way found".</p>
+  <p><b>Why must we clear the marks after the call?</b> The three arrays are shared by every call (Python passes the same lists; Java keeps them as <code>static</code> fields). A queen at (0, 1) sets <code>cols[1]</code>, <code>sums[0 + 1] = sums[1]</code> and <code>diffs[0 - 1 + 3] = diffs[2]</code>. If we did not clear them, then when row 0 moves on to <code>c = 2</code>, column 1 and those diagonals would still look taken, although that queen is gone.</p>
+  <p><b>What index does a square get in <code>diffs</code>?</b> For n = 4 the queen at (2, 0) uses <code>diffs[2 - 0 + 3] = diffs[5]</code>, and the queen at (3, 2) uses <code>diffs[3 - 2 + 3] = diffs[4]</code>. Squares on one "\" line, such as (0, 0), (1, 1), (2, 2), (3, 3), all get <code>diffs[3]</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Forgetting to un-choose.</b> If you do not clear the three marks after the call returns, squares stay "taken" for ever and the count comes out too small.</li>
+    <li><b>A negative index.</b> <code>row - c</code> can be as low as &minus;(n &minus; 1). Java crashes with an <code>ArrayIndexOutOfBoundsException</code>.
+    Python is worse: a negative index quietly reads from the end of the list and gives a wrong answer. Always add n &minus; 1.</li>
+    <li><b>Diagonal arrays of size n.</b> There are 2n &minus; 1 diagonals in each direction, not n. For n = 4 that is 7.</li>
+    <li><b>Checking only the columns.</b> Then you count 4 &times; 3 &times; 2 &times; 1 = 24 boards for n = 4 instead of 2. The diagonals matter.</li>
+    <li><b>Small boards.</b> n = 2 and n = 3 give 0. That is a correct answer, not an error. n = 1 gives 1, because a single queen attacks nobody.</li>
+  </ul>
+</section>

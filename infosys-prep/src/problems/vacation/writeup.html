@@ -1,0 +1,132 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>The year has days numbered <code>1</code> to <code>N</code>. On <code>M</code> of those days you have an
+  <b>obligation</b> (a meeting, an exam). You cannot take leave on those days.</p>
+  <p>You are allowed to <b>cancel at most K</b> obligations. A cancelled day becomes a free day.
+  Print the <b>longest run of consecutive free days</b> you can get.</p>
+  <p>The obligation days come in any order, and the same day can appear more than once.</p>
+  <p>Input format used by the code: <code>N M K</code> on the first line, then the <code>M</code> obligation days.
+  In the code these are <code>n</code>, <code>m</code> and <code>k</code>, and the obligation days are the list <code>days</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>10 5 2
+6 9 3 2 7</pre></div>
+    <div><b>Output</b><pre>5</pre></div>
+  </div>
+  <p class="why"><b>Why 5?</b> Sorted, the busy days are 2, 3, 6, 7, 9. Cancel 6 and 7. The busy days left are 2, 3 and 9,
+  so days 4, 5, 6, 7 and 8 are free: <b>5</b> days in a row. Cancelling 2 and 3 instead frees days 1 to 5, which is also 5 days
+  (the player meets that one first). No choice is better. For example, cancelling 7 and 9 frees only days 7 to 10, which is 4 days.</p>
+  <div class="callout note"><b>The K = 0 version (Andy's Vacation)</b> With no cancellations, you only look for the biggest gap between busy days.
+  Example: <code>N = 10</code>, busy days <code>2 5 8</code>. Free runs are 1, 3&ndash;4, 6&ndash;7 and 9&ndash;10, so the answer is 2.
+  The same code solves it: just pass <code>K = 0</code>.</div>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>days 1 to N</td><td>a line of <code>n</code> boxes</td></tr>
+    <tr><td>obligation days</td><td>blocked boxes (walls)</td></tr>
+    <tr><td>cancel at most K</td><td>remove up to <code>k</code> walls</td></tr>
+    <tr><td>longest run of free days</td><td>the widest space between two walls that are left</td></tr>
+  </table>
+  <p>Picture a row of houses with fences between some of them. You may pull out <code>k</code> fences.
+  To make one big garden, you should pull out fences that are <b>next to each other</b>. Pulling out a fence far away
+  does not join anything to your garden.</p>
+  <div class="cells"><span class="dim">0</span><span>1</span><span class="bad">2</span><span class="bad">3</span><span>4</span><span>5</span><span class="cur">6</span><span class="cur">7</span><span>8</span><span class="bad">9</span><span>10</span><span class="dim">11</span></div>
+  <div class="cells-cap">Red = busy. Amber = the two busy days we cancel. Grey 0 and 11 are pretend walls at the ends. Free run from 4 to 8 = 5 days.</div>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"longest run of consecutive ..."</span><span class="tech">a window over a line</span></li>
+    <li><span class="clue">"at most K" changes</span><span class="tech">the window may contain up to <code>k</code> bad items</span></li>
+    <li><span class="clue">days given unsorted, may repeat</span><span class="tech">sort and remove duplicates first</span></li>
+    <li><span class="clue">N up to 10<sup>6</sup></span><span class="tech">we must not try every pair of days; aim for O(m log m)</span></li>
+  </ul>
+  <p>This is a <a href="#concept-sliding-window">Sliding Window</a> problem. Once the busy days are sorted
+  (<a href="#concept-sorting-greedy">Sorting</a>), the best plan always cancels <b><code>k</code> busy days in a row</b>.
+  So we slide a window of <code>k</code> consecutive busy days and measure the free run it creates.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every set of up to <code>k</code> busy days to cancel, then scan all <code>n</code> days to find the longest free run.
+  With many busy days the number of sets explodes (choosing 10 out of 1,000 is about 2.6 &times; 10<sup>23</sup>).
+  A simpler brute force for partial marks: for every start day, walk right while you have cancellations left.
+  That is O(n<sup>2</sup>), fine for <code>n</code> up to a few thousand.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Sort the busy days and drop duplicates. Call the list <code>busy</code>.</li>
+    <li>If <code>k</code> is at least the number of busy days, cancel them all. The answer is <code>n</code>.</li>
+    <li>Add a pretend wall at day <code>0</code> and another at day <code>n + 1</code>. Now the list is
+      <code>fence = [0, busy..., n+1]</code>.</li>
+    <li>If we cancel the <code>k</code> busy days just after <code>fence[i]</code>, the next wall still standing is
+      <code>fence[i + k + 1]</code>. The free days are the days strictly between them:
+      <code>free = fence[i + k + 1] - fence[i] - 1</code>.</li>
+    <li>Try every <code>i</code> and keep the biggest <code>free</code> in <code>best</code>.</li>
+  </ol>
+  <div class="callout tip"><b>Why this works</b> Any free run sits between two walls that were not cancelled. Every busy day
+  between those two walls must have been cancelled. So the best run uses its <code>k</code> cancellations on busy days that sit side by side
+  in the sorted list. Checking every group of <code>k</code> neighbours covers every possible best run.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="vacation"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: slide a window over the days themselves.</b> Mark the busy days in an array <code>is_busy</code> (Java: <code>isBusy</code>) of size
+  <code>n + 1</code>. Then move <code>right</code> from day 1 to day <code>n</code>, keeping a window <code>left .. right</code> and
+  <code>used</code> = how many busy days are inside it (each one would need a cancellation). When <code>used</code> goes over <code>k</code>, move
+  <code>left</code> forward until it is back to <code>k</code>. The window's length <code>right - left + 1</code> is a possible answer each time.</p>
+  <table class="mini">
+    <tr><th><code>right</code></th><td>3</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+    <tr><th>busy?</th><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>no</td></tr>
+    <tr><th><code>used</code> after any shrinking</th><td>2</td><td>2</td><td>3 &rarr; 2</td><td>3 &rarr; 2</td><td>2</td><td>3 &rarr; 2</td><td>2</td></tr>
+    <tr><th><code>left</code></th><td>1</td><td>1</td><td>3</td><td>4</td><td>4</td><td>7</td><td>7</td></tr>
+    <tr><th>length</th><td>3</td><td><b>5</b></td><td>4</td><td>4</td><td><b>5</b></td><td>3</td><td>4</td></tr>
+  </table>
+  <p>At <code>right = 6</code> the window 1..6 holds three busy days (2, 3, 6), one too many, so <code>left</code> moves past day 2 and stops at 3.
+  The best length is <b>5</b>, as before.</p>
+  <p class="cx"><span>Time: O(n + m)</span><span>Space: O(n)</span></p>
+  <p>It fits these limits: an array of 10<sup>6</sup> days is fine. It is the well-known "longest window with at most <code>k</code> bad items" pattern
+  (LeetCode 1004 in the practice list). The main method is better when <code>n</code> is huge and there are few busy days, because it never visits
+  the free days one by one.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>i</code> stand for in <code>fence[i + k + 1] - fence[i] - 1</code>?</b> <code>i</code> is the wall on the left of the run.
+  The <code>k</code> busy days after it are cancelled, so the next wall still standing is <code>k + 1</code> places later. On the sample,
+  <code>fence = [0, 2, 3, 6, 7, 9, 11]</code> and <code>k = 2</code>. With <code>i = 2</code>: <code>fence[2] = 3</code>, we cancel 6 and 7, and
+  <code>fence[5] = 9</code> is the next wall, so <code>free</code> = 9 &minus; 3 &minus; 1 = 5 (days 4 to 8).</p>
+  <p><b>Why does the loop stop where it does?</b> <code>fence[i + k + 1]</code> must exist. <code>fence</code> has 7 items (places 0 to 6), so
+  <code>i + 3 &le; 6</code> and <code>i</code> runs 0, 1, 2, 3. That is <code>range(len(fence) - k - 1)</code> in Python and
+  <code>i + k + 1 &lt; fence.length</code> in Java. The last try, <code>i = 3</code>, uses the end wall 11: cancel 7 and 9, free = 11 &minus; 6 &minus; 1 = 4.</p>
+  <p><b>What are the pretend walls 0 and <code>n + 1</code> for?</b> They let runs at the edges be measured the same way. With <code>i = 0</code>,
+  <code>fence[0] = 0</code> and <code>fence[3] = 6</code>: cancelling 2 and 3 frees days 1 to 5, and 6 &minus; 0 &minus; 1 = 5 counts them without any special case.</p>
+  <p><b>Why always cancel exactly <code>k</code>, never fewer?</b> Cancelling one more busy day next to a run can only make it longer, never shorter.
+  The only time we cannot use all <code>k</code> is when there are fewer busy days than <code>k</code>, and the code handles that first by printing <code>n</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Duplicates.</b> The same busy day can be listed twice. If you do not remove duplicates, you will waste a cancellation on a day that is already cancelled.</li>
+    <li><b>Forgetting the ends.</b> Free days before the first busy day and after the last one count too. The walls at 0 and <code>n + 1</code> handle this.</li>
+    <li><b>Off by one.</b> The days strictly between walls 3 and 9 are 4 to 8: that is 9 &minus; 3 &minus; 1 = 5, not 9 &minus; 3 = 6.</li>
+    <li><b><code>k</code> larger than the number of busy days.</b> Then the window would run past the list. Check for it first and print <code>n</code>.</li>
+  </ul>
+</section>

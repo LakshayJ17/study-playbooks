@@ -1,0 +1,262 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">SQL is the language you use to ask a database for data: <code>SELECT</code> chooses the columns, <code>WHERE</code> chooses the rows, and <code>JOIN</code> brings rows from two tables together when their ids match.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of the customer register in a small shop. Each <b>row</b> is one customer. Each <b>column</b> is one fact about them: id, name, city, email. A database <b>table</b> is exactly this register, and a database holds many such tables.</p>
+  <p>When the owner asks "who are my customers in Pune, and what are their names?", two things happen. You pick some columns (name and city), and you pick some rows (only the Pune ones). That is all a simple SQL query does.</p>
+  <svg viewBox="0 0 600 250" width="100%" role="img" aria-label="A customers table with six rows. The name and city columns of the two Pune rows, Asha Verma and Arjun Singh, are highlighted as the answer. SELECT picks columns, WHERE picks rows.">
+    <text class="d-muted" x="190" y="22" text-anchor="middle">SELECT name, city picks these columns</text>
+    <rect class="d-box" x="20" y="34" width="50" height="28"/>
+    <rect class="d-hl" x="70" y="34" width="150" height="28"/>
+    <rect class="d-hl" x="220" y="34" width="110" height="28"/>
+    <rect class="d-box" x="330" y="34" width="150" height="28"/>
+    <text class="d-text" x="30" y="53">id</text>
+    <text class="d-text" x="80" y="53">name</text>
+    <text class="d-text" x="230" y="53">city</text>
+    <text class="d-text" x="340" y="53">email</text>
+    <rect class="d-box" x="20" y="62" width="50" height="28"/>
+    <rect class="d-ok" x="70" y="62" width="150" height="28"/>
+    <rect class="d-ok" x="220" y="62" width="110" height="28"/>
+    <rect class="d-box" x="330" y="62" width="150" height="28"/>
+    <text class="d-text" x="30" y="81">1</text>
+    <text class="d-text" x="80" y="81">Asha Verma</text>
+    <text class="d-text" x="230" y="81">Pune</text>
+    <text class="d-muted" x="340" y="81">asha@example.com</text>
+    <text class="d-muted" x="490" y="81">← city is Pune</text>
+    <rect class="d-box" x="20" y="90" width="460" height="28"/>
+    <text class="d-text" x="30" y="109">2</text>
+    <text class="d-text" x="80" y="109">Rahul Mehta</text>
+    <text class="d-text" x="230" y="109">Mumbai</text>
+    <text class="d-muted" x="340" y="109">rahul@example.com</text>
+    <rect class="d-box" x="20" y="118" width="460" height="28"/>
+    <text class="d-text" x="30" y="137">3</text>
+    <text class="d-text" x="80" y="137">Sana Khan</text>
+    <text class="d-text" x="230" y="137">Delhi</text>
+    <text class="d-muted" x="340" y="137">sana@example.com</text>
+    <rect class="d-box" x="20" y="146" width="460" height="28"/>
+    <text class="d-text" x="30" y="165">4</text>
+    <text class="d-text" x="80" y="165">Vikram Rao</text>
+    <text class="d-text" x="230" y="165">Bengaluru</text>
+    <text class="d-muted" x="340" y="165">vikram@example.com</text>
+    <rect class="d-box" x="20" y="174" width="460" height="28"/>
+    <text class="d-text" x="30" y="193">5</text>
+    <text class="d-text" x="80" y="193">Meera Iyer</text>
+    <text class="d-text" x="230" y="193">Chennai</text>
+    <text class="d-muted" x="340" y="193">meera@example.com</text>
+    <rect class="d-box" x="20" y="202" width="50" height="28"/>
+    <rect class="d-ok" x="70" y="202" width="150" height="28"/>
+    <rect class="d-ok" x="220" y="202" width="110" height="28"/>
+    <rect class="d-box" x="330" y="202" width="150" height="28"/>
+    <text class="d-text" x="30" y="221">6</text>
+    <text class="d-text" x="80" y="221">Arjun Singh</text>
+    <text class="d-text" x="230" y="221">Pune</text>
+    <text class="d-muted" x="340" y="221">arjun@example.com</text>
+    <text class="d-muted" x="490" y="221">← city is Pune</text>
+    <text class="d-muted" x="20" y="246">WHERE city = 'Pune' picks the two marked rows. The green cells are the answer.</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>The sample shop</h3>
+  <p>Every SQL box on this site runs on the same small, made-up shop database. Each time you press Run, you get a fresh copy, so you cannot break anything. It has six tables:</p>
+  <table class="mini">
+    <tr><th>Table</th><th>Rows</th><th>What one row is</th></tr>
+    <tr><td><code>customers</code></td><td>8</td><td>a person: id, name, city, email, joined date</td></tr>
+    <tr><td><code>categories</code></td><td>4</td><td>Books, Electronics, Stationery, Clothing</td></tr>
+    <tr><td><code>products</code></td><td>10</td><td>something we sell: name, category_id, price in rupees, stock</td></tr>
+    <tr><td><code>orders</code></td><td>10</td><td>one purchase: id 101 to 110, customer_id, date, status</td></tr>
+    <tr><td><code>order_items</code></td><td>17</td><td>one line of an order: which product, how many, at what price</td></tr>
+    <tr><td><code>employees</code></td><td>7</td><td>a staff member, with manager_id pointing to another employee</td></tr>
+  </table>
+  <p>Notice that an order does not store the customer's name. It stores <code>customer_id</code>, a number that points to a row in <code>customers</code>. Keeping each fact in one place is the heart of good design (see <a href="#lesson-db-design">Database Design</a>), and it is the reason we need JOIN later in this lesson.</p>
+</section>
+
+<section class="part">
+  <h3>Your first query</h3>
+  <p>A query reads almost like English: "select these columns from this table".</p>
+  <pre data-snip="sql">SELECT name, city
+FROM customers;</pre>
+  <p>This returns all 8 customers, with two columns each. <code>SELECT *</code> means "every column". It is handy for a quick look, but in real code list the columns you need: the query stays clear, and it sends less data.</p>
+  <p>Press Run, then try <code>SELECT * FROM products;</code> or change the columns.</p>
+  <textarea data-sql data-name="Try it: your first SELECT">SELECT name, city
+FROM customers;</textarea>
+  <p class="why">SQL keywords are not case sensitive: <code>select</code> works as well as <code>SELECT</code>. Writing keywords in capitals is only a habit that makes queries easier to read. Text inside quotes, like <code>'Pune'</code>, is data. Whether <code>'pune'</code> matches <code>'Pune'</code> depends on the database: SQLite and PostgreSQL say no, MySQL with its usual settings says yes.</p>
+</section>
+
+<section class="part">
+  <h3>WHERE: choosing rows</h3>
+  <p><code>WHERE</code> keeps only the rows for which a condition is true. Start with one condition:</p>
+  <pre data-snip="sql">SELECT name, city
+FROM customers
+WHERE city = 'Pune';</pre>
+  <p>Out of 8 rows, 2 pass: <b>Asha Verma, Pune</b> and <b>Arjun Singh, Pune</b>. Text goes in single quotes; numbers do not.</p>
+  <p>You can build bigger conditions from a few pieces. Each example below runs on the sample data, and the right-hand column shows what comes back.</p>
+  <table class="mini">
+    <tr><th>Piece</th><th>Example</th><th>Rows it returns</th></tr>
+    <tr><td><code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;=</code></td><td><code>price &gt;= 1000</code></td><td>USB-C Charger 1299, Headphones 1999, Hoodie 1199</td></tr>
+    <tr><td><code>AND</code>, <code>OR</code></td><td><code>city = 'Pune' AND joined &lt; '2025-03-01'</code></td><td>Asha Verma only (Arjun joined in May)</td></tr>
+    <tr><td><code>IN (…)</code></td><td><code>city IN ('Mumbai', 'Delhi')</code></td><td>Rahul Mehta, Sana Khan, Neha Joshi</td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td><code>price BETWEEN 300 AND 700</code></td><td>399, 450, 549 and 699: both ends are included</td></tr>
+    <tr><td><code>LIKE</code></td><td><code>name LIKE '%book%'</code></td><td>the two books, and also "Notebook (pack of 5)"</td></tr>
+    <tr><td><code>IS NULL</code></td><td><code>email IS NULL</code></td><td>Neha Joshi, the only customer with no email</td></tr>
+  </table>
+  <p>In <code>LIKE</code>, <code>%</code> means "any number of characters" and <code>_</code> means "exactly one character". So <code>'%book%'</code> means "book anywhere in the name", which is why Notebook sneaks in. In SQLite and in MySQL's usual settings, <code>LIKE</code> ignores upper and lower case; in PostgreSQL it does not (PostgreSQL has <code>ILIKE</code> for that).</p>
+  <p><b>NULL</b> means "no value, unknown". It is not zero and not an empty string. Nothing is ever equal to NULL, not even NULL, so <code>email = NULL</code> returns 0 rows. Always write <code>IS NULL</code> or <code>IS NOT NULL</code>.</p>
+  <p>Try each line of the table above. Then try <code>WHERE email IS NOT NULL</code> and count the rows: you should get 7.</p>
+  <textarea data-sql data-name="Try it: WHERE">SELECT name, price
+FROM products
+WHERE price BETWEEN 300 AND 700
+ORDER BY price;</textarea>
+  <div class="callout warn"><b>AND is stronger than OR</b> <code>category_id = 2 OR category_id = 4 AND price &lt; 1000</code> is read as <code>category_id = 2 OR (category_id = 4 AND price &lt; 1000)</code>. It returns 4 rows, including the Headphones at 1999. With brackets, <code>(category_id = 2 OR category_id = 4) AND price &lt; 1000</code>, you get the 2 rows you meant: Wireless Mouse 699 and Cotton T-shirt 549. When you mix AND and OR, always add brackets.</div>
+</section>
+
+<section class="part">
+  <h3>ORDER BY, LIMIT, DISTINCT and aliases</h3>
+  <p>Four small tools shape the result.</p>
+  <ul>
+    <li><b>ORDER BY</b> sorts. <code>ORDER BY price DESC</code> is highest first; <code>ASC</code> (the default) is lowest first. You can sort by two columns: <code>ORDER BY city, name</code> sorts by city, and by name inside each city. Without ORDER BY, the database may return rows in any order, so never rely on it.</li>
+    <li><b>LIMIT</b> keeps the first few rows. <code>LIMIT 3 OFFSET 3</code> skips 3 rows, then keeps 3: this is how "page 2" of a list works. MySQL, PostgreSQL and SQLite use LIMIT; SQL Server writes <code>TOP 3</code>, and Oracle writes <code>FETCH FIRST 3 ROWS ONLY</code>.</li>
+    <li><b>DISTINCT</b> removes repeated rows. <code>SELECT DISTINCT city FROM customers</code> gives 6 cities, not 8, because Pune and Mumbai appear twice.</li>
+    <li><b>Aliases</b> rename with <code>AS</code>. <code>quantity * unit_price AS line_total</code> gives a calculated column a readable name. Tables get short aliases too: <code>FROM customers c</code>, as you will see in joins.</li>
+  </ul>
+  <p>The three most expensive products, highest first:</p>
+  <pre data-snip="sql">SELECT name, price
+FROM products
+ORDER BY price DESC
+LIMIT 3;</pre>
+  <table class="mini">
+    <tr><th>name</th><th>price</th></tr>
+    <tr><td>Headphones</td><td>1999</td></tr>
+    <tr><td>USB-C Charger</td><td>1299</td></tr>
+    <tr><td>Hoodie</td><td>1199</td></tr>
+  </table>
+  <p>Change <code>DESC</code> to <code>ASC</code> to get the cheapest three, or add <code>OFFSET 3</code> to see the next three (Wireless Mouse, Cotton T-shirt, Java Basics).</p>
+  <textarea data-sql data-name="Try it: sort, limit, distinct">SELECT name, price
+FROM products
+ORDER BY price DESC
+LIMIT 3;
+
+-- Then replace the query above with:
+-- SELECT DISTINCT city FROM customers ORDER BY city;</textarea>
+  <p>The order you write a query in is not the order the database works in. This explains many small surprises:</p>
+  <div class="formula">You write:            SELECT → FROM → WHERE → ORDER BY → LIMIT
+The database works:   FROM → WHERE → SELECT → ORDER BY → LIMIT</div>
+  <p>Because WHERE runs before SELECT, standard SQL does not let you use a SELECT alias inside WHERE. SQLite allows it as an extension, but MySQL and PostgreSQL do not, so repeat the expression instead: <code>WHERE price * 2 &gt; 2000</code>. ORDER BY runs after SELECT, so aliases are fine there everywhere.</p>
+</section>
+
+<section class="part">
+  <h3>JOIN: one small example, fully worked</h3>
+  <p>The <code>orders</code> table only has <code>customer_id</code>. To show "Asha Verma placed order 101" we must <b>join</b> the two tables: put a customer row and an order row side by side when <code>orders.customer_id = customers.id</code>.</p>
+  <pre data-snip="sql">SELECT c.name, o.id AS order_id, o.status
+FROM customers c
+INNER JOIN orders o ON o.customer_id = c.id
+ORDER BY c.id, o.id;</pre>
+  <p>Here <code>c</code> and <code>o</code> are table aliases, and <code>ON</code> gives the matching rule. A simple way to picture it: the database could form every pair of a customer and an order, 8 × 10 = <b>80 pairs</b>, then keep only the pairs where the ids match. Real databases are much cleverer than that, but the answer is the same. Here is what survives, customer by customer:</p>
+  <table class="mini">
+    <tr><th>Customer (id)</th><th>Orders with that customer_id</th><th>INNER JOIN rows</th><th>LEFT JOIN rows</th></tr>
+    <tr><td>Asha (1)</td><td>101, 103, 108</td><td>3</td><td>3</td></tr>
+    <tr><td>Rahul (2)</td><td>102, 106</td><td>2</td><td>2</td></tr>
+    <tr><td>Sana (3)</td><td>104</td><td>1</td><td>1</td></tr>
+    <tr><td>Vikram (4)</td><td>105, 110</td><td>2</td><td>2</td></tr>
+    <tr><td>Meera (5)</td><td>107</td><td>1</td><td>1</td></tr>
+    <tr><td>Arjun (6)</td><td>109</td><td>1</td><td>1</td></tr>
+    <tr><td>Neha (7)</td><td>none</td><td>0, dropped</td><td>1, with NULL</td></tr>
+    <tr><td>Kabir (8)</td><td>none</td><td>0, dropped</td><td>1, with NULL</td></tr>
+    <tr><td><b>Total</b></td><td>10 orders</td><td><b>10</b></td><td><b>12</b></td></tr>
+  </table>
+  <p>An <b>INNER JOIN</b> keeps only matching pairs. Asha appears three times, once per order, and Neha and Kabir disappear because they never ordered. Run it and count the rows: 10.</p>
+  <textarea data-sql data-name="Try it: INNER JOIN">SELECT c.name, o.id AS order_id, o.status
+FROM customers c
+INNER JOIN orders o ON o.customer_id = c.id
+ORDER BY c.id, o.id;</textarea>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player walks through the join one customer at a time: it highlights the orders that match, and adds those pairs to the result. Switch the join type to <code>LEFT</code> and watch Neha and Kabir stay in with NULL. You can also add an order like <code>111 7</code> to give Neha an order.</p>
+  <div data-tracer="sql-join"></div>
+</section>
+
+<section class="part">
+  <h3>LEFT JOIN: keep everyone on the left</h3>
+  <p>A <b>LEFT JOIN</b> keeps every row of the left table (the one after FROM). When a left row has no match, the right-hand columns are filled with NULL. That gives the 12 rows in the last column of the table above.</p>
+  <p>This makes a classic question easy: <b>which customers have never ordered?</b> Keep everyone, then keep only the rows where the order side is NULL.</p>
+  <pre data-snip="sql">SELECT c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;</pre>
+  <p>The answer is <b>Neha Joshi</b> and <b>Kabir Das</b>. Run it, then delete the WHERE line to see all 12 rows with the two NULLs at the end.</p>
+  <textarea data-sql data-name="Try it: customers without orders">SELECT c.name, o.id AS order_id
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;</textarea>
+  <div class="callout warn"><b>A filter on the right table belongs in ON</b> "All customers, with their delivered orders if any" is not <code>LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'delivered'</code>. The WHERE throws away every NULL row, so the LEFT JOIN quietly becomes an INNER JOIN and returns only 5 rows. Move the condition into the join: <code>ON o.customer_id = c.id AND o.status = 'delivered'</code>. Now all 8 customers stay, and Sana, Arjun, Neha and Kabir show NULL.</div>
+</section>
+
+<section class="part">
+  <h3>Self-join: a table joined to itself</h3>
+  <p>In <code>employees</code>, each row has <code>manager_id</code>, which is the id of another employee. To print "employee and their manager", join the table to itself under two aliases: <code>e</code> for the employee and <code>m</code> for the manager.</p>
+  <pre data-snip="sql">SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON m.id = e.manager_id;</pre>
+  <table class="mini">
+    <tr><th>employee</th><th>manager</th></tr>
+    <tr><td>Priya Nair</td><td>NULL</td></tr>
+    <tr><td>Rohan Gupta</td><td>Priya Nair</td></tr>
+    <tr><td>Isha Kapoor</td><td>Priya Nair</td></tr>
+    <tr><td>Dev Malhotra</td><td>Rohan Gupta</td></tr>
+    <tr><td>Tara Sen</td><td>Rohan Gupta</td></tr>
+    <tr><td>Kunal Shah</td><td>Isha Kapoor</td></tr>
+    <tr><td>Lata Pillai</td><td>Rohan Gupta</td></tr>
+  </table>
+  <p>Priya is the head, so her <code>manager_id</code> is NULL. With LEFT JOIN she stays, with a NULL manager. Change it to <code>JOIN</code> (which means INNER JOIN) and she disappears: 6 rows. Then try adding <code>WHERE m.name = 'Rohan Gupta'</code> to list Rohan's team.</p>
+  <textarea data-sql data-name="Try it: employees and managers">SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON m.id = e.manager_id;</textarea>
+</section>
+
+<section class="part">
+  <h3>Joining three tables</h3>
+  <p>Joins chain. To see what Asha (customer 1) actually bought, go from <code>orders</code> to <code>order_items</code> to <code>products</code>. Each JOIN adds one table and one matching rule.</p>
+  <p>Run it: you should see 4 rows (two items in order 101, one in 103, one in 108). Then change <code>o.customer_id = 1</code> to <code>5</code> for Meera's order.</p>
+  <textarea data-sql data-name="Try it: three tables">SELECT o.id AS order_id, p.name AS product,
+       oi.quantity, oi.unit_price,
+       oi.quantity * oi.unit_price AS line_total
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.id
+JOIN products p ON p.id = oi.product_id
+WHERE o.customer_id = 1
+ORDER BY o.id;</textarea>
+</section>
+
+<section class="part">
+  <h3>RIGHT JOIN and FULL JOIN</h3>
+  <p>A <b>RIGHT JOIN</b> is a LEFT JOIN seen from the other side: it keeps every row of the right table. <code>orders o RIGHT JOIN customers c</code> gives the same 12 rows as <code>customers c LEFT JOIN orders o</code>, so most teams simply write LEFT JOIN with the tables swapped. A <b>FULL OUTER JOIN</b> keeps unmatched rows from both sides, with NULLs wherever there is no partner. It is useful for comparing two lists, for example finding records that exist in only one of two systems. PostgreSQL and recent versions of SQLite support both; MySQL has RIGHT JOIN but no FULL JOIN, so people combine a LEFT and a RIGHT JOIN with <code>UNION</code>. There is also <b>CROSS JOIN</b>, every row paired with every row, which is the 80 pairs from earlier.</p>
+  <div class="callout note"><b>A first look: how a join really runs</b> The database does not build all 80 pairs. For small tables it may loop over one table and look up matches in the other (a <b>nested loop join</b>), and that lookup is fast when the matching column has an <b>index</b>. For large tables it may build a temporary lookup table in memory (a <b>hash join</b>). You can ask the database which plan it chose with <code>EXPLAIN</code>. You will meet indexes and EXPLAIN properly in <a href="#lesson-indexes-transactions">Indexes and Transactions</a>.</div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Difference between INNER JOIN and LEFT JOIN?"</b> INNER keeps only matching rows; LEFT keeps every left row and fills NULL where there is no match. Give a concrete count: 8 customers and 10 orders give 10 rows with INNER and 12 with LEFT, because 2 customers never ordered.</li>
+    <li><b>"Find customers who never placed an order."</b> LEFT JOIN plus <code>WHERE o.id IS NULL</code>. Mention that <code>NOT EXISTS</code> also works (see <a href="#lesson-sql-advanced">SQL: GROUP BY, Subqueries and Window Functions</a>).</li>
+    <li><b>"What is a self-join?"</b> A table joined to itself under two aliases, as in employees and managers. Interviewers like it because it tests whether you really understand aliases.</li>
+    <li><b>"Why is <code>= NULL</code> wrong?"</b> NULL means unknown, so any comparison with it is unknown, never true. Use <code>IS NULL</code>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Writing = NULL.</b> It returns 0 rows. Use <code>IS NULL</code>. Also, <code>email &lt;&gt; 'asha@example.com'</code> returns 6 rows, not 7: Neha's NULL email is neither equal nor unequal.</li>
+    <li><b>Mixing AND and OR without brackets.</b> AND is applied first. Add brackets every time you mix them.</li>
+    <li><b>Forgetting the ON condition.</b> Without it (or with the wrong one), every row meets every row: 8 × 10 = 80 rows instead of 10. If a result has far too many rows, check the ON.</li>
+    <li><b>Turning a LEFT JOIN into an INNER JOIN.</b> A WHERE condition on the right table drops the NULL rows. Put that condition in ON.</li>
+    <li><b>Relying on row order.</b> Without ORDER BY, the order is not promised, even if it looks sorted today.</li>
+    <li><b>LIKE surprises.</b> <code>'%book%'</code> also matches Notebook. Decide whether you mean "starts with" (<code>'book%'</code>) or "anywhere".</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "SELECT picks columns, WHERE picks rows, JOIN matches ids. INNER keeps pairs; LEFT keeps everyone on the left."</div>
+</section>

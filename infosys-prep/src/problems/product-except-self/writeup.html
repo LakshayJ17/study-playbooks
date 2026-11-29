@@ -1,0 +1,102 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get <code>n</code> numbers. For every place <code>i</code>, print the product of <b>all the other numbers</b>, that is, everything except <code>a[i]</code>.
+  You are <b>not allowed to use division</b>.</p>
+  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers (the array <code>a</code>). Print the <code>n</code> answers on one line, separated by spaces.
+  Limits: 2 &le; n &le; 10<sup>5</sup>, -30 &le; each number &le; 30, and the product of all the non-zero numbers fits in a 64-bit integer (Java <code>long</code>).</p>
+  <div class="sample">
+    <div><b>Input</b><pre>4
+2 3 4 5</pre></div>
+    <div><b>Output</b><pre>60 40 30 24</pre></div>
+  </div>
+  <p class="why"><b>Why 60 40 30 24?</b> Leave out the 2: 3 &times; 4 &times; 5 = 60. Leave out the 3: 2 &times; 4 &times; 5 = 40.
+  Leave out the 4: 2 &times; 3 &times; 5 = 30. Leave out the 5: 2 &times; 3 &times; 4 = 24.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>product of all except self</td><td>(product of everything <b>before</b> <code>i</code>) &times; (product of everything <b>after</b> <code>i</code>)</td></tr>
+    <tr><td>without division</td><td>we cannot take the total and divide by <code>a[i]</code>; build the two parts instead</td></tr>
+    <tr><td>fits in 64 bits</td><td>use <code>long</code> in Java; Python integers never overflow</td></tr>
+  </table>
+  <p>Every "all except <code>a[i]</code>" splits into a left part and a right part. For place 1 (the 3):</p>
+  <div class="cells"><span class="win">2</span><span class="cur">3</span><span class="ok">4</span><span class="ok">5</span></div>
+  <div class="cells-cap">Left part: 2. Right part: 4 &times; 5 = 20. Answer: 2 &times; 20 = 40.</div>
+  <p>Think of a relay team photo where one runner steps out. The photo shows the runners in front of the gap and the runners behind it.
+  If you already know the "front group" and the "back group" for every gap, each photo is one multiplication.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"product of all elements except the one at i"</span><span class="tech">split into "before i" and "after i"</span></li>
+    <li><span class="clue">"everything before i" for every i</span><span class="tech">a prefix array, filled left to right</span></li>
+    <li><span class="clue">"everything after i" for every i</span><span class="tech">a suffix array, filled right to left</span></li>
+    <li><span class="clue">"without using division"</span><span class="tech">zeros make division break; prefix &times; suffix never divides</span></li>
+  </ul>
+  <p>This is the prefix idea from <a href="#concept-prefix-sum">Prefix Sum</a>, with multiplication in place of addition. A prefix array answers "what is the total of everything up to here?"
+  in one step; here we also build the same thing from the right end.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>For each place <code>i</code>, multiply all the other numbers together. That is n products of n &minus; 1 numbers: O(n<sup>2</sup>), about 10<sup>10</sup> steps for n = 10<sup>5</sup>.
+  Too slow, but fine for a few thousand numbers and partial marks. (Dividing the total by <code>a[i]</code> is forbidden here, and it breaks on zeros anyway: see the questions below.)</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Fill <code>left</code>: <code>left[i]</code> = product of <code>a[0..i-1]</code>. Start with <code>left[0] = 1</code> (nothing is before place 0), then <code>left[i] = left[i - 1] &times; a[i - 1]</code>.</li>
+    <li>Fill <code>right</code> from the other end: <code>right[i]</code> = product of <code>a[i+1..n-1]</code>. Start with <code>right[n - 1] = 1</code>, then <code>right[i] = right[i + 1] &times; a[i + 1]</code>.</li>
+    <li>For every <code>i</code>: <code>ans[i] = left[i] &times; right[i]</code>.</li>
+    <li>Print <code>ans</code>.</li>
+  </ol>
+  <p>On the sample <code>2 3 4 5</code>:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+    <tr><th><code>a[i]</code></th><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th><code>left[i]</code> (before <code>i</code>)</th><td>1</td><td>2</td><td>2 &times; 3 = 6</td><td>6 &times; 4 = 24</td></tr>
+    <tr><th><code>right[i]</code> (after <code>i</code>)</th><td>3 &times; 20 = 60</td><td>4 &times; 5 = 20</td><td>5</td><td>1</td></tr>
+    <tr><th><code>ans[i]</code></th><td>1 &times; 60 = <b>60</b></td><td>2 &times; 20 = <b>40</b></td><td>6 &times; 5 = <b>30</b></td><td>24 &times; 1 = <b>24</b></td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> The numbers other than <code>a[i]</code> are exactly the ones before <code>i</code> and the ones after <code>i</code>, with no overlap.
+  <code>left[i]</code> is the product of the first group and <code>right[i]</code> of the second, so their product is everything except <code>a[i]</code>. Each array is built from its neighbour
+  with one multiplication, so nothing is ever recomputed.</div>
+  <div class="callout note"><b>Memory hook</b> "Before times after. Both start at 1."</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="product-except-self"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why do <code>left[0]</code> and <code>right[n - 1]</code> start at 1, not 0?</b> Nothing is before place 0, and a product of nothing must not change the answer.
+  Multiplying by 1 changes nothing: <code>ans[0]</code> = 1 &times; 60 = 60. Starting at 0 would make every product 0.</p>
+  <p><b>Why does <code>left[i]</code> use <code>a[i - 1]</code> and not <code>a[i]</code>?</b> <code>left[i]</code> must leave <code>a[i]</code> out. <code>left[2]</code> = <code>left[1]</code> &times; <code>a[1]</code> = 2 &times; 3 = 6,
+  which covers places 0 and 1 only. Using <code>a[2]</code> would sneak the 4 in. In the same way, <code>right[i]</code> uses <code>a[i + 1]</code>.</p>
+  <p><b>Why not compute the total once and divide?</b> On the sample it works (120 / 3 = 40), but zeros break it. For <code>1 2 0 4</code> the total is 0, so every division gives 0,
+  and dividing at the zero itself is impossible. The right answers are <code>0 0 8 0</code>: place 2 gets 1 &times; 2 &times; 4 = 8. Before &times; after handles this with no special case.</p>
+  <p><b>Can I avoid the <code>right</code> array?</b> Yes. After filling <code>left</code>, walk from the right with one running product (call it <code>suffix</code>, starting at 1):
+  set <code>ans[i] = left[i] &times; suffix</code>, then <code>suffix = suffix &times; a[i]</code>. On the sample: i = 3 gives 24 &times; 1 = 24 (suffix becomes 5), i = 2 gives 6 &times; 5 = 30 (suffix 20),
+  i = 1 gives 2 &times; 20 = 40 (suffix 60), i = 0 gives 1 &times; 60 = 60. Same answers, one array less. This is the usual follow-up question.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Overflow in Java.</b> Eight 30s give answers of 30<sup>7</sup> = 21,870,000,000, far above the <code>int</code> limit of 2,147,483,647. Keep <code>left</code>, <code>right</code> and <code>ans</code> as <code>long</code>.</li>
+    <li><b>Including <code>a[i]</code> in its own prefix.</b> <code>left[i]</code> stops at place <code>i - 1</code>. If it includes <code>a[i]</code>, every answer is multiplied by its own number.</li>
+    <li><b>Dividing anyway.</b> It is not allowed here, and it fails on zeros.</li>
+    <li><b>Printing format.</b> All <code>n</code> answers go on one line with single spaces, as in the sample.</li>
+  </ul>
+</section>

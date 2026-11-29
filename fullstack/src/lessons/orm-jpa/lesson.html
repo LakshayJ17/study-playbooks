@@ -1,0 +1,295 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An ORM turns table rows into Java objects and back, so you write less SQL; the price is that it can quietly send far more queries than you expect, and the most famous case is the N+1 problem.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Your Java code thinks in objects: a <code>Customer</code> with a name and a list of orders. The database thinks in tables: rows and columns joined by ids. Every backend needs a translator between the two worlds.</p>
+  <svg viewBox="0 0 600 190" width="100%" role="img" aria-label="On the left, a Customer object with id 1, name Asha and city Pune. In the middle, the ORM box, Hibernate, translates both ways. On the right, the customers table with the row 1, Asha, Pune.">
+    <rect class="d-hl" x="10" y="30" width="210" height="120" rx="8"/>
+    <text class="d-text" x="24" y="56">Customer object</text>
+    <text class="d-muted" x="24" y="84">id = 1</text>
+    <text class="d-muted" x="24" y="104">name = "Asha"</text>
+    <text class="d-muted" x="24" y="124">city = "Pune"</text>
+    <line class="d-arrow" x1="220" y1="90" x2="245" y2="90"/>
+    <rect class="d-amber" x="245" y="65" width="110" height="50" rx="8"/>
+    <text class="d-text" x="282" y="88">ORM</text>
+    <text class="d-muted" x="267" y="106">(Hibernate)</text>
+    <line class="d-arrow" x1="355" y1="90" x2="380" y2="90"/>
+    <rect class="d-box" x="380" y="30" width="210" height="120" rx="8"/>
+    <text class="d-text" x="394" y="56">customers table</text>
+    <line class="d-line" x1="380" y1="68" x2="590" y2="68"/>
+    <text class="d-muted" x="394" y="92">id</text>
+    <text class="d-muted" x="440" y="92">name</text>
+    <text class="d-muted" x="520" y="92">city</text>
+    <line class="d-line" x1="380" y1="104" x2="590" y2="104"/>
+    <text class="d-text" x="394" y="128">1</text>
+    <text class="d-text" x="440" y="128">Asha</text>
+    <text class="d-text" x="520" y="128">Pune</text>
+    <text class="d-muted" x="10" y="176">Java world: objects</text>
+    <text class="d-muted" x="240" y="140">translates both ways</text>
+    <text class="d-muted" x="432" y="176">database world: rows</text>
+  </svg>
+  <p>An <b>ORM</b> (object-relational mapper) is that translator. You describe once how a class matches a table, and it writes the <code>SELECT</code>, <code>INSERT</code> and <code>UPDATE</code> statements for you.</p>
+</section>
+
+<section class="part">
+  <h3>JPA, Hibernate and Spring Data</h3>
+  <p>Three names appear together, and interviewers like to check that you can tell them apart.</p>
+  <table class="mini">
+    <tr><th>Name</th><th>What it is</th></tr>
+    <tr><td><b>JPA</b> (Jakarta Persistence)</td><td>the standard: a set of annotations and interfaces, in the package <code>jakarta.persistence</code></td></tr>
+    <tr><td><b>Hibernate</b></td><td>the most used library that implements JPA and actually writes the SQL</td></tr>
+    <tr><td><b>Spring Data JPA</b></td><td>a layer on top that writes repository classes for you (<code>findById</code>, <code>findByStatus</code>, and so on)</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Entities</h3>
+  <p>An <b>entity</b> is a Java class that matches a table; one object is one row. Our sample shop has <code>customers</code>, <code>orders</code> and <code>order_items</code> tables. Here are the first two as entities.</p>
+  <pre data-snip="java" data-name="Customer.java">import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "customers")
+public class Customer {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+    private String city;
+
+    @OneToMany(mappedBy = "customer")
+    private List&lt;Order&gt; orders = new ArrayList&lt;&gt;();
+
+    protected Customer() {}          // JPA needs an empty constructor
+    // getters and setters ...
+}</pre>
+  <pre data-snip="java" data-name="Order.java">import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "orders")       // ORDER is a reserved word in SQL
+public class Order {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "order_date", nullable = false)
+    private LocalDate orderDate;
+
+    private String status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    @OneToMany(mappedBy = "order")
+    private List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();
+
+    protected Order() {}
+    // getters and setters ...
+}</pre>
+  <table class="mini">
+    <tr><th>Annotation</th><th>Meaning</th></tr>
+    <tr><td><code>@Entity</code></td><td>this class is stored in a table</td></tr>
+    <tr><td><code>@Table(name = "orders")</code></td><td>the table's name, when it differs from the class name</td></tr>
+    <tr><td><code>@Id</code></td><td>this field is the primary key</td></tr>
+    <tr><td><code>@GeneratedValue(strategy = IDENTITY)</code></td><td>the database creates the id (an auto-increment column)</td></tr>
+    <tr><td><code>@Column(name = "order_date")</code></td><td>the column's name and rules, when they differ from the field</td></tr>
+  </table>
+  <p>The <code>OrderItem</code> entity looks the same, with a <code>@ManyToOne</code> back to its <code>Order</code>. (Our sample table uses the pair <code>order_id + product_id</code> as its key. JPA can map a two-column key with <code>@EmbeddedId</code>, but many teams simply give every table its own <code>id</code> column.)</p>
+</section>
+
+<section class="part">
+  <h3>Relationships and fetch types</h3>
+  <p>One customer has many orders; each order belongs to one customer. In the table this is just a <code>customer_id</code> column in <code>orders</code>. In Java it becomes two fields:</p>
+  <ul>
+    <li><code>Order.customer</code> with <code>@ManyToOne</code> and <code>@JoinColumn(name = "customer_id")</code>. This side holds the foreign key, so it is the <b>owning side</b>: JPA writes the column from this field.</li>
+    <li><code>Customer.orders</code> with <code>@OneToMany(mappedBy = "customer")</code>. <code>mappedBy</code> says "this list is only the other end of <code>Order.customer</code>; do not create another column for it".</li>
+  </ul>
+  <p>The <b>fetch type</b> decides <i>when</i> related data is loaded. <b>EAGER</b> loads it straight away with the parent. <b>LAZY</b> puts in a stand-in (for a single object, a <b>proxy</b>; for a list, an empty wrapper) and runs a query only when you first touch it.</p>
+  <table class="mini">
+    <tr><th>Annotation</th><th>Default fetch</th></tr>
+    <tr><td><code>@ManyToOne</code>, <code>@OneToOne</code></td><td>EAGER</td></tr>
+    <tr><td><code>@OneToMany</code>, <code>@ManyToMany</code></td><td>LAZY</td></tr>
+  </table>
+  <p>A common rule in real projects: make everything LAZY (write <code>fetch = FetchType.LAZY</code> on every <code>@ManyToOne</code>), then load what each screen needs on purpose, as shown below. EAGER everywhere sounds safe but drags half the database into memory for a simple lookup.</p>
+</section>
+
+<section class="part">
+  <h3>The persistence context, in plain words</h3>
+  <p>During a transaction, JPA keeps a notebook of every entity it has loaded. This notebook is the <b>persistence context</b> (Hibernate calls it the session). It has three effects you must know:</p>
+  <pre data-snip="java">@Transactional
+public void markShipped(long orderId) {
+    // SQL: SELECT ... FROM orders WHERE id = ?
+    Order o = orderRepository.findById(orderId).orElseThrow();
+
+    // no SQL: the same object again, from the notebook
+    Order again = orderRepository.findById(orderId).orElseThrow();
+
+    // no SQL yet, only the object changes
+    o.setStatus("shipped");
+}
+// at commit Hibernate compares and sends:
+// UPDATE orders SET status = 'shipped' WHERE id = ?</pre>
+  <ol class="steps">
+    <li><b>One object per row.</b> Reading the same row twice gives the same object (<code>again == o</code> is true), and the second read sends no SQL. This is the <b>first-level cache</b>.</li>
+    <li><b>Changes are noticed.</b> You never called <code>save</code>, yet the row is updated. At commit Hibernate compares each loaded entity with its first copy and writes the differences. This is <b>dirty checking</b>.</li>
+    <li><b>The notebook closes.</b> After the transaction, the objects are <b>detached</b>. Touching a lazy field that was never loaded then throws <code>LazyInitializationException</code>.</li>
+  </ol>
+</section>
+
+<section class="part">
+  <h3>The N+1 query problem</h3>
+  <p>A page shows every order with its number of items. The code looks innocent:</p>
+  <pre data-snip="java">List&lt;Order&gt; orders = orderRepository.findAll();   // 1 query
+for (Order o : orders) {
+    int count = o.getItems().size();   // 1 more query for EACH order
+    System.out.println(o.getId() + " has " + count + " items");
+}</pre>
+  <p><code>items</code> is lazy, so each <code>getItems()</code> on a new order sends its own query. Turn on SQL logging and you see this:</p>
+  <div class="formula">select ... from orders                  ← the "1"
+select ... from order_items
+       where order_id = 101            ← the "N":
+select ... where order_id = 102           one query
+select ... where order_id = 103           per order
+...
+select ... where order_id = 110</div>
+  <p>The sample shop has 10 orders, so this is <b>1 + 10 = 11</b> queries. Here is the "1": run it and count the rows.</p>
+  <textarea data-sql data-name="Try it: the 1 query">SELECT id, customer_id, order_date, status
+FROM orders;</textarea>
+  <p>And here are the first three of the "N" queries. The box runs all three but shows only the last result: one small row each time. Add the query for order 104 at the end and run it again.</p>
+  <textarea data-sql data-name="Try it: the N queries, one per order">-- for order 101
+SELECT order_id, product_id, quantity
+FROM order_items WHERE order_id = 101;
+-- for order 102
+SELECT order_id, product_id, quantity
+FROM order_items WHERE order_id = 102;
+-- for order 103
+SELECT order_id, product_id, quantity
+FROM order_items WHERE order_id = 103;</textarea>
+  <p><b>Now with real numbers.</b> A real orders page lists 100 orders: <b>1 + 100 = 101</b> queries. Each query is a round trip over the network to the database. If one round trip takes, for example, 2 ms, that is about 200 ms of waiting for one page, and it grows with every order you add. Under load, those 101 queries per request also crowd the database's connection pool.</p>
+  <p>The same data in <b>one</b> query:</p>
+  <textarea data-sql data-name="Try it: one JOIN instead of 1 + N">SELECT o.id AS order_id, o.status,
+       i.product_id, i.quantity, i.unit_price
+FROM orders o
+JOIN order_items i ON i.order_id = o.id
+ORDER BY o.id, i.product_id;</textarea>
+  <p>17 rows, one round trip. Notice that order 101 appears twice, once per item; the ORM groups such rows back into one <code>Order</code> object with a list of two items.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player counts the queries for a lazy loop, for batch fetching and for a JOIN FETCH. Try 100 orders with batch size 25, then 10 orders with batch size 5.</p>
+  <div data-tracer="orm-jpa"></div>
+</section>
+
+<section class="part">
+  <h3>Three fixes</h3>
+  <p><b>1. JOIN FETCH.</b> Write the query yourself in <b>JPQL</b> (JPA's query language, which names classes and fields instead of tables and columns) and tell it to fetch the items in the same query.</p>
+  <pre data-snip="java" data-name="OrderRepository.java">import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.List;
+
+public interface OrderRepository extends JpaRepository&lt;Order, Long&gt; {
+
+    // LEFT keeps orders that have no items yet
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.items")
+    List&lt;Order&gt; findAllWithItems();
+
+    // Fix 2: the same idea without writing JPQL
+    @EntityGraph(attributePaths = "items")
+    List&lt;Order&gt; findByStatus(String status);
+}</pre>
+  <p>Older Hibernate versions returned order 101 twice here (once per joined row), so people wrote <code>SELECT DISTINCT o</code>; recent versions remove those duplicates for you.</p>
+  <p><b>2. An entity graph.</b> <code>@EntityGraph(attributePaths = "items")</code> on a Spring Data method says "load <code>items</code> together with the orders". Same single query, and it works with derived methods like <code>findByStatus</code>.</p>
+  <p><b>3. Batch fetching.</b> Keep the lazy loop, but let Hibernate load the items of many orders at once with <code>IN</code>:</p>
+  <pre data-snip="java">@OneToMany(mappedBy = "order")
+@BatchSize(size = 25)    // org.hibernate.annotations.BatchSize
+private List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();
+
+// or for the whole app, in application.properties:
+// spring.jpa.properties.hibernate.default_batch_fetch_size=25</pre>
+  <p>The first <code>getItems()</code> now loads the items for up to 25 orders in one query. For 100 orders: 1 + 100 ÷ 25 = <b>5</b> queries instead of 101. Here is one such batch on the sample shop, with a batch of five orders:</p>
+  <textarea data-sql data-name="Try it: one batch query with IN">SELECT order_id, product_id, quantity
+FROM order_items
+WHERE order_id IN (101, 102, 103, 104, 105)
+ORDER BY order_id;</textarea>
+  <table class="mini">
+    <tr><th>Approach</th><th>Queries for 100 orders</th><th>Watch out for</th></tr>
+    <tr><td>lazy loop (the bug)</td><td>101</td><td>grows with every order</td></tr>
+    <tr><td>batch size 25</td><td>5</td><td>still several round trips</td></tr>
+    <tr><td>JOIN FETCH or entity graph</td><td>1</td><td>rows repeat per item; paging is tricky</td></tr>
+  </table>
+  <p><b>How to spot it.</b> In development, set <code>spring.jpa.show-sql=true</code> (or <code>logging.level.org.hibernate.SQL=DEBUG</code>), open one page, and count the queries. If the count grows with the number of rows shown, you have N+1.</p>
+  <div class="callout note"><b>A first look: JOIN FETCH and paging</b> If you JOIN FETCH a list (such as items) and also ask for page 1 of 20 orders, the database cannot apply the limit, because it returns one row per item, not per order. Hibernate then loads all matching rows and pages them in memory, and logs a warning. A common fix is two queries: first fetch one page of order ids, then fetch those orders with their items.</div>
+</section>
+
+<section class="part">
+  <h3>When to write plain SQL</h3>
+  <p>An ORM is great for loading and saving a few entities at a time. Write SQL yourself when:</p>
+  <ul>
+    <li><b>Reports</b> need <code>GROUP BY</code>, window functions or many joins.</li>
+    <li><b>Bulk changes</b> touch many rows: <code>UPDATE products SET price = price + 50 WHERE category_id = 2</code> is one statement, instead of loading every product as an object.</li>
+    <li><b>A screen needs a few columns</b>, not whole entities. Select only those columns into a small DTO (a <b>projection</b>).</li>
+  </ul>
+  <p>Spend per customer, ignoring cancelled orders, is a typical report:</p>
+  <textarea data-sql data-name="Try it: a report is easier in SQL">SELECT c.name,
+       COUNT(DISTINCT o.id) AS orders,
+       SUM(i.quantity * i.unit_price) AS spent
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+JOIN order_items i ON i.order_id = o.id
+WHERE o.status &lt;&gt; 'cancelled'
+GROUP BY c.name
+ORDER BY spent DESC;</textarea>
+  <p>Vikram Rao comes first with Rs 4,645 from 2 orders. In Spring Data you can run such SQL directly with a <b>native query</b> and read the result through a small interface:</p>
+  <pre data-snip="java">public interface CustomerSpend {
+    String getName();
+    Long getSpent();
+}
+
+@Query(value = """
+        SELECT c.name AS name, SUM(i.quantity * i.unit_price) AS spent
+        FROM customers c
+        JOIN orders o ON o.customer_id = c.id
+        JOIN order_items i ON i.order_id = o.id
+        WHERE o.status &lt;&gt; 'cancelled'
+        GROUP BY c.name
+        ORDER BY spent DESC
+        """, nativeQuery = true)
+List&lt;CustomerSpend&gt; spendPerCustomer();</pre>
+  <p>Spring's <code>JdbcTemplate</code> is the other common choice: plain SQL in, rows out, no entities at all.</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"What is the N+1 problem and how do you fix it?"</b> One query for the list, then one per row for a lazy relation. Give the numbers (100 orders, 101 queries), then the fixes: JOIN FETCH or <code>@EntityGraph</code> for one query, batch size for a few, a DTO projection when you need only some columns.</li>
+    <li><b>"Lazy or eager?"</b> Defaults (<code>@ManyToOne</code> eager, <code>@OneToMany</code> lazy), why teams make everything lazy, and what <code>LazyInitializationException</code> means.</li>
+    <li><b>"JPA vs Hibernate vs Spring Data JPA?"</b> Standard, implementation, repository helper.</li>
+    <li><b>"Why did my change save without calling save()?"</b> The entity was managed inside a transaction, and dirty checking wrote the UPDATE at commit.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>EAGER everywhere.</b> Every simple lookup now drags in related rows, and eager lists can cause their own N+1. Prefer LAZY and fetch on purpose.</li>
+    <li><b>Not looking at the SQL.</b> N+1 is invisible in the Java code. Turn on SQL logging while developing and count.</li>
+    <li><b>Hiding lazy loading behind open-in-view.</b> Spring Boot keeps the session open until the web response is written by default (<code>spring.jpa.open-in-view</code>, and it logs a warning about it). That avoids <code>LazyInitializationException</code> but lets N+1 queries happen silently while JSON is written. Many teams set it to <code>false</code>.</li>
+    <li><b>Returning entities as JSON.</b> The JSON writer touches every lazy field (more queries), and two-way relations such as <code>Customer.orders</code> and <code>Order.customer</code> loop forever. Return DTOs.</li>
+    <li><b>Lazy fields in toString, equals or hashCode.</b> Printing an entity can then fire queries or fail. Keep these methods to simple columns.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "One for the list, one for each row: 1 + N. Fetch it together, or fetch it in batches."</div>
+</section>

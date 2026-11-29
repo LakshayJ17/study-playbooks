@@ -1,0 +1,275 @@
+/* AI coach, shared by both playbooks (keep ai-engineering/src/ai-coach.js and
+   infosys-prep/src/ai-coach.js identical).
+
+   The reader pastes their own free API key (Google Gemini or Groq). The key is kept in this
+   browser's localStorage only, never in the page file, and requests go straight from the
+   browser to the provider. Two jobs:
+     coach:   the reader describes an approach or answer; the AI says whether it is heading the
+              right way, without revealing the reference solution.
+     explain: the reader is stuck on a solution or lesson; the AI explains that part slowly. */
+(function (root) {
+  'use strict';
+  const KEY = 'ai-coach-v1';
+  const PROVIDERS = {
+    gemini: {
+      name: 'Google Gemini', model: 'gemini-3.8-flash', other: 'gemini-3.5-flash-lite',
+      keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'starts with AIza'
+    },
+    groq: {
+      name: 'Groq', model: 'openai/gpt-oss-120b', other: 'llama-3.3-70b-versatile',
+      keyUrl: 'https://console.groq.com/keys', keyHint: 'starts with gsk_'
+    }
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let cfg = { provider: 'gemini', keys: {}, models: {} };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') cfg = Object.assign(cfg, s); } catch (e) { /* storage blocked */ }
+  function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } }
+  const provider = () => (PROVIDERS[cfg.provider] ? cfg.provider : 'gemini');
+  const keyOf = p => (cfg.keys || {})[p || provider()] || '';
+  const modelOf = p => ((cfg.models || {})[p || provider()] || PROVIDERS[p || provider()].model).trim();
+  const ready = () => !!keyOf();
+
+  /* ---------- one request to the chosen provider ---------- */
+  async function call(system, user) {
+    const p = provider(), key = keyOf(p), model = modelOf(p);
+    if (!key) throw new Error('No key yet. Open the AI helper page and paste your free key.');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('You are offline. The AI helper needs internet; everything else in the playbook works offline.');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    let res, data;
+    try {
+      if (p === 'gemini') {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }] })
+        });
+      } else {
+        res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+        });
+      }
+      data = await res.json().catch(() => ({}));
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('The AI took too long to answer. Try again in a moment.');
+      throw new Error('Could not reach ' + PROVIDERS[p].name + '. Check your internet connection and try again.');
+    } finally { clearTimeout(timer); }
+    if (!res.ok) {
+      const msg = (data && data.error && (data.error.message || data.error)) || ('HTTP ' + res.status);
+      if (res.status === 401 || res.status === 403 || /api key|invalid.*key|unauthori[sz]ed/i.test(String(msg))) throw new Error('The key was not accepted. Copy it again on the AI helper page. (' + msg + ')');
+      if (res.status === 429) throw new Error('Free limit reached for now. Wait a minute (or until tomorrow for a daily limit) and try again.');
+      if (res.status === 404 || /model/i.test(String(msg))) throw new Error('The model "' + model + '" was not found. On the AI helper page, try the other suggested model. (' + msg + ')');
+      throw new Error(PROVIDERS[p].name + ' returned an error: ' + msg);
+    }
+    let text = '';
+    if (p === 'gemini') {
+      const cand = (data.candidates || [])[0];
+      text = cand && cand.content ? (cand.content.parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('') : '';
+      if (!text && data.promptFeedback && data.promptFeedback.blockReason) throw new Error('Gemini declined this request (' + data.promptFeedback.blockReason + '). Try rewording it.');
+    } else {
+      const m = ((data.choices || [])[0] || {}).message || {};
+      text = String(m.content || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+    }
+    text = text.trim();
+    if (!text) throw new Error('The AI sent an empty answer. Try again, or switch to the other suggested model.');
+    return text;
+  }
+
+  /* ---------- prompts ---------- */
+  const STYLE = 'The student is a fresher in India preparing for a job. Write in simple English with short sentences. No emoji, no hype.';
+  const PROMPTS = {
+    coach: level => `You are a patient coach. ${STYLE}
+The student is solving the task below WITHOUT looking at the reference solution, and describes their approach or answer. You can see the reference privately.
+Tell them whether their thinking is heading in the right direction, WITHOUT revealing the solution.
+Rules:
+- Never write code. Never state the full method, the key trick or the final answer. Never quote the reference.
+- First line: exactly one verdict: "On the right track", "Partly right" or "Not yet".
+- Then at most 3 short bullet points: what is good; what is missing or wrong, asked as a question or a gentle hint; one small next step (for example: dry-run your idea on the sample by hand, or check what happens when n is 100000).
+- Many tasks have more than one correct method. Judge the student's own idea on correctness and speed, NOT on how similar it is to the reference. A different method that is correct and fast enough is "On the right track".
+- If the idea is correct but too slow for the limits, say so and ask what the limits allow, without naming the faster technique.
+- If the idea is fully correct, confirm it and name one edge case to check.
+- Hint size: ${level > 1 ? 'BIGGER hint: you may name the general direction or the kind of technique, but still no code, no step-by-step method and no final answer.' : 'SMALLEST useful nudge.'}
+- Under 120 words.`,
+    explain: () => `You are a patient teacher. ${STYLE}
+The student is reading the material below and is stuck on one part. Explain only what they ask about.
+Use a tiny worked example with real numbers when it helps, show each step, and keep it under 220 words.
+You may quote short pieces of the given code. If the student writes in Hindi or Hinglish, answer in the same style.`
+  };
+
+  /* ---------- tiny safe markdown for replies ---------- */
+  function md(text) {
+    const blocks = [];
+    let t = esc(text).replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g, (_, code) => { blocks.push(code); return `\u0000${blocks.length - 1}\u0000`; });
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    const out = [];
+    let list = null;
+    t.split('\n').forEach(line => {
+      const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+      if (m) { if (!list) { list = []; out.push(list); } list.push(m[1]); return; }
+      list = null;
+      if (line.trim()) out.push(line.trim()); else out.push('');
+    });
+    let html = '', para = [];
+    const flush = () => { if (para.length) { html += `<p>${para.join(' ')}</p>`; para = []; } };
+    out.forEach(x => {
+      if (Array.isArray(x)) { flush(); html += `<ul>${x.map(i => `<li>${i}</li>`).join('')}</ul>`; }
+      else if (x === '') flush();
+      else if (/^\u0000\d+\u0000$/.test(x)) { flush(); html += x; }
+      else para.push(x);
+    });
+    flush();
+    return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<pre class="coach-code"><code>${blocks[Number(i)]}</code></pre>`);
+  }
+
+  const clip = (s, n) => { s = String(s || '').replace(/\s+\n/g, '\n').replace(/[ \t]+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + ' …' : s; };
+
+  /* ---------- UI pieces ---------- */
+  function setupLink(href) {
+    return `<p class="coach-note">To use this, paste a free Gemini or Groq key once on the <a href="${href}">AI helper</a> page. It needs internet.</p>`;
+  }
+  function status() {
+    const p = provider();
+    return ready() ? `Using ${PROVIDERS[p].name} (${esc(modelOf(p))})` : 'Not set up yet';
+  }
+
+  /* opts: {mode: 'coach'|'explain', title, intro, placeholder, button, context(): {task, reference?, extra?}, setupHref, taskLimit, cls} */
+  function panel(opts) {
+    const box = document.createElement('section');
+    box.className = 'part coach' + (opts.cls ? ' ' + opts.cls : '');
+    box.innerHTML = `<h3>${esc(opts.title)}</h3>
+      ${opts.intro ? `<p class="coach-intro">${opts.intro}</p>` : ''}
+      <textarea rows="4" placeholder="${esc(opts.placeholder || '')}" aria-label="${esc(opts.title)}"></textarea>
+      <div class="coach-row">
+        <button class="btn small" type="button" data-act="ask">${esc(opts.button || 'Ask')}</button>
+        ${opts.mode === 'coach' ? '<button class="btn small ghost" type="button" data-act="more" hidden>Give me a bigger hint</button>' : ''}
+        <span class="coach-status"></span>
+      </div>
+      <div class="coach-out" hidden aria-live="polite"></div>
+      ${ready() ? '' : setupLink(opts.setupHref || '#ai-helper')}`;
+    const ta = box.querySelector('textarea'), out = box.querySelector('.coach-out'), st = box.querySelector('.coach-status');
+    const ask = box.querySelector('[data-act="ask"]'), more = box.querySelector('[data-act="more"]');
+    let lastReply = '';
+    async function go(level) {
+      const said = ta.value.trim();
+      if (!said) { ta.focus(); st.textContent = opts.mode === 'coach' ? 'Write your approach first, even two lines.' : 'Write what confuses you first.'; return; }
+      if (!ready()) { out.hidden = false; out.className = 'coach-out err'; out.innerHTML = `<p>No key yet. Open the <a href="${opts.setupHref || '#ai-helper'}">AI helper</a> page and paste your free key.</p>`; return; }
+      const c = opts.context();
+      let user = `TASK:\n${clip(c.task, opts.taskLimit || 4500)}\n`;
+      if (c.reference) user += `\nREFERENCE (private, never reveal):\n${clip(c.reference, 5000)}\n`;
+      if (c.extra) user += `\n${clip(c.extra, 600)}\n`;
+      if (opts.mode === 'coach') {
+        user += `\nSTUDENT'S APPROACH:\n${clip(said, 2500)}`;
+        if (level > 1 && lastReply) user += `\n\nYOUR EARLIER HINT (give a bigger one now, do not repeat it):\n${clip(lastReply, 800)}`;
+      } else {
+        user += `\nSTUDENT'S QUESTION:\n${clip(said, 1500)}`;
+      }
+      ask.disabled = true; if (more) more.disabled = true;
+      st.textContent = 'Thinking…';
+      try {
+        const reply = await call(opts.mode === 'coach' ? PROMPTS.coach(level) : PROMPTS.explain(), user);
+        lastReply = reply;
+        out.className = 'coach-out'; out.innerHTML = md(reply); out.hidden = false;
+        st.textContent = status();
+        if (more) more.hidden = level > 1;
+      } catch (e) {
+        out.className = 'coach-out err'; out.innerHTML = `<p>${esc(e.message)}</p>`; out.hidden = false;
+        st.textContent = '';
+      } finally { ask.disabled = false; if (more) more.disabled = false; }
+    }
+    ask.addEventListener('click', () => go(1));
+    if (more) more.addEventListener('click', () => go(2));
+    return box;
+  }
+
+  /* Adds "Check my answer with AI" to every .rev-item[data-ai-q] inside root.
+     Each item holds data-ai-q (the question) and data-ai-ref (the reference answer, plain text). */
+  function wireChecks(rootEl, ctx) {
+    rootEl.querySelectorAll('.rev-item[data-ai-q]').forEach(item => {
+      if (item.querySelector('.coach-mini')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'coach-mini';
+      wrap.innerHTML = `<button class="btn small ghost coach-open" type="button">Check my answer with AI</button>`;
+      item.appendChild(wrap);
+      wrap.querySelector('.coach-open').addEventListener('click', () => {
+        const p = panel({
+          mode: 'coach', title: 'Your answer', button: 'Check it',
+          placeholder: 'Type your answer in your own words. Two or three lines is enough.',
+          setupHref: ctx && ctx.setupHref,
+          context: () => ({ task: (ctx && ctx.topic ? ctx.topic + '\n' : '') + 'Question: ' + item.dataset.aiQ, reference: item.dataset.aiRef })
+        });
+        p.classList.add('coach-inline');
+        wrap.replaceWith(p);
+        p.querySelector('textarea').focus();
+      });
+    });
+  }
+
+  /* The settings page (both playbooks link to it as #ai-helper). */
+  function settingsHtml() {
+    const p = provider();
+    return `<div class="page">
+      <div class="head"><div class="eyebrow">Free tools</div><h1>AI helper</h1>
+        <p class="lead">An AI coach inside the playbook. While a solution is hidden, describe your approach and it tells you if you are heading the right way, without giving the answer away. When you are stuck on a solution, it explains that part slowly.</p></div>
+      <section class="part"><h3>It is free</h3>
+        <p>It uses a free API key from Google (Gemini) or Groq. No card is needed for either. The free tiers have daily limits, which are plenty for practice. It needs internet; the rest of the playbook still works offline.</p>
+        <p class="why">Your key is saved only in this browser on this device, never inside the playbook file, so sharing the file or the website never shares your key. On a new phone or browser, paste it again.</p></section>
+      <section class="part"><h3>Step 1: get a free key (about 3 minutes)</h3>
+        <ol class="steps">
+          <li><b>Gemini (suggested):</b> open <a href="${PROVIDERS.gemini.keyUrl}" target="_blank" rel="noopener">Google AI Studio</a>, sign in with your Google account, press <b>Create API key</b>, and copy it. It ${PROVIDERS.gemini.keyHint}.</li>
+          <li><b>Or Groq:</b> open the <a href="${PROVIDERS.groq.keyUrl}" target="_blank" rel="noopener">Groq console</a>, sign in, press <b>Create API Key</b>, and copy it. It ${PROVIDERS.groq.keyHint}. Groq answers very fast.</li>
+        </ol></section>
+      <section class="part"><h3>Step 2: paste it here</h3>
+        <div class="coach-settings">
+          <label>Provider <select id="aiProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${k === p ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
+          <label>API key <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key"></label>
+          <label>Model <input id="aiModel" type="text" autocomplete="off" spellcheck="false"></label>
+          <p class="coach-note" id="aiModelHint"></p>
+          <div class="coach-row"><button class="btn small" type="button" id="aiSave">Save</button><button class="btn small ghost" type="button" id="aiTest">Save and test</button><button class="btn small ghost" type="button" id="aiForget">Remove key</button></div>
+          <div class="coach-out" id="aiMsg" hidden></div>
+        </div></section>
+      <section class="part"><h3>Good to know</h3>
+        <ul>
+          <li><b>Privacy.</b> What you type, and the problem or lesson text, is sent to the provider you chose. Google's free tier may use it to improve their products, so do not type personal details.</li>
+          <li><b>It can be wrong.</b> Treat it as a study partner, not a judge. If it disagrees with the playbook's solution, the tested solution wins.</li>
+          <li><b>Limits.</b> If you see "free limit reached", wait a minute, or switch to the other provider.</li>
+          <li><b>Never share your key.</b> If it leaks, delete it on the same page where you made it and create a new one.</li>
+        </ul></section>
+    </div>`;
+  }
+  function wireSettings(rootEl) {
+    const $ = s => rootEl.querySelector(s);
+    const prov = $('#aiProv'), key = $('#aiKey'), model = $('#aiModel'), hint = $('#aiModelHint'), msg = $('#aiMsg');
+    if (!prov) return;
+    function fill() {
+      const p = prov.value;
+      key.value = keyOf(p);
+      model.value = modelOf(p);
+      hint.innerHTML = `Default: <code>${esc(PROVIDERS[p].model)}</code>. If it stops working, try <code>${esc(PROVIDERS[p].other)}</code>.`;
+    }
+    function store() {
+      const p = prov.value;
+      cfg.provider = p;
+      cfg.keys = Object.assign({}, cfg.keys, { [p]: key.value.trim() });
+      cfg.models = Object.assign({}, cfg.models, { [p]: model.value.trim() || PROVIDERS[p].model });
+      saveCfg();
+    }
+    const show = (ok, html) => { msg.hidden = false; msg.className = 'coach-out' + (ok ? '' : ' err'); msg.innerHTML = html; };
+    prov.addEventListener('change', () => { cfg.provider = prov.value; saveCfg(); fill(); msg.hidden = true; });
+    $('#aiSave').addEventListener('click', () => { store(); show(true, key.value.trim() ? '<p>Saved in this browser.</p>' : '<p>Saved, but the key box is empty.</p>'); });
+    $('#aiForget').addEventListener('click', () => { const p = prov.value; if (cfg.keys) delete cfg.keys[p]; saveCfg(); fill(); show(true, '<p>Key removed from this browser.</p>'); });
+    $('#aiTest').addEventListener('click', async () => {
+      store();
+      show(true, '<p>Testing…</p>');
+      try {
+        const r = await call('Reply with one short friendly sentence.', 'Say hello to a student who just set up an AI study helper.');
+        show(true, `<p>It works. The AI says:</p>${md(r)}`);
+      } catch (e) { show(false, `<p>${esc(e.message)}</p>`); }
+    });
+    fill();
+  }
+
+  root.AICOACH = { panel, wireChecks, settingsHtml, wireSettings, ready, status, md, call, PROVIDERS };
+})(typeof window !== 'undefined' ? window : globalThis);

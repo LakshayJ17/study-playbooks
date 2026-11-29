@@ -1,0 +1,215 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Calling a model from code means sending one request (a model name, a token ceiling and a list of messages) and getting back a reply made of content blocks, a reason for stopping and a token count. The labs send it free to a model on your own laptop; the same request can go to Claude, a paid service of the kind companies build on.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>In a restaurant you do not walk into the kitchen. You give your order to the <b>waiter</b>, using only dishes from the menu. The waiter carries it to the kitchen, then brings back your plate and the bill.</p>
+  <p>An <b>API</b> (application programming interface) is that waiter for programs: a fixed set of requests one program may send to another. Your Python program writes the order, the Claude API carries it to the model on Anthropic's servers, and the reply comes back with a bill measured in tokens.</p>
+  <svg viewBox="0 0 620 200" width="100%" role="img" aria-label="Your program sends a request to the API, which passes it to the Claude model. The reply travels back the same way. The request carries the model, max_tokens and messages, plus a key for a paid API; the reply carries content blocks, a stop reason and the token usage.">
+    <rect class="d-box" x="10" y="50" width="160" height="80" rx="8"/>
+    <text class="d-text" x="90" y="85" text-anchor="middle">Your program</text>
+    <text class="d-muted" x="90" y="105" text-anchor="middle">Python + anthropic</text>
+    <rect class="d-hl" x="230" y="50" width="160" height="80" rx="8"/>
+    <text class="d-text" x="310" y="85" text-anchor="middle">The API</text>
+    <text class="d-muted" x="310" y="105" text-anchor="middle">the waiter</text>
+    <rect class="d-box" x="450" y="50" width="160" height="80" rx="8"/>
+    <text class="d-text" x="530" y="85" text-anchor="middle">Claude model</text>
+    <text class="d-muted" x="530" y="105" text-anchor="middle">the kitchen</text>
+    <line class="d-arrow" x1="172" y1="72" x2="226" y2="72"/>
+    <path class="d-arrow" d="M 218 67 L 226 72 L 218 77"/>
+    <line class="d-arrow" x1="392" y1="72" x2="446" y2="72"/>
+    <path class="d-arrow" d="M 438 67 L 446 72 L 438 77"/>
+    <line class="d-line" x1="226" y1="110" x2="174" y2="110"/>
+    <path class="d-line" d="M 182 105 L 174 110 L 182 115"/>
+    <line class="d-line" x1="446" y1="110" x2="394" y2="110"/>
+    <path class="d-line" d="M 402 105 L 394 110 L 402 115"/>
+    <text class="d-muted" x="200" y="40" text-anchor="middle">order</text>
+    <text class="d-muted" x="420" y="40" text-anchor="middle">order</text>
+    <text class="d-muted" x="200" y="148" text-anchor="middle">reply</text>
+    <text class="d-muted" x="420" y="148" text-anchor="middle">reply</text>
+    <text class="d-muted" x="10" y="175">Order (the request): the model, max_tokens, the messages, and for a paid API your key.</text>
+    <text class="d-muted" x="10" y="193">Reply (the response): content blocks, stop_reason, and usage, which is the bill in tokens.</text>
+  </svg>
+  <p>Two more parts of the picture. A paid kitchen such as Claude asks for an <b>API key</b>, which is like a membership card: it says who you are and who pays. And the waiter has no memory: every order must contain everything the kitchen needs, which matters a lot for chats.</p>
+  <div class="callout tip"><b>You never have to pay for the labs</b> The labs send the same orders to a second kitchen that runs on your own laptop, with no key and no bill (see "Free: a model on your own laptop" below). Adding <code>--claude</code> sends them to Claude instead. That is optional, and it is the only paid part.</div>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p><b>Step 1: the request.</b> Suppose you send a page of class notes and ask for a summary. The order, written as JSON, looks like this:</p>
+  <pre data-snip="json">{
+  "model": "claude-opus-5-5",
+  "max_tokens": 16000,
+  "output_config": {"effort": "low"},
+  "system": "You are a patient teacher. Use plain words.",
+  "messages": [
+    {"role": "user", "content": "Summarise these notes in 5 bullet points: ..."}
+  ]
+}</pre>
+  <p><b>Step 2: the reply.</b> It comes back as a list of <b>content blocks</b>, plus a reason for stopping and the bill:</p>
+  <pre data-snip="json">{
+  "model": "claude-opus-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "..."},
+    {"type": "text", "text": "- Tokens are pieces of text ..."}
+  ],
+  "stop_reason": "end_turn",
+  "usage": {"input_tokens": 1200, "output_tokens": 300}
+}</pre>
+  <p><b>Step 3: the bill.</b> On your own laptop the bill is $0. On a paid API such as Claude, prices are per million tokens. On Opus 5.5, input costs $4 per million and output costs $20 per million, so each output token costs 5 times an input token.</p>
+  <div class="formula">input:   1,200 × $4  ÷ 1,000,000 = $0.0048
+output:    300 × $20 ÷ 1,000,000 = $0.0060
+total                            = $0.0108</div>
+  <p>The same call on the other current models:</p>
+  <table class="mini">
+    <tr><th>Model ID</th><th>Input per 1M</th><th>Output per 1M</th><th>This call</th><th>1,000 such calls</th></tr>
+    <tr><td><code>claude-opus-5-5</code> (our default)</td><td>$4</td><td>$20</td><td>$0.0108</td><td>$10.80</td></tr>
+    <tr><td><code>claude-sonnet-5-5</code></td><td>$2</td><td>$10</td><td>$0.0054</td><td>$5.40</td></tr>
+    <tr><td><code>claude-haiku-5-5</code></td><td>$0.10</td><td>$0.50</td><td>$0.00027</td><td>$0.27</td></tr>
+    <tr><td><code>claude-fable-5-2</code></td><td>$8</td><td>$40</td><td>$0.0216</td><td>$21.60</td></tr>
+  </table>
+  <p>Haiku 5.5 is 40 times cheaper than Opus 5.5 (0.0108 ÷ 0.00027 = 40), which makes it good for practice and simple jobs. Haiku's price is higher for very long prompts, over 100K tokens.</p>
+  <p><b>Step 4: a chat.</b> The API is <b>stateless</b>: it forgets each call the moment it answers. To hold a conversation, your program keeps the messages in a list and sends the <b>whole list</b> every turn. Take a system prompt of 200 tokens, questions of 50 tokens and replies of 150 tokens:</p>
+  <table class="mini">
+    <tr><th>Turn</th><th>What is sent</th><th>Input tokens</th><th>Output</th><th>Cost on Opus 5.5</th></tr>
+    <tr><td>1</td><td>200 + 50</td><td>250</td><td>150</td><td>$0.0040</td></tr>
+    <tr><td>2</td><td>200 + 1 × (50 + 150) + 50</td><td>450</td><td>150</td><td>$0.0048</td></tr>
+    <tr><td>3</td><td>200 + 2 × 200 + 50</td><td>650</td><td>150</td><td>$0.0056</td></tr>
+    <tr><td>4</td><td>200 + 3 × 200 + 50</td><td>850</td><td>150</td><td>$0.0064</td></tr>
+    <tr><td>5</td><td>200 + 4 × 200 + 50</td><td>1,050</td><td>150</td><td>$0.0072</td></tr>
+    <tr><td>Total</td><td>&nbsp;</td><td>3,250</td><td>750</td><td>$0.0280</td></tr>
+  </table>
+  <div class="formula">turn n sends  200 + (n − 1) × 200 + 50  input tokens
+turn 5:       200 + 4 × 200 + 50 = 1,050   (4.2 times turn 1)
+whole chat:   3,250 × $4/1M + 750 × $20/1M = $0.013 + $0.015 = $0.028</div>
+  <p>The input keeps growing even though every question is the same size. To keep the numbers simple we left out the hidden thinking tokens, which are billed as output.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player builds the chat turn by turn and shows what is sent each time, then the cost of the whole chat on each model. Then try a long system prompt, <code>2000</code> tokens over <code>8</code> turns, and notice that every request pays for it again.</p>
+  <div data-tracer="first-call"></div>
+</section>
+
+<section class="part">
+  <h3>Free: a model on your own laptop</h3>
+  <p><b>Ollama</b> is free software that downloads <b>open-weight</b> models and runs them on your own computer. Open-weight means the trained numbers of a model (its weights, as in <a href="#lesson-neural-networks">Neural networks</a>) are published, so anyone may download and run it. The labs use <code>qwen2.5:7b</code>, a model with about 7 billion weights from the Qwen team at Alibaba. It is a 4.7 GB download, made once.</p>
+  <p>Ollama accepts the same Messages API requests as Claude: the same <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code> fields, and it answers with the same content blocks, <code>stop_reason</code> and <code>usage</code>. So the same <code>anthropic</code> library talks to it, and only two things change: where the client sends its requests, and the model name.</p>
+  <pre data-snip="python">client = anthropic.Anthropic(base_url="http://localhost:11434", api_key="ollama")
+response = client.messages.create(model="qwen2.5:7b", max_tokens=16000, messages=messages)</pre>
+  <p><code>localhost</code> means this computer, and 11434 is the port Ollama listens on. Ollama ignores the key, but the library wants some text there, so any word will do. The <a href="#setup">Set up</a> page shows how to install Ollama and download the model.</p>
+  <table class="mini">
+    <tr><th>&nbsp;</th><th>Local model (Ollama)</th><th>Claude API</th></tr>
+    <tr><td>Cost</td><td>$0</td><td>Billed per token</td></tr>
+    <tr><td>Your text</td><td>Never leaves your laptop</td><td>Sent to Anthropic's servers</td></tr>
+    <tr><td>Skill</td><td>Good for practice and simple jobs; more mistakes on hard ones</td><td>Much stronger, especially at reasoning, code and long instructions</td></tr>
+    <tr><td>Speed</td><td>Depends on your laptop; slow on an old one</td><td>Fast, on large servers</td></tr>
+    <tr><td>Context window</td><td>Often 4,096 tokens by default</td><td>1M tokens</td></tr>
+    <tr><td>Extras</td><td>Missing: guaranteed JSON, prompt caching, effort, the safety net</td><td>All available</td></tr>
+  </table>
+  <p><b>How the labs choose.</b> Every model lab is free by default and talks to Ollama. Add <code>--claude</code> to send exactly the same request to Claude instead, which needs an API key and is billed to your account:</p>
+  <pre data-snip="bash">python3 10_first_call.py --claude</pre>
+  <p>The choice lives in one small helper file, <code>labs/llm.py</code>. With <code>--claude</code> it also adds the Claude-only settings described below (effort and the safety net). Every lab prints what its tokens would cost on Claude, so you learn to read the bill without paying one.</p>
+  <p class="why">Token counts from a local model are close to Claude's, not equal: each model family cuts text into its own tokens (see <a href="#lesson-tokens">Tokens</a>). One more detail: when a prompt starts the same way as the previous one, Ollama reuses its earlier work and reports those tokens apart, in <code>usage.cache_read_input_tokens</code>. The labs add the two numbers to get the whole prompt.</p>
+</section>
+
+<section class="part">
+  <h3>Your API key (only for --claude)</h3>
+  <p>You need a key only for the paid path: running a lab with <code>--claude</code>, or building on Claude later. The free labs need none. Create a key on the <a href="https://platform.claude.com/settings/keys">API keys page</a> of the Claude developer platform. It is a long secret string starting with <code>sk-ant-</code>. Anyone who has it can spend your credit.</p>
+  <p>Keep it in an <b>environment variable</b>, a named value your terminal hands to every program it starts. The <code>anthropic</code> library looks for one called <code>ANTHROPIC_API_KEY</code>, so your code never contains the key:</p>
+  <pre data-snip="bash">export ANTHROPIC_API_KEY="paste-your-key-here"</pre>
+  <p>The <a href="#setup">Set up</a> page shows the Windows version and how to keep it after closing the terminal. Never paste the key into a <code>.py</code> file, a notebook, a screenshot or a chat. If you keep it in a <code>.env</code> file, add <code>.env</code> to <code>.gitignore</code> so it never reaches GitHub. If a key leaks, delete it on the keys page and make a new one.</p>
+</section>
+
+<section class="part">
+  <h3>The request, field by field</h3>
+  <table class="mini">
+    <tr><th>Field</th><th>What it does</th></tr>
+    <tr><td><code>model</code></td><td>Which model answers, by exact ID, for example <code>claude-opus-5-5</code>, or <code>qwen2.5:7b</code> on Ollama.</td></tr>
+    <tr><td><code>max_tokens</code></td><td>A <b>ceiling</b> on output tokens, not a target. A paid API bills only what is produced. Our labs use 16000 so answers are never cut short.</td></tr>
+    <tr><td><code>system</code></td><td>Optional. The role and rules for the whole conversation, such as "You are a patient teacher". See <a href="#lesson-prompting">Prompt engineering</a>.</td></tr>
+    <tr><td><code>messages</code></td><td>The conversation so far: a list of <code>{"role", "content"}</code>. Roles are <code>user</code> (you) and <code>assistant</code> (the model). It starts with a user message and must end with one.</td></tr>
+    <tr><td><code>output_config</code></td><td>Claude only. <code>{"effort": "low"}</code>, <code>"medium"</code> or <code>"high"</code>: how hard the model thinks before answering.</td></tr>
+  </table>
+  <p><b>Effort.</b> On Opus 5.5 thinking is always on: the model reasons privately, then answers. Effort sets how much. Low is quick and cheap for simple jobs like a summary; high is slower and uses more output tokens, for hard problems. Opus 5.5 uses medium if you say nothing, so with <code>--claude</code> the labs ask for <code>low</code> on purpose. (There are also <code>xhigh</code> and <code>max</code> for the hardest work.)</p>
+  <p><b>The two safety-net lines.</b> With <code>--claude</code>, every lab adds <code>betas=["server-side-fallback-2026-07-01"]</code> and <code>fallbacks="default"</code>. Claude runs safety checks, and once in a while a check declines a harmless request. The first line switches on a feature that is still in <b>beta</b> (offered, but still being finished). The second says: if the model declines, run the same request again on a fallback model chosen by the API, inside the same call. (Claude Haiku 5.5 has no fallback model, so on Haiku these lines change nothing: a declined request stays declined.) Your program still gets an answer, and <code>response.model</code> tells you which model gave it. Because <code>betas</code> is a beta option, the Claude path calls <code>client.beta.messages</code> instead of <code>client.messages</code>. A local model has no use for these lines, so the free path leaves them out.</p>
+  <p class="why">You may remember temperature from <a href="#lesson-generation">How an LLM writes</a>. Current Claude models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>, so never send them. They also reject a request whose last message is from the assistant.</p>
+</section>
+
+<section class="part">
+  <h3>Reading the reply</h3>
+  <p><b>Content blocks.</b> <code>response.content</code> is a list. On Opus 5.5 the first block is usually <code>thinking</code>, with empty text because the reasoning stays hidden, followed by one or more <code>text</code> blocks. A local model such as <code>qwen2.5:7b</code> usually sends a single text block. One line of code handles both: join every text block.</p>
+  <pre data-snip="python">text = "".join(block.text for block in response.content if block.type == "text")</pre>
+  <p><b>Why it stopped.</b> <code>response.stop_reason</code> is one of:</p>
+  <table class="mini">
+    <tr><th>stop_reason</th><th>Meaning</th><th>What to do</th></tr>
+    <tr><td><code>end_turn</code></td><td>Finished normally</td><td>Use the answer.</td></tr>
+    <tr><td><code>max_tokens</code></td><td>Hit your ceiling; the answer is cut off</td><td>Raise max_tokens or ask for less.</td></tr>
+    <tr><td><code>tool_use</code></td><td>Wants you to run a tool</td><td>See <a href="#lesson-tool-use">Tool use</a>.</td></tr>
+    <tr><td><code>refusal</code></td><td>Declined to answer</td><td>Read <code>stop_details</code>; rephrase if it was a mistake.</td></tr>
+    <tr><td><code>pause_turn</code></td><td>Paused during a long server-side task</td><td>Send the reply back to continue.</td></tr>
+    <tr><td><code>stop_sequence</code></td><td>Met a stop text you chose</td><td>Expected; use the answer.</td></tr>
+  </table>
+  <p><b>The bill.</b> <code>response.usage.input_tokens</code> and <code>.output_tokens</code> are what a paid API charges for. On Claude, output includes the hidden thinking, so it is often larger than the words you can see. Every lab prints the tokens of each call and what they would cost on Claude; on your laptop they cost nothing.</p>
+</section>
+
+<section class="part">
+  <h3>Streaming</h3>
+  <p>A long answer can take many seconds. With <b>streaming</b>, the API sends the reply in small pieces as it is written, and you print each piece the moment it arrives, the way chat apps do. The total time and the cost are the same; the wait just feels shorter.</p>
+  <pre data-snip="python">with client.messages.stream(model=MODEL, max_tokens=16000, messages=history) as stream:
+    for piece in stream.text_stream:
+        print(piece, end="", flush=True)
+    reply = stream.get_final_message()   # the complete reply, with usage</pre>
+  <p>This works the same on Ollama and on Claude. With <code>--claude</code>, lab 11 calls <code>client.beta.messages.stream</code> with the effort and safety-net lines added. Streaming is also safer for very long answers, because a connection that waits silently for minutes can time out.</p>
+</section>
+
+<section class="part">
+  <h3>When things go wrong</h3>
+  <table class="mini">
+    <tr><th>What happened</th><th>What Python raises</th><th>What to do</th></tr>
+    <tr><td>Free path: Ollama is not running</td><td><code>anthropic.APIConnectionError</code></td><td>Open the Ollama app, or run <code>ollama serve</code>.</td></tr>
+    <tr><td>Free path: the model is not downloaded</td><td><code>anthropic.NotFoundError</code> (HTTP 404)</td><td>Run <code>ollama pull qwen2.5:7b</code>.</td></tr>
+    <tr><td>With --claude: no key set at all</td><td>The library cannot find a key and stops before sending</td><td>Set <code>ANTHROPIC_API_KEY</code>. Our labs check this first.</td></tr>
+    <tr><td>With --claude: wrong or deleted key</td><td><code>anthropic.AuthenticationError</code> (HTTP 401)</td><td>Copy the key again, or make a new one.</td></tr>
+    <tr><td>With --claude: no internet, or the network blocks it</td><td><code>anthropic.APIConnectionError</code></td><td>Check the connection; try a phone hotspot.</td></tr>
+    <tr><td>With --claude: too many requests too fast</td><td><code>anthropic.RateLimitError</code> (HTTP 429)</td><td>Wait a minute. New accounts have lower limits.</td></tr>
+    <tr><td>A field the API rejects</td><td><code>anthropic.BadRequestError</code> (HTTP 400)</td><td>Read the message: often a wrong model ID or a removed field.</td></tr>
+  </table>
+  <p>A <b>rate limit</b> is a cap on how many requests and tokens your account may use per minute. The library already <b>retries twice</b> on its own when a connection drops, when you hit a rate limit or when the server has a temporary error, waiting a little longer each time. You only see the error if all three tries fail. The labs catch these errors and print a plain sentence instead of a long traceback.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 10 makes one call and prints every part of the reply, what the call would cost on Claude, and the numbers from this lesson. Like every model lab, it runs free on your laptop; add <code>--claude</code> to send the same request to Claude.</p>
+  <div data-lab="10_first_call"></div>
+  <p>Lab 11 is a real chat in your terminal: it streams each reply, keeps the history and prints the tokens of every turn with what they would cost on Claude. You can watch the input grow turn by turn, just as in the table above.</p>
+  <div data-lab="11_chat"></div>
+  <p>Real projects use the same official library, and there are official ones for TypeScript, Java, Go and other languages with the same request shape. What they add is around the call: logging the usage of every request, a monthly budget alert, and prompt caching to make repeated input cheaper (see <a href="#lesson-production">Shipping to production</a>). Many teams also run open-weight models on their own servers, for privacy or to save money, and keep a hosted model like Claude for the harder tasks.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Everything in this part.</b> <a href="#lesson-prompting">Prompting</a>, <a href="#lesson-structured-output">JSON outputs</a>, <a href="#lesson-tool-use">tools</a>, <a href="#lesson-rag">RAG</a> and <a href="#lesson-agents">agents</a> are all this one call with different content in the messages.</li>
+    <li><b>Cost estimates.</b> Before building a feature, multiply tokens per call by calls per day. 1 lakh (100,000) calls a day at $0.0108 each is $1,080 a day on Opus 5.5, or $27 on Haiku 5.5. That decides which model a feature can use.</li>
+    <li><b>Local models.</b> For private data, offline work or cheap experiments, a team runs an open-weight model itself and switches to a hosted model when a task needs more skill. Because both accept the same request, the switch can be a two-line change, exactly like the labs' <code>--claude</code>.</li>
+    <li><b>Chat products.</b> Every chatbot keeps and resends history like lab 11, then trims or summarises it when it grows too large, because the context window (1M tokens on these models) and the bill both have limits.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>The key in the code.</b> One push to GitHub and strangers can spend your credit. Keep it in <code>ANTHROPIC_API_KEY</code>.</li>
+    <li><b>Reading <code>content[0].text</code>.</b> Block 0 is usually thinking. Join every block whose type is <code>text</code>.</li>
+    <li><b>Forgetting the history.</b> A chatbot that forgets your name a moment later is sending only the newest message. Send the whole list.</li>
+    <li><b>Ignoring stop_reason.</b> A reply with <code>max_tokens</code> is cut off and may be missing its most important part. Check it before using the text.</li>
+    <li><b>Old examples from the internet.</b> Code that sends <code>temperature</code> or ends with an assistant message fails on current Claude models with a 400 error.</li>
+    <li><b>Expecting a laptop model to match Claude.</b> A 7-billion-weight model is good for practice, but it makes more mistakes on hard questions and long instructions. Test it on your own inputs before relying on it.</li>
+    <li><b>Overfilling a small window.</b> A local model's context window is often only 4,096 tokens, so a long chat or document quietly loses its beginning. Keep local requests short.</li>
+    <li><b>Not looking at the bill.</b> A long chat or a big document multiplies quickly. Print the usage of every call while you build.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Key in the environment, history in the request, text from the blocks, bill from the usage."</div>
+</section>

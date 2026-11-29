@@ -1,0 +1,21 @@
+{
+  "id": "first-call",
+  "title": "Your First API Call",
+  "part": "build",
+  "order": 130,
+  "minutes": 55,
+  "short": "Send a request to a model from Python, free on your laptop or paid on Claude, read the reply's content blocks, and work out exactly what each call costs.",
+  "labs": ["10_first_call", "11_chat"],
+  "revise": {
+    "idea": "A call is one request with a model, max_tokens (a ceiling), an optional system prompt and a list of messages. The reply is a list of content blocks plus stop_reason and usage. The API is stateless, so a chat sends the whole history every turn and its cost grows each turn. Ollama runs a free open-weight model on your laptop and accepts the same request, so the labs are free; --claude sends it to Claude (paid, needs a key).",
+    "remember": "1,200 input + 300 output tokens on Opus 5.5 = 1,200 × $4/1M + 300 × $20/1M = $0.0048 + $0.0060 = $0.0108 (Haiku 5.5: $0.00027). Join the text blocks; never read content[0].text."
+  },
+  "quiz": [
+    {"q": "A call uses 2,000 input tokens and 500 output tokens on Opus 5.5. What does it cost?", "a": "2,000 × $4/1M = $0.008, plus 500 × $20/1M = $0.010, so <b>$0.018</b>."},
+    {"q": "The same call on Haiku 5.5?", "a": "2,000 × $0.10/1M = $0.0002, plus 500 × $0.50/1M = $0.00025, so <b>$0.00045</b>, 40 times less."},
+    {"q": "You set <code>max_tokens=16000</code> and the reply is 300 tokens long. How many output tokens does a paid API bill you for?", "a": "<b>300</b>. max_tokens is only a ceiling. If a reply reaches it, the answer is cut off and <code>stop_reason</code> is <code>max_tokens</code>."},
+    {"q": "Why does turn 5 of a chat cost more than turn 1, even when your questions are the same length?", "a": "The API remembers nothing, so turn 5 sends the system prompt and all four earlier questions and replies again. In the lesson's example, turn 1 sends 250 input tokens and turn 5 sends 1,050."},
+    {"q": "Why should you join the text blocks instead of reading <code>response.content[0].text</code>?", "a": "On Opus 5.5 the first block is usually a <b>thinking</b> block, which has no <code>.text</code>. The answer can also be split over several text blocks."},
+    {"q": "Your code works on Claude. What do you change to run it free on a model on your laptop?", "a": "Only the client and the model name: <code>anthropic.Anthropic(base_url=\"http://localhost:11434\", api_key=\"ollama\")</code> and a local model such as <code>qwen2.5:7b</code>. Ollama accepts the same Messages API request. Claude-only extras, such as guaranteed JSON and prompt caching, then need another way."}
+  ]
+}

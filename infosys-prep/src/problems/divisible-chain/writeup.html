@@ -1,0 +1,134 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You get two numbers, <code>n</code> and <code>k</code>. Count how many arrays of <b>length k</b> you can build where:</p>
+  <ul>
+    <li>every element is a whole number from <code>1</code> to <code>n</code>, and</li>
+    <li>every element <b>divides the next one</b> (the next one is a multiple of it).</li>
+  </ul>
+  <p>The count can be huge, so print it <b>modulo 10000</b>.</p>
+  <p>Input format used by the code: <code>n k</code> (the source puts them on two lines; the code reads them either way).
+  The source gives no limits. This page plans for 1 &le; n &le; 10<sup>5</sup> and 1 &le; k &le; 20.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>3 2</pre></div>
+    <div><b>Output</b><pre>5</pre></div>
+  </div>
+  <p class="why"><b>Why 5?</b> The arrays of length 2 using 1, 2, 3 are <code>[1,1] [1,2] [1,3] [2,2] [3,3]</code>.
+  <code>[2,3]</code> fails because 2 does not divide 3. Other samples: <code>n=2, k=1</code> gives 2 and <code>n=2, k=2</code> gives 3.</p>
+  <div class="callout warn"><b>Check the modulus</b> The reported version of this question uses modulo 10000. Many versions use
+  10<sup>9</sup>+7 instead. Read your statement and change the one <code>MOD</code> line in the code if needed.</div>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Statement says</th><th>It really means</th></tr>
+    <tr><td>each element divides the next</td><td>after a value <code>v</code>, the next element is v, 2v, 3v, ... (a multiple of v)</td></tr>
+    <tr><td>length k</td><td>k choices made one after another</td></tr>
+    <tr><td>count, modulo 10000</td><td>add counts together, take the remainder as you go</td></tr>
+  </table>
+  <p>Picture building a staircase one step at a time. To know how many staircases of 3 steps end on value 6, you only need to
+  know how many 2-step staircases end on 1, 2, 3 and 6 (the values that divide 6). You never need the full arrays, only the counts.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"count the number of arrays"</span><span class="tech">counting DP, not listing</span></li>
+    <li><span class="clue">each element depends only on the previous one</span><span class="tech">state = (length so far, last value)</span></li>
+    <li><span class="clue">"divides"</span><span class="tech">loop over multiples: v, 2v, 3v, ...</span></li>
+    <li><span class="clue">"print modulo ..."</span><span class="tech">the answer is too big to store; reduce after every addition</span></li>
+  </ul>
+  <p>When the question says "count" and each choice depends only on the last one, think
+  <a href="#concept-dp">Dynamic Programming</a>. The multiples loop is a standard <a href="#concept-math">Math</a> trick that costs
+  only about <code>n log n</code> in total.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Generate all <code>n<sup>k</sup></code> arrays and check each one. For n = 10 and k = 5 that is 100,000 arrays, still fine.
+  For n = 1,000 and k = 10 it is 10<sup>30</sup>, impossible. A recursive "try every next multiple" search is a little better, but
+  it still lists every valid array one by one, and there can be far too many.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Let <code>ways[v]</code> = number of valid arrays of the current length whose <b>last</b> element is <code>v</code>.</li>
+    <li>Length 1: every value is one array on its own, so <code>ways[v] = 1</code> for every v from 1 to n.</li>
+    <li>To grow by one element: every array ending in <code>v</code> can be extended by any multiple <code>m</code> of v.
+      So add <code>ways[v]</code> into <code>new_ways[m]</code> (Java: <code>newWays</code>) for <code>m = v, 2v, 3v, ... &le; n</code>.
+      Then <code>new_ways</code> becomes the new <code>ways</code>.</li>
+    <li>Repeat the growing step <code>k - 1</code> times (<code>step</code> = 1, 2, ..., k &minus; 1), taking <code>% MOD</code> after each addition.</li>
+    <li>The answer <code>total</code> is the sum of all <code>ways[v]</code>, modulo 10000.</li>
+  </ol>
+  <p>On the sample (<code>n = 3</code>, <code>k = 2</code>) the growing step runs once:</p>
+  <table class="mini">
+    <tr><th></th><th>index 0</th><th>index 1</th><th>index 2</th><th>index 3</th></tr>
+    <tr><th><code>ways</code> (length 1)</th><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th><code>v = 1</code> adds 1 into m = 1, 2, 3</th><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th><code>v = 2</code> adds 1 into m = 2</th><td>0</td><td>1</td><td>2</td><td>1</td></tr>
+    <tr><th><code>v = 3</code> adds 1 into m = 3</th><td>0</td><td>1</td><td>2</td><td>2</td></tr>
+  </table>
+  <p>The last row is <code>new_ways</code>, and it becomes <code>ways</code>. Then <code>total = 1 + 2 + 2 = 5</code>.
+  The 2 under index 2 counts <code>[1,2]</code> and <code>[2,2]</code>; the 2 under index 3 counts <code>[1,3]</code> and <code>[3,3]</code>.</p>
+  <div class="callout tip"><b>Why this works</b> Every valid array of length L+1 is a valid array of length L with one multiple stuck
+  on the end. Different arrays of length L, or different multiples, give different results. So adding the counts counts every array
+  exactly once. The multiples loop runs n/1 + n/2 + n/3 + ... &asymp; n ln n times per step, which is fast.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="divisible-chain"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Other ways to solve it</h3>
+  <p><b>Way 2: count by the last value, one prime at a time.</b> One number divides another exactly when every prime's power in the first is at most its power in the second.
+  So along the array, the power of 2 can only stay or climb, and the same is true for 3, 5 and every other prime, each on its own.
+  <code>chains[e]</code> counts the ways one prime's power can climb over the k places and end at exactly <code>e</code>. For a last value
+  <code>m</code>, split m into prime powers and multiply their <code>chains</code> numbers; then add this <code>count</code> up for every m from 1 to n.</p>
+  <p>On the sample <code>k = 2</code>: <code>chains[0] = 1</code> (the power stays 0) and <code>chains[1] = 2</code> (it goes 0 then 1, or 1 then 1).</p>
+  <table class="mini">
+    <tr><th>last value <code>m</code></th><th>prime powers</th><th><code>count</code></th><th>the arrays</th></tr>
+    <tr><td>1</td><td>none</td><td>1</td><td>[1,1]</td></tr>
+    <tr><td>2</td><td>2<sup>1</sup></td><td><code>chains[1]</code> = 2</td><td>[1,2] [2,2]</td></tr>
+    <tr><td>3</td><td>3<sup>1</sup></td><td><code>chains[1]</code> = 2</td><td>[1,3] [3,3]</td></tr>
+  </table>
+  <p><code>total = 1 + 2 + 2 = 5</code>. A bigger check: for <code>m = 6 = 2 &times; 3</code> with k = 2, <code>count = 2 &times; 2 = 4</code>, and indeed
+  [1,6] [2,6] [3,6] [6,6] are the four arrays. Each step of the <code>chains</code> loop adds one place: <code>chains[e]</code> becomes
+  <code>chains[0] + chains[1] + ... + chains[e]</code>, because the place before the last may hold any power from 0 to e.</p>
+  <p class="cx"><span>Time: O(k + n &radic;n)</span><span>Space: O(1)</span></p>
+  <p>It fits the limits with room to spare, and k hardly matters: the <code>chains</code> loop is only 20 additions per place. That makes it the way to
+  choose when k is large. For n = 10<sup>5</sup> and k = 1000, the table way needs about 1000 &times; 1.2 million steps, far too slow, while this way stays well under a second.
+  The table way is easier to come up with in an exam.</p>
+  <div data-alt="1"></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>"Understand it" collects from the divisors. Why does the code push into the multiples instead?</b> Both make the same additions.
+  On the sample, <code>new_ways[2]</code> ends as <code>ways[1] + ways[2] = 1 + 1 = 2</code>, the sum over the divisors 1 and 2 of 2. The code just makes those
+  additions from the other side: when <code>v = 1</code> it adds into 1, 2, 3, and when <code>v = 2</code> it adds into 2. Listing the multiples of v is one simple
+  loop (<code>m</code> goes up by v), while listing the divisors of m would need a search.</p>
+  <p><b>Why does <code>ways</code> have n + 1 cells, with <code>ways[0] = 0</code>?</b> So that the count for value <code>v</code> sits at index <code>v</code>:
+  <code>ways[2]</code> is about value 2. Index 0 is never a value, so it stays 0 and adds nothing to the sum.</p>
+  <p><b>Why does the loop run <code>k - 1</code> times?</b> The starting <code>ways</code> already describes arrays of length 1. Each step adds one element, so
+  k &minus; 1 steps reach length k. For the sample, k = 2, so <code>step</code> takes only the value 1. For k = 1 the loop never runs and the answer is n % 10000.</p>
+  <p><b>What is <code>if ways[v] == 0: continue</code> for?</b> A count of 0 would add 0 into every multiple, so the code skips it to save time.
+  It can happen because of the modulus: a count that is a multiple of 10000 is stored as 0.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Forgetting the modulus until the end.</b> The counts grow fast. Take <code>% MOD</code> after every addition.</li>
+    <li><b>Starting the multiples at 2v.</b> v divides itself, so <code>[2, 2]</code> is valid. Start the loop at <code>m = v</code>.</li>
+    <li><b>Updating in place.</b> If you add into the same array you are reading, a count can be used twice in one step. Use a fresh <code>new_ways</code> each step.</li>
+    <li><b>k = 1.</b> The answer is just <code>n % MOD</code>. The loop runs zero times, so the code already handles it.</li>
+  </ul>
+</section>

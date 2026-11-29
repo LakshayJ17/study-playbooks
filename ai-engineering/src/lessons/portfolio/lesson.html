@@ -1,0 +1,199 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A good portfolio is a few small, finished projects, each with numbers you measured yourself and a README that a busy reviewer can understand in a few minutes.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A cricket selector does not pick a batter because they say they have learnt the cover drive. They look at the scorecards: how many runs, off how many balls, against which bowlers. A list of courses on a resume is the "I have learnt the cover drive" line. A portfolio is the scorecard: small matches you actually played, with the numbers written down.</p>
+  <p>That is why every project below ends with a measurement: an accuracy on an eval set, a cost per query, a latency. You have already built most of the parts in the labs. A portfolio project is those parts, joined up, finished and explained.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Here is how logs become README numbers. Suppose you ran your notes bot (project 2 below) on an eval set of 50 questions on Opus 5.5. These are example numbers to show the arithmetic; use the ones you measure.</p>
+  <div class="formula">correct answers:        43 of 50          → 43 ÷ 50 = 0.86 = 86%
+right chunk in top 3:   46 of 50          → recall@3 = 92%
+tokens for all 50:      210,000 in, 15,000 out
+cost:  0.21 million × $4 + 0.015 million × $20 = $0.84 + $0.30 = $1.14
+cost per question:      $1.14 ÷ 50 = $0.0228, about 2.3 cents</div>
+  <p>For latency, report the <b>median</b> (the middle value once sorted), because one slow call should not hide the typical one. Five calls took 2.1, 3.4, 2.8, 5.9 and 3.0 seconds:</p>
+  <div class="formula">sorted:  2.1  2.8  3.0  3.4  5.9
+median = the middle (3rd of 5) = 3.0 seconds</div>
+  <p>Those four numbers (86% correct, recall@3 of 92%, 2.3 cents per question, median 3.0 seconds) say more in an interview than any list of tools. If you later change the chunk size and accuracy moves from 86% to 90%, that before-and-after line is even better.</p>
+</section>
+
+<section class="part">
+  <h3>Roles in plain words</h3>
+  <p>Job titles vary between companies, so read the job description, not just the title. Roughly:</p>
+  <table class="mini">
+    <tr><th>Role</th><th>What they mostly do</th><th>What to show them</th></tr>
+    <tr><td><b>AI engineer</b></td><td>Builds products on top of existing models: prompts, RAG, tools, agents, evals, deployment.</td><td>Working apps with eval results and cost numbers (this course).</td></tr>
+    <tr><td><b>ML engineer</b></td><td>Trains, fine-tunes and serves models; builds the data and training pipelines and keeps models running fast.</td><td>A training or fine-tuning pipeline and a served model with latency numbers.</td></tr>
+    <tr><td><b>Data scientist</b></td><td>Analyses data and builds models that help people decide: forecasts, experiments, dashboards.</td><td>An analysis that ends in a clear decision, with the reasoning shown.</td></tr>
+    <tr><td><b>Research scientist</b></td><td>Invents and tests new methods, and writes them up. Often asks for a research degree or published papers.</td><td>Papers, careful experiments, reproductions of known results.</td></tr>
+  </table>
+  <p>The roles overlap. Many AI engineers also run small fine-tunes (<a href="#lesson-fine-tuning">Fine-tuning</a>), and every role values someone who can measure whether a change helped (<a href="#lesson-evals">Evals</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Five portfolio projects</h3>
+  <p>Do them in order; each reuses the one before. Two or three finished projects beat five half-done ones.</p>
+  <p><b>All five can be built for free</b> with the local model from the labs (<code>labs/llm.py</code>). Keep printing what the same tokens would cost on a paid API, as the labs do: "free on a laptop, about $0.02 a question on a hosted model" is exactly the kind of trade-off an interviewer wants you to see. If you ever add <code>--claude</code> for one final eval run, report both scores side by side.</p>
+
+  <h4>1. Terminal chatbot with cost tracking</h4>
+  <p><b>Spec.</b> A command-line chat that keeps the conversation history, streams replies, and prints the tokens and cost after every turn and the total when you quit.</p>
+  <p><b>Builds on.</b> <a href="#lesson-first-call">Your first API call</a> (<a href="#lab-10_first_call">lab 10</a>, <a href="#lab-11_chat">lab 11</a>) and the cost arithmetic in <a href="#lesson-production">Shipping to production</a>.</p>
+  <ol>
+    <li>One call: print the reply and <code>usage</code>.</li>
+    <li>A loop that keeps the history.</li>
+    <li>Cost per turn and a running total.</li>
+    <li>Streaming, then friendly errors and a <code>/save</code> command.</li>
+  </ol>
+  <p><b>Done means:</b></p>
+  <ul>
+    <li>It runs with one command from the README.</li>
+    <li>A missing key or no internet prints a friendly message, not a traceback.</li>
+    <li>You checked one turn's cost by hand against the price table.</li>
+    <li>No key anywhere in the repository.</li>
+  </ul>
+
+  <h4>2. Question answering over your own notes (RAG)</h4>
+  <p><b>Spec.</b> Ask questions about your own notes (this course, college notes, a set of public documents). Answers cite their sources like [1] and say "I don't know" when the notes do not cover the question. An eval set measures it.</p>
+  <p><b>Builds on.</b> <a href="#lesson-rag">RAG</a> (<a href="#lab-15_chunking">lab 15</a>, <a href="#lab-16_rag_bot">lab 16</a>), <a href="#lesson-vector-search">Vector search</a> (<a href="#lab-17_vector_index">lab 17</a>), <a href="#lesson-evals">Evals</a> (<a href="#lab-19_eval_harness">lab 19</a>).</p>
+  <ol>
+    <li>Chunk the notes, embed the chunks, build an index.</li>
+    <li>Retrieve the top 3 chunks and answer with citations.</li>
+    <li>Write 30 to 50 questions with the expected source for each.</li>
+    <li>Measure recall@3 and answer accuracy.</li>
+    <li>Change one thing (chunk size, number of chunks) and measure again.</li>
+  </ol>
+  <p><b>Done means:</b></p>
+  <ul>
+    <li>Every answer cites a source, or says it does not know.</li>
+    <li>The eval set is in the repository.</li>
+    <li>The README has a before-and-after table for your one change.</li>
+  </ul>
+
+  <h4>3. Structured extractor with an accuracy table</h4>
+  <p><b>Spec.</b> Turn job posts (or resumes you write yourself) into JSON with fixed fields such as title, company, city, remote, skills and years of experience. Use public posts or made-up ones; never upload other people's personal data.</p>
+  <p><b>Builds on.</b> <a href="#lesson-structured-output">Getting JSON you can trust</a> (<a href="#lab-13_structured_output">lab 13</a>), <a href="#lesson-prompting">Prompting</a>, <a href="#lesson-evals">Evals</a>.</p>
+  <ol>
+    <li>Write the JSON Schema.</li>
+    <li>Label 20 posts by hand: the correct answer for each field.</li>
+    <li>Run the extractor and validate every output against the schema.</li>
+    <li>Score each field: how many of 20 match your labels.</li>
+    <li>Run the same set on a cheaper model and compare accuracy and cost.</li>
+  </ol>
+  <p><b>Done means:</b></p>
+  <ul>
+    <li>Every output passes schema validation, or is reported as a failure.</li>
+    <li>The README has a per-field accuracy table for two models with the cost per post.</li>
+  </ul>
+
+  <h4>4. Tool-using agent with a step budget and logs</h4>
+  <p><b>Spec.</b> An agent with two or three tools, for example a study planner that reads a syllabus file, counts days to the exam and writes a plan file. It stops after a fixed number of steps and logs every step.</p>
+  <p><b>Builds on.</b> <a href="#lesson-tool-use">Tool use</a> (<a href="#lab-14_tool_use">lab 14</a>), <a href="#lesson-agents">Agents</a> (<a href="#lab-18_agent">lab 18</a>).</p>
+  <ol>
+    <li>One tool and the tool loop.</li>
+    <li>Two more tools, each with a clear description.</li>
+    <li>A step budget (for example 8 steps) and a cost cap.</li>
+    <li>A log line per step: tool, input, result size, tokens.</li>
+    <li>10 test tasks with pass or fail.</li>
+  </ol>
+  <p><b>Done means:</b></p>
+  <ul>
+    <li>It never passes the step budget; it stops and says why.</li>
+    <li>Any tool that writes or deletes asks for confirmation.</li>
+    <li>The README shows the 10-task results and one full log.</li>
+  </ul>
+
+  <h4>5. A small deployed web app</h4>
+  <p><b>Spec.</b> Put project 2 or 3 behind a small web API with a simple page, a login, prompt caching, guardrails and logs, and run it somewhere other people can try it (or record a short demo video).</p>
+  <p><b>Builds on.</b> <a href="#lesson-production">Shipping to production</a> (<a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-22_guardrails">lab 22</a>).</p>
+  <ol>
+    <li>A FastAPI endpoint that works on your laptop, key from an environment variable.</li>
+    <li>A cache mark on the fixed prompt, with <code>cache_read_input_tokens</code> above 0 on the second call.</li>
+    <li>Guardrails on input and output, masking in the logs.</li>
+    <li>A login and a per-user daily limit.</li>
+    <li>Deploy, then measure 20 requests.</li>
+  </ol>
+  <p><b>Done means:</b></p>
+  <ul>
+    <li>A link or a short video shows it working.</li>
+    <li>The README reports the eval score, cost per query, median latency and cache read share.</li>
+    <li>The key is not in the repository or the page source.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Presenting a project on GitHub</h3>
+  <p>A reviewer opens the repository and reads the top of the README. Put these in this order:</p>
+  <ol class="steps">
+    <li><b>The problem</b> in two sentences: who it is for and what it does.</li>
+    <li><b>A short demo</b>: a screenshot, a GIF or a 30-second video.</li>
+    <li><b>How to run it</b>: the exact commands, and which environment variable holds the key.</li>
+    <li><b>A simple architecture diagram</b>: five boxes is plenty (example below).</li>
+    <li><b>Eval results</b>: a small table, with the size of the eval set.</li>
+    <li><b>Cost per query and latency</b>, measured, with the model name.</li>
+    <li><b>What you would do next</b>: two or three honest lines about limits and ideas.</li>
+  </ol>
+  <svg viewBox="0 0 640 235" width="100%" role="img" aria-label="An example architecture diagram for the notes bot: your notes go to chunk and embed, then to a vector index, then to Claude, then to an answer with citations. The user's question goes into the vector index, which finds the top 3 chunks.">
+    <rect class="d-box" x="10" y="40" width="108" height="46" rx="6"/>
+    <text class="d-text" x="64" y="68" text-anchor="middle">Your notes</text>
+    <text class="d-muted" x="64" y="104" text-anchor="middle">text files</text>
+    <rect class="d-box" x="138" y="40" width="108" height="46" rx="6"/>
+    <text class="d-text" x="192" y="68" text-anchor="middle">Chunk, embed</text>
+    <text class="d-muted" x="192" y="104" text-anchor="middle">small pieces</text>
+    <rect class="d-hl" x="266" y="40" width="108" height="46" rx="6"/>
+    <text class="d-text" x="320" y="68" text-anchor="middle">Vector index</text>
+    <rect class="d-box" x="394" y="40" width="108" height="46" rx="6"/>
+    <text class="d-text" x="448" y="68" text-anchor="middle">Claude</text>
+    <text class="d-muted" x="448" y="104" text-anchor="middle">answers from them</text>
+    <rect class="d-ok" x="522" y="40" width="108" height="46" rx="6"/>
+    <text class="d-text" x="576" y="68" text-anchor="middle">Answer [1]</text>
+    <text class="d-muted" x="576" y="104" text-anchor="middle">with citations</text>
+    <line class="d-arrow" x1="118" y1="63" x2="136" y2="63"/>
+    <polyline class="d-arrow" points="131,58 136,63 131,68"/>
+    <line class="d-arrow" x1="246" y1="63" x2="264" y2="63"/>
+    <polyline class="d-arrow" points="259,58 264,63 259,68"/>
+    <line class="d-arrow" x1="374" y1="63" x2="392" y2="63"/>
+    <polyline class="d-arrow" points="387,58 392,63 387,68"/>
+    <line class="d-arrow" x1="502" y1="63" x2="520" y2="63"/>
+    <polyline class="d-arrow" points="515,58 520,63 515,68"/>
+    <rect class="d-amber" x="266" y="150" width="108" height="40" rx="6"/>
+    <text class="d-text" x="320" y="175" text-anchor="middle">Question</text>
+    <line class="d-arrow" x1="320" y1="150" x2="320" y2="88"/>
+    <polyline class="d-arrow" points="315,94 320,88 325,94"/>
+    <text class="d-muted" x="330" y="128">finds the top 3 chunks</text>
+    <text class="d-muted" x="10" y="222">Draw it in any tool and save it as an image in the repository.</text>
+  </svg>
+  <p>Pin your best two or three repositories on your GitHub profile, and give each a one-line description with its main number, for example "RAG bot over my notes: 86% on a 50-question eval".</p>
+</section>
+
+<section class="part">
+  <h3>Honest resume bullets</h3>
+  <p>One bullet says what you built, how, and what you measured. Here are two <b>templates</b>; replace every bracket with your own measured number, or leave the claim out.</p>
+  <div class="callout tip"><b>Template 1</b> "Built a question-answering bot over [N] pages of course notes using chunking, embeddings and top-[k] retrieval with Claude; answered [X] of [Y] eval questions correctly ([Z]%) at about $[C] per question."</div>
+  <div class="callout tip"><b>Template 2</b> "Built a job-post extractor that returns schema-validated JSON; measured per-field accuracy on [N] hand-labelled posts ([A]% overall) and compared two models, cutting cost per post from $[P] to $[Q] while accuracy went from [A]% to [B]%."</div>
+  <p>Every number on a resume is an interview question waiting to happen: "How did you measure that? How big was the eval set? What would make it better?" If you measured it, you will enjoy answering. If you guessed it, it will hurt. Small honest numbers beat big vague claims.</p>
+</section>
+
+<section class="part">
+  <h3>Interviews and keeping learning</h3>
+  <p>Practise telling each project in about two minutes, in five parts: the problem, the design (your diagram), the numbers, one trade-off you chose ("I used RAG instead of fine-tuning because the notes change"), and what you would do next. Then work through the <a href="#interview">interview questions</a> out loud, and use <a href="#revision">Quick revision</a> and the <a href="#glossary">Glossary</a> the night before.</p>
+  <p>To keep learning after this course, the <a href="#sources">Further reading</a> page lists trustworthy places to go next. The habit that matters most is the one these lessons used: try a small version, measure it, write down what you found.</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Tutorial copies.</b> A project that matches a popular tutorial line for line shows you can follow steps. Change the data, add an eval, measure something new.</li>
+    <li><b>Many half-finished projects.</b> Three finished ones with READMEs beat eight folders of starter code.</li>
+    <li><b>No numbers, or made-up numbers.</b> Without an eval the project is a demo. With invented numbers it is a risk.</li>
+    <li><b>A committed API key.</b> Bots scan public repositories for keys. Use a <code>.env</code> file in <code>.gitignore</code>, and revoke any key that was ever pushed.</li>
+    <li><b>Other people's personal data.</b> Do not upload real resumes or private chats to a public repository.</li>
+    <li><b>Buzzword bullets.</b> "Leveraged cutting-edge AI" says nothing. "86% on a 50-question eval at 2.3 cents a question" says a lot.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Small, finished, measured, explained."</div>
+</section>

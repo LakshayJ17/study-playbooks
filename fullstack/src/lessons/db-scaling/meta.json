@@ -1,0 +1,21 @@
+{
+  "id": "db-scaling",
+  "title": "Databases at Scale: Replication, Sharding and CAP",
+  "part": "senior",
+  "order": 330,
+  "minutes": 70,
+  "short": "Copy data to scale reads, split it to scale writes, and know exactly what you give up when the network between machines breaks.",
+  "labs": ["09_consistent_hashing"],
+  "revise": {
+    "idea": "Replication copies all the data (scales reads, adds lag); sharding splits it by a shard key (scales writes, makes cross-shard work hard). CAP: during a network partition you choose consistency or availability; PACELC adds that, even without a partition, you trade latency against consistency.",
+    "remember": "Going from 4 to 5 nodes, hash mod N moves about 80% of keys; a consistent hash ring with virtual nodes moves about 20%, all of them to the new node."
+  },
+  "quiz": [
+    {"q": "You add 3 read replicas, but the leader still cannot keep up. What kind of load is the problem, and why do replicas not help?", "a": "<b>Writes.</b> Every replica must apply every write too, so replicas only spread reads. To scale writes you shard (or cut the writes)."},
+    {"q": "Asha changes her city, refreshes, and sees the old city. What happened, and name one fix.", "a": "She wrote to the leader and read from an asynchronous follower that had not replayed the change yet (<b>replication lag</b>). Fix: read-your-writes, for example send her reads of her own data to the leader for a short time after a write, or wait until the replica has reached her write's log position."},
+    {"q": "With <code>shard = id % 4</code>, which of the ids 4, 5, 6, 7 stay on the same shard when you change to <code>id % 5</code>?", "a": "None of them. 4 goes 0→4, 5 goes 1→0, 6 goes 2→1, 7 goes 3→2. Over many keys only 1 in 5 stays, so about <b>80% move</b>."},
+    {"q": "N = 3 copies, writes wait for W = 2. What is the smallest read quorum R that always sees the latest write?", "a": "<b>R = 2</b>, because R + W = 4 &gt; 3, so every read set overlaps every write set in at least one copy."},
+    {"q": "Someone says their database is \"CA\". What is wrong with that?", "a": "In a distributed system you cannot opt out of network partitions. CAP only asks what you do <b>during</b> one: refuse or delay some requests (C) or answer with possibly stale data (A). \"CA\" only describes a single machine."},
+    {"q": "Why are timestamps a bad shard key for range partitioning?", "a": "New rows always have the newest timestamps, so every write lands on the last range: one <b>hot partition</b> while the others sit idle."}
+  ]
+}

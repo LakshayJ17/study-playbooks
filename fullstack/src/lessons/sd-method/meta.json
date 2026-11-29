@@ -1,0 +1,21 @@
+{
+  "id": "sd-method",
+  "title": "System Design: A Method with Numbers",
+  "part": "senior",
+  "order": 310,
+  "minutes": 55,
+  "short": "A repeatable path through any design question: requirements, estimates with real arithmetic, API, data model, high-level design, deep dives and trade-offs, worked on a photo-sharing feed.",
+  "labs": [],
+  "revise": {
+    "idea": "Ask, count, contract, store, draw, dive, defend: requirements, back-of-the-envelope numbers, API, data model, boxes with read and write paths, two or three deep dives, then bottlenecks. Every number should change a decision.",
+    "remember": "10 million users × 20 reads = 200 million a day ÷ 86,400 ≈ 2,315 QPS, × 3 peak ≈ 6,944. 1 million uploads × 500 KB = 500 GB a day, 182.5 TB a year. 6,944 × 500 KB ≈ 28 Gbit/s, so photos go through a CDN."
+  },
+  "quiz": [
+    {"q": "5 million daily users each make 40 requests a day. What is the average QPS, and the peak with a peak factor of 3?", "a": "5,000,000 × 40 = 200 million a day; ÷ 86,400 ≈ <b>2,315 QPS</b> average; × 3 ≈ <b>6,944 QPS</b> at peak."},
+    {"q": "2 million new photos a day at 300 KB each. How much new storage per year?", "a": "2,000,000 × 300 KB = 600 GB a day; × 365 = <b>219 TB a year</b> (before any extra copies)."},
+    {"q": "Why do large feed systems use a hybrid of fan-out on write and fan-out on read?", "a": "Push makes reads fast, but one post by an account with millions of followers means millions of writes. So they push for normal accounts and pull the few very large accounts' posts at read time, then merge."},
+    {"q": "Why is a cursor better than page numbers for a live feed?", "a": "With an offset, a new post shifts every item down one place, so page 2 repeats an item. A cursor (\"older than id 107\") keeps the boundary fixed."},
+    {"q": "6,944 reads per second, each downloading a 500 KB photo. What bandwidth is that, and what does it imply?", "a": "6,944 × 500 KB ≈ 3.47 GB/s ≈ <b>28 Gbit/s</b>. Photo bytes must come from a CDN; the servers should only return URLs."},
+    {"q": "Why does the upload API return a pre-signed URL instead of accepting the photo itself?", "a": "The phone uploads straight to object storage, so API servers never carry large bodies. They stay small, stateless and cheap, and the upload scales with the storage service."}
+  ]
+}

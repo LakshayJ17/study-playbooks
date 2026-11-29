@@ -1,0 +1,103 @@
+<section class="part">
+  <h3>The question in simple words</h3>
+  <p>You start a game with some <b>experience</b> points, <code>e</code>. There are <code>n</code> monsters.
+  Monster <code>i</code> has a <b>power</b> <code>p[i]</code> and a <b>bonus</b> <code>b[i]</code>.</p>
+  <ul>
+    <li>You can fight a monster only if your experience is <b>at least</b> its power.</li>
+    <li>When you beat it, its bonus is <b>added</b> to your experience. Your experience never goes down.</li>
+    <li>You may fight the monsters <b>in any order</b>, and each monster only once.</li>
+  </ul>
+  <p>Print the <b>largest number of monsters</b> you can beat.</p>
+  <p>Input format used by the code: <code>n</code>, then <code>e</code>, then <code>n</code> powers, then <code>n</code> bonuses. In the code, e is <code>exp</code>, and the powers and bonuses are the lists <code>power</code> and <code>bonus</code>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>2
+123
+78 130
+10 0</pre></div>
+    <div><b>Output</b><pre>2</pre></div>
+  </div>
+  <p class="why"><b>Why 2?</b> Beat the monster with power 78 first (123 is at least 78). Experience becomes 123 + 10 = 133.
+  Now 133 is at least 130, so the second monster falls too.</p>
+  <p>A second sample, used in the worked example and the player below: <code>3</code>, <code>100</code>, powers <code>101 100 304</code>, bonuses <code>100 1 524</code>. The answer is also 2.</p>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <table class="mini">
+    <tr><th>Story says</th><th>It really means</th></tr>
+    <tr><td>experience</td><td>a running total that only grows</td></tr>
+    <tr><td>power of a monster</td><td>a minimum value the total must reach</td></tr>
+    <tr><td>bonus</td><td>an amount added to the total after a success</td></tr>
+    <tr><td>fight in any order</td><td>we choose the order, so we can sort</td></tr>
+  </table>
+  <p>Think of an exam hall with locked doors. Each door needs a certain number of marks to open.
+  Every door you open gives you extra marks. Which doors should you try first? The ones that need the
+  <b>fewest</b> marks, because they are the easiest to open and they can only <i>add</i> to your marks.</p>
+</section>
+
+<section class="part">
+  <h3>Spot the pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">"in any order"</span><span class="tech">we are free to sort the items first</span></li>
+    <li><span class="clue">"maximum number of ..."</span><span class="tech">count how many we can take, cheapest first</span></li>
+    <li><span class="clue">value only increases</span><span class="tech">taking an item never hurts later choices</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">we need about O(n log n), so sorting is fine</span></li>
+  </ul>
+  <p>When the order is ours to choose and every success only makes us stronger, the answer is almost always
+  <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>: sort by the requirement, then take items while we can.</p>
+</section>
+
+<section class="part">
+  <h3>Brute force first</h3>
+  <p>Try every possible order of the monsters (all <code>n!</code> permutations), simulate each one, and keep the best count.
+  That is fine for <code>n = 8</code> (40,320 orders) but hopeless for <code>n = 20</code>
+  (about 2.4 &times; 10<sup>18</sup> orders). Good to know it exists, but we need something smarter.</p>
+</section>
+
+<section class="part">
+  <h3>The smart idea</h3>
+  <ol class="steps">
+    <li>Pair each monster's power with its bonus, so they stay together when we sort: <code>monsters = sorted(zip(power, bonus))</code>.</li>
+    <li>Sort the pairs by power, smallest first.</li>
+    <li>Walk through the sorted list, one monster <code>(p, b)</code> at a time. If <code>exp &gt;= p</code>, beat it: <code>exp += b</code> and <code>beaten += 1</code>.</li>
+    <li>The moment <code>exp &lt; p</code>, <b>stop</b>. Every later monster is at least as strong, so none of them can be beaten either.</li>
+    <li>Print <code>beaten</code>.</li>
+  </ol>
+  <p>The second sample: <code>exp = 100</code>, powers <code>101 100 304</code>, bonuses <code>100 1 524</code>. After sorting by power the pairs are (100, 1), (101, 100), (304, 524).</p>
+  <table class="mini">
+    <tr><th>p</th><th>b</th><th><code>exp</code> before</th><th>Decision</th><th><code>exp</code> after</th><th><code>beaten</code></th></tr>
+    <tr><td>100</td><td>1</td><td>100</td><td>100 &ge; 100 (equal is enough): win</td><td>101</td><td>1</td></tr>
+    <tr><td>101</td><td>100</td><td>101</td><td>101 &ge; 101: win</td><td>201</td><td>2</td></tr>
+    <tr><td>304</td><td>524</td><td>201</td><td>201 &lt; 304: stop</td><td>201</td><td>2</td></tr>
+  </table>
+  <p>Answer: <b>2</b>. Notice that fighting in the given order would fail at once: 100 is less than 101, the first power in the input.</p>
+  <div class="callout tip"><b>Why this works</b> Suppose some best plan beats a strong monster before a weaker one it could also beat.
+  Swapping them never breaks the plan: the weaker one needs less experience, and bonuses are never negative, so we are at least as strong
+  afterwards. So "weakest first" is always at least as good as any other order.</div>
+</section>
+
+<section class="part">
+  <h3>Watch it run</h3>
+  <div data-tracer="monster"></div>
+</section>
+
+<section class="part">
+  <h3>Code</h3>
+  <div data-code></div>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>What does <code>sorted(zip(power, bonus))</code> make?</b> <code>zip</code> pairs the two lists position by position: (101, 100), (100, 1), (304, 524). <code>sorted</code> then orders the pairs by their first number, the power: (100, 1), (101, 100), (304, 524). Each bonus moves with its own monster. In Java, <code>monsters[i][0]</code> is the power and <code>monsters[i][1]</code> the bonus, and the comparator sorts the rows by <code>[0]</code>.</p>
+  <p><b>Why <code>break</code>, and not skip the monster and keep going?</b> When <code>exp = 201</code> meets <code>p = 304</code>, we lose. Every monster after it in the sorted list has power 304 or more, and losing gives no bonus, so <code>exp</code> stays 201. None of them can be beaten, so looking further would only waste time.</p>
+  <p><b>Why is <code>exp</code> a <code>long</code> in Java?</b> It starts at up to 10<sup>9</sup> and adds up to 10<sup>5</sup> bonuses of up to 10<sup>9</sup> each, about 10<sup>14</sup> in total. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>. <code>beaten</code> is at most n, so an <code>int</code> is enough for it.</p>
+</section>
+
+<section class="part">
+  <h3>Traps to avoid</h3>
+  <ul class="traps">
+    <li><b>Sorting powers alone.</b> If you sort the power list and the bonus list separately, bonuses end up attached to the wrong monster. Sort pairs.</li>
+    <li><b>Overflow.</b> <code>exp</code> can grow to 10<sup>5</sup> bonuses &times; 10<sup>9</sup>. Use <code>long</code> in Java. Python integers never overflow.</li>
+    <li><b>Using &gt; instead of &ge;.</b> "At least its power" means equal is allowed. The worked example above (<code>exp = 100</code> against power 100) checks exactly this. The code stops only when <code>exp &lt; p</code>.</li>
+  </ul>
+</section>

@@ -1,0 +1,315 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">You cannot make a system fast or reliable by guessing. Describe speed with <b>percentiles</b>, see inside the system with <b>logs, metrics and traces</b>, agree a target with an <b>SLO</b>, and only then profile, load-test and fix the real bottleneck.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>A toll plaza on a highway. <b>Latency</b> is how long one car takes from joining the queue to leaving the booth. <b>Throughput</b> is how many cars pass per minute across all booths. They are different: opening more booths raises throughput without making any single booth faster.</p>
+  <p>Now watch the plaza at a festival weekend. Cars arrive a little faster than the booths can serve them, and the queue does not grow a little: it grows without stopping. That is the most important performance fact in this lesson. Near full capacity, waiting time explodes.</p>
+</section>
+
+<section class="part">
+  <h3>Latency and throughput</h3>
+  <p><b>Latency</b> is the time for one request, usually in milliseconds. <b>Throughput</b> is the work done per unit of time, usually requests per second (req/s). <b>Utilisation</b> is the fraction of capacity in use.</p>
+  <p>In the simplest queueing model (one server, requests arriving at random), the average time in the system is <code>W = 1 ÷ (μ − λ)</code>, where <b>μ</b> is how many requests per second the server can handle and <b>λ</b> is how many arrive. Take a server that handles μ = 100 req/s, so 10 ms each when idle:</p>
+  <table class="mini">
+    <tr><th>Arrivals λ</th><th>Utilisation</th><th>Average time W</th></tr>
+    <tr><td>50 req/s</td><td>50%</td><td>1 ÷ 50 = 20 ms</td></tr>
+    <tr><td>90 req/s</td><td>90%</td><td>1 ÷ 10 = 100 ms</td></tr>
+    <tr><td>95 req/s</td><td>95%</td><td>1 ÷ 5 = 200 ms</td></tr>
+    <tr><td>99 req/s</td><td>99%</td><td>1 ÷ 1 = 1,000 ms</td></tr>
+  </table>
+  <p>Going from 90% to 99% busy makes requests ten times slower. That is why capacity plans keep headroom (often running at 50 to 70% at peak), and why one slow dependency can make a healthy-looking service collapse.</p>
+</section>
+
+<section class="part">
+  <h3>Percentiles: why averages lie</h3>
+  <p>A <b>percentile</b> answers "how slow was the request that was slower than P% of all requests?". <b>p50</b> (the median) is the typical request; <b>p95</b> and <b>p99</b> describe the <b>tail</b>, the slow requests that some users always hit.</p>
+  <p>Here are 20 response times in milliseconds from one minute of a real-looking service:</p>
+  <div class="formula">42 38 45 40 51 39 44 47 41 43
+46 40 48 950 42 39 44 41 380 45</div>
+  <p><b>Step 1: sort.</b></p>
+  <div class="formula">38 39 39 40 40 41 41 42 42 43
+44 44 45 45 46 47 48 51 380 950
+10th = 43, 19th = 380, 20th = 950</div>
+  <p><b>Step 2: the mean.</b> The sum is 2,105, so the mean is 2,105 ÷ 20 = <b>105.25 ms</b>.</p>
+  <p><b>Step 3: percentiles</b> with the <b>nearest-rank</b> rule: the p-th percentile is the value at position ceil(p% × n).</p>
+  <div class="formula">p50: ceil(0.50 × 20) = 10th =  43 ms
+p95: ceil(0.95 × 20) = 19th = 380 ms
+p99: ceil(0.99 × 20) = 20th = 950 ms</div>
+  <svg viewBox="0 0 640 270" width="100%" role="img" aria-label="Number line from 0 to 1000 milliseconds. Eighteen requests are stacked between 38 and 51 milliseconds. The mean, 105 milliseconds, lies to the right of all of them, where there are no requests. Two outliers sit at 380 and 950 milliseconds.">
+    <text class="d-muted" x="40" y="30">18 requests, 38–51 ms</text>
+    <circle class="d-hl" cx="65" cy="200" r="4"/><circle class="d-hl" cx="65" cy="191" r="4"/><circle class="d-hl" cx="65" cy="182" r="4"/>
+    <circle class="d-hl" cx="65" cy="173" r="4"/><circle class="d-hl" cx="65" cy="164" r="4"/><circle class="d-hl" cx="65" cy="155" r="4"/>
+    <circle class="d-hl" cx="65" cy="146" r="4"/><circle class="d-hl" cx="65" cy="137" r="4"/><circle class="d-hl" cx="65" cy="128" r="4"/>
+    <circle class="d-hl" cx="65" cy="119" r="4"/><circle class="d-hl" cx="65" cy="110" r="4"/><circle class="d-hl" cx="65" cy="101" r="4"/>
+    <circle class="d-hl" cx="65" cy="92" r="4"/><circle class="d-hl" cx="65" cy="83" r="4"/><circle class="d-hl" cx="65" cy="74" r="4"/>
+    <circle class="d-hl" cx="65" cy="65" r="4"/><circle class="d-hl" cx="65" cy="56" r="4"/><circle class="d-hl" cx="65" cy="47" r="4"/>
+    <line class="d-line" x1="101" y1="64" x2="101" y2="206"/>
+    <text class="d-text" x="108" y="76">mean 105 ms</text>
+    <text class="d-muted" x="108" y="94">no request is anywhere near here</text>
+    <circle class="d-amber" cx="260" cy="200" r="5"/>
+    <text class="d-muted" x="260" y="184" text-anchor="middle">380 ms (p95)</text>
+    <circle class="d-bad" cx="591" cy="200" r="5"/>
+    <text class="d-muted" x="600" y="184" text-anchor="end">950 ms (p99, max)</text>
+    <line class="d-line" x1="40" y1="212" x2="620" y2="212"/>
+    <text class="d-muted" x="40" y="230" text-anchor="middle">0</text>
+    <text class="d-muted" x="330" y="230" text-anchor="middle">500</text>
+    <text class="d-muted" x="620" y="230" text-anchor="end">1000 ms</text>
+    <text class="d-muted" x="40" y="254">p50 (median) = 43 ms: the typical request</text>
+  </svg>
+  <p>The mean, 105 ms, is slower than 18 of the 20 requests and much faster than the two that matter. It describes nobody. The median tells you what most users get; p95 and p99 tell you what the unlucky ones get, and the unlucky ones are often your heaviest users, with the biggest carts and the longest histories.</p>
+  <p><b>Why the tail matters even more at scale.</b> A product page often calls many services in parallel and must wait for the slowest. If each call is slower than its p99 1% of the time:</p>
+  <div class="formula">P(page is slow) = 1 − 0.99^calls
+  1 call   :  1.0%
+ 10 calls  :  9.6%
+100 calls  : 63.4%</div>
+  <p>Two technical points interviewers like. First, <b>percentiles cannot be averaged</b>: the average of four servers' p99s is not the p99 of all requests (the lab shows 182 ms against a true 497 ms). Merge raw data or histogram buckets, then compute once. Second, tools compute percentiles differently (nearest-rank, interpolation, or approximations from histogram buckets such as HDR histograms and t-digest), so compare like with like.</p>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <p>The player sorts the list, computes the mean, then finds each percentile by its rank. Try removing the 950 and 380, and watch the mean fall while the median hardly moves.</p>
+  <div data-tracer="observability"></div>
+</section>
+
+<section class="part">
+  <h3>Little's law, with numbers</h3>
+  <p><b>Little's law</b> holds for any stable system: <code>L = λ × W</code>. The average number of requests in the system (L) equals the arrival rate (λ) times the average time each spends inside (W). At the toll plaza: 10 cars a minute, each spending 3 minutes, means 30 cars in the plaza on average.</p>
+  <div class="formula">200 req/s × 0.050 s = 10 in flight
+500 req/s × 0.030 s of DB time
+  = 15 connections busy on average
+DB slows to 0.300 s:
+  500 × 0.300 = 150 connections
+  (pool of 20 → requests queue)</div>
+  <p>The last line is how many outages start: a dependency slows down, every request holds its thread and connection longer, the pools fill, new requests queue, latency rises further, and the slowdown spreads to every caller. Timeouts, bulkheads and circuit breakers from <a href="#lesson-microservices">Microservices and Resilience</a> exist to stop exactly this. Change the numbers below to size your own pool.</p>
+  <textarea data-play="js" data-name="Try it: Little's law and the queueing curve">// Little's law: L = λ × W
+function inFlight(ratePerSec, latencyMs) { return ratePerSec * latencyMs / 1000; }
+
+console.log('200 req/s at 50 ms   ->', inFlight(200, 50), 'in flight');
+console.log('500 req/s at 30 ms   ->', inFlight(500, 30), 'connections busy');
+console.log('500 req/s at 300 ms  ->', inFlight(500, 300), 'connections busy');
+
+// Simplest queue (one server, random arrivals): W = 1 / (μ − λ)
+const mu = 100;   // the server can handle 100 req/s (10 ms each when idle)
+for (const lambda of [50, 70, 80, 90, 95, 99]) {
+  const W = 1 / (mu - lambda);
+  console.log('utilisation ' + lambda + '%: average time ' + Math.round(W * 1000) + ' ms');
+}</textarea>
+</section>
+
+<section class="part">
+  <h3>The three pillars: logs, metrics and traces</h3>
+  <p><b>Observability</b> means you can answer new questions about a running system from the outside, without shipping new code. Three kinds of data do it together.</p>
+  <p><b>1. Logs</b>: a record of individual events. Write <b>structured logs</b> (one JSON object per line) instead of free text, so you can filter by field. Every line carries a <b>correlation id</b> (a request id or trace id) so that all lines from one request, across all services, can be found together.</p>
+  <pre data-snip="json" data-name="one structured log line (pretty-printed)">{
+  "ts": "2026-11-29T10:15:02.481Z",
+  "level": "WARN",
+  "service": "checkout",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "route": "POST /orders",
+  "status": 503,
+  "durationMs": 2140,
+  "attempt": 2,
+  "msg": "payment provider timeout"
+}</pre>
+  <p>In Java, SLF4J's <b>MDC</b> (mapped diagnostic context) attaches a value to every log line written on the current thread:</p>
+  <pre data-snip="java" data-name="RequestIdFilter.java">import java.io.IOException;
+import java.util.UUID;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.MDC;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+@Component
+public class RequestIdFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String id = req.getHeader("X-Request-Id");
+        if (id == null || id.isBlank()) id = UUID.randomUUID().toString();
+        MDC.put("requestId", id);          // every log line on this thread now carries it
+        res.setHeader("X-Request-Id", id);
+        try {
+            chain.doFilter(req, res);
+        } finally {
+            MDC.remove("requestId");       // threads are reused, so always clean up
+        }
+    }
+}</pre>
+  <p>With a tracing library (Micrometer Tracing or OpenTelemetry) the trace id is put into the MDC for you. Log at the right level, never log passwords, tokens or full card numbers, and remember logs cost money: sample noisy debug logs.</p>
+  <p><b>2. Metrics</b>: numbers aggregated over time, cheap to store and fast to alert on. Three types: <b>counters</b> (only go up: requests served), <b>gauges</b> (go up and down: queue length, memory used) and <b>histograms</b> (counts per latency bucket, from which percentiles are computed). Two checklists decide what to measure:</p>
+  <table class="mini">
+    <tr><th>Method</th><th>For</th><th>Measure</th></tr>
+    <tr><td><b>RED</b></td><td>every service and endpoint</td><td><b>R</b>ate (req/s), <b>E</b>rrors (failed req/s), <b>D</b>uration (latency histogram, p50/p95/p99)</td></tr>
+    <tr><td><b>USE</b></td><td>every resource: CPU, memory, disk, network, thread pools, connection pools</td><td><b>U</b>tilisation (% busy), <b>S</b>aturation (work waiting: queue length), <b>E</b>rrors</td></tr>
+  </table>
+  <pre data-snip="plaintext" data-name="PromQL: p99 latency and error ratio over 5 minutes">histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))
+
+sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+  / sum(rate(http_server_requests_seconds_count[5m]))</pre>
+  <p>Spring Boot with Micrometer publishes <code>http_server_requests_seconds</code>; the <code>_bucket</code> series appear once percentile histograms are switched on for it. Beware <b>cardinality</b>: every distinct label value makes a new time series, so a label such as <code>userId</code> or a raw URL with ids in it can create millions of series and take the metrics system down. Label by route template (<code>/orders/{id}</code>), status and method.</p>
+  <p><b>3. Traces</b>: the path of one request through many services. A <b>trace</b> is a tree of <b>spans</b>; each span is one operation with a start time, a duration, a parent and attributes. The ids travel between services in a header, in the W3C standard <code>traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</code> (version, trace id, parent span id, flags).</p>
+  <svg viewBox="0 0 640 240" width="100%" role="img" aria-label="Trace waterfall for GET /checkout taking 480 milliseconds: auth 20 ms, cart 60 ms, inventory 300 ms containing a database query of 280 ms, then payment 90 ms. The database query is the bottleneck.">
+    <text class="d-muted" x="16" y="47">GET /checkout</text>
+    <rect class="d-hl" x="150" y="30" width="480" height="24" rx="4"/>
+    <text class="d-muted" x="390" y="47" text-anchor="middle">480 ms</text>
+    <text class="d-muted" x="16" y="79">auth</text>
+    <rect class="d-box" x="150" y="62" width="20" height="24" rx="4"/>
+    <text class="d-muted" x="176" y="79">20 ms</text>
+    <text class="d-muted" x="16" y="111">cart</text>
+    <rect class="d-box" x="170" y="94" width="60" height="24" rx="4"/>
+    <text class="d-muted" x="200" y="111" text-anchor="middle">60 ms</text>
+    <text class="d-muted" x="16" y="143">inventory</text>
+    <rect class="d-amber" x="230" y="126" width="300" height="24" rx="4"/>
+    <text class="d-muted" x="380" y="143" text-anchor="middle">300 ms</text>
+    <text class="d-muted" x="28" y="175">DB query</text>
+    <rect class="d-bad" x="240" y="158" width="280" height="24" rx="4"/>
+    <text class="d-muted" x="380" y="175" text-anchor="middle">280 ms: SELECT … WHERE sku = ?</text>
+    <text class="d-muted" x="16" y="207">payment</text>
+    <rect class="d-box" x="530" y="190" width="90" height="24" rx="4"/>
+    <text class="d-muted" x="575" y="207" text-anchor="middle">90 ms</text>
+    <line class="d-line" x1="150" y1="224" x2="630" y2="224"/>
+    <text class="d-muted" x="150" y="238" text-anchor="middle">0</text>
+    <text class="d-muted" x="390" y="238" text-anchor="middle">240</text>
+    <text class="d-muted" x="630" y="238" text-anchor="end">480 ms</text>
+  </svg>
+  <p>One glance shows that 280 of the 480 ms is a single database query; no amount of tuning the payment call would help. Traces are usually <b>sampled</b>: <b>head sampling</b> decides at the start (keep 5% of requests), <b>tail sampling</b> decides at the end (keep every slow or failed trace), which is more useful but needs a collector that buffers spans. <b>OpenTelemetry</b> is the vendor-neutral standard for producing all three signals.</p>
+  <div class="callout tip"><b>How the pillars work together</b> A metric alert fires (p99 of checkout is above 800 ms). You open slow traces from that window and see the inventory query. You filter logs by those trace ids and find "lock wait timeout". Metrics tell you <i>that</i>, traces tell you <i>where</i>, logs tell you <i>why</i>.</div>
+</section>
+
+<section class="part">
+  <h3>SLIs, SLOs and error budgets</h3>
+  <p>An <b>SLI</b> (service level indicator) is a measured ratio: good events ÷ valid events. For example, "requests answered in under 300 ms without a 5xx error, divided by all requests". An <b>SLO</b> (service level objective) is the target for that SLI over a window, such as 99.9% over 30 days. An <b>SLA</b> (agreement) is a contract with customers, with penalties; it is set looser than the internal SLO so you are warned before you owe money.</p>
+  <p>The <b>error budget</b> is what the SLO allows to fail: 100% − 99.9% = 0.1%.</p>
+  <table class="mini">
+    <tr><th>SLO</th><th>Allowed failure</th><th>Full outage per 30 days</th><th>Bad requests at 2 million a day</th></tr>
+    <tr><td>99%</td><td>1%</td><td>432 minutes (7.2 hours)</td><td>600,000</td></tr>
+    <tr><td>99.9%</td><td>0.1%</td><td>43.2 minutes</td><td>60,000</td></tr>
+    <tr><td>99.95%</td><td>0.05%</td><td>21.6 minutes</td><td>30,000</td></tr>
+    <tr><td>99.99%</td><td>0.01%</td><td>4.32 minutes</td><td>6,000</td></tr>
+  </table>
+  <p>The budget turns arguments into rules. Budget left: ship features. Budget spent: freeze risky releases and fix reliability. Alerts use the <b>burn rate</b>, how fast you spend compared with "exactly on budget". If 1.44% of requests fail for an hour against a 0.1% budget, the burn rate is 14.4; at that speed the 30-day budget is gone in about 2 days, and that single hour used 14.4 ÷ 720 = 2% of it. Real alerting checks a long and a short window together, so that it pages quickly for big burns and does not page for a blip.</p>
+  <textarea data-play="js" data-name="Try it: an error budget calculator">const slo = 99.9;                 // percent of requests that must be good
+const days = 30;
+const requestsPerDay = 2000000;
+
+const budget = 1 - slo / 100;     // fraction allowed to fail
+console.log('Error budget:', (budget * 100).toFixed(2) + '% of requests');
+console.log('Bad requests allowed in ' + days + ' days:', Math.round(requestsPerDay * days * budget));
+console.log('Full outage allowed:', (days * 24 * 60 * budget).toFixed(1), 'minutes');
+
+// Burn rate: the failure rate you see now, divided by the budget
+const failingNow = 0.0144;        // 1.44% of requests failing in the last hour
+const burn = failingNow / budget;
+console.log('Burn rate:', burn.toFixed(1));
+console.log('Budget gone in', (days / burn).toFixed(1), 'days at this speed');
+console.log('One hour at this speed uses', (burn / (days * 24) * 100).toFixed(1) + '% of the budget');</textarea>
+  <p>Good SLIs measure what users feel at the edge (the load balancer or the client), not CPU. Start with few SLOs: availability and latency for the main user journeys.</p>
+</section>
+
+<section class="part">
+  <h3>Profiling</h3>
+  <p>Metrics and traces tell you which service and which endpoint are slow. A <b>profiler</b> tells you which lines of code use the time or the memory.</p>
+  <ul>
+    <li><b>CPU profiles</b> sample the call stack many times a second. A <b>flame graph</b> draws them: width is the share of samples, not time order. Look for wide plateaus near the top: that function itself burns the CPU.</li>
+    <li><b>Wall-clock versus CPU time.</b> A request that waits 300 ms for the database uses almost no CPU. A CPU profile will not show it; a wall-clock profile or a trace will.</li>
+    <li><b>Allocation and heap profiles</b> find code that creates garbage fast (which drives GC) and objects that are never freed (leaks).</li>
+    <li><b>Java tools:</b> Java Flight Recorder, built into the JDK, with very low overhead: <code>jcmd &lt;pid&gt; JFR.start duration=60s filename=rec.jfr</code>, then open the file in JDK Mission Control. async-profiler produces flame graphs. <code>jcmd &lt;pid&gt; Thread.print</code> dumps every thread's stack, ideal for "the service is stuck".</li>
+    <li><b>Node and browsers:</b> <code>node --cpu-prof</code>, and the Performance panel in Chrome DevTools.</li>
+  </ul>
+  <p>Profile production or a production-like load; a profile of an idle laptop shows start-up code, not your bottleneck.</p>
+</section>
+
+<section class="part">
+  <h3>Load testing</h3>
+  <table class="mini">
+    <tr><th>Test</th><th>Question it answers</th></tr>
+    <tr><td><b>Load</b></td><td>Do we meet the SLO at expected peak traffic?</td></tr>
+    <tr><td><b>Stress</b></td><td>Where is the breaking point, and how do we fail: slowly and safely, or all at once?</td></tr>
+    <tr><td><b>Soak</b></td><td>Do memory, connections or disk creep up over hours?</td></tr>
+    <tr><td><b>Spike</b></td><td>What happens when traffic jumps tenfold in a minute (a sale, a push notification)?</td></tr>
+  </table>
+  <pre data-snip="javascript" data-name="k6 script: ramp up, hold, check thresholds">import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '2m', target: 100 },   // ramp up to 100 virtual users
+    { duration: '5m', target: 100 },   // hold
+    { duration: '1m', target: 0 },     // ramp down
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)&lt;300', 'p(99)&lt;800'],   // fail the run if slower
+    http_req_failed: ['rate&lt;0.01'],
+  },
+};
+
+export default function () {
+  const res = http.get('https://staging.example.com/api/products?page=1');
+  check(res, { 'status is 200': r =&gt; r.status === 200 });
+  sleep(1);   // think time between one user's clicks
+}</pre>
+  <p>Pitfalls that make results lie: testing with an empty database or a warm cache; testing from the same machine; forgetting JIT warm-up; and <b>coordinated omission</b>: a tool where each virtual user waits for a reply before sending the next request quietly sends <i>fewer</i> requests when the server stalls, so the stall is under-reported. Prefer an <b>open model</b> with a fixed arrival rate (in k6, the <code>constant-arrival-rate</code> executor). Plot p95 and p99 against throughput and find the <b>knee</b>, the point where latency starts to climb steeply.</p>
+</section>
+
+<section class="part">
+  <h3>Common bottlenecks</h3>
+  <p><b>N+1 queries.</b> Load 50 orders (1 query), then the customer of each order (50 more). At 2 ms per round trip that is 102 ms of pure waiting, against about 4 ms for one join. ORMs cause it silently through lazy loading; the cure in JPA is a fetch join, an entity graph or batch fetching (see <a href="#lesson-orm-jpa">ORMs, JPA and the N+1 Problem</a>). On the sample shop database, the N+1 version and the fix:</p>
+  <textarea data-sql data-name="Try it: N+1 queries versus one JOIN">-- The N+1 way: 1 query for the delivered orders ...
+SELECT id, customer_id FROM orders WHERE status = 'delivered';
+-- ... then 1 query PER order (5 here; 500 for 500 orders):
+SELECT name FROM customers WHERE id = 1;
+SELECT name FROM customers WHERE id = 2;
+SELECT name FROM customers WHERE id = 4;
+SELECT name FROM customers WHERE id = 5;
+SELECT name FROM customers WHERE id = 4;
+-- The fix: one round trip. Only this last result is shown below.
+SELECT o.id AS order_id, o.order_date, c.name AS customer
+FROM orders o
+JOIN customers c ON c.id = o.customer_id
+WHERE o.status = 'delivered'
+ORDER BY o.id;</textarea>
+  <p><b>Missing indexes.</b> Without an index, a filter reads every row (a <b>full scan</b>), which is fine for 10 rows and fatal for 10 crore. Ask the database for its plan. Run this, then delete the <code>CREATE INDEX</code> line and run it again to see <code>SCAN</code> instead of <code>SEARCH</code>. (MySQL and PostgreSQL use <code>EXPLAIN</code>; PostgreSQL's <code>EXPLAIN ANALYZE</code> also runs the query and shows real timings.)</p>
+  <textarea data-sql data-name="Try it: the query plan before and after an index">CREATE INDEX idx_orders_customer ON orders(customer_id);
+EXPLAIN QUERY PLAN
+SELECT * FROM orders WHERE customer_id = 1;</textarea>
+  <p><b>Chatty services.</b> One page that makes 20 calls one after another at 5 ms each spends 100 ms on the network alone. Batch (one call for 20 ids), run independent calls in parallel, or build an aggregating endpoint for the page.</p>
+  <p><b>Garbage collection.</b> In Java, the collector sometimes pauses application threads; those pauses show up in p99, not in p50. Check GC logs (<code>-Xlog:gc*:file=gc.log</code>), reduce allocation in hot paths, size the heap sensibly, and consider a low-pause collector (G1 is the default in modern JDKs; ZGC and Shenandoah aim for much shorter pauses). See <a href="#lesson-java-concurrency">Java Concurrency and the JVM</a>.</p>
+  <p><b>Others worth naming:</b> exhausted connection or thread pools (Little's law again), lock contention, a cold cache after a deploy, very large JSON payloads, and synchronous calls to slow third parties without timeouts.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab computes everything in this lesson on real numbers: the 20-value example, 10,000 seeded simulated requests with a histogram, the "never average p99s" trap across four servers, the fan-out maths and Little's law.</p>
+  <div data-lab="12_percentiles"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Why not use the average response time?"</b> Use the 20-value example: mean 105 ms, p50 43 ms, p99 950 ms. Then add fan-out (1 − 0.99<sup>n</sup>) and "percentiles cannot be averaged".</li>
+    <li><b>"Users say the app is slow. How do you investigate?"</b> Confirm with the SLI dashboards (which endpoint, which percentile, since when, which deploy), open slow traces, find the span, read the logs by trace id, then profile if it is CPU. Fix, then verify on the same graph.</li>
+    <li><b>"How would you set an SLO?"</b> Pick the user journey, define the SLI at the edge, choose a target from current performance and business need, compute the budget, alert on burn rate.</li>
+    <li><b>"How do you size a thread or connection pool?"</b> Little's law with real numbers, plus headroom, plus a timeout so a slow dependency cannot fill it.</li>
+  </ul>
+  <p><b>Likely follow-ups:</b> "What is coordinated omission?" "Why is <code>userId</code> a bad metric label?" "Head versus tail sampling for traces: when would you pay for tail sampling?" "Your p50 is flat but p99 doubled after a deploy. What do you suspect?" (GC, a cache miss path, lock contention, one slow shard or dependency).</p>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Alerting on the mean.</b> It hides the tail and is moved by a few outliers. Alert on p95/p99 and on error ratio.</li>
+    <li><b>Averaging percentiles</b> across servers or time windows. Merge histograms instead.</li>
+    <li><b>High-cardinality labels</b> such as user ids or raw URLs, which multiply time series until the metrics system falls over.</li>
+    <li><b>Logs without a correlation id,</b> which makes following one request across five services almost impossible.</li>
+    <li><b>Load tests that flatter you:</b> empty databases, warm caches, closed-model tools hiding stalls.</li>
+    <li><b>Running at 90% utilisation</b> and calling it efficient; the queueing curve says one small spike will multiply latency.</li>
+    <li><b>Optimising without a profile,</b> rewriting code that was never the slow part.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "The mean lies, the tail tells. Metrics say that, traces say where, logs say why."</div>
+</section>

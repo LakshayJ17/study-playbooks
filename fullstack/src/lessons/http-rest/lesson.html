@@ -1,0 +1,275 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>HTTP</b> is the request-and-response language that browsers, apps and servers speak. <b>REST</b> is a way of designing an API on top of it: name your data as <b>resources</b> with URLs, and use the HTTP method to say what to do with them.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of the order counter at a railway canteen. You hand over a slip. The slip says what you want to do (order, change, cancel), which item, a few notes (no onion, pay by UPI), and maybe the details. The counter hands back a token with a stamp: "ready", "out of stock", "come back later".</p>
+  <svg viewBox="0 0 600 200" width="100%" role="img" aria-label="The client sends a request with a method, a path, headers and a body. The server sends back a response with a status code, headers and a body.">
+    <rect class="d-box" x="20" y="20" width="130" height="160" rx="10"/>
+    <text class="d-text" x="85" y="95" text-anchor="middle">Client</text>
+    <text class="d-muted" x="85" y="115" text-anchor="middle">browser or app</text>
+    <rect class="d-box" x="450" y="20" width="130" height="160" rx="10"/>
+    <text class="d-text" x="515" y="95" text-anchor="middle">Server</text>
+    <text class="d-muted" x="515" y="115" text-anchor="middle">your API</text>
+    <line class="d-arrow" x1="160" y1="62" x2="440" y2="62"/>
+    <text class="d-text" x="300" y="44" text-anchor="middle">request</text>
+    <text class="d-muted" x="300" y="82" text-anchor="middle">method · path · headers · body</text>
+    <line class="d-arrow" x1="440" y1="138" x2="160" y2="138"/>
+    <text class="d-text" x="300" y="120" text-anchor="middle">response</text>
+    <text class="d-muted" x="300" y="158" text-anchor="middle">status code · headers · body</text>
+  </svg>
+  <p>The slip is the <b>request</b> and the stamped token is the <b>response</b>. Every web page, app screen and API call you will build is made of these two messages.</p>
+</section>
+
+<section class="part">
+  <h3>A small example, line by line</h3>
+  <p>An app adds a book to a shop. This is the exact text it sends:</p>
+  <div class="formula">POST /api/books HTTP/1.1
+Host: shop.example.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+
+{"title": "Wings of Fire", "price": 299}</div>
+  <ul>
+    <li><b>Line 1</b> is the request line: the <b>method</b> <code>POST</code> (create something), the <b>path</b> <code>/api/books</code> (where), and the protocol version.</li>
+    <li><b>Lines 2 to 4</b> are <b>headers</b>: <code>name: value</code> notes about the request. Here: which site, that the body is JSON, and who is asking (a login token, see <a href="#lesson-auth">Login and Security</a>).</li>
+    <li>An empty line, then the <b>body</b>: the data itself.</li>
+  </ul>
+  <p>The server answers:</p>
+  <div class="formula">HTTP/1.1 201 Created
+Content-Type: application/json
+Location: /api/books/3
+
+{"id": 3, "title": "Wings of Fire", "price": 299}</div>
+  <p>The <b>status code</b> <code>201</code> means "created". The <code>Location</code> header says where the new book lives, and the body returns it with the id the server gave it. Read it once more slowly: a method, a path, headers and a body go in; a status, headers and a body come out.</p>
+</section>
+
+<section class="part">
+  <h3>The methods</h3>
+  <table class="mini">
+    <tr><th>Method</th><th>Means</th><th>Body?</th><th>Example</th></tr>
+    <tr><td><code>GET</code></td><td>read</td><td>no</td><td><code>GET /books/3</code></td></tr>
+    <tr><td><code>POST</code></td><td>create a new thing (or run an action)</td><td>yes</td><td><code>POST /books</code></td></tr>
+    <tr><td><code>PUT</code></td><td>replace the whole thing</td><td>yes</td><td><code>PUT /books/3</code> with every field</td></tr>
+    <tr><td><code>PATCH</code></td><td>change some fields</td><td>yes</td><td><code>PATCH /books/3</code> with <code>{"price": 249}</code></td></tr>
+    <tr><td><code>DELETE</code></td><td>remove</td><td>usually no</td><td><code>DELETE /books/3</code></td></tr>
+  </table>
+  <p>Two more you will see: <code>HEAD</code> is a GET that returns only the headers, and <code>OPTIONS</code> asks what is allowed. Browsers send OPTIONS by themselves before some cross-site requests (the CORS "preflight", see <a href="#lesson-web-security">Web Security Basics</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Status codes</h3>
+  <p>The first digit tells you the family: <b>2xx</b> success, <b>3xx</b> go somewhere else, <b>4xx</b> the client made a mistake, <b>5xx</b> the server has a problem. These are the ones interviews and real APIs use most:</p>
+  <table class="mini">
+    <tr><th>Code</th><th>Name</th><th>Meaning</th><th>Example</th></tr>
+    <tr><td>200</td><td>OK</td><td>worked; here is the result</td><td><code>GET /books/3</code></td></tr>
+    <tr><td>201</td><td>Created</td><td>a new resource exists; <code>Location</code> says where</td><td><code>POST /books</code></td></tr>
+    <tr><td>204</td><td>No Content</td><td>worked; nothing to send back</td><td><code>DELETE /books/3</code></td></tr>
+    <tr><td>301 / 302</td><td>Moved Permanently / Found</td><td>look at the URL in <code>Location</code>; 301 is for good, 302 is for now</td><td>http to https; an old page address</td></tr>
+    <tr><td>304</td><td>Not Modified</td><td>your cached copy is still good; no body</td><td>GET with <code>If-None-Match</code></td></tr>
+    <tr><td>400</td><td>Bad Request</td><td>the request itself is broken</td><td>invalid JSON, a missing required header</td></tr>
+    <tr><td>401</td><td>Unauthorized</td><td>not logged in: no token, or a bad or expired one ("who are you?")</td><td>no <code>Authorization</code> header</td></tr>
+    <tr><td>403</td><td>Forbidden</td><td>logged in, but not allowed ("I know you; no")</td><td>a normal user calls an admin API</td></tr>
+    <tr><td>404</td><td>Not Found</td><td>no such resource</td><td><code>GET /books/999</code></td></tr>
+    <tr><td>409</td><td>Conflict</td><td>clashes with the current state</td><td>email already registered; editing an old version</td></tr>
+    <tr><td>422</td><td>Unprocessable Content</td><td>valid JSON, but it breaks the rules</td><td><code>{"price": -5}</code></td></tr>
+    <tr><td>429</td><td>Too Many Requests</td><td>rate limit hit; <code>Retry-After</code> says when to try again</td><td>200 logins a minute from one address</td></tr>
+    <tr><td>500</td><td>Internal Server Error</td><td>a bug or crash on the server</td><td>an unhandled exception</td></tr>
+    <tr><td>503</td><td>Service Unavailable</td><td>overloaded or down for maintenance; try later</td><td>a deploy in progress</td></tr>
+  </table>
+  <p>Two pairs need care. <b>401 vs 403</b>: 401 is about identity (log in first), 403 is about permission. <b>400 vs 422</b>: 400 for a request the server cannot even read, 422 for one it can read but must refuse. Many APIs use 400 for both; being consistent matters more than the exact choice. (422 was once called "Unprocessable Entity", and Node.js still prints that older name.)</p>
+</section>
+
+<section class="part">
+  <h3>Headers worth knowing</h3>
+  <table class="mini">
+    <tr><th>Header</th><th>Sent in</th><th>What it says</th></tr>
+    <tr><td><code>Content-Type</code></td><td>both</td><td>the format of the body, e.g. <code>application/json</code></td></tr>
+    <tr><td><code>Accept</code></td><td>request</td><td>the formats the client wants back</td></tr>
+    <tr><td><code>Authorization</code></td><td>request</td><td>credentials, e.g. <code>Bearer &lt;token&gt;</code></td></tr>
+    <tr><td><code>Cookie</code> / <code>Set-Cookie</code></td><td>request / response</td><td>small values the browser stores and sends back, such as a session id</td></tr>
+    <tr><td><code>Location</code></td><td>response</td><td>the URL of a new or moved resource (201, 3xx)</td></tr>
+    <tr><td><code>Cache-Control</code></td><td>response</td><td>whether and how long the response may be cached</td></tr>
+    <tr><td><code>ETag</code> / <code>If-None-Match</code></td><td>response / request</td><td>a fingerprint of the version, and "send it only if it changed"</td></tr>
+    <tr><td><code>Retry-After</code></td><td>response</td><td>how many seconds to wait (429, 503)</td></tr>
+    <tr><td><code>Idempotency-Key</code></td><td>request</td><td>a unique id for one operation, so a retry is not done twice (see below)</td></tr>
+  </table>
+  <div class="callout note"><b>A first look: caching</b> The fastest request is the one you never send. With <code>Cache-Control: max-age=60</code> the browser reuses a response for 60 seconds without asking. After that it can ask "has it changed?" by sending the old <code>ETag</code> in <code>If-None-Match</code>; if nothing changed, the server replies <b>304</b> with no body, which saves bandwidth. Lab 01 in <a href="#lesson-how-the-web-works">How the Web Works</a> shows this exchange, and <a href="#lesson-caching-deep">Caching in Depth</a> goes much further.</div>
+</section>
+
+<section class="part">
+  <h3>REST: naming your resources</h3>
+  <p>A <b>resource</b> is a thing your API manages: a book, an order, a user. In REST each resource has a URL, and the method says the action. So URLs are <b>nouns</b>, usually plural, and the verbs are GET, POST, PUT, PATCH and DELETE.</p>
+  <table class="mini">
+    <tr><th>Instead of</th><th>Write</th><th>Why</th></tr>
+    <tr><td><code>GET /getAllBooks</code></td><td><code>GET /books</code></td><td>the method already says "get"</td></tr>
+    <tr><td><code>POST /createBook</code></td><td><code>POST /books</code></td><td>create = POST to the collection</td></tr>
+    <tr><td><code>POST /books/3/delete</code></td><td><code>DELETE /books/3</code></td><td>use the method that means it</td></tr>
+    <tr><td><code>GET /orders?userId=7</code> (fine too)</td><td><code>GET /users/7/orders</code></td><td>nesting shows "orders belonging to user 7"</td></tr>
+    <tr><td><code>GET /books/cheap</code></td><td><code>GET /books?maxPrice=200&amp;sort=-price</code></td><td>filters and sorting are query parameters</td></tr>
+  </table>
+  <p>Some actions are not simple create, read, update or delete. Cancelling an order is a common example. A small action resource such as <code>POST /orders/42/cancel</code> is widely accepted; just keep such actions few and consistent.</p>
+  <p>One more REST idea: <b>stateless</b>. Each request carries everything the server needs, such as the token in <code>Authorization</code>. The server does not rely on remembering the previous request, so any server in a group can answer any request.</p>
+  <p>The playground is a tiny REST API written as a plain function (no network), so you can try it on a phone. Read the calls at the bottom, run it, then try adding a <code>PATCH</code> branch that changes only the price.</p>
+  <textarea data-play="js" data-name="Try it: a REST API as a plain function">
+// A tiny REST "server": (method, path, body) -> [status, body]
+const books = new Map([[1, { id: 1, title: "Wings of Fire", price: 299 }]]);
+let nextId = 2;
+
+function handle(method, path, body) {
+  // "/books/1" -> ["", "books", "1"]
+  const [, collection, rawId] = path.split("/");
+  if (collection !== "books") return [404, { error: "No such resource" }];
+
+  if (rawId === undefined) {                         // the collection: /books
+    if (method === "GET") return [200, [...books.values()]];
+    if (method === "POST") {
+      if (!body || !body.title) return [422, { error: "title is required" }];
+      const book = { id: nextId++, title: body.title, price: body.price };
+      books.set(book.id, book);
+      return [201, book];
+    }
+    return [405, { error: "Use GET or POST here" }];
+  }
+
+  const book = books.get(Number(rawId));             // one item: /books/:id
+  if (!book) return [404, { error: `Book ${rawId} not found` }];
+  if (method === "GET") return [200, book];
+  if (method === "DELETE") { books.delete(book.id); return [204, null]; }
+  return [405, { error: "Use GET or DELETE here" }];
+}
+
+function call(method, path, body) {
+  const [status, res] = handle(method, path, body);
+  const shown = res === null ? "(no body)" : JSON.stringify(res);
+  console.log(`${method} ${path} -> ${status} ${shown}`);
+}
+
+call("GET", "/books/1");
+call("POST", "/books", { title: "Godaan", price: 150 });
+call("POST", "/books", { price: 99 });
+call("DELETE", "/books/1");
+call("GET", "/books/1");
+call("GET", "/books");
+call("GET", "/authors");
+  </textarea>
+</section>
+
+<section class="part">
+  <h3>Safe and idempotent methods</h3>
+  <p>A method is <b>safe</b> if it only reads: it changes nothing on the server. A method is <b>idempotent</b> if doing it twice leaves the server in the same state as doing it once. The response may differ; the state does not.</p>
+  <table class="mini">
+    <tr><th>Method</th><th>Safe</th><th>Idempotent</th><th>Why</th></tr>
+    <tr><td><code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code></td><td>yes</td><td>yes</td><td>they only read</td></tr>
+    <tr><td><code>PUT</code></td><td>no</td><td>yes</td><td>"make book 3 exactly this", twice, is still exactly this</td></tr>
+    <tr><td><code>DELETE</code></td><td>no</td><td>yes</td><td>after one or two deletes, book 3 is gone (the second answers 404)</td></tr>
+    <tr><td><code>POST</code></td><td>no</td><td>no</td><td>"create a book", twice, makes two books</td></tr>
+    <tr><td><code>PATCH</code></td><td>no</td><td>not guaranteed</td><td><code>{"price": 249}</code> is; "add 1 to stock" is not</td></tr>
+  </table>
+  <p>Why care? Networks fail. A phone sends a request, the server does the work, and then the reply is lost in a tunnel. The app cannot tell "it failed" from "it worked but I did not hear". Retrying a GET, PUT or DELETE is harmless. Retrying a POST that places an order or charges money can do it twice.</p>
+  <p>The usual fix is an <b>Idempotency-Key</b> header. The client makes one unique id (often a <b>UUID</b>, a long random id that will not repeat) for each operation the user intends, and sends the same id on every retry. The server saves the response under that key; when the key comes again, it returns the saved response instead of doing the work again. Payment APIs work this way, and the IETF (the group that writes internet standards) is standardising the header.</p>
+  <p>The player follows four payment requests. The first reply is lost, so the app retries. Watch the store on the server and the money charged.</p>
+  <div data-tracer="http-rest"></div>
+  <p>The fourth request reuses a key with a different amount. A common answer, and the one suggested in the IETF draft for this header, is 422: the client has a bug, and guessing which body it meant would be dangerous.</p>
+</section>
+
+<section class="part">
+  <h3>Pagination: offset or cursor</h3>
+  <p>Never return a whole table in one response. Send a page at a time. There are two common styles.</p>
+  <table class="mini">
+    <tr><th></th><th>Offset</th><th>Cursor</th></tr>
+    <tr><td>Request</td><td><code>GET /posts?limit=20&amp;offset=40</code></td><td><code>GET /posts?limit=20&amp;after=8123</code></td></tr>
+    <tr><td>Means</td><td>skip 40, take 20</td><td>take 20 that come after post 8123</td></tr>
+    <tr><td>SQL behind it</td><td><code>ORDER BY id DESC LIMIT 20 OFFSET 40</code></td><td><code>WHERE id &lt; 8123 ORDER BY id DESC LIMIT 20</code></td></tr>
+    <tr><td>Jump to page 7</td><td>easy</td><td>not possible, only next (and previous)</td></tr>
+    <tr><td>New rows while reading</td><td>duplicates or skipped rows</td><td>stable</td></tr>
+    <tr><td>Deep pages</td><td>slow: the database still walks past every skipped row</td><td>fast with an index on <code>id</code></td></tr>
+    <tr><td>Good for</td><td>admin tables with page numbers</td><td>feeds, infinite scroll, big tables</td></tr>
+  </table>
+  <p>The playground shows the duplicate problem. You read page 1, then someone publishes a new post, then you ask for page 2.</p>
+  <textarea data-play="js" data-name="Try it: offset vs cursor pagination">
+// Posts, newest first. Each number is a post id.
+let posts = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+const LIMIT = 3;
+
+// Offset: "skip this many, then take LIMIT"
+const byOffset = offset => posts.slice(offset, offset + LIMIT);
+// Cursor: "take LIMIT posts older than the last one I saw"
+const byCursor = after =>
+  posts.filter(id => after === null || id < after).slice(0, LIMIT);
+
+const page1 = byCursor(null);
+console.log("page 1 (same both ways):", page1);
+
+posts = [11, ...posts];   // a new post arrives while you read page 1
+console.log("post 11 is published at the top");
+
+console.log("offset page 2 (?offset=3):", byOffset(3), "<- post 8 again");
+const cursor = page1[page1.length - 1];
+console.log(`cursor page 2 (?after=${cursor}):`, byCursor(cursor), "<- correct");
+  </textarea>
+  <p>A cursor response usually tells the client where to continue, for example <code>{"data": [...], "nextCursor": "eyJpZCI6N30"}</code>. The cursor is often an encoded id or timestamp; clients should treat it as an opaque string and just send it back.</p>
+</section>
+
+<section class="part">
+  <h3>Versioning</h3>
+  <p>Once apps use your API, changing it can break them, and you cannot update every user's phone. So you keep the old behaviour and offer a new <b>version</b> beside it.</p>
+  <ul>
+    <li><b>In the path</b>: <code>/api/v1/books</code>, <code>/api/v2/books</code>. The most common choice; easy to see, test and route.</li>
+    <li><b>In a header</b>: <code>Accept: application/vnd.shop.v2+json</code>. Cleaner URLs, but harder to try in a browser.</li>
+  </ul>
+  <p>You do not need a new version for every change. Adding a new optional field is safe, because old clients ignore it. Removing or renaming a field, changing its type, or changing what it means is a <b>breaking change</b> and needs a new version. Announce the end date for the old one and keep it running until clients move.</p>
+</section>
+
+<section class="part">
+  <h3>One shape for every error</h3>
+  <p>Clients should be able to handle every error the same way. Pick one shape and use it everywhere. A standard one is <b>Problem Details</b> (RFC 9457, which replaced RFC 7807), sent with <code>Content-Type: application/problem+json</code>. Spring Boot 3 and newer support it through the <code>ProblemDetail</code> class.</p>
+  <pre data-snip="json" data-name="422 response body">{
+  "type": "https://shop.example.com/problems/validation",
+  "title": "Your request has invalid fields",
+  "status": 422,
+  "detail": "price must be a positive number",
+  "instance": "/api/books",
+  "errors": [
+    { "field": "price", "message": "must be a positive number" }
+  ]
+}</pre>
+  <ul>
+    <li>The status in the HTTP response line must match: never send <code>200 OK</code> with an error inside.</li>
+    <li>Give a short human message and something a program can check (<code>type</code> or a code like <code>OUT_OF_STOCK</code>).</li>
+    <li>List field errors so a form can show each one next to its box.</li>
+    <li>Never include stack traces, SQL or server paths. Log them on the server, perhaps with a request id you also return, so support can find the log line.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab builds a small books API with only Node's built-in <code>node:http</code>: create, list, filter, read, patch, replace and delete, with 201, 204, 400, 404 and 422 answers and one error shape. The same program then calls its own API and prints every request and response.</p>
+  <div data-lab="03_rest_api"></div>
+  <p>In a real project you would use a framework that does the routing and JSON parsing for you: Express (see <a href="#lesson-node-express">Node.js and Express</a>) or Spring Boot (see <a href="#lesson-spring-boot">Spring Boot</a>). The HTTP underneath is exactly the same.</p>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"PUT vs PATCH vs POST?"</b> PUT replaces at a known URL and is idempotent; PATCH changes some fields; POST creates under a collection and is not idempotent.</li>
+    <li><b>"What is idempotency and why does it matter?"</b> Same state after one or many calls. Retries after timeouts are only safe for idempotent requests; make POSTs safe with an Idempotency-Key.</li>
+    <li><b>"401 vs 403? 400 vs 422 vs 409?"</b> Identity vs permission; unreadable vs rule-breaking vs clashing with current state. One example each is enough.</li>
+    <li><b>"Design the API for a feature."</b> Plural nouns, nesting for ownership, query parameters for filters, the right status codes, pagination, a version in the path and one error shape. Saying all of these calmly sounds senior even for a fresher.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>200 with an error inside.</b> <code>200 OK {"error": "not found"}</code> breaks every client, cache and monitor that trusts the status code.</li>
+    <li><b>Verbs in URLs.</b> <code>/getUser</code>, <code>/deleteOrder</code>. Let the method be the verb.</li>
+    <li><b>GET that changes data.</b> Browsers, crawlers and link previews send GETs freely. A "GET /orders/5/cancel" link can cancel orders by accident.</li>
+    <li><b>500 for the client's mistakes.</b> Bad input should be 4xx. Sending 500 hides real server bugs in your alerts.</li>
+    <li><b>Retrying POST blindly.</b> Without an Idempotency-Key, an automatic retry can create two orders or two charges.</li>
+    <li><b>No pagination.</b> A list that is fine with 50 rows times out with 5 lakh.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Nouns in the URL, verbs in the method, truth in the status code. Retries are safe only when the request is idempotent."</div>
+</section>
