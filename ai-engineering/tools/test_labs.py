@@ -67,7 +67,7 @@ def main():
         count += 1
         code = open(os.path.join(LABS, fn), encoding='utf-8').read()
         needs = (re.search(r'^Needs:\s*(.+)$', code, re.M) or [None, ''])[1]
-        api = 'anthropic' in needs.lower()
+        api = 'ai model' in needs.lower()
         has_model_flag = '"--model"' in code
         exp_p = os.path.join(LABS, 'tests', stem + '.expect')
         stdin_p = os.path.join(LABS, 'tests', stem + '.stdin')
@@ -152,7 +152,7 @@ def openai_mock(args, show):
         stem = fn[:-3]
         code = open(os.path.join(LABS, fn), encoding='utf-8').read()
         needs = (re.search(r'^Needs:\s*(.+)$', code, re.M) or [None, ''])[1]
-        flags = [] if 'anthropic' in needs.lower() else ['--model'] if '"--model"' in code else None
+        flags = [] if 'ai model' in needs.lower() else ['--model'] if '"--model"' in code else None
         if flags is None or (wanted and stem not in wanted):
             continue
         provider, name, key_var, model = PROVIDERS[count % len(PROVIDERS)]

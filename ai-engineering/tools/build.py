@@ -91,7 +91,7 @@ def load_labs():
         if shows:
             shows = shows[0].upper() + shows[1:]   # header text often starts lower case after "What it shows:"
             shows = shows if shows.endswith('.') else shows + '.'
-        offline = 'anthropic' not in needs.lower()
+        offline = 'ai model' not in needs.lower()
         lines = code.count('\n') + 1
         if lines > 170:
             warnings.append(f'labs/{fn}: {lines} lines; keep labs under 170 so a beginner can read them')
