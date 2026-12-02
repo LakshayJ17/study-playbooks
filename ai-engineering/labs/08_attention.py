@@ -1,10 +1,6 @@
-"""Lab 08 · Attention by hand
-
-What it shows: works through attention for one token ("bank" in "the river bank") with
-    2-number vectors, then shows the causal mask and the n x n cost.
-Run it:  python3 08_attention.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 08 · Attention by hand
+# What: Works through attention for one token ("bank" in "the river bank") with 2-number vectors, then shows the causal mask and the n x n cost.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-attention
 import math
 
 TOKENS = ["the", "river", "bank"]
@@ -28,7 +24,6 @@ def softmax(scores):
 
 
 def attend(query, keys, values, show=True):
-    """Scores -> divide by sqrt(d) -> softmax -> weighted sum of the values."""
     d = len(query)
     scores = [dot(query, k) for k in keys]
     scaled = [s / math.sqrt(d) for s in scores]

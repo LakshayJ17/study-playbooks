@@ -26,7 +26,7 @@
 after try 1: 1 s,  after try 2: 2 s,  after try 3: 4 s
 total waiting before try 4: 1 + 2 + 4 = 7 s</div>
   <p>The lab uses a base of 0.2 s so it finishes fast. Real apps also add <b>jitter</b>, a small random change to each wait, so many clients do not retry at the same moment.</p>
-  <p><b>Cost limit.</b> Each step re-sends the conversation, so steps get dearer. Limit: $0.025.</p>
+  <p><b>Cost limit.</b> Each step re-sends the conversation, so steps get dearer. Add up the cost from <code>reply.usage</code> after each call. Limit: $0.025.</p>
   <div class="formula">step:     1       2       3       4
 cost:     0.004   0.006   0.008   0.010
 total:    0.004   0.010   0.018   0.028   → over $0.025, stop
@@ -56,10 +56,10 @@ step 5 never runs</div>
     <tr><td>Allow-list</td><td>before each tool</td><td>this agent may use only <code>get_order</code> and <code>refund_payment</code></td></tr>
     <tr><td>Human approval</td><td>before risky tools</td><td>show "refund ₹1,200 for A-1001?" and wait for yes</td></tr>
     <tr><td>Step and cost limits</td><td>after each call</td><td>at most 5 steps and $0.05</td></tr>
-    <tr><td>Retries with backoff</td><td>when a call fails for a temporary reason</td><td>timeouts, 429, 5xx, 529 overloaded</td></tr>
+    <tr><td>Retries with backoff</td><td>when a call fails for a temporary reason</td><td>timeouts, 429, 5xx (server errors)</td></tr>
     <tr><td>Output check</td><td>before the user sees the answer</td><td>no phone or card numbers; under 150 words</td></tr>
   </table>
-  <p><b>Retry only temporary errors.</b> A 400 (bad request) or 401 (bad key) fails the same way every time. The Anthropic Python library already retries some errors twice by default.</p>
+  <p><b>Retry only temporary errors.</b> A 400 (bad request) or 401 (bad key) fails the same way every time. The <code>openai</code> Python library already retries some errors twice by default (<code>max_retries=2</code>).</p>
   <p><b>Approval must fail safe.</b> If nobody answers, the answer is no. The lab treats the end of input as no.</p>
   <p class="why">Frameworks have the same parts. The OpenAI Agents SDK, for example, has input, output and tool guardrails that can stop a run.</p>
 </section>
@@ -68,15 +68,15 @@ step 5 never runs</div>
   <h3>Tracing: traces and spans</h3>
   <p>A <b>trace</b> is the full record of one request, from the user's message to the final answer.</p>
   <p>A <b>span</b> is one timed piece of work inside it: one model call or one tool call. It has a name, a start and end time, a parent span, and <b>attributes</b> (labels like step number or tokens).</p>
-  <p>Lab 28 prints a trace like this (times are an example):</p>
+  <p>A trace of the Lab 28 run could look like this (times are an example):</p>
   <div class="formula">s1 agent_run                                  227 ms
-   s2 llm_call     step=1, stop=tool_use        9 ms
+   s2 llm_call     step=1, finish=tool_calls    9 ms
    s3 tool get_order   attempts=2, error=False  205 ms
-   s4 llm_call     step=2, stop=tool_use        9 ms
+   s4 llm_call     step=2, finish=tool_calls    9 ms
    s5 tool refund_payment  attempts=1           0 ms
-   s6 llm_call     step=3, stop=tool_use        2 ms
+   s6 llm_call     step=3, finish=tool_calls    2 ms
    s7 tool delete_customer attempts=0, error=True  0 ms
-   s8 llm_call     step=4, stop=end_turn        2 ms</div>
+   s8 llm_call     step=4, finish=stop          2 ms</div>
   <p>Reading it: s3 was slow because of one retry, and s7 was blocked. All spans have s1 as parent.</p>
   <p><b>Free tools.</b> <b>OpenTelemetry</b> is an open standard for traces and spans. <b>Langfuse</b> is an open-source tool for LLM traces, costs and evals; you can self-host it with Docker.</p>
   <div class="desi"><b>Hinglish mein</b> Trace ek request ki poori kahani hai. Span uska ek chhota hissa hai, jaise ek model call ya ek tool call, apne time aur details ke saath. Galti dhoondni ho toh trace kholo.</div>
@@ -103,9 +103,10 @@ total waiting: 3.5 s before try 4 succeeds</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab is a support agent with every gate from this lesson, ending with a printed trace. It asks you before the refund; with no input, it says no.</p>
+  <p>The lab is a support agent with brakes: input check, allow-list, retry with backoff, approval, a 5-step limit and an output check. It asks you before the refund; with no input, it says no.</p>
+  <p>It prints each step, and ends with "Steps used: 4 of 5". It has no cost limit or span trace, to stay short.</p>
   <div data-lab="28_reliable_agent"></div>
-  <p>In real projects, send the same spans to Langfuse or an OpenTelemetry backend instead of printing them, and keep limits in config.</p>
+  <p>In real projects, add a cost limit from <code>reply.usage</code>, record spans and send them to Langfuse or an OpenTelemetry backend, and keep limits in config.</p>
 </section>
 
 <section class="part">
@@ -137,7 +138,7 @@ total waiting: 3.5 s before try 4 succeeds</div>
     <li><a href="https://langfuse.com/self-hosting">Self-host Langfuse</a> (Langfuse docs) - run the open-source tracing tool yourself with Docker.</li>
     <li><a href="https://openai.github.io/openai-agents-python/guardrails/">Guardrails</a> and <a href="https://openai.github.io/openai-agents-python/tracing/">Tracing</a> (OpenAI Agents SDK docs) - input, output and tool guardrails, tripwires, and "Traces and spans".</li>
     <li><a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Timeouts, retries, and backoff with jitter</a> (AWS Builders' Library) - why retries need growing, random waits.</li>
-    <li><a href="https://platform.claude.com/docs/en/api/errors">Errors</a> (Claude API docs) - which error codes mean what, including 429 and 529.</li>
+    <li><a href="https://platform.openai.com/docs/guides/error-codes">Error codes</a> (OpenAI API docs) - which error codes mean what, including 429 and 5xx; OpenAI-compatible services use the same codes.</li>
     <li><a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications</a> (OWASP) - read LLM06 "Excessive Agency" and LLM10 "Unbounded Consumption".</li>
   </ul>
 </section>

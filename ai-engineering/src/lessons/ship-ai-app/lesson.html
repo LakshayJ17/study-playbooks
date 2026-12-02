@@ -14,7 +14,7 @@
 <section class="part">
   <h3>With real numbers</h3>
   <p>Suppose your study app gets <b>1,000 questions a day</b>. Each call is about 500 input and 200 output tokens.</p>
-  <div class="formula">one call on claude-opus-5-5 ($4 in, $20 out per million):
+  <div class="formula">one call at an example price of $4 in, $20 out per million:
   500 × 4 ÷ 1,000,000  = $0.002
   200 × 20 ÷ 1,000,000 = $0.004
   per call             = $0.006
@@ -23,7 +23,7 @@
   <div class="formula">calls that reach the model: 1,000 × 0.70 = 700
 per day:  700 × $0.006 = $4.20
 saving:   $6.00 − $4.20 = $1.80 a day, × 30 days = $54 a month</div>
-  <p>On claude-haiku-5-5 the same call costs 500 × 0.10 + 200 × 0.50 = 150 millionths of a dollar: $0.15 for 1,000 questions.</p>
+  <p>On a small model at $0.10 in and $0.50 out, the same call costs 500 × 0.10 + 200 × 0.50 = 150 millionths of a dollar: $0.15 for 1,000 questions.</p>
   <p><b>Add a rate limit.</b> A <b>rate limit</b> caps requests per user. With 4 a minute, a user's 5th request gets status <b>429</b> (too many requests). One user cannot burn your budget.</p>
   <div class="desi"><b>Hinglish mein</b> Har call ka bill lagta hai. 30% sawaal repeat ho toh cache se jawab do, roz $1.80 bach jaate hain. Rate limit se koi ek user poora budget khatam nahi kar sakta.</div>
 </section>
@@ -50,7 +50,7 @@ saving:   $6.00 − $4.20 = $1.80 a day, × 30 days = $54 a month</div>
     <tr><td>Rate limit</td><td>Caps requests per user</td><td>4 a minute, then 429</td></tr>
     <tr><td>Cache</td><td>Answers repeats without a model call</td><td>normalised question → answer</td></tr>
     <tr><td>Streaming</td><td>Sends the answer piece by piece</td><td>pieces written as they arrive</td></tr>
-    <tr><td>Cost log</td><td>One line per call with tokens and cost</td><td>the <code>[server]</code> lines</td></tr>
+    <tr><td>Usage log</td><td>One line per call with tokens; multiply by your price for cost</td><td>the <code>[server]</code> lines, such as "16 in + 16 out tokens"</td></tr>
   </table>
   <p><b>Caching with care.</b> Cache only answers that are the same for everyone. "What is my attendance?" depends on the user; caching it would show one student's data to another.</p>
   <p><b>Streaming.</b> The total time stays about the same, but the first words appear sooner. Users wait more happily when they see text arriving.</p>
@@ -105,7 +105,8 @@ saving:        $12.00 a day</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab starts a server, sends it five requests (miss, hit, bad input, stream, one too many), prints the server's cost log, and stops by itself.</p>
+  <p>The lab starts a server, sends it five requests (miss, hit, bad input, stream, one too many), prints the server's log with <code>usage.prompt_tokens</code> and <code>usage.completion_tokens</code>, and stops by itself.</p>
+  <p>The stream route calls the model with <code>stream=True</code> and writes each <code>chunk.choices[0].delta.content</code> as it arrives.</p>
   <div data-lab="29_ai_api_server"></div>
   <p>Real apps use FastAPI or a similar framework, a shared cache such as Redis, and the rate limiter of an API gateway.</p>
 </section>
@@ -136,8 +137,8 @@ saving:        $12.00 a day</div>
   <ul>
     <li><a href="https://fastapi.tiangolo.com/tutorial/first-steps/">First Steps</a> (FastAPI docs) - your first endpoint, step by step, and how to run it.</li>
     <li><a href="https://fastapi.tiangolo.com/advanced/custom-response/">Custom Response</a> (FastAPI docs) - the <code>StreamingResponse</code> section shows streaming from a generator.</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming messages</a> (Claude API docs) - <code>text_stream</code> and the events a stream sends.</li>
-    <li><a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a> (Claude API docs) - the provider's own limits, which your backend must stay under.</li>
+    <li><a href="https://platform.openai.com/docs/guides/streaming-responses">Streaming API responses</a> (OpenAI API docs) - how a stream sends its pieces; the chat-completions part matches the lab.</li>
+    <li><a href="https://console.groq.com/docs/rate-limits">Rate limits</a> (Groq docs) - the free service's own limits, which your backend must stay under.</li>
     <li><a href="https://12factor.net/config">III. Config</a> (The Twelve-Factor App) - why settings and keys live in environment variables.</li>
     <li><a href="https://huggingface.co/docs/hub/spaces-overview">Spaces Overview</a> (Hugging Face docs) - Space types, hardware, and the "Managing secrets" section.</li>
     <li><a href="https://docs.streamlit.io/deploy/streamlit-community-cloud">Streamlit Community Cloud</a> (Streamlit docs) - deploy an app from GitHub for free.</li>

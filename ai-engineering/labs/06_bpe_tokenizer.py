@@ -1,10 +1,6 @@
-"""Lab 06 · A tiny BPE tokenizer
-
-What it shows: learns byte-pair encoding (BPE) merges from a tiny corpus, printing the
-    pair counts at every step, then splits new words into tokens and token ids.
-Run it:  python3 06_bpe_tokenizer.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 06 · A tiny BPE tokenizer
+# What: Learns byte-pair encoding (BPE) merges from a tiny corpus, printing the pair counts at every step, then splits new words into tokens and token ids.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-tokens
 from collections import Counter
 
 CORPUS = "low low low low lower lower lowest newer newer wider"
@@ -12,7 +8,6 @@ NUM_MERGES = 6
 
 
 def count_pairs(splits, word_counts):
-    """Count every pair of neighbouring tokens, weighted by how often the word appears."""
     pairs = Counter()
     for word, count in word_counts.items():
         tokens = splits[word]
@@ -22,7 +17,6 @@ def count_pairs(splits, word_counts):
 
 
 def merge(tokens, pair):
-    """Replace every 'a', 'b' next to each other with the single token 'ab'."""
     out, i = [], 0
     while i < len(tokens):
         if i + 1 < len(tokens) and (tokens[i], tokens[i + 1]) == pair:
@@ -77,7 +71,6 @@ print()
 
 
 def tokenize(word):
-    """Split into characters, then replay the merges in the order they were learned."""
     tokens = list(word)
     for pair in merges:
         tokens = merge(tokens, pair)

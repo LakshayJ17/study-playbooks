@@ -18,16 +18,16 @@
 <section class="part">
   <h3>With real numbers</h3>
   <p>A college help desk gets <b>1,000 tickets a day</b>. Each answer needs about 400 input tokens and 200 output tokens. Seven in ten tickets are easy.</p>
-  <p><b>Plan A: one big model for everything.</b> Prices are per million tokens: <code>claude-opus-5-5</code> costs $4 in and $20 out.</p>
-  <div class="formula">one ticket on opus:  400 × 4 ÷ 1,000,000 + 200 × 20 ÷ 1,000,000
+  <p><b>Plan A: one big model for everything.</b> Prices are per million tokens. Say the big paid model costs $4 in and $20 out.</p>
+  <div class="formula">one ticket on big:   400 × 4 ÷ 1,000,000 + 200 × 20 ÷ 1,000,000
                   =  $0.0016 + $0.0040 = $0.0056
 1,000 tickets:       1,000 × $0.0056   = $5.60 a day</div>
-  <p><b>Plan B: a router first.</b> A cheap model (<code>claude-haiku-5-5</code>, $0.10 in, $0.50 out) reads each ticket and writes one word. Easy tickets stay on Haiku; hard ones go to Opus.</p>
+  <p><b>Plan B: a router first.</b> A small model ($0.10 in, $0.50 out) reads each ticket and writes one word. Easy tickets stay on the small model; hard ones go to the big one.</p>
   <div class="formula">router, all 1,000:   1,000 × (450 × 0.10 + 5 × 0.50) ÷ 1,000,000 = $0.0475
-700 easy on haiku:     700 × (400 × 0.10 + 200 × 0.50) ÷ 1,000,000 = $0.0980
-300 hard on opus:      300 × $0.0056                               = $1.6800
+700 easy on small:     700 × (400 × 0.10 + 200 × 0.50) ÷ 1,000,000 = $0.0980
+300 hard on big:       300 × $0.0056                               = $1.6800
 total                                                              = $1.8255</div>
-  <p>Routing costs <b>$1.83 instead of $5.60</b> a day, about 3.07 times cheaper. Lab 23 prints these same numbers.</p>
+  <p>Routing costs <b>$1.83 instead of $5.60</b> a day, about 3.07 times cheaper. These prices are examples; check your service's price page.</p>
   <div class="desi"><b>Hinglish mein</b> Router ek chhota, sasta model hai jo sirf label lagata hai. Aasaan tickets sasta model sambhalta hai, mushkil wale bada model. Isse roz ka bill lagbhag teen guna kam ho gaya.</div>
 </section>
 
@@ -38,7 +38,7 @@ total                                                              = $1.8255</di
     <li>The prompt said only "Reply with one word: fees, exams or hostel." A small model guessed.</li>
     <li>You add one line per label: "exams = hall tickets, exam dates, marks, results".</li>
     <li>You also check the reply in code. If it is not exactly one known label, the ticket goes to a "general" queue.</li>
-    <li>In Lab 23, the same 7B local model now sorts all three sample tickets correctly.</li>
+    <li>Lab 23 uses this fixed prompt, and its code sends any unclear reply to "general".</li>
   </ol>
   <p><b>The lesson.</b> Describe every label, and never trust the label without checking it in code.</p>
 </section>
@@ -84,7 +84,7 @@ total                                                              = $1.8255</di
     <tr><td>2</td><td>Is there a late-fee rule?</td><td><code>search_rules("unpaid fee exam")</code></td><td>"may sit if half is paid"</td></tr>
     <tr><td>3</td><td>I can answer now.</td><td>final answer</td><td>loop ends</td></tr>
   </table>
-  <p>With today's APIs, "act" is a <code>tool_use</code> block and "observe" is a <code>tool_result</code>. That is the loop you built in <a href="#lesson-agents">Agents and Workflows</a>.</p>
+  <p>In the chat-completions API the labs use, "act" is an entry in <code>message.tool_calls</code> and "observe" is a message with role <code>"tool"</code>. That is the loop you built in <a href="#lesson-agents">Agents and Workflows</a>.</p>
   <div class="desi"><b>Hinglish mein</b> ReAct matlab pehle socho, phir kuch karo, phir dekho kya hua. Naya result aaya to dobara socho. Yeh loop tab tak chalta hai jab tak jawab na mil jaaye ya budget khatam na ho.</div>
 </section>
 
@@ -111,7 +111,7 @@ total                                                              = $1.8255</di
     <tr><td>Find out why some orders show the wrong price</td><td>Agent</td></tr>
   </table>
   <p>Answer: only the open-ended debugging job needs an agent.</p>
-  <p><b>Example 2: the cost of a vote.</b> Parallel voting runs the same 300-in, 100-out call 3 times on Opus.</p>
+  <p><b>Example 2: the cost of a vote.</b> Parallel voting runs the same 300-in, 100-out call 3 times on the big model.</p>
   <div class="formula">one call:   300 × 4 ÷ 1,000,000 + 100 × 20 ÷ 1,000,000 = $0.0012 + $0.0020 = $0.0032
 three:      3 × $0.0032 = $0.0096</div>
   <p>Answer: <b>$0.0096</b>, three times the cost. The waiting time stays about the same, because the calls run at once.</p>
@@ -126,7 +126,7 @@ three:      3 × $0.0032 = $0.0096</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>Lab 23 prints the routing cost sum, routes three tickets with a checked label, then runs a two-call chain with a gate in between. It runs free on a local model; add <code>--claude</code> for Claude.</p>
+  <p>Lab 23 routes three tickets with a checked label, then runs a two-call chain with a gate in between. It runs free on the service in your <code>.env</code> file (Groq by default).</p>
   <div data-lab="23_router_and_chain"></div>
   <p>Real projects write these patterns as plain functions like this. Parallel calls often use Python's <code>asyncio</code> or a thread pool.</p>
 </section>

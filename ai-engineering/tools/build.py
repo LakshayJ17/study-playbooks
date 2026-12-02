@@ -66,7 +66,9 @@ def load_lessons():
     return items, tracers
 
 
-LAB_HEAD = re.compile(r'^"""Lab (\d\d) · (.+?)\n(.*?)"""', re.S)
+LAB_HEAD = re.compile(r'^# Lab (\d\d) · (.+)\n')   # line 1; then "# What: ...", an optional "# Run: ..."
+NEEDS = {True: 'only Python 3.10 or newer (nothing to install)',
+         False: 'a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page'}
 
 
 def load_labs():
@@ -78,20 +80,19 @@ def load_labs():
         m = LAB_HEAD.match(code)
         stem = fn[:-3]
         if not m:
-            warnings.append(f'labs/{fn}: header docstring must start with """Lab NN · Title')
+            warnings.append(f'labs/{fn}: the first line must be "# Lab NN · Title"')
             continue
         if m.group(1) != fn[:2]:
             warnings.append(f'labs/{fn}: header number {m.group(1)} differs from file name')
-        body = m.group(3)
-        field = lambda k: (re.search(rf'^{k}:\s*(.+(?:\n {{2,}}.+)*)', body, re.M) or [None, ''])[1]
-        shows, run, needs = (' '.join(field(k).split()) for k in ('What it shows', 'Run it', 'Needs'))
-        for k, v in (('What it shows', shows), ('Run it', run), ('Needs', needs)):
-            if not v:
-                warnings.append(f'labs/{fn}: header is missing "{k}:"')
-        if shows:
-            shows = shows[0].upper() + shows[1:]   # header text often starts lower case after "What it shows:"
-            shows = shows if shows.endswith('.') else shows + '.'
-        offline = 'ai model' not in needs.lower()
+        head = code[:code.find('\n\n')] if '\n\n' in code else code
+        field = lambda k: (re.search(rf'^# {k}:\s*(.+)$', head, re.M) or [None, ''])[1].strip()
+        shows, run = field('What'), field('Run') or f'python3 {fn}'
+        if not shows:
+            warnings.append(f'labs/{fn}: header is missing "# What: ..."')
+        elif not shows.endswith('.'):
+            shows += '.'
+        offline = not re.search(r'^from openai import', code, re.M)   # a model lab imports openai at the top
+        needs = NEEDS[offline]
         lines = code.count('\n') + 1
         if lines > 170:
             warnings.append(f'labs/{fn}: {lines} lines; keep labs under 170 so a beginner can read them')
@@ -200,7 +201,7 @@ def main():
             print('WARN', w)
         return 1 if warnings else 0
 
-    helper_p = os.path.join(LABS, 'llm.py')
+    helper_p = os.path.join(LABS, '.env.example')
     helper = read(helper_p) if os.path.exists(helper_p) else ''
     payload = json.dumps({'lessons': lessons, 'labs': labs, 'helper': helper, **data}, ensure_ascii=False, separators=(',', ':'))
     payload = payload.replace('</', '<\\/').replace('<!--', '<\\!--')

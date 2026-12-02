@@ -1,10 +1,6 @@
-"""Lab 09 · A tiny language model
-
-What it shows: one sampling step (temperature, top-k, top-p) on five candidate words,
-    then a letter-by-letter bigram model that learns Indian city names and writes new ones.
-Run it:  python3 09_tiny_language_model.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 09 · A tiny language model
+# What: One sampling step (temperature, top-k, top-p) on five candidate words, then a letter-by-letter bigram model that learns Indian city names and writes new ones.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-generation
 import math
 import random
 from collections import Counter, defaultdict
@@ -46,7 +42,6 @@ print(f"  top-k = {k}: keep {words[:k]}, sum {sum(p1[:k]):.3f} ->", show(words[:
 
 
 def top_p(probs, p):
-    """Keep the fewest most-likely words whose probabilities add up to at least p."""
     kept, total = 0, 0.0
     for prob in probs:
         kept += 1
@@ -90,7 +85,6 @@ print(f"Part B: trained on {len(CITIES)} city names")
 
 
 def next_probs(letter, temperature=1.0):
-    """P(next | letter). Temperature on probabilities: p ** (1/T), then renormalise."""
     total = sum(counts[letter].values())
     raw = {b: (c / total) ** (1 / temperature) for b, c in counts[letter].items()}
     z = sum(raw.values())
@@ -105,7 +99,6 @@ for letter in ["p", "a"]:
 
 
 def generate(temperature=None, max_len=12):
-    """temperature=None means greedy: always take the most likely next letter."""
     letter, name = "^", ""
     while len(name) < max_len:
         probs = next_probs(letter, temperature or 1.0)

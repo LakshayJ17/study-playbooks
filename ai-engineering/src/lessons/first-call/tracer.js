@@ -15,11 +15,11 @@ TRACE.register('first-call', {
     T.check(turns >= 1 && turns <= 8, 'Use between 1 and 8 turns so the steps stay readable.');
 
     const PRICES = [
-      ['Haiku 5.5', 0.10, 0.50], ['Sonnet 5.5', 2, 10], ['Opus 5.5', 4, 20], ['Fable 5.2', 8, 40]
+      ['small model', 0.10, 0.50], ['medium model', 2, 10], ['large model', 4, 20]
     ];
     const comma = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     const money = x => '$' + T.r(x, x >= 0.01 ? 4 : 5);
-    const opus = (i, o) => i * 4 / 1e6 + o * 20 / 1e6;
+    const large = (i, o) => i * 4 / 1e6 + o * 20 / 1e6;
     const QUESTIONS = ['What is a token?', 'How do I count them?', 'Why does the cost grow?', 'Can I make it cheaper?',
       'Show me an example.', 'What should I read next?', 'One more question, please.', 'Thanks, that helps.'];
 
@@ -30,7 +30,7 @@ TRACE.register('first-call', {
       const list = [Object.assign({}, sysMsg, { cls: k > 1 ? 'dim' : '' })];
       for (let j = 1; j <= k; j++) {
         list.push({ role: 'user', title: `you · question ${j} · ${comma(user)} tokens`, text: QUESTIONS[j - 1], cls: j < k ? 'dim' : (withReply ? '' : 'cur') });
-        if (j < k || withReply) list.push({ role: 'assistant', title: `Claude · reply ${j} · ${comma(reply)} tokens`, text: `(reply ${j})`, cls: j < k ? 'dim' : 'ok' });
+        if (j < k || withReply) list.push({ role: 'assistant', title: `assistant · reply ${j} · ${comma(reply)} tokens`, text: `(reply ${j})`, cls: j < k ? 'dim' : 'ok' });
       }
       return list;
     };
@@ -57,10 +57,10 @@ TRACE.register('first-call', {
         bars, vars: { 'input this turn': sent, 'input so far': totalIn }
       });
       totalOut += reply;
-      const turnCost = opus(sent, reply);
+      const turnCost = large(sent, reply);
       cost += turnCost;
       frames.push({
-        note: `The reply is ${comma(reply)} output tokens. On Opus 5.5 this turn costs ${comma(sent)} × $4/1M + ${comma(reply)} × $20/1M = <b>${money(turnCost)}</b>. The reply joins the list, so the next turn sends ${comma(user + reply)} more tokens.`,
+        note: `The reply is ${comma(reply)} output tokens. On the example large model ($4 in, $20 out per million) this turn costs ${comma(sent)} × $4/1M + ${comma(reply)} × $20/1M = <b>${money(turnCost)}</b>. The reply joins the list, so the next turn sends ${comma(user + reply)} more tokens.`,
         msgs: history(k, true), msgsLabel: `after reply ${k}`,
         bars, vars: { 'cost this turn': money(turnCost), 'cost so far': money(cost) }
       });
@@ -75,13 +75,13 @@ TRACE.register('first-call', {
 
     const items = PRICES.map(([name, pin, pout]) => {
       const c = totalIn * pin / 1e6 + totalOut * pout / 1e6;
-      return { k: name, v: T.r(c * 1000, 3), show: money(c), cls: name === 'Opus 5.5' ? 'ans' : '' };
+      return { k: name, v: T.r(c * 1000, 3), show: money(c), cls: name === 'large model' ? 'ans' : '' };
     });
     frames.push({
-      note: `The same chat on each model: ${comma(totalIn)} × input price + ${comma(totalOut)} × output price, per million tokens. On Opus 5.5: ${comma(totalIn)} × $4/1M + ${comma(totalOut)} × $20/1M = <b>${money(cost)}</b>. Haiku 5.5 is about 40 times cheaper.`,
+      note: `The same chat at each example price level: ${comma(totalIn)} × input price + ${comma(totalOut)} × output price, per million tokens. On the large model: ${comma(totalIn)} × $4/1M + ${comma(totalOut)} × $20/1M = <b>${money(cost)}</b>. The small model is about 40 times cheaper.`,
       bars: { label: 'cost of the whole chat (US dollars)', items },
       vars: { 'total input': totalIn, 'total output': totalOut },
-      done: true, result: `${money(cost)} on Opus 5.5`, resultLabel: 'Whole chat'
+      done: true, result: `${money(cost)} on the large model`, resultLabel: 'Whole chat'
     });
     return frames;
   }

@@ -1,11 +1,6 @@
-"""Lab 22 · Simple guardrails
-
-What it shows: three cheap checks that run around a model call: flag likely prompt injection in
-    retrieved text, mask emails and Indian mobile numbers before logging, and check a reply
-    against a length limit and a required JSON format. Every check prints PASS or FAIL.
-Run it:  python3 22_guardrails.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 22 · Simple guardrails
+# What: Three cheap checks that run around a model call: flag likely prompt injection in retrieved text, mask emails and Indian mobile numbers before logging, and check a reply against a length limit and a required JSON format.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-production
 import json
 import re
 

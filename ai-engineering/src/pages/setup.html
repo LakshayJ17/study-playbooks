@@ -11,9 +11,9 @@
       <tr><th></th><th>Way 1: Google Colab</th><th>Way 2: your laptop</th></tr>
       <tr><td>Where the code runs</td><td>on Google's computers, in a browser tab</td><td>on your laptop</td></tr>
       <tr><td>Works on a phone</td><td>yes</td><td>no</td></tr>
-      <tr><td>Install anything</td><td>nothing</td><td>Python, the labs folder, and Ollama or a free key</td></tr>
+      <tr><td>Install anything</td><td>nothing</td><td>Python, the labs folder and two libraries</td></tr>
       <tr><td>Getting the labs</td><td>Step 1 of the notebook downloads them</td><td>download and unzip the labs folder</td></tr>
-      <tr><td>The AI model</td><td>a free Groq or Gemini key (Ollama does not run there)</td><td>Ollama on your laptop, or a free key</td></tr>
+      <tr><td>The AI model</td><td>a free Groq or Gemini key (Ollama does not run there)</td><td>a free key in a <code>.env</code> file, or Ollama</td></tr>
       <tr><td>Command to run a lab</td><td><code>!python 10_first_call.py</code> in a notebook box</td><td><code>python3 10_first_call.py</code> in a terminal</td></tr>
       <tr><td>Internet</td><td>always needed</td><td>not needed with Ollama</td></tr>
       <tr><td>Your changes</td><td>lost when the session ends (download what you want to keep)</td><td>stay on your laptop</td></tr>
@@ -26,15 +26,16 @@
     <ol class="steps">
       <li>Sign in with your Google account (Gmail works).</li>
       <li>Press play on <b>Step 1</b>. It downloads the labs and installs the libraries they need.</li>
-      <li>For labs that use an AI model, press play on <b>Step 2</b> and paste a free key: Groq (<a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>) or Gemini (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>). Skip it for labs 01 to 09.</li>
+      <li>For labs that use an AI model, press play on <b>Step 2</b>. Choose the service, then paste a free key: Groq (<a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>) or Gemini (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>). It sets <code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code> and <code>LLM_MODEL</code> for you. Skip it for labs 01 to 09.</li>
       <li>In the last box, write <code>!python</code> and the lab's file name, for example <code>!python 01_vectors.py</code>, and press play.</li>
     </ol>
+    <p>The key you paste is hidden and is not saved in the notebook. Colab also has a <b>Secrets</b> panel (the key icon on the left) that keeps a key for your account; the notebook uses a secret named <code>LLM_API_KEY</code> if you add one there.</p>
     <p>If Colab restarts (after a long break), run Step 1 and Step 2 again. That is all for Way 1: the rest of this page is for Way 2.</p>
   </section>
 
   <section class="part" id="setup-laptop">
     <h3>Way 2: on your laptop</h3>
-    <p>Do the steps below once, in order. Steps 1 to 4 are enough for the labs marked <b>Python only</b>. For labs that use an AI model, use a free key (easiest) or, on a strong laptop only, the optional Step 5 (Ollama).</p>
+    <p>Do the steps below once, in order. Steps 1 and 2 are enough for the labs marked <b>Python only</b>. For labs that use an AI model, add steps 3 to 6: a free key is easiest. Ollama (step 7) is optional, for strong laptops only.</p>
     <h4>First: download the labs folder</h4>
     <p><a class="btn" href="https://study-playbooks.vercel.app/downloads/ai-labs.zip">Download the labs folder (zip)</a></p>
     <ol class="steps">
@@ -63,83 +64,70 @@ source .venv/bin/activate</pre>
   </section>
 
   <section class="part">
-    <h3>Laptop step 3: run the setup lab</h3>
-    <pre data-snip="bash">python 00_check_setup.py</pre>
-    <p>It should say your Python version is good and finish with <code>Setup check finished.</code> It is fine that it says the package and the local model are not there yet. You can now do every lesson and lab up to lesson 12, plus the offline labs 15, 17, 19, 20 and 22.</p>
-  </section>
-
-  <section class="part">
-    <h3>Laptop step 4: install the Python library (free)</h3>
+    <h3>Laptop step 3: install the two libraries (free)</h3>
     <p>With the virtual environment active:</p>
     <pre data-snip="bash">python -m pip install -r requirements.txt</pre>
-    <p>This installs the <code>anthropic</code> package, a free, open-source Python library for sending requests in the Messages API format. The labs use it to talk to a model on your own laptop, and, only if you ever choose to, to Claude. Run lab 00 again: step 3 should now say <code>Installed.</code></p>
+    <p>This installs two free libraries. <code>openai</code> is the standard Python library for chat models. Many free services accept it, not only OpenAI. <code>python-dotenv</code> reads your settings from a <code>.env</code> file.</p>
   </section>
 
-  <section class="part">
-    <h3>Laptop step 5 (optional): install Ollama and a free model</h3>
-    <div class="callout warn"><b>Skip this step if your laptop is not strong enough</b> Running a model on your laptop uses a lot of memory and power. On a weak laptop it can make everything very slow, heat it up, or freeze it. Do this step only if your laptop has <b>at least 8 GB of memory (16 GB is better)</b> and about <b>5 GB of free disk space</b>. Otherwise, skip it and use a <b>free Groq or Gemini key</b> (the next section) or <b>Way 1 (Colab)</b>: every lab works the same way.</div>
-    <ul>
-      <li><b>8 GB of memory:</b> use the smaller model <code>qwen2.5:3b</code> (about 2 GB), and close other apps first.</li>
-      <li><b>Under 8 GB:</b> do not use Ollama; use a free key or Colab.</li>
-      <li><b>When you finish:</b> quit Ollama from the menu bar, or run <code>ollama stop qwen2.5:7b</code>, so it stops using memory.</li>
-    </ul>
-    <p><b>Ollama</b> is free software that runs open-weight AI models on your own computer. No account, no card, no internet needed once the model is downloaded, and your questions never leave your laptop.</p>
-    <ol class="steps">
-      <li>Download Ollama from <a href="https://ollama.com/download">ollama.com/download</a> and install it like any other app. Open it once; on a Mac it then waits quietly in the menu bar.</li>
-      <li>In a terminal, download the model the labs use (4.7 GB, once):<pre data-snip="bash">ollama pull qwen2.5:7b</pre></li>
-      <li>Say hello to it. The first answer takes a few seconds while the model loads:<pre data-snip="bash">ollama run qwen2.5:7b "Say hello in five words"</pre></li>
-    </ol>
-    <p>It runs well on a laptop with 16 GB of memory. On a smaller laptop, pull a smaller model and tell the labs to use it. You do not need to edit any code:</p>
+  <section class="part" id="setup-services">
+    <h3>Laptop step 4: pick a free AI service</h3>
+    <p>Two words first. An <b>API key</b> is a long secret password that tells the service the request comes from you. A <b>free tier</b> is a free account with a daily limit on requests.</p>
+    <p>Every model lab reads three settings. This table gives the values for each free service:</p>
     <table class="mini">
-      <tr><th>Laptop memory</th><th>Model</th><th>Download</th></tr>
-      <tr><td>16 GB or more</td><td><code>qwen2.5:7b</code> (the default)</td><td>about 4.7 GB</td></tr>
-      <tr><td>8 GB</td><td><code>qwen2.5:3b</code></td><td>about 2 GB</td></tr>
-      <tr><td>4 to 6 GB</td><td><code>qwen2.5:1.5b</code></td><td>about 1 GB</td></tr>
+      <tr><th>Service</th><th>LLM_BASE_URL</th><th>LLM_API_KEY</th><th>LLM_MODEL</th></tr>
+      <tr><td>Groq (the default)</td><td><code>https://api.groq.com/openai/v1</code></td><td>free key from <a href="https://console.groq.com/keys">console.groq.com/keys</a></td><td><code>openai/gpt-oss-120b</code></td></tr>
+      <tr><td>Google Gemini</td><td><code>https://generativelanguage.googleapis.com/v1beta/openai/</code></td><td>free key from <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a></td><td><code>gemini-3.8-flash</code></td></tr>
+      <tr><td>OpenRouter</td><td><code>https://openrouter.ai/api/v1</code></td><td>free key from <a href="https://openrouter.ai/keys">openrouter.ai/keys</a></td><td><code>google/gemma-4-31b-it:free</code></td></tr>
+      <tr><td>Ollama (on your laptop)</td><td><code>http://localhost:11434/v1</code></td><td>the word <code>ollama</code></td><td><code>qwen2.5:7b</code></td></tr>
     </table>
-    <pre data-snip="bash">ollama pull qwen2.5:3b
-export LOCAL_LLM_MODEL=qwen2.5:3b      # Windows PowerShell: $env:LOCAL_LLM_MODEL="qwen2.5:3b"
-python3 10_first_call.py</pre>
-    <p>Smaller models answer faster and use less memory, but they make more mistakes, especially with tools and JSON. Every lab still runs; some answers will just be weaker.</p>
+    <div class="callout note"><b>Check the limits yourself</b> Free limits and free models change often. On OpenRouter, only models whose name ends in <code>:free</code> cost nothing. If a lab says the limit is used up, wait a minute, or switch to another service.</div>
   </section>
 
   <section class="part">
-    <h3>Laptop step 6: make your first model call</h3>
-    <pre data-snip="bash">python 10_first_call.py</pre>
-    <p>You should see the model's answer, the number of tokens, <code>cost on your laptop: $0</code>, and what the same call would have cost on a paid API. Every model lab works this way: free by default, on your laptop.</p>
-  </section>
-
-  <section class="part">
-    <h3>Laptop without Ollama: use a free API key</h3>
-    <p>If Ollama is too slow or makes your laptop hot, let a company's computer run the model instead. Some companies give a <b>free tier</b>: a free account with a daily limit on how many requests you can send. You do not need Ollama for this, and the labs do not change.</p>
-    <p>Two words first. An <b>API key</b> is a long secret password that tells the company the request comes from you. A <b>provider</b> is the company that runs the model. These providers speak the "OpenAI chat completions" format, a different request format from Claude's; <code>labs/llm.py</code> translates it for you.</p>
-    <table class="mini">
-      <tr><th>Provider</th><th>Where to get the free key</th><th>What to set</th><th>Limits, in one line</th></tr>
-      <tr><td>Groq</td><td><a href="https://console.groq.com/keys">console.groq.com/keys</a></td><td><code>LLM_PROVIDER=groq</code><br><code>GROQ_API_KEY</code></td><td>Very fast. Limits per minute and per day, per model.</td></tr>
-      <tr><td>Google Gemini</td><td><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a></td><td><code>LLM_PROVIDER=gemini</code><br><code>GEMINI_API_KEY</code></td><td>Sign in with a Google account. Limits per minute and per day.</td></tr>
-      <tr><td>OpenRouter</td><td><a href="https://openrouter.ai/keys">openrouter.ai/keys</a></td><td><code>LLM_PROVIDER=openrouter</code><br><code>OPENROUTER_API_KEY</code></td><td>Only models whose name ends in <code>:free</code> cost nothing. About 50 requests a day.</td></tr>
-    </table>
+    <h3>Laptop step 5: save your key in a .env file</h3>
     <ol class="steps">
-      <li>Make a free account with one provider and create a key on the page in the table.</li>
-      <li>In the terminal where you run the labs, set the provider and the key (here for Groq):<pre data-snip="bash">export LLM_PROVIDER=groq
-export GROQ_API_KEY="paste-your-key-here"
-# Windows Command Prompt: set LLM_PROVIDER=groq  and  set GROQ_API_KEY=paste-your-key-here
-python3 10_first_call.py</pre></li>
-      <li>The lab now prints <code>on the free tier of Groq</code> and <code>cost $0</code>. To go back to Ollama, close the terminal or run <code>unset LLM_PROVIDER</code>.</li>
+      <li>In the <code>labs</code> folder, copy <code>.env.example</code> to a new file named <code>.env</code>:<pre data-snip="bash" data-name="Mac">cp .env.example .env</pre><pre data-snip="bash" data-name="Windows">copy .env.example .env</pre></li>
+      <li>Open <code>.env</code> in VS Code or Notepad. Paste your key after <code>LLM_API_KEY=</code>. For another service, change the other two lines from the table.</li>
+      <li>Save it. Every model lab calls <code>load_dotenv()</code>, which reads these three lines.</li>
     </ol>
-    <p>Each provider has a default model in <code>labs/llm.py</code> that can use tools. To try another one, set <code>LLM_MODEL</code> to its exact name from the provider's models page.</p>
-    <div class="callout note"><b>Check the limits yourself</b> Free limits and free models change often. Look at the provider's own limits page before a long session. If a lab says the free limit is used up, wait a minute (or until tomorrow), or switch to another provider.</div>
-    <p>Not in the table: <b>GitHub Models</b> was closed on 30 July 2026, and <b>Amazon Bedrock</b> is a paid service (new AWS accounts get some credits, but they run out and expire). The free key is also a secret: treat it like the bank PIN below.</p>
+    <p><code>.env</code> is listed in the <code>.gitignore</code> file of the labs folder. So Git never uploads it to GitHub.</p>
+    <p>Files starting with a dot are hidden on a Mac. In Finder, press <b>Command + Shift + .</b> to see them.</p>
   </section>
 
   <section class="part">
-    <h3>Optional, later: Claude through the paid API</h3>
-    <p>You never need this for the playbook. Companies use paid APIs such as Claude's because the large models behind them are far more capable than a small laptop model, so it is worth knowing how. If one day you want to try:</p>
+    <h3>Laptop step 6: check, then make your first model call</h3>
+    <pre data-snip="bash">python 00_check_setup.py
+python 10_first_call.py</pre>
+    <p>Lab 00 should say <code>ok</code> on every line. Lab 10 prints the model's answer and the token counts.</p>
+  </section>
+
+  <section class="part">
+    <h3>Laptop step 7 (optional): Ollama, a model on your laptop</h3>
+    <div class="callout warn"><b>Skip this step if your laptop is not strong enough</b> A local model uses a lot of memory and power. On a weak laptop it can heat up or freeze. Do this only with <b>at least 8 GB of memory (16 GB is better)</b> and about <b>5 GB of free disk space</b>. Otherwise use a free key: every lab works the same way.</div>
     <ol class="steps">
-      <li>Sign in at <a href="https://platform.claude.com">platform.claude.com</a>, add a small prepaid credit, and create a key on the <a href="https://platform.claude.com/settings/keys">API keys page</a>.</li>
-      <li>Tell the terminal your key: <code>export ANTHROPIC_API_KEY="paste-your-key-here"</code> on a Mac, <code>set ANTHROPIC_API_KEY=paste-your-key-here</code> in Windows Command Prompt, or <code>setx ANTHROPIC_API_KEY "paste-your-key-here"</code> once to keep it for every new terminal.</li>
-      <li>Add <code>--claude</code> to any model lab, for example <code>python 10_first_call.py --claude</code>. The lab prints the real cost of each call.</li>
+      <li>Download Ollama from <a href="https://ollama.com/download">ollama.com/download</a> and open it once.</li>
+      <li>Download the model (4.7 GB, once). On 8 GB of memory, use <code>qwen2.5:3b</code> (about 2 GB) instead:<pre data-snip="bash">ollama pull qwen2.5:7b</pre></li>
+      <li>In <code>.env</code>, use the Ollama row of the table: <code>LLM_BASE_URL=http://localhost:11434/v1</code>, <code>LLM_API_KEY=ollama</code>, <code>LLM_MODEL=qwen2.5:7b</code>.</li>
+      <li>When you finish, quit Ollama from the menu bar, so it stops using memory.</li>
     </ol>
-    <div class="callout warn"><b>Treat a key like a bank PIN</b> Do not paste it into code, chats, screenshots or GitHub. If it leaks, delete it on the API keys page and create a new one.</div>
+  </section>
+
+  <section class="part" id="setup-github">
+    <h3>Keep your key safe and put your labs on GitHub</h3>
+    <p>Your labs on GitHub are a small portfolio. Your key must never go there. Think of it like a UPI PIN: anyone who has it can use your account.</p>
+    <ol class="steps">
+      <li>Inside the <code>labs</code> folder, start a Git repository and add your files:<pre data-snip="bash">git init
+git add .</pre></li>
+      <li>Check what will be saved. <code>.env</code> must <b>not</b> be in the list:<pre data-snip="bash">git status</pre>If you see <code>.env</code>, stop. Check that <code>.gitignore</code> is in the folder and has a line <code>.env</code>. Then run <code>git rm --cached .env</code>.</li>
+      <li>Save a first version (a <b>commit</b>):<pre data-snip="bash">git commit -m "My AI engineering labs"</pre></li>
+      <li>On <a href="https://github.com/new">github.com/new</a>, create an <b>empty</b> repository. Do not add a README there.</li>
+      <li>Connect your folder to it and upload (a <b>push</b>). Use the URL GitHub shows you:<pre data-snip="bash">git remote add origin https://github.com/your-name/ai-labs.git
+git branch -M main
+git push -u origin main</pre></li>
+    </ol>
+    <p><b>Signing in for the push.</b> GitHub no longer accepts your account password for Git. The easiest way is the free GitHub CLI: install it from <a href="https://cli.github.com">cli.github.com</a>, run <code>gh auth login</code> once and choose HTTPS. Another way is a <b>personal access token</b>: create one in GitHub settings and paste it when Git asks for a password. See <a href="https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git">GitHub's guide</a>.</p>
+    <div class="callout warn"><b>If a key leaks</b> Delete the key on the service's keys page and make a new one, right away. Removing the commit is not enough: someone may have copied it already. GitHub's <b>push protection</b> may also block a push that contains a known key format. That is a warning to fix, not to skip.</div>
   </section>
 
   <section class="part">
@@ -147,12 +135,12 @@ python3 10_first_call.py</pre></li>
     <table class="mini">
       <tr><th>You see</th><th>What it means and what to do</th></tr>
       <tr><td><code>command not found: python3</code> or <code>'python' is not recognized</code></td><td>Python is not installed or not on the PATH. Redo step 1, and on Windows tick "Add python.exe to PATH".</td></tr>
-      <tr><td><code>No module named anthropic</code>, or the lab says the package is not installed</td><td>The virtual environment is not active in this terminal, or step 4 was skipped. Run the activate line, then step 4.</td></tr>
-      <tr><td>The lab says it could not reach Ollama</td><td>Ollama is not running. Open the Ollama app (or run <code>ollama serve</code> in another terminal) and try again.</td></tr>
-      <tr><td>The lab says the model is not on this laptop yet</td><td>Run <code>ollama pull qwen2.5:7b</code> (or the model named in <code>labs/llm.py</code>).</td></tr>
-      <tr><td>Answers are very slow</td><td>Close heavy apps such as games or many browser tabs, or switch to a smaller model as in step 5. The first call after a while is always slower, because the model has to load.</td></tr>
-      <tr><td>With a free API key: the key is missing, not accepted, or the free limit is used up</td><td>Set the key again in <i>this</i> terminal and check the name, for example <code>GROQ_API_KEY</code>. For the limit, wait or switch <code>LLM_PROVIDER</code> to another provider.</td></tr>
-      <tr><td>With <code>--claude</code>: the key is missing or not accepted</td><td>Set the key in <i>this</i> terminal, as in the optional section. Without <code>--claude</code> no key is needed.</td></tr>
+      <tr><td><code>No module named openai</code> or <code>No module named dotenv</code></td><td>The virtual environment is not active in this terminal, or step 3 was skipped. Run the activate line, then step 3.</td></tr>
+      <tr><td><code>Set LLM_API_KEY to your free key</code></td><td>The lab found no key. Check that <code>.env</code> is in the <code>labs</code> folder and its name is exactly <code>.env</code> (not <code>.env.txt</code>).</td></tr>
+      <tr><td><code>AI service problem: Error code: 401</code></td><td>The key is wrong or was deleted. Copy it again from the service's keys page.</td></tr>
+      <tr><td><code>AI service problem: Error code: 429</code></td><td>The free limit is used up for now. Wait a minute (or until tomorrow), or switch to another service in <code>.env</code>.</td></tr>
+      <tr><td><code>AI service problem: Error code: 404</code></td><td>The service does not know that model name. Copy <code>LLM_MODEL</code> again from the table or the service's model list.</td></tr>
+      <tr><td><code>AI service problem: Connection error</code></td><td>No internet, or a wrong <code>LLM_BASE_URL</code>. With Ollama: open the Ollama app first.</td></tr>
     </table>
   </section>
 
@@ -160,7 +148,7 @@ python3 10_first_call.py</pre></li>
     <h3>Nice to have</h3>
     <ul>
       <li><b>VS Code</b> (free, from <a href="https://code.visualstudio.com">code.visualstudio.com</a>) with the Python extension. Open the <code>labs</code> folder in it and use its built-in terminal.</li>
-      <li><b>Git</b> and a <b>GitHub</b> account for your portfolio projects. Add <code>.venv/</code> and <code>.env</code> to a <code>.gitignore</code> file so they are never uploaded.</li>
+      <li><b>Git</b> and a <b>GitHub</b> account for your portfolio projects (see "Keep your key safe" above).</li>
       <li><b>On a phone</b>, this website works for reading, quizzes and players. The labs need a laptop.</li>
     </ul>
   </section>

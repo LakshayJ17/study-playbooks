@@ -4,22 +4,22 @@
   "part": "build",
   "order": 130,
   "minutes": 55,
-  "short": "Send one request to a model from Python, read the reply, and work out what each call costs. Free on your laptop, paid on Claude.",
+  "short": "Send one request to a model from Python with the openai library, read the reply, and work out what each call costs. The labs use free services.",
   "labs": ["10_first_call", "11_chat"],
   "revise": {
-    "idea": "A call sends a model name, max_tokens (a ceiling) and messages. The reply has content blocks, stop_reason and usage. The API remembers nothing, so a chat sends the whole history every turn.",
-    "remember": "1,200 input + 300 output tokens on Opus 5.5: $0.0048 + $0.0060 = $0.0108. Join the text blocks; never read content[0].text."
+    "idea": "A call sends a model name and messages (system first). The reply has choices[0].message.content, finish_reason and usage. The API remembers nothing, so a chat sends the whole history every turn.",
+    "remember": "1,200 input + 300 output tokens at an example $4 / $20 per million: $0.0048 + $0.0060 = $0.0108. finish_reason \"length\" means the answer was cut off."
   },
   "quiz": [
-    {"q": "A call uses 2,000 input tokens and 500 output tokens on Opus 5.5. What does it cost?", "a": "2,000 × $4/1M = $0.008, plus 500 × $20/1M = $0.010, so <b>$0.018</b>."},
-    {"q": "The same call on Haiku 5.5?", "a": "2,000 × $0.10/1M = $0.0002, plus 500 × $0.50/1M = $0.00025, so <b>$0.00045</b>, 40 times less."},
-    {"q": "You set <code>max_tokens=16000</code> and the reply is 300 tokens long. How many output tokens does a paid API bill you for?", "a": "<b>300</b>. max_tokens is only a ceiling. If a reply reaches it, the answer is cut off and <code>stop_reason</code> is <code>max_tokens</code>."},
+    {"q": "A call uses 2,000 input tokens and 500 output tokens on a model priced $4 input and $20 output per million. What does it cost?", "a": "2,000 × $4/1M = $0.008, plus 500 × $20/1M = $0.010, so <b>$0.018</b>."},
+    {"q": "The same call on a small model at $0.10 / $0.50?", "a": "2,000 × $0.10/1M = $0.0002, plus 500 × $0.50/1M = $0.00025, so <b>$0.00045</b>, 40 times less."},
+    {"q": "You set <code>max_tokens=16000</code> and the reply is 300 tokens long. How many output tokens does a paid API bill you for?", "a": "<b>300</b>. max_tokens is only a ceiling. If a reply reaches it, the answer is cut off and <code>finish_reason</code> is <code>length</code>."},
     {"q": "Why does turn 5 of a chat cost more than turn 1, even when your questions are the same length?", "a": "The API remembers nothing, so turn 5 sends the system prompt and all four earlier questions and replies again. In the lesson's example, turn 1 sends 250 input tokens and turn 5 sends 1,050."},
-    {"q": "Why should you join the text blocks instead of reading <code>response.content[0].text</code>?", "a": "On Opus 5.5 the first block is usually a <b>thinking</b> block, which has no <code>.text</code>. The answer can also be split over several text blocks."},
-    {"q": "Your code works on Claude. What do you change to run it free on a model on your laptop?", "a": "Only the client and the model name: <code>anthropic.Anthropic(base_url=\"http://localhost:11434\", api_key=\"ollama\")</code> and a local model such as <code>qwen2.5:7b</code>. Ollama accepts the same Messages API request. Claude-only extras, such as guaranteed JSON and prompt caching, then need another way."},
+    {"q": "Where is the answer text in a Chat Completions reply?", "a": "<code>reply.choices[0].message.content</code>. <code>choices</code> is a list, usually with one item."},
+    {"q": "Your code works on Groq. What do you change to run it on a model on your laptop with Ollama?", "a": "Only the three settings in <code>.env</code>: <code>LLM_BASE_URL=http://localhost:11434/v1</code>, <code>LLM_API_KEY=ollama</code> and <code>LLM_MODEL=qwen2.5:7b</code>. Both accept the same Chat Completions request."},
     {"q": "The API is stateless. How does a chatbot remember earlier turns?", "a": "Your code keeps the list of messages and sends the whole history with every request. That is why later turns cost more than early ones."},
-    {"q": "Which three parts of a reply do you read, and why?", "a": "<code>content</code> for the answer blocks, <code>stop_reason</code> to know why it stopped (for example <code>end_turn</code> or <code>max_tokens</code>), and <code>usage</code> for the input and output tokens that set the cost."},
-    {"q": "How do you choose <code>max_tokens</code>?", "a": "It is a ceiling, not a target: you pay only for what is written. Set it high enough for the longest answer you expect, and treat <code>stop_reason == \"max_tokens\"</code> as a sign that it was too low."},
+    {"q": "Which three parts of a reply do you read, and why?", "a": "<code>choices[0].message.content</code> for the answer, <code>choices[0].finish_reason</code> to know why it stopped (<code>stop</code>, <code>length</code> or <code>tool_calls</code>), and <code>usage</code> (<code>prompt_tokens</code>, <code>completion_tokens</code>) for the cost."},
+    {"q": "OpenAI recommends the Responses API for new projects. Why do the labs use Chat Completions?", "a": "Almost every other provider (Groq, Gemini, OpenRouter, Ollama) accepts Chat Completions, so one library and one request shape work everywhere. Responses is best when you build only on OpenAI models."},
     {"q": "A long chat is getting expensive. How would you cut its cost?", "a": "Every turn resends the history, so keep only the recent turns or replace old ones with a short summary, and keep the system prompt short. A cheaper model for simple turns also helps, if tests show it is good enough."}
   ]
 }

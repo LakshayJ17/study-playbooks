@@ -1,10 +1,6 @@
-"""Lab 15 · Chunking a document with overlap
-
-What it shows: cuts a document into overlapping chunks of words, prints each chunk's word range,
-    and shows how overlap keeps a sentence from being split between two chunks.
-Run it:  python3 15_chunking.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 15 · Chunking a document with overlap
+# What: Cuts a document into overlapping chunks of words, prints each chunk's word range, and shows how overlap keeps a sentence from being split between two chunks.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-rag
 import math
 from pathlib import Path
 
@@ -12,10 +8,6 @@ HANDBOOK = Path(__file__).parent / "data" / "handbook"
 
 
 def chunk_words(words, size, overlap):
-    """Cut a list of words into chunks of `size` words; neighbours share `overlap` words.
-
-    Returns a list of (start, chunk) pairs, where start is the index of the chunk's first word.
-    """
     if not 0 <= overlap < size:
         raise ValueError("overlap must be at least 0 and smaller than the chunk size")
     step = size - overlap          # how far each new chunk moves forward
@@ -29,7 +21,6 @@ def chunk_words(words, size, overlap):
 
 
 def show_range(start, chunk):
-    """Word ranges for people: start counting at 1, include both ends."""
     return f"words {start + 1}-{start + len(chunk)}"
 
 

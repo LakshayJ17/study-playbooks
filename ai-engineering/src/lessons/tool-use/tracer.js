@@ -12,14 +12,13 @@ TRACE.register('tool-use', {
 
     const TIMETABLE = {
       pune: '07:10 Intercity, 10:45 Express, 17:30 Superfast',
-      nashik: '06:15 Passenger, 13:20 Express',
-      surat: '08:00 Intercity, 19:40 Express'
+      nashik: '06:15 Passenger, 13:20 Express'
     };
     // A tiny safe calculator: reads numbers, + - * / and brackets. It never runs code.
     function calc(src) {
       const s = src.replace(/\s+/g, '');
       let i = 0;
-      const bad = () => { throw new Error('only numbers, + - * / and brackets are allowed'); };
+      const bad = () => { throw new Error('only numbers and + - * / are allowed'); };
       function number() {
         const m = /^\d+(\.\d+)?/.exec(s.slice(i));
         if (!m) bad();
@@ -52,12 +51,12 @@ TRACE.register('tool-use', {
     }
     function runCalc() {
       try { return { text: String(calc(expr)), err: false }; }
-      catch (e) { return { text: `Error: ${e.message}. A good input looks like 23 * 17`, err: true }; }
+      catch (e) { return { text: `Error: ${e.message}. A good input looks like 23 * 17.`, err: true }; }
     }
     function runTrains() {
       const key = city.toLowerCase();
-      if (TIMETABLE[key]) return { text: `Trains from Mumbai to ${place} today: ${TIMETABLE[key]}`, err: false };
-      return { text: `Error: no timetable for '${city}'. Known cities: Nashik, Pune, Surat.`, err: true };
+      if (TIMETABLE[key]) return { text: TIMETABLE[key], err: false };
+      return { text: 'No timetable for that city. Known: Pune, Nashik.', err: true };
     }
 
     const story = expr === '23 * 17' && city === 'Pune';
@@ -66,13 +65,13 @@ TRACE.register('tool-use', {
     const question = story
       ? '23 students each pay 17 rupees for a shared auto to the station. What is the total, and which trains go from Mumbai to Pune today?'
       : `What is ${expr}, and which trains go from Mumbai to ${city} today?`;
-    const toolsMsg = { role: 'system', title: 'tools sent with the request', text: 'calculator(expression): works out + - * / sums.   train_times(city): trains from Mumbai to Pune, Nashik or Surat.' };
+    const toolsMsg = { role: 'system', title: 'tools sent with the request', text: 'calculator(expression): works out + - * / sums.   train_times(city): trains from Mumbai to Pune or Nashik.' };
     const userMsg = { role: 'user', title: 'user', text: question };
-    const use1 = { role: 'assistant', title: 'assistant · tool_use · id toolu_01', text: `calculator {"expression": "${expr}"}` };
-    const use2 = { role: 'assistant', title: 'assistant · tool_use · id toolu_02', text: `train_times {"city": "${city}"}` };
+    const use1 = { role: 'assistant', title: 'assistant · tool call · id call_01', text: `calculator {"expression": "${expr}"}` };
+    const use2 = { role: 'assistant', title: 'assistant · tool call · id call_02', text: `train_times {"city": "${city}"}` };
     const c = runCalc(), t = runTrains();
-    const res1 = { role: 'tool', title: `tool_result for toolu_01${c.err ? ' · is_error: true' : ''}`, text: c.text };
-    const res2 = { role: 'tool', title: `tool_result for toolu_02${t.err ? ' · is_error: true' : ''}`, text: t.text };
+    const res1 = { role: 'tool', title: `tool · tool_call_id call_01`, text: c.text };
+    const res2 = { role: 'tool', title: `tool · tool_call_id call_02`, text: t.text };
     const dim = m => Object.assign({}, m, { cls: 'dim' });
     const mark = (m, cls) => Object.assign({}, m, { cls });
     const frames = [];
@@ -83,14 +82,14 @@ TRACE.register('tool-use', {
       vars: { call: 1, 'tools offered': 2 }
     });
     frames.push({
-      note: 'The model cannot do live lookups, and it should not guess a sum. So instead of an answer it replies with two <b>tool_use</b> blocks, each with an id, and <code>stop_reason: "tool_use"</code>. Nothing has run yet.',
+      note: 'The model cannot do live lookups, and it should not guess a sum. So instead of an answer it replies with two <b>tool calls</b>, each with an id, and <code>finish_reason: "tool_calls"</code>. Nothing has run yet.',
       msgs: [dim(toolsMsg), dim(userMsg), mark(use1, 'cur'), mark(use2, 'cur')], msgsLabel: 'reply 1',
-      vars: { call: 1, stop_reason: 'tool_use', 'tool calls asked for': 2 }
+      vars: { call: 1, finish_reason: 'tool_calls', 'tool calls asked for': 2 }
     });
     frames.push({
       note: c.err
-        ? `Your code checks "${h(expr)}" before working anything out, and the calculator cannot do it (${h(c.text.slice(7, c.text.indexOf('.')))}). Instead of crashing, the tool returns a helpful error marked <b>is_error: true</b>. The text never goes to eval.`
-        : `Your code runs the calculator on "${h(expr)}" with a safe parser (never eval) and gets <b>${c.text}</b>. The result is labelled with the same id, toolu_01.`,
+        ? `Your code checks "${h(expr)}" before working anything out, and the calculator cannot do it (${h(c.text.slice(7, c.text.indexOf('.')))}). Instead of crashing, the tool returns a helpful <b>error message</b> as its result. The text never goes to eval.`
+        : `Your code runs the calculator on "${h(expr)}" with a safe parser (never eval) and gets <b>${c.text}</b>. The result is labelled with the same id, call_01.`,
       msgs: [dim(toolsMsg), dim(userMsg), mark(use1, 'cur'), dim(use2), mark(res1, c.err ? 'bad' : 'ok')], msgsLabel: 'your code, step 1',
       vars: { tool: 'calculator', expression: expr, result: c.text.slice(0, 40) }
     });
@@ -102,9 +101,9 @@ TRACE.register('tool-use', {
       vars: { tool: 'train_times', city, found: !t.err }
     });
     frames.push({
-      note: 'Request 2 sends the whole history: the question, the model\'s reply with both tool_use blocks, and <b>one</b> user message holding <b>both</b> tool_result blocks. Each result names the id it answers; a wrong id is rejected.',
-      msgs: [dim(toolsMsg), dim(userMsg), dim(use1), dim(use2), { role: 'user', title: 'user · one message, two tool_result blocks', text: `toolu_01: ${c.text}${c.err ? ' (is_error)' : ''}   ·   toolu_02: ${t.text}${t.err ? ' (is_error)' : ''}`, cls: 'cur' }], msgsLabel: 'request 2',
-      vars: { call: 2, 'messages sent': 3 }
+      note: 'Request 2 sends the whole history: the question, the model\'s reply with both tool calls, and <b>one tool message per call</b>. Each result names the id it answers in <code>tool_call_id</code>; a wrong id is rejected.',
+      msgs: [dim(toolsMsg), dim(userMsg), dim(use1), dim(use2), mark(res1, 'cur'), mark(res2, 'cur')], msgsLabel: 'request 2',
+      vars: { call: 2, 'messages sent': 5 }
     });
     const trains = t.err ? 0 : TIMETABLE[city.toLowerCase()].split(',').length;
     const result = c.err ? (t.err ? 'two tool errors' : `calculator error, ${trains} trains`) : (t.err ? `${c.text}, city unknown` : `${c.text} and ${trains} trains`);
@@ -112,13 +111,13 @@ TRACE.register('tool-use', {
     if (!c.err && !t.err) answer = story
       ? `The total is 391 rupees (23 × 17). Trains to Pune today: 07:10 Intercity, 10:45 Express and 17:30 Superfast.`
       : `${expr} = ${c.text}. Trains to ${place}: ${TIMETABLE[city.toLowerCase()]}.`;
-    else if (c.err && t.err) answer = 'I could not work out that sum or find that city. Could you send the sum with numbers only, and choose Pune, Nashik or Surat?';
+    else if (c.err && t.err) answer = 'I could not work out that sum or find that city. Could you send the sum with numbers only, and choose Pune or Nashik?';
     else if (c.err) answer = `I could not work out "${expr}"; could you write it with numbers and + - * / only? Trains to ${place}: ${TIMETABLE[city.toLowerCase()]}.`;
-    else answer = `${expr} = ${c.text}. I have no timetable for ${city}; I only know Pune, Nashik and Surat.`;
+    else answer = `${expr} = ${c.text}. I have no timetable for ${city}; I only know Pune and Nashik.`;
     frames.push({
-      note: 'With the results in front of it, the model writes the final answer in plain words. This time <code>stop_reason</code> is <b>"end_turn"</b>, so the loop stops. Two API calls in total, each billed for its own tokens.',
+      note: 'With the results in front of it, the model writes the final answer in plain words. This time <code>finish_reason</code> is <b>"stop"</b> and there are no tool calls, so the loop stops. Two API calls in total, each billed for its own tokens.',
       msgs: [dim(userMsg), dim(res1), dim(res2), { role: 'assistant', title: 'assistant · text', text: answer, cls: 'ok' }], msgsLabel: 'reply 2',
-      vars: { call: 2, stop_reason: 'end_turn', 'API calls': 2 },
+      vars: { call: 2, finish_reason: 'stop', 'API calls': 2 },
       done: true, result,
       resultLabel: 'Answer used'
     });

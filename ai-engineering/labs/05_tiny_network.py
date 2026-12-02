@@ -1,10 +1,6 @@
-"""Lab 05 · A tiny neural network that learns XOR
-
-What it shows: one neuron by hand, a hand-built two-layer network that solves XOR, then a
-    2-3-1 network that learns XOR from random weights with backpropagation.
-Run it:  python3 05_tiny_network.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 05 · A tiny neural network that learns XOR
+# What: One neuron by hand, a hand-built two-layer network that solves XOR, then a 2-3-1 network that learns XOR from random weights with backpropagation.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-neural-networks
 import math
 import random
 
@@ -18,7 +14,6 @@ def sigmoid(z):
 
 
 def neuron(inputs, weights, bias):
-    """Weighted sum: multiply each input by its weight, add them up, add the bias."""
     return sum(x * w for x, w in zip(inputs, weights)) + bias
 
 
@@ -65,7 +60,6 @@ def forward(inputs):
 
 
 def average_loss():
-    """Cross-entropy, as in the softmax lesson: -ln(probability given to the right answer)."""
     total = 0.0
     for inputs, y in XOR:
         p = forward(inputs)[1]

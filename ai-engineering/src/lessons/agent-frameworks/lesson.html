@@ -17,9 +17,9 @@
   <p>Count the messages in its <b>session</b> (the list of messages the loop keeps):</p>
   <div class="formula">start:              1 message   (the task)
 each tool step:    +2 messages  (the model's tool call, your tool result)
-final answer:      +1 message
 
-total = 1 + 3 × 2 + 1 = 8 messages, in 4 model calls</div>
+after 3 tool steps = 1 + 3 × 2 = 7 messages   (Lab 25 prints "Session: 7 messages")
+keep the answer too: 7 + 1     = 8 messages, from 4 model calls</div>
   <p>Your code had to do five jobs to get there:</p>
   <table class="mini">
     <tr><th>Job</th><th>In the plain loop</th><th>A framework calls it</th></tr>
@@ -29,8 +29,9 @@ total = 1 + 3 × 2 + 1 = 8 messages, in 4 model calls</div>
     <tr><td>Keep the messages</td><td>a <code>session</code> list</td><td>sessions, memory</td></tr>
     <tr><td>Record what happened</td><td>a <code>trace</code> list</td><td>tracing, observability</td></tr>
   </table>
+  <p>Lab 25 prints the answer but does not add it to the session. A chat app would add it, giving 8.</p>
   <p>In the Claude Agent SDK, this run is <b>4 turns</b>: 3 with tool calls plus 1 final answer. So <code>max_turns=3</code> would stop it before the answer.</p>
-  <div class="desi"><b>Hinglish mein</b> Har tool step session mein 2 messages jodta hai. 3 tool calls ke baad answer aaya, to 1 + 6 + 1 = 8 messages. Framework yeh hisaab kitaab khud rakhta hai.</div>
+  <div class="desi"><b>Hinglish mein</b> Har tool step session mein 2 messages jodta hai. 3 tool calls ke baad 1 + 6 = 7 messages. Answer bhi rakho to 8. Framework yeh hisaab kitaab khud rakhta hai.</div>
 </section>
 
 <section class="part">
@@ -50,13 +51,15 @@ total = 1 + 3 × 2 + 1 = 8 messages, in 4 model calls</div>
   <p>Each row is based on the framework's own documentation (checked in late 2026). Names and features change, so read the current docs before you choose.</p>
   <table class="mini">
     <tr><th>Framework</th><th>How it models an agent</th><th>Good at</th></tr>
-    <tr><td><b>No framework</b> (a plain loop)</td><td>Your own <code>while</code> loop over the Messages API</td><td>Learning, small agents, full control; nothing hidden</td></tr>
+    <tr><td><b>No framework</b> (a plain loop)</td><td>Your own loop over the chat API with tools, as in Lab 25</td><td>Learning, small agents, full control; nothing hidden</td></tr>
     <tr><td><b>Claude Agent SDK</b> (Python, TypeScript)</td><td>The same agent loop that powers Claude Code, as a library</td><td>Agents that read and edit files, run commands and search the web; hooks, subagents, MCP, permissions, sessions</td></tr>
     <tr><td><b>OpenAI Agents SDK</b> (Python, TypeScript)</td><td>Agents with instructions and tools, which can hand off to other agents</td><td>A small set of parts: agents, handoffs, guardrails, plus sessions and tracing</td></tr>
     <tr><td><b>LangGraph</b> (Python, JavaScript)</td><td>A graph: shared state, nodes (steps) and edges (what runs next)</td><td>Long-running, stateful flows; pausing for a human; resuming after a crash</td></tr>
     <tr><td><b>CrewAI</b> (Python)</td><td>Agents with a role, goal and backstory, working as a crew on tasks; flows for control</td><td>Team-style multi-agent setups, run in sequence or with a manager</td></tr>
     <tr><td><b>Microsoft Agent Framework</b> (.NET, Python; Go in preview)</td><td>Agents plus graph-based workflows</td><td>Enterprise apps: state, middleware, telemetry; the successor to AutoGen and Semantic Kernel</td></tr>
   </table>
+  <p>Underneath, every framework does what Lab 25 does. The OpenAI Agents SDK, LangGraph, CrewAI and the others send the same chat request with a <code>tools</code> list. They read <code>message.tool_calls</code>, run your functions and send back role <code>"tool"</code> messages.</p>
+  <p>Most can use any OpenAI-compatible service, often through LiteLLM. The Claude Agent SDK is the exception here: it runs Claude models only.</p>
   <p><b>AutoGen</b>, Microsoft's earlier multi-agent library, is now in maintenance mode. Its README points new projects to Microsoft Agent Framework.</p>
 </section>
 
@@ -108,9 +111,10 @@ turns    = 5 tool turns + 1 final = 6</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>Lab 25 is one agent with no framework: a tool registry built from functions, a step budget, a hook that blocks a paid tool, a session and a trace. It ends by naming the framework feature for each part.</p>
+  <p>Lab 25 is one agent with no framework: a tool registry built from functions, a step budget, a hook that blocks a paid tool, a session and a trace.</p>
+  <p>It prints each step, the trace and the session size. The table above names the framework feature for each part.</p>
   <div data-lab="25_plain_agent_loop"></div>
-  <p>To try a framework after this, follow its quickstart from the links below. Each is free to install; the model calls cost money unless you point them at a local model.</p>
+  <p>To try a framework after this, follow its quickstart from the links below. Each is free to install. Most can point at the same free service in your <code>.env</code> file; the Claude Agent SDK needs a paid Claude key.</p>
 </section>
 
 <section class="part">

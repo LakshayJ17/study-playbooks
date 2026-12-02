@@ -1,10 +1,6 @@
-"""Lab 04 · k-nearest neighbours and metrics
-
-What it shows: classifies a new fruit by a vote of its 3 nearest neighbours, then builds a
-    confusion matrix for a spam filter and computes accuracy, precision, recall and F1.
-Run it:  python3 04_knn_and_metrics.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 04 · k-nearest neighbours and metrics
+# What: Classifies a new fruit by a vote of its 3 nearest neighbours, then builds a confusion matrix for a spam filter and computes accuracy, precision, recall and F1.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-ml-basics
 import math
 
 # Training data: (size in cm, sweetness from 1 to 10) -> label. These are the "features" and "labels".
@@ -16,12 +12,10 @@ new_fruit = (6, 5)
 
 
 def distance(a, b):
-    """Straight-line distance between two points (the same rule as in the vectors lesson)."""
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
 def knn_predict(point, k):
-    """Find the k closest training fruits and return the most common label among them."""
     nearest = sorted(fruits, key=lambda item: distance(point, item[0]))[:k]
     votes = {}
     for _, label in nearest:

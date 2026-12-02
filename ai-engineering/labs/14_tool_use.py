@@ -1,137 +1,79 @@
-"""Lab 14 · Tool use: a calculator and a timetable
-
-What it shows: gives the model two tools, a safe calculator and a train timetable
-    lookup, then runs the tool loop by hand, printing every request, tool result
-    and the tokens of every call. Free by default on a local model; add --claude to use Claude.
-Run it:  python3 14_tool_use.py
-Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
-"""
+# Lab 14 · Tool use: a calculator and a timetable
+# What: Gives the model two tools and runs the tool loop by hand: the model asks, your code runs the tool and sends the result back.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-tool-use
 import ast
+import json
 import operator
+import os
+import sys
 
-from llm import API_ERRORS, cost_note, create, describe, explain_error, make_client, text_of
+from dotenv import load_dotenv
+from openai import APIError, OpenAI
 
-MAX_ROUNDS = 5   # a safety limit, so a confused loop cannot run (and, on a paid API, bill) for ever
+load_dotenv()   # reads LLM_BASE_URL, LLM_API_KEY and LLM_MODEL from a .env file, if there is one
 
-TIMETABLE = {   # a small made-up timetable: trains from Mumbai today
-    "pune": "07:10 Intercity, 10:45 Express, 17:30 Superfast",
-    "nashik": "06:15 Passenger, 13:20 Express",
-    "surat": "08:00 Intercity, 19:40 Express",
-}
+# A free AI service. The Set up page lists the three values for Groq, Gemini, OpenRouter and Ollama.
+API_KEY = os.environ.get("LLM_API_KEY", "")
+if not API_KEY:
+    sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
+client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=API_KEY)
+MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
+
+TIMETABLE = {"pune": "07:10 Intercity, 10:45 Express, 17:30 Superfast", "nashik": "06:15 Passenger, 13:20 Express"}
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
 
 def calculate(expression):
-    """Work out + - * / and brackets on numbers. Never eval(): it would run any Python at all."""
-    def walk(node):
+    def walk(node):   # never eval(): it would run any Python the model sends
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             return node.value
         if isinstance(node, ast.BinOp) and type(node.op) in OPS:
             return OPS[type(node.op)](walk(node.left), walk(node.right))
-        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-            return -walk(node.operand)
-        raise ValueError("only numbers, + - * / and brackets are allowed")
-    if len(expression) > 100:
-        raise ValueError("the expression is too long")
-    value = walk(ast.parse(expression, mode="eval").body)   # parse only reads; it runs nothing
-    return str(int(value)) if value == int(value) else str(round(value, 6))
+        raise ValueError("only numbers and + - * / are allowed")
+    return str(walk(ast.parse(expression, mode="eval").body))
 
 
 def run_tool(name, args):
-    """Run one tool the model asked for. Returns (text, is_error). The model's input is untrusted."""
-    if name == "calculator":
-        try:
-            return calculate(str(args.get("expression", ""))), False
-        except SyntaxError:
-            return "Error: that is not a complete expression. A good input looks like 23 * 17", True
-        except (ValueError, ZeroDivisionError, OverflowError) as e:
-            return f"Error: {e}. A good input looks like 23 * 17", True
-    if name == "train_times":
-        city = str(args.get("city", "")).strip()
-        if city.lower() in TIMETABLE:
-            return f"Trains from Mumbai to {city.title()} today: {TIMETABLE[city.lower()]}", False
-        return f"Error: no timetable for '{city}'. Known cities: Nashik, Pune, Surat.", True
-    return f"Error: there is no tool called '{name}'.", True
+    try:
+        if name == "calculator":
+            return calculate(args["expression"])
+        if name == "train_times":
+            return TIMETABLE.get(args["city"].lower(), "No timetable for that city. Known: Pune, Nashik.")
+        return f"There is no tool called {name}."
+    except (KeyError, SyntaxError, ValueError, ZeroDivisionError) as error:
+        return f"Error: {error}. A good input looks like 23 * 17."
 
 
 TOOLS = [
-    {"name": "calculator",
-     "description": "Works out an arithmetic expression with + - * / and brackets, for example "
-                    "'23 * 17'. Use it for every sum instead of working it out yourself.",
-     "input_schema": {"type": "object",
-                      "properties": {"expression": {"type": "string", "description": "For example 23 * 17"}},
-                      "required": ["expression"]}},
-    {"name": "train_times",
-     "description": "Looks up today's trains from Mumbai to one city in our timetable "
-                    "(Pune, Nashik or Surat). Returns departure times and train names.",
-     "input_schema": {"type": "object",
-                      "properties": {"city": {"type": "string", "description": "Destination city, e.g. Pune"}},
-                      "required": ["city"]}},
+    {"type": "function", "function": {
+        "name": "calculator", "description": "Works out + - * / sums, for example 23 * 17.",
+        "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}},
+    {"type": "function", "function": {
+        "name": "train_times", "description": "Today's trains from Mumbai to a city (Pune or Nashik).",
+        "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}},
 ]
 
-print("Step 1: try the tools by hand first (no model yet)")
-for name, args in (("calculator", {"expression": "23 * 17"}),
-                   ("calculator", {"expression": "__import__('os').getcwd()"}),   # an attack: refused
-                   ("calculator", {"expression": "5 / 0"}),
-                   ("train_times", {"city": "Pune"}),
-                   ("train_times", {"city": "Goa"})):
-    text, is_error = run_tool(name, args)
-    print(f"  {name}({args}) -> {text}" + ("   [is_error]" if is_error else ""))
+print("By hand first:", run_tool("calculator", {"expression": "23 * 17"}), "|",
+      run_tool("calculator", {"expression": "__import__('os').getcwd()"}))
 
-client = make_client()   # free: Ollama on this laptop. With --claude: the Claude API (needs a key)
-
-
-def ask(messages):
+question = "23 students each pay 17 rupees for an auto. What is the total, and which trains go from Mumbai to Pune today?"
+print("Question:", question)
+messages = [{"role": "system", "content": "You help students plan trips. Use the tools for sums and train times."},
+            {"role": "user", "content": question}]
+for round_number in range(1, 6):   # a limit, so a confused loop cannot run for ever
     try:
-        # With --claude, create() also asks for low effort and adds the safety net (see llm.py)
-        return create(client, max_tokens=16000, tools=TOOLS, messages=messages,
-                      system="You help students plan trips. Use the tools for sums and train times.")
-    except API_ERRORS as e:
-        explain_error(e)
-
-
-def bill(response, call_no):
-    """Print one call's stop_reason, tokens and cost; return the tokens (in, out)."""
-    # Ollama reports the start of the prompt it reused from the last call apart; add it back
-    used_in = response.usage.input_tokens + (response.usage.cache_read_input_tokens or 0)
-    used_out = response.usage.output_tokens
-    print(f"\n  call {call_no}: stop_reason = {response.stop_reason}, {used_in} in + {used_out} out tokens")
-    print(f"    {cost_note(used_in, used_out)}")
-    return used_in, used_out
-
-
-question = ("23 students each pay 17 rupees for a shared auto to the station. What is the total, "
-            "and which trains go from Mumbai to Pune today?")
-print("\nStep 2: the tool loop")
-print(" ", describe())
-print("  question:", question)
-messages = [{"role": "user", "content": question}]
-response = ask(messages)
-total_in, total_out = bill(response, 1)
-rounds = 0
-while response.stop_reason == "tool_use" and rounds < MAX_ROUNDS:
-    rounds += 1
-    messages.append({"role": "assistant", "content": response.content})   # keep the model's request
-    results = []
-    for block in response.content:
-        if block.type == "tool_use":           # there can be several: answer them all
-            text, is_error = run_tool(block.name, block.input)
-            print(f"    model asks {block.name}({block.input}), id {block.id}")
-            print(f"    your code returns: {text}")
-            result = {"type": "tool_result", "tool_use_id": block.id, "content": text}
-            if is_error:
-                result["is_error"] = True      # tells the model the tool failed, so it can recover
-            results.append(result)
-    messages.append({"role": "user", "content": results})   # all results go back in one user message
-    response = ask(messages)
-    used_in, used_out = bill(response, rounds + 1)
-    total_in += used_in
-    total_out += used_out
-
-if response.stop_reason == "tool_use":
-    print(f"\nStopped after {MAX_ROUNDS} rounds of tools without a final answer.")
-else:
-    print("\nStep 3: the final answer")
-    print(" ", text_of(response))
-print(f"\n{rounds} tool round{'' if rounds == 1 else 's'}, {rounds + 1} model calls, {total_in} tokens in + {total_out} out")
-print(f"Whole question: {cost_note(total_in, total_out)}")
+        reply = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
+    except APIError as error:
+        sys.exit(f"AI service problem: {error.message} (see the Set up page)")
+    message = reply.choices[0].message
+    print(f"Call {round_number}: finish_reason = {reply.choices[0].finish_reason}")
+    if not message.tool_calls:
+        print("Answer:", message.content)
+        break
+    messages.append({"role": "assistant", "content": message.content,
+                     "tool_calls": [call.model_dump() for call in message.tool_calls]})
+    for call in message.tool_calls:
+        args = json.loads(call.function.arguments)
+        result = run_tool(call.function.name, args)
+        print(f"  model asks {call.function.name}({args}) -> your code returns: {result}")
+        messages.append({"role": "tool", "tool_call_id": call.id, "content": result})

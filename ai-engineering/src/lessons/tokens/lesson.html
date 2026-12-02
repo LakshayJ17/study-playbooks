@@ -90,8 +90,8 @@ s lower           merge 4  (low + er)
   <p><b>The situation.</b> Suppose you run the help bot for a state exam results site. On results day, 2 lakh (200,000) students ask how to download their marksheet.</p>
   <ol class="steps">
     <li>Every question carries a 3,000-token prompt (rules + the full FAQ). Each answer is about 150 tokens.</li>
-    <li>Input on Opus 5.5: 600 million tokens × $4 per million = $2,400.</li>
-    <li>Output: 30 million tokens × $20 per million = $600. The day costs $3,000.</li>
+    <li>Input on a big model at $4 per million: 600 million tokens × $4 = $2,400.</li>
+    <li>Output at $20 per million: 30 million tokens × $20 = $600. The day costs $3,000.</li>
     <li>You cut the prompt to the 600 tokens that matter. Input falls to $480.</li>
     <li>$480 + $600 = $1,080 for the day, if tests show the answers are still right.</li>
   </ol>
@@ -129,17 +129,17 @@ s lower           merge 4  (low + er)
   <h3>Why engineers count tokens</h3>
   <p>Everything about an LLM is measured in tokens:</p>
   <ul>
-    <li><b>The context window</b>: how many tokens one request can hold (instructions, documents, chat so far, and the answer). Current Claude models: 1 million.</li>
-    <li><b>The price</b>: per million tokens, input and output priced apart. Opus 5.5: $4 in, $20 out. A 4,000-token prompt costs 4,000 × $4 ÷ 1,000,000 = $0.016.</li>
+    <li><b>The context window</b>: how many tokens one request can hold (instructions, documents, chat so far, and the answer). The default model in the labs (gpt-oss-120b) takes about 131,000; some hosted models take 1 million.</li>
+    <li><b>The price</b>: per million tokens, input and output priced apart. For example, $4 in and $20 out. A 4,000-token prompt costs 4,000 × $4 ÷ 1,000,000 = $0.016.</li>
     <li><b>Speed</b>: the answer is written one token at a time, so longer answers take longer (<a href="#lesson-generation">How an LLM writes</a>).</li>
   </ul>
   <div class="desi"><b>Hinglish mein</b> LLM mein sab kuch tokens mein naapa jaata hai: kitna text ek request mein aayega, bill kitna banega, aur jawab kitni der mein aayega. Words ginne se kaam nahi chalega, tokens gino.</div>
-  <p>Each model family has its own tokenizer, so counts differ between models. For Claude, the API counts before you send (<code>client</code> as in <a href="#lesson-first-call">Your first API call</a>):</p>
-  <pre data-snip="python">count = client.messages.count_tokens(
-    model="claude-opus-5-5",
-    messages=[{"role": "user", "content": "How many tokens is this sentence?"}],
-)
-print(count.input_tokens)</pre>
+  <p>Each model family has its own tokenizer, so counts differ between models. After a call, the reply reports the exact count in <code>reply.usage.prompt_tokens</code> (see <a href="#lesson-first-call">Your first API call</a>).</p>
+  <p>To count before you send, use the model's tokenizer. For GPT models, including gpt-oss, that is OpenAI's <code>tiktoken</code> (<code>pip install tiktoken</code>):</p>
+  <pre data-snip="python">import tiktoken
+encoding = tiktoken.get_encoding("o200k_base")
+print(len(encoding.encode("How many tokens is this sentence?")))</pre>
+  <p>Other model families give a slightly different count. Claude's own API has a separate <code>count_tokens</code> call.</p>
 </section>
 
 <section class="part">
@@ -150,14 +150,14 @@ print(count.input_tokens)</pre>
     <tr><td>a 600-word blog post</td><td>600 ÷ 0.75</td><td>800 tokens</td></tr>
     <tr><td>a 2,000-character email</td><td>2,000 ÷ 4</td><td>500 tokens</td></tr>
   </table>
-  <p>Answer: about 800 and 500 tokens. Use <code>count_tokens</code> when it matters.</p>
+  <p>Answer: about 800 and 500 tokens. Count with the real tokenizer when it matters.</p>
   <p><b>Example 2: one BPE merge.</b> Corpus: <code>hug ×3, pug ×2</code> (15 characters). Which pair merges first?</p>
   <div class="formula">h + u : hug 3          = 3
 u + g : hug 3 + pug 2  = 5
 p + u : pug 2          = 2
 → merge u + g into "ug":  h ug ×3, p ug ×2 = 10 tokens</div>
   <p>Answer: <b>u + g</b>, with count 5. The corpus drops from 15 to 10 tokens.</p>
-  <p><b>Example 3: paste or pick?</b> Interview-style. A user asks 10 questions about a 100,000-token document. Compare input cost on Opus 5.5 ($4 per million).</p>
+  <p><b>Example 3: paste or pick?</b> Interview-style. A user asks 10 questions about a 100,000-token document. Compare input cost at $4 per million input tokens.</p>
   <div class="formula">paste the whole document each time:
   10 × 100,000 = 1,000,000 tokens → $4.00
 send only 2,000 tokens of matching parts:
@@ -169,7 +169,7 @@ send only 2,000 tokens of matching parts:
   <h3>In code</h3>
   <p>The lab learns the six merges above, prints the pair counts each round, and tokenizes "slower" and "newest".</p>
   <div data-lab="06_bpe_tokenizer"></div>
-  <p>You never train a tokenizer for an API model. Open models ship their own (load it with Hugging Face <code>tokenizers</code> or <code>transformers</code>). For Claude, use <code>messages.count_tokens</code>.</p>
+  <p>You never train a tokenizer for an API model. Open models ship their own (load it with Hugging Face <code>tokenizers</code> or <code>transformers</code>). For GPT models, use <code>tiktoken</code>.</p>
 </section>
 
 <section class="part">
@@ -178,7 +178,7 @@ send only 2,000 tokens of matching parts:
     <li><b>Cost estimates.</b> Tokens per request × requests per day × price. See <a href="#lesson-production">Shipping to production</a>.</li>
     <li><b>Chunking documents.</b> RAG cuts documents into chunks of a few hundred tokens. See <a href="#lesson-rag">RAG</a>.</li>
     <li><b>Setting <code>max_tokens</code>.</b> Every call caps the answer's length. See <a href="#lesson-first-call">Your first API call</a>.</li>
-    <li><b>Reading the bill.</b> Each response reports <code>usage.input_tokens</code> and <code>usage.output_tokens</code>.</li>
+    <li><b>Reading the bill.</b> Each response reports <code>usage.prompt_tokens</code> (input) and <code>usage.completion_tokens</code> (output).</li>
   </ul>
 </section>
 
@@ -202,6 +202,6 @@ send only 2,000 tokens of matching parts:
     <li><a href="https://huggingface.co/learn/llm-course/chapter6/5">Byte-Pair Encoding tokenization</a> (Hugging Face LLM Course) - the merge steps worked through on a small example, with code</li>
     <li><a href="https://huggingface.co/docs/transformers/tokenizer_summary">Tokenization algorithms</a> (Hugging Face docs) - BPE, WordPiece and SentencePiece compared side by side</li>
     <li><a href="https://arxiv.org/abs/1508.07909">Neural Machine Translation of Rare Words with Subword Units</a> (arXiv paper) - section 3.2, &quot;Byte Pair Encoding (BPE)&quot;, and its short Algorithm 1</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Token counting</a> (Claude docs) - count the tokens of a message before you send it</li>
+    <li><a href="https://github.com/openai/tiktoken">tiktoken</a> (GitHub) - OpenAI's fast BPE tokenizer; the README shows how to count tokens in a few lines</li>
   </ul>
 </section>

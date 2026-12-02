@@ -1,10 +1,6 @@
-"""Lab 01 · Vectors and cosine similarity
-
-What it shows: describes movies as lists of numbers, then finds the most similar movie
-    with the dot product, vector length and cosine similarity, printing every step.
-Run it:  python3 01_vectors.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 01 · Vectors and cosine similarity
+# What: Describes movies as lists of numbers, then finds the most similar movie with the dot product, vector length and cosine similarity, printing every step.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-vectors
 import math
 
 # Each movie is described by 3 numbers from 0 to 10: [action, romance, comedy]
@@ -17,26 +13,22 @@ movies = {
 
 
 def dot(a, b):
-    """Multiply matching numbers and add them up."""
     if len(a) != len(b):
         raise ValueError("Both vectors need the same number of values")
     return sum(x * y for x, y in zip(a, b))
 
 
 def length(a):
-    """How long the arrow is: the square root of (each number squared, added up)."""
     return math.sqrt(sum(x * x for x in a))
 
 
 def cosine(a, b):
-    """1 = same direction, 0 = unrelated, -1 = opposite."""
     if length(a) == 0 or length(b) == 0:
         return 0.0  # an all-zero vector has no direction
     return dot(a, b) / (length(a) * length(b))
 
 
 def euclidean(a, b):
-    """Straight-line distance between the two arrow tips (smaller = closer)."""
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 

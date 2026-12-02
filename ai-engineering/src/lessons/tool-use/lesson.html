@@ -8,13 +8,13 @@
   <h3>Real-life picture</h3>
   <p>You phone a clever friend to plan a class trip. They cannot see today's train timetable, and they slip at mental maths. So they say: "Read me the trains to Pune, and put 23 × 17 into your calculator."</p>
   <p>The model is that friend. It cannot see your database, and it predicts digits rather than computing them (see <a href="#lesson-generation">How an LLM writes</a>). <b>Tools</b> fix both. The model only asks; your code decides what runs.</p>
-  <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="The tool loop. 1: you ask a question. 2: the model replies with tool_use and an id. 3: your code runs the function. 4: you send the tool_result with the same id, and the model is asked again. When it no longer needs a tool, 5: the model answers with stop_reason end_turn.">
+  <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="The tool loop. 1: you ask a question. 2: the model replies with tool_calls, each with an id. 3: your code runs the function. 4: you send a tool message with the same id, and the model is asked again. When it no longer needs a tool, 5: the model answers with finish_reason stop.">
     <rect class="d-box" x="10" y="30" width="180" height="60" rx="8"/>
     <text class="d-text" x="100" y="56" text-anchor="middle">1. You ask</text>
     <text class="d-muted" x="100" y="75" text-anchor="middle">question + tool list</text>
     <rect class="d-hl" x="230" y="30" width="180" height="60" rx="8"/>
     <text class="d-text" x="320" y="56" text-anchor="middle">2. Model asks for a tool</text>
-    <text class="d-muted" x="320" y="75" text-anchor="middle">tool_use, with an id</text>
+    <text class="d-muted" x="320" y="75" text-anchor="middle">tool_calls, with an id</text>
     <rect class="d-ok" x="450" y="30" width="180" height="60" rx="8"/>
     <text class="d-text" x="540" y="56" text-anchor="middle">5. Model answers</text>
     <text class="d-muted" x="540" y="75" text-anchor="middle">plain text</text>
@@ -23,56 +23,56 @@
     <text class="d-muted" x="320" y="235" text-anchor="middle">calculator gives 391</text>
     <rect class="d-box" x="10" y="190" width="180" height="60" rx="8"/>
     <text class="d-text" x="100" y="216" text-anchor="middle">4. You send the result</text>
-    <text class="d-muted" x="100" y="235" text-anchor="middle">tool_result, same id</text>
+    <text class="d-muted" x="100" y="235" text-anchor="middle">role "tool", same id</text>
     <line class="d-arrow" x1="192" y1="60" x2="226" y2="60"/>
     <path class="d-arrow" d="M 218 55 L 226 60 L 218 65"/>
     <line class="d-arrow" x1="412" y1="60" x2="446" y2="60"/>
     <path class="d-arrow" d="M 438 55 L 446 60 L 438 65"/>
-    <text class="d-muted" x="429" y="20" text-anchor="middle">end_turn</text>
+    <text class="d-muted" x="429" y="20" text-anchor="middle">stop</text>
     <line class="d-arrow" x1="320" y1="92" x2="320" y2="186"/>
     <path class="d-arrow" d="M 315 178 L 320 186 L 325 178"/>
-    <text class="d-muted" x="332" y="143">stop_reason: tool_use</text>
+    <text class="d-muted" x="332" y="143">finish_reason: tool_calls</text>
     <line class="d-arrow" x1="228" y1="220" x2="194" y2="220"/>
     <path class="d-arrow" d="M 202 215 L 194 220 L 202 225"/>
     <line class="d-arrow" x1="150" y1="188" x2="252" y2="94"/>
     <path class="d-arrow" d="M 242 96 L 252 94 L 249 104"/>
     <text class="d-muted" x="40" y="145">ask again</text>
-    <text class="d-muted" x="10" y="285">Steps 2 to 4 repeat while stop_reason is "tool_use", up to a limit you choose.</text>
+    <text class="d-muted" x="10" y="285">Steps 2 to 4 repeat while the reply has tool_calls, up to a limit you choose.</text>
   </svg>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
   <p>The question: "23 students each pay 17 rupees for a shared auto to the station. What is the total, and which trains go from Mumbai to Pune today?" We offer two tools.</p>
-  <p><b>Step 1: describe each tool.</b> A tool has a <b>name</b>, a <b>description</b> in plain words, and an <b>input schema</b> (a JSON Schema, see <a href="#lesson-structured-output">Getting JSON you can trust</a>) for its input.</p>
+  <p><b>Step 1: describe each tool.</b> A tool has a <b>name</b>, a <b>description</b> in plain words, and <b>parameters</b>: a JSON Schema (see <a href="#lesson-structured-output">Getting JSON you can trust</a>) for its input.</p>
   <pre data-snip="json">{
-  "name": "calculator",
-  "description": "Works out an arithmetic expression with + - * / and brackets, for example '23 * 17'. Use it for every sum instead of working it out yourself.",
-  "input_schema": {
-    "type": "object",
-    "properties": {"expression": {"type": "string", "description": "For example 23 * 17"}},
-    "required": ["expression"]
+  "type": "function",
+  "function": {
+    "name": "calculator",
+    "description": "Works out + - * / sums, for example 23 * 17.",
+    "parameters": {
+      "type": "object",
+      "properties": {"expression": {"type": "string"}},
+      "required": ["expression"]
+    }
   }
 }</pre>
-  <p>The second tool, <code>train_times</code>, takes one string, <code>city</code>, and reads a small made-up timetable.</p>
-  <p><b>Step 2: the model asks.</b> Instead of an answer, the reply has <code>stop_reason: "tool_use"</code> and tool_use blocks. Here it asks for both tools at once:</p>
-  <pre data-snip="json">[
-  {"type": "thinking", "thinking": "", "signature": "..."},
-  {"type": "tool_use", "id": "toolu_01", "name": "calculator",
-   "input": {"expression": "23 * 17"}},
-  {"type": "tool_use", "id": "toolu_02", "name": "train_times",
-   "input": {"city": "Pune"}}
-]</pre>
-  <p><b>Step 3: your code runs them.</b> The calculator works out 23 × 17 = 340 + 51 = <b>391</b>. The timetable returns three trains. (Real ids are longer random strings.)</p>
-  <p><b>Step 4: send the results back</b>, both in one user message, each tied to its request by <code>tool_use_id</code>:</p>
-  <pre data-snip="json">{"role": "user", "content": [
-  {"type": "tool_result", "tool_use_id": "toolu_01", "content": "391"},
-  {"type": "tool_result", "tool_use_id": "toolu_02",
-   "content": "Trains from Mumbai to Pune today: 07:10 Intercity, ..."}
+  <p>The second tool, <code>train_times</code>, takes one string, <code>city</code>, and reads a small made-up timetable for Pune and Nashik.</p>
+  <p><b>Step 2: the model asks.</b> Instead of an answer, the reply has <code>finish_reason: "tool_calls"</code> and a list of <b>tool calls</b>. Here it asks for both tools at once:</p>
+  <pre data-snip="json">{"role": "assistant", "content": null, "tool_calls": [
+  {"id": "call_01", "type": "function",
+   "function": {"name": "calculator", "arguments": "{\"expression\": \"23 * 17\"}"}},
+  {"id": "call_02", "type": "function",
+   "function": {"name": "train_times", "arguments": "{\"city\": \"Pune\"}"}}
 ]}</pre>
-  <p><b>Step 5: the model answers</b> with <code>stop_reason: "end_turn"</code>: the total is 391 rupees, and trains leave at 07:10, 10:45 and 17:30.</p>
-  <div class="desi"><b>Hinglish mein</b> Har tool_use block ka ek id hota hai. Result bhejte waqt wahi id lagao, aur saare results ek hi user message mein bhejo. Id match nahi hua toh API 400 error degi.</div>
-  <p><b>The bill.</b> Two calls. The second resends everything, and tool descriptions count as input every time. Say call 1 is 700 in + 100 out, and call 2 is 900 in + 80 out:</p>
+  <p>The <code>arguments</code> arrive as a JSON <b>string</b>, so your code runs <code>json.loads</code> on them.</p>
+  <p><b>Step 3: your code runs them.</b> The calculator works out 23 × 17 = 340 + 51 = <b>391</b>. The timetable returns three trains. (Real ids are longer random strings.)</p>
+  <p><b>Step 4: send the results back</b>, one <code>tool</code> message per call, each tied to its request by <code>tool_call_id</code>:</p>
+  <pre data-snip="json">{"role": "tool", "tool_call_id": "call_01", "content": "391"}
+{"role": "tool", "tool_call_id": "call_02", "content": "07:10 Intercity, 10:45 Express, 17:30 Superfast"}</pre>
+  <p><b>Step 5: the model answers</b> with <code>finish_reason: "stop"</code>: the total is 391 rupees, and trains leave at 07:10, 10:45 and 17:30.</p>
+  <div class="desi"><b>Hinglish mein</b> Har tool call ka ek id hota hai. Result bhejte waqt wahi id tool_call_id mein lagao, har call ke liye ek "tool" message. Id match nahi hua toh API 400 error degi.</div>
+  <p><b>The bill.</b> Two calls. The second resends everything, and tool descriptions count as input every time. Say call 1 is 700 in + 100 out, and call 2 is 900 in + 80 out, at $4 / $20 per million:</p>
   <div class="formula">call 1:  700 × $4/1M + 100 × $20/1M = $0.0028 + $0.0020 = $0.0048
 call 2:  900 × $4/1M +  80 × $20/1M = $0.0036 + $0.0016 = $0.0052
 total                                                     $0.0100</div>
@@ -102,12 +102,14 @@ total                                                     $0.0100</div>
   <h3>The loop in your code</h3>
   <ol class="steps">
     <li>Send the messages and the <code>tools</code> list.</li>
-    <li>If <code>stop_reason</code> is not <code>"tool_use"</code>, you are done: join the text blocks.</li>
-    <li>Otherwise append the whole reply as <code>{"role": "assistant", "content": response.content}</code>. The API must see the tool_use blocks your results answer.</li>
-    <li>Run every tool_use block. Make one <code>tool_result</code> per block, with the same id.</li>
-    <li>Append <b>all</b> results as <b>one</b> user message, then go back to step 1. Stop after a fixed number of rounds, such as 5.</li>
+    <li>If <code>message.tool_calls</code> is empty, you are done: <code>message.content</code> is the answer.</li>
+    <li>Otherwise append the assistant message, with its <code>tool_calls</code>. The API must see the calls your results answer.</li>
+    <li>Run every tool call. Append one <code>{"role": "tool", "tool_call_id": call.id, "content": result}</code> per call.</li>
+    <li>Go back to step 1. Stop after a fixed number of rounds, such as 5.</li>
   </ol>
-  <p><b>Several calls at once.</b> The model may ask for several tools in one reply, or one per round. Answer every tool_use block, always in one message; split results teach it to stop asking in parallel.</p>
+  <pre data-snip="python">messages.append({"role": "assistant", "content": message.content,
+                 "tool_calls": [call.model_dump() for call in message.tool_calls]})</pre>
+  <p><b>Several calls at once.</b> The model may ask for several tools in one reply, or one per round. Answer every call before you ask the model again.</p>
 </section>
 
 <section class="part">
@@ -115,11 +117,11 @@ total                                                     $0.0100</div>
   <p><b>The description matters most.</b> The model decides when to call a tool, and what to send, from its name, description and schema alone. Write it for a new colleague:</p>
   <table class="mini">
     <tr><th>Weak</th><th>Better</th></tr>
-    <tr><td><code>"Gets trains."</code></td><td><code>"Looks up today's trains from Mumbai to one city (Pune, Nashik or Surat). Returns departure times and train names."</code></td></tr>
+    <tr><td><code>"Gets trains."</code></td><td><code>"Today's trains from Mumbai to a city (Pune or Nashik). Returns departure times and train names."</code></td></tr>
     <tr><td>a parameter called <code>q</code></td><td>a parameter called <code>city</code>, described as "Destination city, e.g. Pune"</td></tr>
   </table>
-  <p><b>Errors.</b> When a tool fails, do not crash and do not stay silent. Return a <code>tool_result</code> with <code>"is_error": true</code> and a helpful message:</p>
-  <div class="formula">no timetable for 'Goa'. Known cities: Nashik, Pune, Surat.</div>
+  <p><b>Errors.</b> When a tool fails, do not crash and do not stay silent. Send a <code>tool</code> message whose content is a helpful error:</p>
+  <div class="formula">No timetable for that city. Known: Pune, Nashik.</div>
   <p>The model can then fix its input or explain the problem to the user.</p>
   <p><b>Safety.</b> The model writes tool inputs, and it reads text from users and documents. So treat every input as untrusted:</p>
   <ul>
@@ -129,48 +131,45 @@ total                                                     $0.0100</div>
     <li><b>Limit the rounds.</b> Every round costs time, and on a paid API every round is billed.</li>
   </ul>
   <div class="desi"><b>Hinglish mein</b> Tool ka input model likhta hai, isliye usse untrusted maano. eval kabhi mat chalao, inputs check karo, aur tool ko sirf utni power do jitni kaam ke liye zaroori hai.</div>
-  <p><b>Making it use a tool.</b> The default <code>tool_choice</code> is auto: the model decides.</p>
+  <p><b>Making it use a tool.</b> The default <code>tool_choice</code> is <code>"auto"</code>: the model decides.</p>
   <ul>
-    <li>Forcing a tool with <code>{"type": "any"}</code> or <code>{"type": "tool"}</code> is rejected by Opus 5.5 with a 400 error. Ollama does not support <code>tool_choice</code> at all.</li>
-    <li>Instead, say in the prompt when to use it ("use the calculator for every sum"), and check in code whether a tool_use block came back.</li>
-    <li><code>"strict": true</code> on a tool (with <code>"additionalProperties": false</code> in its schema) makes inputs match the schema exactly.</li>
+    <li><code>tool_choice="required"</code> forces a tool call, but not every service or model supports it.</li>
+    <li>So the lab says in the prompt when to use it ("Use the tools for sums and train times"), and checks in code whether <code>tool_calls</code> came back.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: send the results back.</b> The reply asks <code>toolu_A</code>: <code>get_marks("2041")</code> and <code>toolu_B</code>: <code>calculator("412 / 500 * 100")</code>. The tools return "412/500" and "82.4". What do you send?</p>
-  <pre data-snip="json">{"role": "user", "content": [
-  {"type": "tool_result", "tool_use_id": "toolu_A", "content": "412/500"},
-  {"type": "tool_result", "tool_use_id": "toolu_B", "content": "82.4"}
-]}</pre>
-  <p>Answer: <b>one</b> user message with two results, each with its own id. The assistant message with the two tool_use blocks goes just before it.</p>
-  <p><b>Example 2: a three-round loop.</b> A question needs three calls: 800 in + 60 out, 1,000 + 60, then 1,200 + 120. What does it cost?</p>
+  <p><b>Example 1: send the results back.</b> The reply asks <code>call_A</code>: <code>get_marks("2041")</code> and <code>call_B</code>: <code>calculator("412 / 500 * 100")</code>. The tools return "412/500" and "82.4". What do you send?</p>
+  <pre data-snip="json">{"role": "tool", "tool_call_id": "call_A", "content": "412/500"}
+{"role": "tool", "tool_call_id": "call_B", "content": "82.4"}</pre>
+  <p>Answer: <b>two</b> tool messages, each with its own id. The assistant message with the two tool calls goes just before them.</p>
+  <p><b>Example 2: a three-round loop.</b> A question needs three calls: 800 in + 60 out, 1,000 + 60, then 1,200 + 120. What does it cost at $4 / $20 per million?</p>
   <table class="mini">
-    <tr><th>Call</th><th>Opus 5.5 working</th><th>Cost</th></tr>
+    <tr><th>Call</th><th>Working</th><th>Cost</th></tr>
     <tr><td>1</td><td>800 × $4/1M + 60 × $20/1M</td><td>$0.0044</td></tr>
     <tr><td>2</td><td>1,000 × $4/1M + 60 × $20/1M</td><td>$0.0052</td></tr>
     <tr><td>3</td><td>1,200 × $4/1M + 120 × $20/1M</td><td>$0.0072</td></tr>
     <tr><td>Total</td><td>3,000 in + 240 out</td><td>$0.0168</td></tr>
   </table>
-  <p>Answer: <b>$0.0168</b> on Opus 5.5. On Haiku 5.5 the same tokens cost 3,000 × $0.10/1M + 240 × $0.50/1M = <b>$0.00042</b>.</p>
+  <p>Answer: <b>$0.0168</b>. On a small model at $0.10 / $0.50 the same tokens cost 3,000 × $0.10/1M + 240 × $0.50/1M = <b>$0.00042</b>.</p>
   <p><b>Example 3 (interview style): what does the safe calculator return?</b></p>
   <table class="mini">
-    <tr><th>Model sends</th><th>Tool result</th><th>is_error</th></tr>
-    <tr><td><code>(5 + 3) * 2</code></td><td>16</td><td>no</td></tr>
-    <tr><td><code>7 / 2</code></td><td>3.5</td><td>no</td></tr>
-    <tr><td><code>5 / 0</code></td><td>Error: division by zero</td><td>yes</td></tr>
-    <tr><td><code>2 ** 10</code></td><td>Error: only numbers, + - * / and brackets are allowed</td><td>yes</td></tr>
+    <tr><th>Model sends</th><th>Tool result</th></tr>
+    <tr><td><code>(5 + 3) * 2</code></td><td>16</td></tr>
+    <tr><td><code>7 / 2</code></td><td>3.5</td></tr>
+    <tr><td><code>5 / 0</code></td><td>Error: division by zero. ...</td></tr>
+    <tr><td><code>2 ** 10</code></td><td>Error: only numbers and + - * / are allowed. ...</td></tr>
   </table>
   <p>Answer: the last one fails because <code>**</code> is not on the allowed list. Allowing only what you need is the safety rule.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab first tries both tools by hand, including a dangerous input and a division by zero. Then it runs the loop with the model, printing each request, result and token count.</p>
-  <p>It runs free; add <code>--claude</code> for Claude. On <code>qwen2.5:7b</code> the model asked for both tools in one reply and answered 391 rupees. A small model can still slip, so the limit and error messages matter.</p>
+  <p>The lab first tries the calculator by hand: <code>23 * 17</code> gives 391, and a dangerous input is refused. Then it runs the loop and prints each call's <code>finish_reason</code> and each tool request.</p>
+  <p>On the test mock the model asks for one tool per call, so calls 1 and 2 print <code>finish_reason = tool_calls</code> and call 3 prints <code>finish_reason = stop</code>. A real model may ask for both in one call.</p>
   <div data-lab="14_tool_use"></div>
-  <p>Real projects often let the SDK's tool runner (<code>client.beta.messages.tool_runner</code>) run the loop. Tools are also shared as <b>MCP</b> (Model Context Protocol) servers, an open standard many AI apps use.</p>
+  <p>Real projects often let a library run the loop, such as the OpenAI Agents SDK or LangChain. Tools are also shared as <b>MCP</b> (Model Context Protocol) servers, an open standard many AI apps use.</p>
 </section>
 
 <section class="part">
@@ -188,18 +187,18 @@ total                                                     $0.0100</div>
   <ul class="traps">
     <li><b><code>eval</code> on model output.</b> Parse and validate; allow only what the tool needs.</li>
     <li><b>Forgetting the assistant message.</b> Without the reply that asked, your ids match nothing and the API rejects it.</li>
-    <li><b>One message per result.</b> All results for one reply go in one user message.</li>
+    <li><b>Reading arguments as a dict.</b> They are a JSON string; use <code>json.loads</code>.</li>
+    <li><b>Skipping a call.</b> Every tool call needs its own <code>tool</code> message, or the API rejects the next request.</li>
     <li><b>No round limit.</b> Stop after a fixed number and tell the user.</li>
     <li><b>Vague descriptions.</b> Wrong tool or odd inputs? Fix the description first.</li>
-    <li><b>Forcing the tool.</b> Fails on Opus 5.5. Ask in the prompt.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "The model asks, your code acts, the id ties them together, and the loop ends at end_turn."</div>
+  <div class="callout note"><b>Memory hook</b> "The model asks, your code acts, the id ties them together, and the loop ends at stop."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use with Claude</a> (Claude docs) - the official guide to tool definitions, tool_use and tool_result blocks</li>
+    <li><a href="https://platform.openai.com/docs/guides/function-calling">Function calling</a> (OpenAI docs) - the official guide to tools, tool_calls and tool messages</li>
     <li><a href="https://docs.ollama.com/capabilities/tool-calling">Tool calling</a> (Ollama docs) - tool calls with a free local model</li>
     <li><a href="https://www.anthropic.com/research/writing-tools-for-agents">Writing effective tools for AI agents</a> (Anthropic) - how to name, describe and test tools so models call them well</li>
     <li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">What is the Model Context Protocol (MCP)?</a> (modelcontextprotocol.io) - the open standard for sharing tools between apps and models</li>

@@ -19,8 +19,7 @@ Write for them:
 - Be honest. Do not invent statistics, benchmark scores, salaries, dates or quotes. Say "often",
   "usually" or "for example" instead of a made-up number. Every number in a worked example must be
   correct; the lab prints the same numbers and the test checks them.
-- Today is November 2026. Do not describe anything as "new" or "latest" except the Claude model
-  facts in section 6.
+- Today is November 2026. Do not describe anything as "new" or "latest".
 
 ## 2. Files
 
@@ -82,7 +81,7 @@ Building blocks you may use (all styled already):
 - `<div class="callout note">`, `<div class="callout tip">`, `<div class="callout warn">`, each starting with `<b>Title</b>`
 - `<p class="why">` a one-paragraph aside with a soft left rule
 - `<ul class="clues"><li><span class="clue">...</span><span class="tech">...</span></li></ul>` a "when you see X → do Y" list
-- `<pre data-snip="bash">pip install anthropic</pre>` a short copyable snippet (bash, python, json).
+- `<pre data-snip="bash">pip install openai</pre>` a short copyable snippet (bash, python, json).
   Python snippets over 5 lines must come from a lab via `data-lab` instead, so they are tested.
 - Links: `<a href="#lesson-<id>">`, `<a href="#lab-<id>">`, or the pages `#roadmap #setup #labs
   #glossary #revision #interview #sources`. External links use full `https://` URLs; only link to
@@ -128,76 +127,79 @@ lab. Notes teach: say *why*, not only *what*.
 ## 6. Labs
 
 A lab is one self-contained Python file in `labs/`, named `NN_short_name.py` (NN from the table
-below). It starts with exactly this header (the website reads it):
+below). No shared helper module: every file can be copied and run on its own. It starts with this
+short header (the website reads it; there is no docstring):
 
 ```python
-"""Lab NN · Title in a few words
-
-What it shows: one or two sentences.
-Run it:  python3 NN_short_name.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab NN · Title in a few words
+# What: one sentence saying what the lab shows.
+# Run: python3 NN_short_name.py "optional argument"        (only when the command is not just the file)
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-<lesson id>
 ```
-Model labs use `Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page`.
+`tools/build.py` takes the title from line 1, the one-liner from `# What:`, the command from
+`# Run:` (default `python3 <file>`), and treats a file as a **model lab** when it has a top-level
+`from openai import` line (otherwise it is a Python-only lab).
 
+Style (the reader asked for clean files):
+- Minimal comments: only where a line is genuinely not obvious (a security reason, a non-obvious
+  number). No step-by-step narration comments, no docstrings on small functions.
+- Meaningful names (`question`, `reply`, `tool_calls`), never a/b/x.
 - Standard library only for offline labs (no numpy). No imports between labs.
-- Under 170 lines; aim for 60 to 120. Plain, beginner-readable code with comments that explain *why*.
-- Print the working step by step ("Step 1: ..."), with the same numbers as the lesson.
+- Short: aim for 20 to 60 lines, at most about 110. Print only what teaches: the question, the
+  answer, and the one thing the lab is about. No cost tables or long step lists.
 - Deterministic: use `random.seed(...)` if you use randomness. Read data with
   `pathlib.Path(__file__).parent / "data" / ...`.
 - Interactive labs must also work when stdin ends (catch `EOFError`) and must have a `.stdin` test file.
 - Write `labs/tests/NN_short_name.expect`: 4 to 10 lines that must appear in the output, chosen so a
   wrong calculation fails the test.
 
-**Model labs are free by default.** They talk to a model on the reader's laptop through Ollama,
-which accepts the same Messages API format as Claude. Adding `--claude` sends the same requests to
-Claude (paid, needs a key). `labs/llm.py` hides the difference; every model lab uses it:
+**Model labs use the standard `openai` library against a free OpenAI-compatible service**
+(Groq by default; Gemini, OpenRouter or Ollama by changing three settings). Every model lab
+starts with exactly these lines after the header and its other imports:
 
 ```python
-from llm import API_ERRORS, create, describe, explain_error, make_client, text_of, cost_note
+import os
+import sys
 
-client = make_client()          # free: Ollama on this laptop; with --claude: the Claude API
-print(describe())               # says which model this run uses
-try:
-    response = create(client, max_tokens=16000, system="...", messages=[{"role": "user", "content": "..."}])
-except API_ERRORS as e:
-    explain_error(e)            # one friendly sentence: Ollama not running, model not pulled, bad key...
-text = text_of(response)        # joins the text blocks
-print(cost_note(response.usage.input_tokens, response.usage.output_tokens))   # $0 locally, plus the Claude price
+from dotenv import load_dotenv
+from openai import APIError, OpenAI
+
+load_dotenv()   # reads LLM_BASE_URL, LLM_API_KEY and LLM_MODEL from a .env file, if there is one
+
+# A free AI service. The Set up page lists the three values for Groq, Gemini, OpenRouter and Ollama.
+API_KEY = os.environ.get("LLM_API_KEY", "")
+if not API_KEY:
+    sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
+client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=API_KEY)
+MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 ```
-`create()` / `stream()` add `output_config={"effort": "low"}` and the fallback safety net
-(`betas=["server-side-fallback-2026-07-01"], fallbacks="default"`) only on the Claude path.
-Locally, Ollama ignores `output_config.format` (no guaranteed JSON) and `cache_control` (no prompt
-caching) and has no `count_tokens`; its default context window is 4,096 tokens.
+Then call the API directly and catch errors in one line:
+```python
+try:
+    reply = client.chat.completions.create(model=MODEL, messages=[{"role": "user", "content": question}])
+except APIError as error:   # wrong key, free limit used up, unknown model, no internet
+    sys.exit(f"AI service problem: {error.message} (see the Set up page)")
+answer = reply.choices[0].message.content
+```
+- Read `reply.choices[0].message.content`, `reply.choices[0].finish_reason` (`stop`, `length`,
+  `tool_calls`) and `reply.usage.prompt_tokens` / `completion_tokens`.
+- System prompt: a `{"role": "system", ...}` message first in `messages`.
+- Tools: `{"type": "function", "function": {"name", "description", "parameters": <JSON Schema>}}`.
+  Loop while `message.tool_calls`: append `{"role": "assistant", "content": message.content,
+  "tool_calls": [call.model_dump() for call in message.tool_calls]}`, then one
+  `{"role": "tool", "tool_call_id": call.id, "content": "..."}` per call; arguments come as a JSON
+  string (`json.loads(call.function.arguments)`). Always keep a step limit.
+- JSON: `response_format={"type": "json_object"}` with the schema in the system prompt (the word
+  JSON must appear in the messages), then `json.loads` and check the fields in Python.
+- Streaming: `stream=True`, then `for chunk in stream:` and `chunk.choices[0].delta.content`
+  (check `chunk.choices` is not empty and the piece is not None).
+- Do not send provider-specific fields. The key is read from the environment or `.env`; never
+  print it, never put it in code. `labs/.env.example` and `labs/.gitignore` (with `.env`) ship
+  with the labs.
 
-Facts about the API that labs and lessons must respect (current Claude models, November 2026):
-- Model IDs and prices per million tokens (input / output): `claude-opus-5-5` $4 / $20 (default),
-  `claude-sonnet-5-5` $2 / $10, `claude-haiku-5-5` $0.10 / $0.50, `claude-fable-5-2` $8 / $40.
-  Context window 1M tokens for these. Use only these exact IDs.
-- `response.content` is a list of blocks. On Opus 5.5 thinking is always on, so the first block is
-  usually a `thinking` block with empty text. **Never read `content[0].text`**; join the text blocks.
-- `temperature`, `top_p` and `top_k` are rejected on current models. Teach temperature as an idea
-  (lesson "generation"), but never send it.
-- No assistant "prefill" (the last message must not be an assistant message). No `budget_tokens`,
-  no `thinking: {"type": "disabled"}`. Control depth with `output_config={"effort": "low" | "medium" | "high"}`.
-- `tool_choice` `{"type": "any"}` or `{"type": "tool"}` is rejected on Opus 5.5: use the default
-  (auto) and ask for the tool in the prompt.
-- `stop_reason` is one of `end_turn`, `max_tokens`, `tool_use`, `refusal`, `pause_turn`, `stop_sequence`.
-- Structured output: `client.beta.messages.parse(..., output_format=SomePydanticModel, betas=[...], fallbacks="default")`
-  then `response.parsed_output`, or `output_config={"format": {"type": "json_schema", "schema": {...}}}`.
-- Tool loop: append `{"role": "assistant", "content": response.content}`, run each `tool_use` block,
-  send all results back in **one** user message of `{"type": "tool_result", "tool_use_id": block.id,
-  "content": "..."}` blocks; loop while `stop_reason == "tool_use"`.
-- `response.usage.input_tokens` / `.output_tokens` give the bill; print the cost of each call.
-- Catch `anthropic.AuthenticationError` (print: set your key, see the Set up page),
-  `anthropic.APIConnectionError` (check the internet) and `anthropic.RateLimitError`, then exit
-  with a friendly message instead of a traceback.
-- The key is read from the environment. Never print it, never put it in code.
-
-Model labs are tested against `tools/mock_claude.py` in both modes (no key, no cost), and with
-`tools/test_labs.py --live` against the real local model; read the mock's docstring to know
-what the fake replies look like, and write the `.expect` lines about your own printed labels and the
-mock's text (for example `stop_reason: end_turn`, `(mock reply)`), not about real Claude wording.
+Model labs are tested against `tools/mock_openai.py` (no key, no cost, never the local Ollama);
+read its docstring to know what the fake replies look like, and write the `.expect` lines about
+your own printed labels and the mock's text (for example `(mock reply)`, `finish_reason: stop`).
 
 ## 7. Checks to run before you finish
 
@@ -205,8 +207,7 @@ mock's text (for example `stop_reason: end_turn`, `(mock reply)`), not about rea
 python3 tools/build.py --check                     # metadata, links, data-lab and data-tracer references
 node tools/test_tracers.js <tracer id>             # player frames
 python3 tools/test_labs.py <lab id>                # offline labs
-python3 tools/test_labs.py --python "$AI_LABS_PYTHON" <lab id>   # model labs (a venv with anthropic)
-python3 tools/test_labs.py --python "$AI_LABS_PYTHON" --live <lab id>   # the same on the real local model
+python3 tools/test_labs.py --python "$AI_LABS_PYTHON" <lab id>   # model labs (a venv with openai and python-dotenv)
 ```
 `build.py --check` warns about links to lessons that other people are still writing; those are fine
 if the id is in the curriculum table. Everything else must be clean.

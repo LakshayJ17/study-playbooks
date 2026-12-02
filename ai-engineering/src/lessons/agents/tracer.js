@@ -32,7 +32,7 @@ TRACE.register('agents', {
     ];
     const conv = () => msgs.map(m => Object.assign({}, m, { cls: m.cls === 'cur' ? '' : m.cls }));
     let sent = 0;
-    const v = n => ({ step: `${n} of ${max}`, 'messages in conversation': msgs.length - 1, 'messages sent so far': sent });
+    const v = n => ({ step: `${n} of ${max}`, 'messages in conversation': msgs.length, 'messages sent so far': sent });
     const frames = [{
       note: `The loop starts with the task and a list of tools. Your code, not the model, enforces a <b>step budget of ${max}</b>: at most ${max} calls to the model.`,
       msgsLabel: 'the conversation', msgs: conv(),
@@ -52,12 +52,12 @@ TRACE.register('agents', {
         });
         return frames;
       }
-      const count = msgs.length - 1;   // the system prompt is sent separately
+      const count = msgs.length;   // the system message is the first item in the list
       sent += count;
       if (st.answer) {
-        msgs.push({ role: 'assistant', title: 'assistant · stop_reason: end_turn', text: st.answer, cls: 'ans' });
+        msgs.push({ role: 'assistant', title: 'assistant · finish_reason: stop', text: st.answer, cls: 'ans' });
         frames.push({
-          note: `Step ${stepNo}: the whole conversation (${count} messages) is sent again. This time the model needs no tool and writes the answer, so stop_reason is <b>end_turn</b> and the loop ends.`,
+          note: `Step ${stepNo}: the whole conversation (${count} messages) is sent again. This time the model needs no tool and writes the answer, so there are no tool calls, finish_reason is <b>stop</b> and the loop ends.`,
           msgsLabel: 'the conversation', msgs: conv(),
           vars: v(stepNo),
           done: true, result: `answered in ${stepNo} of ${max} steps`, resultLabel: 'Agent'
@@ -67,16 +67,16 @@ TRACE.register('agents', {
       const call = `${st.name}(${st.args})`;
       const repeat = last === call;
       last = call;
-      msgs.push({ role: 'assistant', title: 'assistant · stop_reason: tool_use', text: call, cls: 'cur' });
+      msgs.push({ role: 'assistant', title: 'assistant · finish_reason: tool_calls', text: call, cls: 'cur' });
       frames.push({
-        note: `Step ${stepNo}: send the whole conversation (${count} message${count > 1 ? 's' : ''}). The model chooses the next action itself: it asks for <b>${st.name}</b>, so stop_reason is tool_use.` +
+        note: `Step ${stepNo}: send the whole conversation (${count} message${count > 1 ? 's' : ''}). The model chooses the next action itself: it asks for <b>${st.name}</b>, so finish_reason is tool_calls.` +
           (repeat ? ' This is the <b>same call as last time</b>: often a sign the agent is stuck, and a good stopping rule.' : ''),
         msgsLabel: 'the conversation', msgs: msgs.slice(),
         vars: v(stepNo)
       });
-      msgs.push({ role: 'tool', title: `tool_result from your code (${st.name})`, text: st.result, cls: 'ok' });
+      msgs.push({ role: 'tool', title: `tool message from your code (${st.name})`, text: st.result, cls: 'ok' });
       frames.push({
-        note: `Your code runs ${st.name}, checks its input, and adds the result to the conversation as a tool_result. ` +
+        note: `Your code runs ${st.name}, checks its input, and adds the result to the conversation as a <code>tool</code> message with the same id. ` +
           (stepNo < max ? `Then the loop goes round again: ${max - stepNo} step${max - stepNo > 1 ? 's' : ''} left.` : 'That was the last step the budget allows.'),
         msgsLabel: 'the conversation', msgs: conv(),
         vars: v(stepNo)

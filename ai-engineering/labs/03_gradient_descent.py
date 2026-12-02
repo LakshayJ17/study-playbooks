@@ -1,23 +1,17 @@
-"""Lab 03 · Gradient descent by hand
-
-What it shows: fits "marks = w x hours" to three students by repeatedly stepping w downhill
-    on the loss, prints every step, compares learning rates, then adds a bias b.
-Run it:  python3 03_gradient_descent.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 03 · Gradient descent by hand
+# What: Fits "marks = w x hours" to three students by repeatedly stepping w downhill on the loss, prints every step, compares learning rates, then adds a bias b.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-gradient-descent
 
 hours = [1, 2, 3]   # hours each student studied (the input x)
 marks = [2, 4, 6]   # marks out of 10 they scored (the answer y we want to predict)
 
 
 def loss(w, b=0.0, ys=marks):
-    """Mean squared error: average of (prediction - answer) squared."""
     errors = [(w * x + b) - y for x, y in zip(hours, ys)]
     return sum(e * e for e in errors) / len(errors)
 
 
 def gradients(w, b=0.0, ys=marks):
-    """Slope of the loss for w and for b. Calculus gives: average of 2 x error x input."""
     errors = [(w * x + b) - y for x, y in zip(hours, ys)]
     n = len(errors)
     grad_w = sum(2 * e * x for e, x in zip(errors, hours)) / n

@@ -72,10 +72,10 @@ milk    0.860 to 1</div>
   <p><b>The situation.</b> Suppose you build a bot that drafts replies to customer emails for an online shop.</p>
   <ol class="steps">
     <li>10,000 emails a day, about 1,000 tokens in and 400 out each.</li>
-    <li>On Opus 5.5: input 10 million × $4 = $40, output 4 million × $20 = $80. <b>$120 a day</b>.</li>
+    <li>At $4 in and $20 out per million: input 10 million × $4 = $40, output 4 million × $20 = $80. <b>$120 a day</b>.</li>
     <li>Output is under a third of the tokens but two thirds of the bill.</li>
     <li>You ask for replies "under 150 words" (about 200 tokens). Output falls to $40.</li>
-    <li>The day costs $80. <code>max_tokens</code> stays at 1,000 as a ceiling, and you check <code>stop_reason</code> for cut-offs.</li>
+    <li>The day costs $80. <code>max_tokens</code> stays at 1,000 as a ceiling, and you check <code>finish_reason</code> for cut-offs.</li>
   </ol>
   <p><b>The lesson.</b> Shorter answers save the most money and time, because output tokens are the slow, costly ones.</p>
 </section>
@@ -96,7 +96,7 @@ milk    0.860 to 1</div>
     <tr><td>high temperature</td><td>more surprising, more mistakes</td><td>brainstorming</td></tr>
     <tr><td>top-k, top-p</td><td>removes the long tail of very unlikely tokens</td><td>used together with temperature</td></tr>
   </table>
-  <div class="callout warn"><b>Claude chooses its own sampling</b> Current Claude models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>. Steer with the prompt (<a href="#lesson-prompting">Prompt engineering</a>) and get fixed formats with <a href="#lesson-structured-output">structured output</a>. Open models you run yourself, such as through Hugging Face <code>transformers</code>, still take these settings.</div>
+  <div class="callout warn"><b>Not every model takes these settings</b> The chat API in the labs accepts <code>temperature</code> and <code>top_p</code> (it has no <code>top_k</code>). Current Claude models reject all three and choose their own sampling. Either way, steer with the prompt (<a href="#lesson-prompting">Prompt engineering</a>) and get fixed formats with <a href="#lesson-structured-output">structured output</a>. Open models you run yourself, such as through Hugging Face <code>transformers</code>, still take these settings.</div>
 </section>
 
 <section class="part">
@@ -105,13 +105,13 @@ milk    0.860 to 1</div>
     <li><b>Reading is fast.</b> All prompt tokens go through the model together, in parallel (<a href="#lesson-attention">Attention</a>).</li>
     <li><b>Writing is slow.</b> Each new token needs its own pass, because it depends on the one before. 500 tokens = 500 passes.</li>
   </ul>
-  <p>So output tokens usually cost more. Opus 5.5: $4 per million in, $20 per million out. 2,000 in and 500 out costs:</p>
+  <p>So output tokens usually cost more. Say $4 per million in, $20 per million out. 2,000 in and 500 out costs:</p>
   <div class="formula">input  : 2,000 × $4  ÷ 1,000,000 = $0.008
 output :   500 × $20 ÷ 1,000,000 = $0.010
 total                            = $0.018</div>
   <p>The answer is a fifth of the tokens but more than half the cost. Two API settings follow:</p>
   <ul>
-    <li><code>max_tokens</code> is the length limit. The answer stops there, with <code>stop_reason</code> <code>max_tokens</code>.</li>
+    <li><code>max_tokens</code> is the length limit. The answer stops there, with <code>finish_reason</code> <code>"length"</code> instead of <code>"stop"</code>.</li>
     <li><b>Streaming</b> shows each token as soon as it is written.</li>
   </ul>
   <div class="desi"><b>Hinglish mein</b> Prompt padhna fast hai, saare tokens ek saath jaate hain. Likhna slow hai, har naya token alag pass maangta hai. Isliye output tokens mehenge hote hain. Chhota jawab maango, bill aur time dono bachenge.</div>
@@ -158,7 +158,7 @@ tea 0.410   coffee 0.249   milk 0.194   water 0.092   soup 0.056</div>
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Sending temperature to Claude.</b> Current models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>.</li>
+    <li><b>Assuming every model takes temperature.</b> Current Claude models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>. Check the model's docs.</li>
     <li><b>Expecting identical answers.</b> Sampling varies answers. Need a fixed format? Use structured output and check it.</li>
     <li><b><code>max_tokens</code> too low.</b> Answers stop mid-sentence. It is a ceiling; you pay only for tokens written.</li>
     <li><b>Testing once.</b> One good run does not promise the next. Repeat each case.</li>

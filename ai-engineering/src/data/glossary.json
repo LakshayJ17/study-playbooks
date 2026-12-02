@@ -21,7 +21,7 @@
  },
  {
   "term": "API key",
-  "def": "A secret string that identifies your account to an API. Keep it in an environment variable such as <code>ANTHROPIC_API_KEY</code> on a server, never in code, Git or a web page.",
+  "def": "A secret string that identifies your account to an API. Keep it in an environment variable such as <code>LLM_API_KEY</code> (or a <code>.env</code> file kept out of Git), never in code, Git or a web page.",
   "see": "first-call"
  },
  {
@@ -36,7 +36,7 @@
  },
  {
   "term": "Batch processing",
-  "def": "Sending many requests together to be answered later instead of at once. The Claude Message Batches API costs about 50% of the normal price; most batches finish within an hour; results come within 24 hours, and any request not processed by then expires.",
+  "def": "Sending many requests together to be answered later instead of at once. OpenAI's Batch API, for example, costs 50% of the normal price, and results arrive within 24 hours. Good for work nobody waits for.",
   "see": "production"
  },
  {
@@ -56,7 +56,7 @@
  },
  {
   "term": "Context window",
-  "def": "The most tokens a model can handle in one request, counting the prompt and the reply. Current Claude models accept up to 1 million tokens.",
+  "def": "The most tokens a model can handle in one request, counting the prompt and the reply. Many hosted models accept 100,000 tokens or more; Ollama's default is 4,096.",
   "see": "tokens"
  },
  {
@@ -76,8 +76,8 @@
  },
  {
   "term": "Effort",
-  "def": "A Claude API setting such as <code>output_config={\"effort\": \"low\"}</code>, with levels from low up to max, that controls how much the model thinks and writes. Low effort is quicker and cheaper for simple tasks.",
-  "see": "first-call"
+  "def": "A setting on reasoning models, such as <code>reasoning_effort</code> (<code>low</code>, <code>medium</code> or <code>high</code>), that controls how much the model thinks before it answers. Low effort is quicker and cheaper for simple tasks. Not every service accepts it.",
+  "see": "prompting"
  },
  {
   "term": "Embedding",
@@ -201,7 +201,7 @@
  },
  {
   "term": "max_tokens",
-  "def": "The most output tokens a reply may use. It is a ceiling, not a target; if a reply reaches it, <code>stop_reason</code> is <code>max_tokens</code> and the text is cut off.",
+  "def": "The most output tokens a reply may use. It is a ceiling, not a target; if a reply reaches it, <code>finish_reason</code> is <code>length</code> and the text is cut off.",
   "see": "first-call"
  },
  {
@@ -211,7 +211,7 @@
  },
  {
   "term": "Messages",
-  "def": "A Claude API conversation is a list of messages, each with a role (<code>user</code> or <code>assistant</code>) and content. On current models the last message must come from the user.",
+  "def": "A Chat Completions conversation is a list of messages, each with a role (<code>system</code>, <code>user</code>, <code>assistant</code> or <code>tool</code>) and content. The system message comes first; the whole list is sent on every call.",
   "see": "first-call"
  },
  {
@@ -261,7 +261,7 @@
  },
  {
   "term": "Prompt caching",
-  "def": "Reusing the processed start of a prompt that repeats exactly. Cache writes cost about 1.25 × the input price and reads about 0.1 × on most models (Opus 5.5 lists $0.20 per million, which is 0.05 ×); check <code>usage.cache_read_input_tokens</code>.",
+  "def": "Reusing the processed start of a prompt that repeats exactly. Cached input tokens cost less (often 50% to 90% off) and many services cache long prompts automatically; check <code>usage.prompt_tokens_details.cached_tokens</code>.",
   "see": "production"
  },
  {
@@ -311,7 +311,7 @@
  },
  {
   "term": "Retry with backoff",
-  "def": "Trying a failed request again after waiting longer each time, for example 1, then 2, then 4 seconds. The Anthropic Python SDK retries twice by default.",
+  "def": "Trying a failed request again after waiting longer each time, for example 1, then 2, then 4 seconds. The openai Python library retries twice by default.",
   "see": "production"
  },
  {
@@ -330,8 +330,8 @@
   "see": "softmax"
  },
  {
-  "term": "Stop reason",
-  "def": "Why a reply ended: <code>end_turn</code> (finished), <code>max_tokens</code> (cut off), <code>tool_use</code> (wants a tool), <code>refusal</code>, <code>pause_turn</code> or <code>stop_sequence</code>.",
+  "term": "Finish reason",
+  "def": "Why a reply ended, in <code>choices[0].finish_reason</code>: <code>stop</code> (finished), <code>length</code> (cut off at max_tokens), <code>tool_calls</code> (wants a tool) or <code>content_filter</code> (removed by a safety filter).",
   "see": "first-call"
  },
  {
@@ -356,13 +356,13 @@
  },
  {
   "term": "Temperature",
-  "def": "A sampling setting that divides the logits before softmax: below 1 makes the top token more likely, above 1 spreads the choice out. Current Claude models do not accept it as a parameter.",
+  "def": "A sampling setting that divides the logits before softmax: below 1 makes the top token more likely, above 1 spreads the choice out. Chat Completions accepts it as <code>temperature</code>; the labs leave each service's default.",
   "see": "generation"
  },
  {
   "term": "Thinking",
-  "def": "Reasoning a model does before its visible answer. On Opus 5.5 it is always on and arrives as a <code>thinking</code> block, so join only the text blocks to get the answer.",
-  "see": "first-call"
+  "def": "Reasoning a model does before its visible answer. Reasoning models such as gpt-oss-120b think privately first; the hidden thinking tokens are usually billed as output.",
+  "see": "prompting"
  },
  {
   "term": "Time to first token (TTFT)",
@@ -411,7 +411,7 @@
  },
  {
   "term": "Ollama",
-  "def": "Free software that downloads open-weight models and runs them on your own computer. It accepts requests in the same Messages API format as Claude, so the playbook's labs use it to stay free.",
+  "def": "Free software that downloads open-weight models and runs them on your own computer. It accepts the same OpenAI-style Chat Completions requests as hosted services, at <code>http://localhost:11434/v1</code>, so the labs can use it with no key.",
   "see": "first-call"
  },
  {

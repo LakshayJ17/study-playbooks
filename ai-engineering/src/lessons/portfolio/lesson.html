@@ -13,7 +13,7 @@
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>Here is how logs become README numbers. Suppose you ran your notes bot (project 2 below) on 50 eval questions on Opus 5.5. These numbers show the arithmetic; use your own.</p>
+  <p>Here is how logs become README numbers. Suppose you ran your notes bot (project 2 below) on 50 eval questions on a paid model at $4 input / $20 output per million. These numbers show the arithmetic; use your own.</p>
   <div class="formula">correct answers:        43 of 50          → 43 ÷ 50 = 0.86 = 86%
 right chunk in top 3:   46 of 50          → recall@3 = 92%
 tokens for all 50:      210,000 in, 15,000 out
@@ -56,10 +56,10 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
 <section class="part">
   <h3>Five portfolio projects</h3>
   <p>Do them in order; each reuses the one before. Two or three finished beat five half-done.</p>
-  <p><b>All five can be built for free</b> with the local model from the labs (<code>labs/llm.py</code>).</p>
+  <p><b>All five can be built for free</b> with the free services from the labs (Groq, Gemini, OpenRouter or Ollama), set in <code>.env</code>.</p>
   <ul>
     <li>Print what the same tokens would cost on a paid API: "free on a laptop, about $0.02 a question hosted" is a trade-off interviewers like.</li>
-    <li>If you add <code>--claude</code> for a final eval run, report both scores.</li>
+    <li>If you run the final eval on two services, report both scores.</li>
   </ul>
 
   <h4>1. Terminal chatbot with cost tracking</h4>
@@ -131,8 +131,8 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
   <p><b>Spec.</b> Put project 2 or 3 behind a small web API with a simple page, a login, prompt caching, guardrails and logs. Run it where others can try it, or record a short demo video.</p>
   <p><b>Builds on.</b> <a href="#lesson-production">Shipping to production</a> (<a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-22_guardrails">lab 22</a>).</p>
   <ol>
-    <li>A FastAPI endpoint that works on your laptop, key from an environment variable.</li>
-    <li>A cache mark on the fixed prompt, with <code>cache_read_input_tokens</code> above 0 on the second call.</li>
+    <li>A FastAPI endpoint that works on your laptop, key from a <code>.env</code> file that is never committed.</li>
+    <li>A fixed prompt placed first, with <code>usage.prompt_tokens_details.cached_tokens</code> above 0 on the second call, where the service reports caching.</li>
     <li>Guardrails on input and output, masking in the logs.</li>
     <li>A login and a per-user daily limit.</li>
     <li>Deploy, then measure 20 requests.</li>
@@ -157,7 +157,7 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
     <li><b>Cost per query and latency</b>, measured, with the model name.</li>
     <li><b>What you would do next</b>: two or three honest lines about limits and ideas.</li>
   </ol>
-  <svg viewBox="0 0 640 235" width="100%" role="img" aria-label="An example architecture diagram for the notes bot: your notes go to chunk and embed, then to a vector index, then to Claude, then to an answer with citations. The user's question goes into the vector index, which finds the top 3 chunks.">
+  <svg viewBox="0 0 640 235" width="100%" role="img" aria-label="An example architecture diagram for the notes bot: your notes go to chunk and embed, then to a vector index, then to the model, then to an answer with citations. The user's question goes into the vector index, which finds the top 3 chunks.">
     <rect class="d-box" x="10" y="40" width="108" height="46" rx="6"/>
     <text class="d-text" x="64" y="68" text-anchor="middle">Your notes</text>
     <text class="d-muted" x="64" y="104" text-anchor="middle">text files</text>
@@ -167,7 +167,7 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
     <rect class="d-hl" x="266" y="40" width="108" height="46" rx="6"/>
     <text class="d-text" x="320" y="68" text-anchor="middle">Vector index</text>
     <rect class="d-box" x="394" y="40" width="108" height="46" rx="6"/>
-    <text class="d-text" x="448" y="68" text-anchor="middle">Claude</text>
+    <text class="d-text" x="448" y="68" text-anchor="middle">The model</text>
     <text class="d-muted" x="448" y="104" text-anchor="middle">answers from them</text>
     <rect class="d-ok" x="522" y="40" width="108" height="46" rx="6"/>
     <text class="d-text" x="576" y="68" text-anchor="middle">Answer [1]</text>
@@ -193,7 +193,7 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
 <section class="part">
   <h3>Honest resume bullets</h3>
   <p>One bullet says what you built, how, and what you measured. Here are two <b>templates</b>; replace every bracket with your own measured number, or leave the claim out.</p>
-  <div class="callout tip"><b>Template 1</b> "Built a question-answering bot over [N] pages of course notes using chunking, embeddings and top-[k] retrieval with Claude; answered [X] of [Y] eval questions correctly ([Z]%) at about $[C] per question."</div>
+  <div class="callout tip"><b>Template 1</b> "Built a question-answering bot over [N] pages of course notes using chunking, embeddings and top-[k] retrieval with [model name]; answered [X] of [Y] eval questions correctly ([Z]%) at about $[C] per question."</div>
   <div class="callout tip"><b>Template 2</b> "Built a job-post extractor that returns schema-validated JSON; measured per-field accuracy on [N] hand-labelled posts ([A]% overall) and compared two models, cutting cost per post from $[P] to $[Q] while accuracy went from [A]% to [B]%."</div>
   <p>Every resume number is an interview question waiting: "How did you measure that? How big was the eval set? What would make it better?"</p>
   <p>If you measured it, answering is easy. If you guessed, it hurts. Small honest numbers beat big vague claims.</p>
@@ -216,7 +216,7 @@ median = the middle (3rd of 5) = 3.0 seconds</div>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: README numbers on a cheap model.</b> 28 of 35 eval questions correct. The 35 questions used 140,000 input and 7,000 output tokens on Haiku 5.5.</p>
+  <p><b>Example 1: README numbers on a cheap model.</b> 28 of 35 eval questions correct. The 35 questions used 140,000 input and 7,000 output tokens on a small model at $0.10 / $0.50 per million.</p>
   <div class="formula">accuracy:  28 ÷ 35 = 0.80 = 80%
 cost:      0.14 million × $0.10 + 0.007 million × $0.50 = $0.014 + $0.0035 = $0.0175
 per question: $0.0175 ÷ 35 = $0.0005</div>

@@ -1,24 +1,17 @@
-"""Lab 20 · LoRA parameter maths
-
-What it shows: counts how many numbers full fine-tuning and LoRA train for a few matrix sizes
-    and ranks, then builds W + A·B for a tiny 4 × 4 matrix with rank 1, printing every step.
-Run it:  python3 20_lora_math.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 20 · LoRA parameter maths
+# What: Counts how many numbers full fine-tuning and LoRA train for a few matrix sizes and ranks, then builds W + A·B for a tiny 4 × 4 matrix with rank 1, printing every step.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-fine-tuning
 
 
 def full_count(d):
-    """Full fine-tuning changes every number in a d x d weight matrix."""
     return d * d
 
 
 def lora_count(d, r):
-    """LoRA trains A (d x r) and B (r x d) instead, and leaves W frozen."""
     return d * r + r * d
 
 
 def matmul_col_row(a, b):
-    """A column (d x 1) times a row (1 x d) gives a d x d matrix: row i is a[i] times b."""
     return [[x * y for y in b] for x in a]
 
 
@@ -27,7 +20,6 @@ def add(m1, m2):
 
 
 def times_vector(m, x):
-    """Matrix times vector: each row's dot product with x."""
     return [sum(w * v for w, v in zip(row, x)) for row in m]
 
 

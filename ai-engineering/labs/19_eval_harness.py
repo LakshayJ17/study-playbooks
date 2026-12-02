@@ -1,12 +1,7 @@
-"""Lab 19 · A small eval harness
-
-What it shows: grades two versions of a help-desk ticket classifier on the same 10 test cases,
-    prints a table for every case, the accuracy of each version and which cases changed.
-    Add --model to also run the cases through a model: free on your laptop (that part needs the
-    free model set up, see the Set up page), or Claude with --model --claude.
-Run it:  python3 19_eval_harness.py        (optional: python3 19_eval_harness.py --model)
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 19 · A small eval harness
+# What: Grades two versions of a help-desk ticket classifier on the same 10 test cases, prints a table for every case, the accuracy of each version and which cases changed.
+# Run: python3 19_eval_harness.py (optional: python3 19_eval_harness.py --model)
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-evals
 import sys
 
 # The test set: (ticket, expected label). Real cases plus edge cases on purpose:
@@ -26,7 +21,6 @@ CASES = [
 
 
 def classify_v1(ticket):
-    """Version 1: one keyword per label, exams checked first."""
     t = ticket.lower()
     if "exam" in t:
         return "exams"
@@ -38,7 +32,6 @@ def classify_v1(ticket):
 
 
 def classify_v2(ticket):
-    """Version 2: more keywords per label, and money questions checked first."""
     t = ticket.lower()
     rules = [("fees", ["fee", "refund", "charge"]),
              ("hostel", ["hostel", "mess", "room"]),
@@ -50,12 +43,10 @@ def classify_v2(ticket):
 
 
 def grade(output, expected):
-    """Exact-match grader: after trimming spaces and capitals, the label must be exactly right."""
     return output.strip().lower() == expected
 
 
 def show_table(columns):
-    """Print one row per case. columns: {name: list of outputs}."""
     print(f"  {'#':>2}  {'ticket':<44}{'expected':<10}" + "".join(f"{name:<14}" for name in columns))
     for i, (ticket, expected) in enumerate(CASES):
         text = (ticket[:38] + "...") if len(ticket) > 41 else (ticket or "(empty)")
@@ -91,33 +82,30 @@ print(f"  fixed by v2:  cases {fixed}")
 print(f"  broken by v2: cases {broken}")
 print(f"  net: {p1} + {len(fixed)} - {len(broken)} = {p2} correct. Read the broken cases before shipping v2.")
 
-# Optional: the same cases through a model. Only this part needs the anthropic package and Ollama
-# (free), or a key with --claude, so the import is here and the rest of the lab runs anywhere.
+# Optional: the same cases through a free AI model. Only this part needs the openai library and a key.
 if "--model" in sys.argv:
-    from llm import prompt_tokens, API_ERRORS, cost_note, create, describe, explain_error, make_client, text_of
+    import os
 
-    client = make_client()
+    from dotenv import load_dotenv
+    from openai import APIError, OpenAI
+
+    load_dotenv()
+    if not os.environ.get("LLM_API_KEY"):
+        sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
+    client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=os.environ["LLM_API_KEY"])
+    MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
     system = ("Classify the student help-desk ticket into exactly one label: fees, exams, hostel or other. "
               "Reply with the label only, in lower case.")
-    outputs, tokens_in, tokens_out = [], 0, 0
-    print()
-    print("Step 4: the same cases through the model, graded the same way")
-    print(" ", describe())
+    outputs = []
     for ticket, _ in CASES:
         try:
-            response = create(
-                client,
-                max_tokens=16000,      # a ceiling, not a target: a paid API bills only the tokens produced
-                system=system,
-                messages=[{"role": "user", "content": ticket or "(empty ticket)"}],   # the API rejects empty text
-            )
-        except API_ERRORS as e:
-            explain_error(e)
-        # The grader stays strict: "Fees" passes after lower-casing, "The label is fees." fails.
-        outputs.append(text_of(response).strip().lower()[:12])
-        tokens_in += prompt_tokens(response.usage)
-        tokens_out += response.usage.output_tokens
+            reply = client.chat.completions.create(model=MODEL, messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": ticket or "(empty ticket)"}])
+        except APIError as error:
+            sys.exit(f"AI service problem: {error.message} (see the Set up page)")
+        outputs.append((reply.choices[0].message.content or "").strip().lower()[:12])   # strict: "The label is fees." fails
+    print()
+    print(f"Step 4: the same cases through {MODEL}, graded the same way")
     show_table({"v2": v2, "model": outputs})
     accuracy_line("model", outputs)
-    print(f"  {len(CASES)} calls, {tokens_in} input and {tokens_out} output tokens")
-    print(f"  {cost_note(tokens_in, tokens_out)}")

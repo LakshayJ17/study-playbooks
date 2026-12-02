@@ -77,13 +77,13 @@ check:    7 + 3 - 2 = 8</div>
 
 <section class="part">
   <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you work on a bank's support chatbot. The team wants to move from Opus 5.5 to Haiku 5.5 to save money. Is Haiku good enough?</p>
+  <p><b>The situation.</b> Suppose you work on a bank's support chatbot. The team wants to move from a large model ($4 / $20 per million) to a small one ($0.10 / $0.50) to save money. Is the small one good enough?</p>
   <ol class="steps">
-    <li>You run the 60-case eval on both. Opus passes 54 (90%); Haiku passes 51 (85%).</li>
-    <li>The per-case table: Haiku fails 4 cases Opus passes, and passes 1 Opus fails. 54 − 4 + 1 = 51.</li>
+    <li>You run the 60-case eval on both. The large model passes 54 (90%); the small one passes 51 (85%).</li>
+    <li>The per-case table: the small model fails 4 cases the large one passes, and passes 1 it fails. 54 − 4 + 1 = 51.</li>
     <li>3 of those 4 failures are loan EMI questions with numbers.</li>
-    <li>You route number-heavy questions to Opus and the rest to Haiku, then run the eval again.</li>
-    <li>If 1 in 10 calls goes to Opus, an average call (1,200 in + 300 out) costs 0.1 × $0.0108 + 0.9 × $0.00027 ≈ $0.0013, about 8 times less than all-Opus.</li>
+    <li>You route number-heavy questions to the large model and the rest to the small one, then run the eval again.</li>
+    <li>If 1 in 10 calls goes to the large model, an average call (1,200 in + 300 out) costs 0.1 × $0.0108 + 0.9 × $0.00027 ≈ $0.0013, about 8 times less than using only the large model.</li>
   </ol>
   <p><b>The lesson.</b> The eval turned "is it good enough?" into a list of exact cases to fix.</p>
 </section>
@@ -166,10 +166,10 @@ v2: 45 + 6 − 2 = 49, and 49 ÷ 60 ≈ 81.7%</div>
 <section class="part">
   <h3>In code</h3>
   <p>The lab is a small eval harness: the 10 cases, both versions, an exact-match grader, the per-case table and the fixed and broken cases. It runs offline.</p>
-  <p>Add <code>--model</code> to also grade a model on the same 10 tickets: free on a local model, or on Claude with <code>--model --claude</code>.</p>
+  <p>Add <code>--model</code> to also grade a model on the same 10 tickets: using the free service named in your <code>.env</code>.</p>
   <div data-lab="19_eval_harness"></div>
   <pre data-snip="bash">python3 19_eval_harness.py --model</pre>
-  <p>Read the table, not only the score. A local model may get some tickets the keyword rules miss, and miss others; the table shows which.</p>
+  <p>Read the table, not only the score. A model may get some tickets the keyword rules miss, and miss others; the table shows which.</p>
   <p>Many teams start just like this, often with <code>pytest</code>. Open-source tools such as promptfoo and Inspect add reports, caching and LLM judges as the test set grows.</p>
 </section>
 
@@ -201,7 +201,7 @@ v2: 45 + 6 − 2 = 49, and 49 ÷ 60 ≈ 81.7%</div>
   <ul>
     <li><a href="https://hamel.dev/blog/posts/evals/">Your AI Product Needs Evals</a> (Hamel Husain) - a practical story of building tests, graders and reading failures</li>
     <li><a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> (Anthropic) - how to grade multi-step agent runs, not just single answers</li>
-    <li><a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a> (Claude docs) - turn &quot;good&quot; into measurable checks, with grader examples</li>
+    <li><a href="https://platform.openai.com/docs/guides/evals">Evals</a> (OpenAI docs) - turn &quot;good&quot; into measurable checks, with grader examples</li>
     <li><a href="https://www.promptfoo.dev/docs/intro/">Promptfoo</a> (docs) - a free open-source tool to run test cases against prompts and compare versions</li>
     <li><a href="https://arxiv.org/abs/2306.05685">Judging LLM-as-a-Judge</a> (arXiv paper) - section 3 covers the biases of a model grader, such as preferring the first answer</li>
   </ul>

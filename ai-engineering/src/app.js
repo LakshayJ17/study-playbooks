@@ -464,15 +464,15 @@
   function viewLabs() {
     const row = lab => `<a class="prow lab" href="#lab-${lab.id}"><span class="num">${esc(lab.num)}</span>
       <span><span class="t">${esc(lab.title)}</span><br><span class="s">${esc(lab.shows)}</span></span>
-      <span class="meta"><span class="pill ${lab.offline ? 'easy' : 'topic'}">${lab.offline ? 'Python only, free' : 'Local model, free'}</span></span></a>`;
+      <span class="meta"><span class="pill ${lab.offline ? 'easy' : 'topic'}">${lab.offline ? 'Python only, free' : 'Free AI model'}</span></span></a>`;
     const off = labs.filter(l => l.offline), api = labs.filter(l => !l.offline);
     return el(`<div class="page">
       <div class="head"><div class="eyebrow">Practise</div><h1>Hands-on labs</h1>
         <p class="lead">${labs.length} small Python programs, one or two per lesson. Each prints its working step by step, so you can compare it with the lesson's numbers. Read the code first, run it, then change one thing and run it again.</p></div>
-      <section class="part"><h3>Two ways to run a lab</h3>${runWays(null)}<p>Labs marked <b>Python only</b> need nothing else. Labs marked <b>Local model</b> need an AI model: a free key (either way) or Ollama (laptop only). See <a href="#setup">Set up</a> for the differences.</p></section>
-      <section class="part"><h3>The helper behind the model labs</h3><p>The labs that talk to a model share one small file, <code>labs/llm.py</code>. It decides where each request goes: to the free model on your laptop, or to Claude when you add <code>--claude</code>. Read it once and every model lab makes sense.</p><pre data-snip="python" data-name="labs/llm.py">${esc(D.helper || '')}</pre></section>
+      <section class="part"><h3>Two ways to run a lab</h3>${runWays(null)}<p>Labs marked <b>Python only</b> need nothing else. Labs marked <b>Free AI model</b> need an AI model: a free key (either way) or Ollama (laptop only). See <a href="#setup">Set up</a> for the differences.</p></section>
+      <section class="part"><h3>How every model lab starts</h3><p>Each model lab is one file you can copy anywhere. Its first lines read three settings, <code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code> and <code>LLM_MODEL</code>, from a <code>.env</code> file (or the environment), then make a client with the standard <code>openai</code> library. Copy <code>.env.example</code> to <code>.env</code> and fill it in once (see <a href="#setup">Set up</a>).</p><pre data-snip="bash" data-name="labs/.env.example">${esc(D.helper || '')}</pre></section>
       <section class="part"><h3>Python only (${off.length})</h3><div class="plist">${off.map(row).join('')}</div></section>
-      <section class="part"><h3>With a local model (${api.length})</h3><div class="plist">${api.map(row).join('') || '<div class="empty">None yet.</div>'}</div></section>
+      <section class="part"><h3>With a free AI model (${api.length})</h3><div class="plist">${api.map(row).join('') || '<div class="empty">None yet.</div>'}</div></section>
     </div>`);
   }
   function viewLab(id) {
@@ -484,7 +484,7 @@
       <div class="head"><div class="crumbs"><a href="#labs">Labs</a><span>/</span><span>Lab ${esc(lab.num)}</span></div>
         <h1>Lab ${esc(lab.num)}: ${esc(lab.title)}</h1>
         <p class="lead">${esc(lab.shows)}</p>
-        <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Local model, free (add --claude for the paid Claude API)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
+        <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Free AI model (a free key or Ollama)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
       <section class="part"><h3>Run it: choose one way</h3>${runWays(lab)}<p class="muted">Needs: ${esc(lab.needs)}</p></section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
@@ -714,9 +714,9 @@
         ${myLabs.length ? `<section class="part"><h3>Try it yourself</h3><ul>${myLabs.map(lab => `<li><a href="#lab-${lab.id}">Lab ${lab.num}: ${esc(lab.title)}</a> ${embedded.has(lab.id) ? '' : ' (full code in the labs chapter)'}</li>`).join('')}</ul></section>` : ''}
       </div>`);
     });
-    html += chapter('labs', `<div class="page"><div class="head"><div class="eyebrow">Practise</div><h1>All labs</h1><p class="lead">Every lab at a glance. Most of the code is printed inside its lesson; the rest, and the shared helper, follow below. The same files are in the labs folder, ready to run.</p></div>
-      <table class="mini"><tr><th>Lab</th><th>What it shows</th><th>Needs</th></tr>${labs.map(lab => `<tr><td><a href="#lab-${lab.id}">${esc(lab.num)} ${esc(lab.title)}</a></td><td>${esc(lab.shows)}</td><td>${lab.offline ? 'Python only' : 'Python + local model'}</td></tr>`).join('')}</table></div>`);
-    html += `<section class="print-chapter" id="lab-helper"><div class="page"><h3>The helper behind the model labs</h3><p>The labs that talk to a model share one small file, <code>labs/llm.py</code>. It decides where each request goes: to the free model on your laptop, or to Claude when you add <code>--claude</code>. Read it once and every model lab makes sense.</p><pre data-snip="python" data-name="labs/llm.py">${esc(D.helper || '')}</pre></div></section>`;
+    html += chapter('labs', `<div class="page"><div class="head"><div class="eyebrow">Practise</div><h1>All labs</h1><p class="lead">Every lab at a glance. Most of the code is printed inside its lesson; the rest, and the settings file, follow below. The same files are in the labs folder, ready to run.</p></div>
+      <table class="mini"><tr><th>Lab</th><th>What it shows</th><th>Needs</th></tr>${labs.map(lab => `<tr><td><a href="#lab-${lab.id}">${esc(lab.num)} ${esc(lab.title)}</a></td><td>${esc(lab.shows)}</td><td>${lab.offline ? 'Python only' : 'Python + free AI model'}</td></tr>`).join('')}</table></div>`);
+    html += `<section class="print-chapter" id="lab-env"><div class="page"><h3>How every model lab starts</h3><p>Each model lab is one file you can copy anywhere. Its first lines read three settings, <code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code> and <code>LLM_MODEL</code>, from a <code>.env</code> file (or the environment), then make a client with the standard <code>openai</code> library. Copy <code>.env.example</code> to <code>.env</code> and fill it in once (see <a href="#setup">Set up</a>).</p><pre data-snip="bash" data-name="labs/.env.example">${esc(D.helper || '')}</pre></div></section>`;
     labs.filter(lab => !embedded.has(lab.id)).forEach(lab => {
       html += `<section class="print-chapter" id="lab-${lab.id}"><div class="page"><div class="head"><div class="eyebrow">Lab ${esc(lab.num)}</div><h2>${esc(lab.title)}</h2><p>${esc(lab.shows)}</p></div><div data-lab="${esc(lab.id)}"></div></div></section>`;
     });

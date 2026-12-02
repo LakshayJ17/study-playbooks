@@ -1,109 +1,60 @@
-"""Lab 27 · An orchestrator and two workers
-
-What it shows: an orchestrator call splits one job into two briefs, two worker prompts write
-    their parts at the same time, and a final call merges them. All agents share one "board"
-    of facts. Then one single call does the same job, so you can compare calls and tokens.
-    Free by default (a model on your laptop); add --claude for Claude.
-Run it:  python3 27_multi_agent.py
-Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
-"""
-import time
+# Lab 27 · An orchestrator and two workers
+# What: An orchestrator splits a job into two briefs, two workers write their parts at the same time, a merger joins them; then one single call does the same job.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-multi-agent
+import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from llm import API_ERRORS, cost_note, create, describe, explain_error, make_client, prompt_tokens, text_of
+from dotenv import load_dotenv
+from openai import APIError, OpenAI
 
-# The shared state: every agent reads the same facts from here, and writes its output back.
-board = {
-    "facts": ("College tech fest 'Udaan', Saturday 14 March, main auditorium. "
-              "9:30 opening, 10:00 coding contest, 13:00 lunch, 14:00 robotics demo, 17:00 prizes. "
-              "Registration fee Rs 100, pay by UPI, last date 10 March, college ID card needed, "
-              "teams of at most 3."),
-    "plan": {},     # the orchestrator writes the two briefs here
-    "drafts": {},   # each worker writes its part here
-}
-JOB = "Write a short WhatsApp notice for students about the fest: the day's schedule and the registration rules."
-WORKERS = {   # worker name -> its own system prompt (its specialty)
-    "schedule": "You write the schedule part of a notice: times and events only, one line each.",
-    "rules": "You write the registration-rules part of a notice: fee, how to pay, last date, who can join.",
-}
-client = make_client()   # free: Ollama on this laptop. With --claude: the Claude API (needs a key)
-usage_log = {}           # agent name -> (input tokens, output tokens)
+load_dotenv()   # reads LLM_BASE_URL, LLM_API_KEY and LLM_MODEL from a .env file, if there is one
+
+# A free AI service. The Set up page lists the three values for Groq, Gemini, OpenRouter and Ollama.
+API_KEY = os.environ.get("LLM_API_KEY", "")
+if not API_KEY:
+    sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
+client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=API_KEY)
+MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
+
+FACTS = ("Tech fest 'Udaan', Saturday 14 March, main auditorium. 9:30 opening, 10:00 coding contest, 13:00 lunch, "
+         "17:00 prizes. Fee Rs 100 by UPI, last date 10 March, college ID needed, teams of at most 3.")
+JOB = "Write a short WhatsApp notice for students: the day's schedule and the registration rules."
+WORKERS = {"schedule": "You write the schedule part of a notice: times and events, one line each.",
+           "rules": "You write the registration rules part of a notice: fee, payment, last date, who can join."}
+tokens_used = {}
 
 
-def call(agent, system, user_text):
-    """One model call. Records its tokens under the agent's name, returns the text."""
+def call(agent, system, text):
     try:
-        response = create(client, max_tokens=16000, system=system,
-                          messages=[{"role": "user", "content": user_text}])
-    except API_ERRORS as e:
-        explain_error(e)
-    usage_log[agent] = (prompt_tokens(response.usage), response.usage.output_tokens)
-    return text_of(response).strip()
+        reply = client.chat.completions.create(model=MODEL, messages=[
+            {"role": "system", "content": system}, {"role": "user", "content": text}])
+    except APIError as error:
+        sys.exit(f"AI service problem: {error.message} (see the Set up page)")
+    tokens_used[agent] = reply.usage.prompt_tokens + reply.usage.completion_tokens
+    return (reply.choices[0].message.content or "").strip()
 
 
-def parse_plan(reply):
-    """Find the lines 'SCHEDULE: ...' and 'RULES: ...'. Model output is untrusted, so check it."""
-    plan = {}
-    for line in reply.splitlines():
-        label, _, brief = line.partition(":")
-        name = label.strip(" *-#").lower()
-        if name in WORKERS and brief.strip():
-            plan[name] = brief.strip()
-    return plan
+plan_text = call("orchestrator", "Reply with exactly two lines: 'SCHEDULE: <brief>' and 'RULES: <brief>'.",
+                 f"Job: {JOB}\nFacts: {FACTS}")
+plan = {}
+for line in plan_text.splitlines():
+    label, _, brief = line.partition(":")
+    if label.strip(" *-#").lower() in WORKERS and brief.strip():
+        plan[label.strip(" *-#").lower()] = brief.strip()
+if len(plan) < 2:   # model output is untrusted: fall back to a fixed split
+    print("The plan did not have both lines, so the code uses its default split.")
+    plan = {"schedule": "List the day's events with times.", "rules": "Explain fee, payment, last date, who can join."}
 
+with ThreadPoolExecutor(max_workers=2) as pool:   # both workers at once: the wait is the slower one
+    drafts = dict(zip(WORKERS, pool.map(lambda name: call(name, WORKERS[name], f"Brief: {plan[name]}\nFacts: {FACTS}"), WORKERS)))
+notice = call("merger", "Join the parts into one clear notice. Keep every time, date and fee.",
+              f"Schedule:\n{drafts['schedule']}\n\nRules:\n{drafts['rules']}")
+print("Multi-agent notice:", notice[:200])
+single = call("single", "You write short, clear notices for college students.", f"Job: {JOB}\nFacts: {FACTS}")
+print("Single-call notice:", single[:200])
 
-print(describe())
-print("Job:", JOB)
-
-print("\nStep 1: the orchestrator splits the job into two briefs")
-plan_reply = call("orchestrator",
-                  "You plan work for two writers. Reply with exactly two lines: "
-                  "'SCHEDULE: <brief for the schedule writer>' and 'RULES: <brief for the rules writer>'.",
-                  f"Job: {JOB}\nFacts: {board['facts']}")
-board["plan"] = parse_plan(plan_reply)
-if len(board["plan"]) < 2:   # a bad plan must not crash the run: fall back to a fixed split
-    print("  the plan did not have both lines, so the code uses its default split")
-    board["plan"] = {"schedule": "List the day's events with their times.",
-                     "rules": "Explain the fee, how to pay, the last date and who can join."}
-for name, brief in board["plan"].items():
-    print(f"  brief for {name}: {brief}")
-
-print("\nStep 2: the two workers write their parts at the same time")
-
-
-def run_worker(name):
-    # A handoff carries only what the worker needs: its brief and the shared facts.
-    text = call(name, WORKERS[name], f"Brief: {board['plan'][name]}\nFacts: {board['facts']}\nAt most 60 words.")
-    board["drafts"][name] = text
-    return name
-
-
-started = time.perf_counter()
-with ThreadPoolExecutor(max_workers=2) as pool:   # two calls in parallel: the wait is the slower one
-    list(pool.map(run_worker, WORKERS))
-print(f"  both workers finished in {time.perf_counter() - started:.1f} s")
-for name in WORKERS:
-    print(f"  draft from {name}: {board['drafts'][name][:120]}")
-
-print("\nStep 3: the orchestrator merges the drafts into one notice")
-notice = call("merger", "You are an editor. Join the parts into one clear notice. Keep every time, date and fee.",
-              f"Schedule part:\n{board['drafts']['schedule']}\n\nRules part:\n{board['drafts']['rules']}")
-print("  " + notice[:300])
-
-print("\nStep 4: the same job as ONE call, for comparison")
-single = call("single", "You write short, clear notices for college students.",
-              f"Job: {JOB}\nFacts: {board['facts']}\nAt most 120 words.")
-print("  " + single[:300])
-
-print("\nStep 5: what each agent used")
-for agent in ("orchestrator", "schedule", "rules", "merger", "single"):   # a fixed order to print
-    print(f"  {agent:12} {usage_log[agent][0]:6} in {usage_log[agent][1]:6} out")
-multi = [usage_log[agent] for agent in ("orchestrator", "schedule", "rules", "merger")]
-multi_in, multi_out = sum(i for i, _ in multi), sum(o for _, o in multi)
-single_in, single_out = usage_log["single"]
-print(f"Multi-agent: {len(multi)} calls, {multi_in} in + {multi_out} out tokens")
-print(f"  {cost_note(multi_in, multi_out)}")
-print(f"Single call: 1 call, {single_in} in + {single_out} out tokens")
-print(f"  {cost_note(single_in, single_out)}")
-print(f"The multi-agent run used {(multi_in + multi_out) / (single_in + single_out):.1f} times the tokens.")
-print("Read both notices: if the single call is as good, the extra agents only added cost.")
+multi = sum(tokens_used[agent] for agent in ("orchestrator", "schedule", "rules", "merger"))
+print(f"Tokens: multi-agent {multi} in 4 calls, single call {tokens_used['single']} in 1 call "
+      f"({multi / tokens_used['single']:.1f} times as many)")
+print("If the single notice is as good, the extra agents only added cost and waiting.")

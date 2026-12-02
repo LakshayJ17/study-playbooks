@@ -1,6 +1,6 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">AI work in Python needs four everyday skills: run files from a terminal, keep each project's packages in a <b>virtual environment</b>, keep secrets in <b>environment variables</b>, and move data between Python dicts and <b>JSON</b>.</p>
+  <p class="lede">AI work in Python needs four skills: run files from a terminal, keep each project's packages in a <b>virtual environment</b>, keep secrets in a <b>.env file</b> out of your code, and move data between Python dicts and <b>JSON</b>.</p>
   <div class="desi"><b>Hinglish mein</b> Shuru mein bas chaar cheezein chahiye: terminal se file chalana, har project ka alag virtual environment, API key ko code ke bahar rakhna, aur dict ko JSON text mein badalna. Baaki sab inhi par bana hai.</div>
 </section>
 
@@ -8,19 +8,18 @@
   <h3>Real-life picture</h3>
   <p>Imagine a shared kitchen with one spice shelf. One cook needs the old chilli powder, another needs the new one. They keep swapping jars, and recipes break.</p>
   <p>The fix is a <b>separate spice box for each cook</b>. A virtual environment is that box: a folder with the exact packages one project needs.</p>
-  <p>The store-room key is the <b>API key</b>. You do not write it on the recipe card everyone reads. You keep it in your pocket: an <b>environment variable</b>, a value the terminal knows but your code never shows.</p>
+  <p>The store-room key is the <b>API key</b>. You do not write it on the recipe card everyone reads. You keep it in your pocket: a <b>.env file</b> on your laptop that your code reads but never shows or shares.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
   <p>Every call to an AI model is just a Python dict, turned into text and sent over the internet. A complete request:</p>
   <pre data-snip="python">request = {
-    "model": "claude-opus-5-5",
-    "max_tokens": 1000,
+    "model": "openai/gpt-oss-120b",
     "messages": [{"role": "user", "content": "Explain a vector in one line."}],
 }</pre>
   <ol class="steps">
-    <li><code>json.dumps(request)</code> turns it into one line of text, 124 characters long.</li>
+    <li><code>json.dumps(request)</code> turns it into one line of text, 108 characters long.</li>
     <li><code>json.loads(text)</code> turns the text back into a dict.</li>
     <li><code>back["messages"][0]["content"]</code> then gives the question again.</li>
   </ol>
@@ -31,7 +30,7 @@ kind = "notice", n = 2, body = "Library closes at 8 pm during exams."
 
 → "Summarise this notice in 2 bullet points:
    Library closes at 8 pm during exams."      (14 words, 78 characters)</div>
-  <p>Lab 00 prints exactly these numbers, so you can check your setup.</p>
+  <p>Try both in a Python shell to check the numbers yourself.</p>
 </section>
 
 <section class="part">
@@ -40,11 +39,11 @@ kind = "notice", n = 2, body = "Library closes at 8 pm during exams."
   <ol class="steps">
     <li>Friday 6 pm: the file is pushed to a public GitHub repository.</li>
     <li>Bots scan public repositories for keys, and one finds it within minutes.</li>
-    <li>Over the weekend a stranger uses 50 million output tokens on Opus 5.5: 50 × $20 = <b>$1,000</b> on your bill.</li>
+    <li>Over the weekend a stranger uses 50 million output tokens at an example $20 per million: 50 × $20 = <b>$1,000</b> on your bill.</li>
     <li>Monday: you delete the key in the console and make a new one.</li>
-    <li>The new key goes into <code>ANTHROPIC_API_KEY</code>, and <code>.env</code> goes into <code>.gitignore</code>.</li>
+    <li>The new key goes into a <code>.env</code> file, and <code>.env</code> goes into <code>.gitignore</code>.</li>
   </ol>
-  <p><b>The lesson.</b> A key in code is a key handed to strangers. Keep it in the environment.</p>
+  <p><b>The lesson.</b> A key in code is a key handed to strangers. Keep it in <code>.env</code>.</p>
 </section>
 
 <section class="part">
@@ -70,24 +69,38 @@ python -m pip install -r requirements.txt   # install the libraries the labs nee
   <pre data-snip="bash" data-name="Windows">python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt</pre>
-  <div class="callout note"><b>What gets installed?</b> <code>requirements.txt</code> is a small file in the labs folder that lists the libraries the labs need. Right now it lists one: a free, open-source library for talking to AI models (it is named after Anthropic, the company that makes the Claude models). It needs no account, no key and no money: the labs use it with Ollama on your laptop or a free key.</div>
+  <div class="callout note"><b>What gets installed?</b> <code>requirements.txt</code> is a small file in the labs folder that lists the libraries the labs need. It lists two free, open-source libraries: <code>openai</code>, which talks to almost any AI service, and <code>python-dotenv</code>, which reads your <code>.env</code> file. Installing them needs no account and no money.</div>
   <ul>
     <li>Each new terminal needs the <code>activate</code> line again. <code>deactivate</code> steps out.</li>
     <li><code>requirements.txt</code> lists a project's packages. <code>python -m pip install -r requirements.txt</code> rebuilds the same box anywhere.</li>
   </ul>
   <p class="why">Why <code>python -m pip</code>, not just <code>pip</code>? It installs into the same Python you will run. A plain <code>pip</code> may belong to another Python, which causes "No module named ...".</p>
-  <div class="desi"><b>Hinglish mein</b> Har project ka apna dabba, yaani .venv folder. Naya terminal khola to pehle activate karo, warna Python bolega "No module named anthropic", bhale hi kal install kiya tha.</div>
+  <div class="desi"><b>Hinglish mein</b> Har project ka apna dabba, yaani .venv folder. Naya terminal khola to pehle activate karo, warna Python bolega "No module named openai", bhale hi kal install kiya tha.</div>
 </section>
 
 <section class="part">
-  <h3>Secrets in environment variables</h3>
-  <p>The labs here are free and need no key: they use a model on your laptop. Paid APIs at work need a secret key, and the safe habit is the same everywhere.</p>
-  <p>The Claude library looks for the key in a variable called <code>ANTHROPIC_API_KEY</code>:</p>
-  <pre data-snip="bash" data-name="Mac">export ANTHROPIC_API_KEY="paste-your-key-here"</pre>
-  <pre data-snip="bash" data-name="Windows (Command Prompt)">set ANTHROPIC_API_KEY=paste-your-key-here</pre>
-  <pre data-snip="bash" data-name="Windows (PowerShell)">$env:ANTHROPIC_API_KEY="paste-your-key-here"</pre>
-  <p>In Python, <code>os.environ.get("ANTHROPIC_API_KEY")</code> reads it. The labs never print it, not even part of it, because terminal output ends up in screenshots.</p>
-  <div class="callout warn"><b>Never put a key in code you push to GitHub</b> Bots scan public repositories for keys within minutes. If it happens, delete the key in the console straight away and make a new one.</div>
+  <h3>Secrets in a .env file</h3>
+  <p>Model labs need a free key. A key is a password: anyone who has it can use your account and your daily limit. So it never goes in a <code>.py</code> file.</p>
+  <ol class="steps">
+    <li>The labs folder has <code>.env.example</code>, a template with three lines: <code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code>, <code>LLM_MODEL</code>.</li>
+    <li>Copy it to a new file named <code>.env</code> and paste your key after <code>LLM_API_KEY=</code>.</li>
+    <li>Each lab calls <code>load_dotenv()</code> from python-dotenv. It reads <code>.env</code> into environment variables.</li>
+    <li>Then <code>os.environ.get("LLM_API_KEY")</code> gives the key to the code.</li>
+  </ol>
+  <pre data-snip="bash" data-name="Mac">cp .env.example .env</pre>
+  <pre data-snip="bash" data-name="Windows">copy .env.example .env</pre>
+  <p><b>.gitignore</b> is a list of files Git must never upload. The labs folder ships with one:</p>
+  <pre data-snip="bash">.env
+.venv/
+__pycache__/</pre>
+  <ul>
+    <li><code>.env</code>: your real key stays on your laptop.</li>
+    <li><code>.venv/</code> and <code>__pycache__/</code>: big or generated folders anyone can rebuild.</li>
+    <li><code>.env.example</code> does go to GitHub. It shows others which settings to fill, with no real key.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> Key ek ATM PIN jaisi hai. .env file aapki jeb hai, aur .gitignore ensure karta hai ki woh jeb GitHub pe kabhi na jaaye. Doston ko sirf .env.example dikhao, jismein asli key nahi hoti.</div>
+  <div class="callout warn"><b>Why the key must never reach GitHub</b> Bots scan public repositories for keys within minutes. Even a deleted commit stays in the history. If a key leaks, delete it on the service's keys page and make a new one. The <a href="#setup">Set up</a> page shows how to put your labs on GitHub safely.</div>
+  <p>The labs never print the key, not even part of it, because terminal output ends up in screenshots.</p>
 </section>
 
 <section class="part">
@@ -98,7 +111,7 @@ python -m pip install -r requirements.txt</pre>
     <li><b>f-strings and <code>str.format</code></b> for prompt templates.</li>
     <li><b><code>pathlib.Path</code></b> to read files: <code>Path("notes.txt").read_text(encoding="utf-8")</code>.</li>
     <li><b><code>try</code> / <code>except</code></b> for network errors, which will happen.</li>
-    <li><b>Type hints</b> such as <code>def ask(prompt: str) -&gt; str:</code>, and <b>Pydantic</b>, a library that checks data has the right fields (lesson 15).</li>
+    <li><b>Type hints</b> such as <code>def ask(prompt: str) -&gt; str:</code>, and small checks that data has the right fields (see <a href="#lesson-structured-output">Getting JSON you can trust</a>).</li>
   </ul>
   <p>Real projects also use <code>numpy</code> (fast maths on numbers) and <code>pandas</code> (tables). The labs skip them, so every step stays visible.</p>
 </section>
@@ -139,9 +152,9 @@ msg["Content"]</pre>
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Forgetting to activate.</b> A new terminal starts outside the virtual environment, so <code>import anthropic</code> fails.</li>
+    <li><b>Forgetting to activate.</b> A new terminal starts outside the virtual environment, so <code>import openai</code> fails.</li>
     <li><b><code>python</code> versus <code>python3</code>.</b> Mac: <code>python3</code>. Windows: usually <code>python</code>. Inside an active venv, <code>python</code> works on both.</li>
-    <li><b>A key in the code.</b> Use the environment variable. A <code>.env</code> file goes in <code>.gitignore</code>.</li>
+    <li><b>A key in the code.</b> Put it in <code>.env</code>, and keep <code>.env</code> in <code>.gitignore</code>.</li>
     <li><b>Windows "python is not recognised".</b> Reinstall from python.org and tick "Add python.exe to PATH".</li>
     <li><b>No encoding.</b> Always pass <code>encoding="utf-8"</code>, or Hindi text may break on Windows.</li>
   </ul>
@@ -155,6 +168,7 @@ msg["Content"]</pre>
     <li><a href="https://docs.python.org/3/library/venv.html">venv: virtual environments</a> (python.org) - how to make and activate a separate box of packages per project</li>
     <li><a href="https://docs.astral.sh/uv/">uv</a> (Astral docs) - a fast, free tool that makes environments and installs packages</li>
     <li><a href="https://numpy.org/doc/stable/user/absolute_beginners.html">NumPy: the absolute basics for beginners</a> (numpy.org) - arrays and maths on many numbers at once, used by most AI code</li>
-    <li><a href="https://github.com/anthropics/anthropic-sdk-python">Anthropic Python SDK</a> (GitHub) - the client library the labs use; the README shows the API key read from an environment variable</li>
+    <li><a href="https://github.com/openai/openai-python">OpenAI Python library</a> (GitHub) - the client library the labs use</li>
+    <li><a href="https://pypi.org/project/python-dotenv/">python-dotenv</a> (PyPI) - how <code>load_dotenv()</code> reads a <code>.env</code> file</li>
   </ul>
 </section>

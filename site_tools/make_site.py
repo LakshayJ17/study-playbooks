@@ -121,7 +121,7 @@ def main():
                 for dp, dns, fns in os.walk(root):
                     dns[:] = [d for d in dns if d not in ('tests', '__pycache__', '.venv')]
                     for fn in fns:
-                        if fn.endswith(('.pyc', '.class')) or fn == '.DS_Store':
+                        if fn.endswith(('.pyc', '.class')) or fn in ('.DS_Store', '.env'):   # .env may hold a real key
                             continue
                         full = os.path.join(dp, fn)
                         z.write(full, os.path.join('labs', os.path.relpath(full, root)))

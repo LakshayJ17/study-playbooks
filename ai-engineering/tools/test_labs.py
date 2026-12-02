@@ -5,59 +5,54 @@
   python3 tools/test_labs.py 01_vectors          run some labs
   python3 tools/test_labs.py --show 01_vectors   also print each lab's output
   python3 tools/test_labs.py --python /path/to/venv/bin/python
-        interpreter for the model labs (needs the anthropic package; default: $AI_LABS_PYTHON, else python3)
-  python3 tools/test_labs.py --live              model labs talk to the real Ollama on this laptop
-        (free; needs `ollama serve` and the model pulled); only checks that they finish cleanly
-  python3 tools/test_labs.py --openai-mock       model labs use the free-cloud path of labs/llm.py
-        (LLM_PROVIDER = groq, gemini, openrouter in turn) against tools/mock_openai.py, no key, no cost
+        interpreter for the model labs (needs the openai package; default: $AI_LABS_PYTHON, else python3)
 
 Each lab needs labs/tests/<lab>.expect: one text per line that must appear in the output
 (blank lines and lines starting with # are ignored). A lab may also have labs/tests/<lab>.stdin,
 which is typed into the lab.
 
-Model labs (their "Needs:" line mentions the anthropic package) run twice against
-tools/mock_claude.py, never a real paid API:
-  1. the free default (the lab thinks it is talking to Ollama), checked against the .expect file;
-  2. with --claude (the lab thinks it is talking to Claude), checked for a clean finish.
-A lab whose code handles a "--model" flag (lab 19) is also run with --model in both ways.
+Model labs (they import openai at the top) run against tools/mock_openai.py, a fake
+OpenAI-compatible server: LLM_BASE_URL points at it, so no real service (and never the local
+Ollama) is called. A lab whose code handles a "--model" flag (lab 19) is also run with --model.
+At the end, lab 10 is run with a missing key, a wrong key, a used-up free limit, an unknown
+model and an unreachable server, and must print one friendly line (no traceback) each time.
 """
 import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABS = os.path.join(ROOT, 'labs')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import mock_claude  # noqa: E402
 import mock_openai  # noqa: E402
 
-CLEAN = ('ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_PROFILE', 'ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL', 'LOCAL_LLM_URL',
-         'LLM_PROVIDER', 'LLM_MODEL', 'LLM_BASE_URL', 'GROQ_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY')
+DEFAULT_MODEL = 'openai/gpt-oss-120b'   # the model each lab uses when LLM_MODEL is not set
+CLEAN = ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL')
 
 
 def run(py, fn, args, env, stdin):
     try:
-        r = subprocess.run([py, fn] + args, cwd=LABS, input=stdin, capture_output=True, text=True, timeout=600, env=env)
+        r = subprocess.run([py, fn] + args, cwd=LABS, input=stdin, capture_output=True, text=True, timeout=300, env=env)
     except subprocess.TimeoutExpired:
-        return '', ['took longer than 10 minutes']
+        return '', ['took longer than 5 minutes'], -1
     errs = []
     if r.returncode != 0:
         errs.append(f'exit code {r.returncode}: {(r.stderr or r.stdout).strip()[-600:]}')
     elif 'Traceback' in r.stderr:
         errs.append('printed a traceback: ' + r.stderr.strip()[-400:])
-    return r.stdout, errs
+    return r.stdout + r.stderr, errs, r.returncode
 
 
 def main():
     args = sys.argv[1:]
-    show, live = '--show' in args, '--live' in args
-    if '--openai-mock' in args:
-        return openai_mock(args, show)
-    py_api = os.environ.get('AI_LABS_PYTHON', 'python3')
-    if '--python' in args:
-        py_api = args[args.index('--python') + 1]
+    show = '--show' in args
+    py_api = args[args.index('--python') + 1] if '--python' in args else os.environ.get('AI_LABS_PYTHON', 'python3')
     wanted = {a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--python')}
-    has_sdk = subprocess.run([py_api, '-c', 'import anthropic'], capture_output=True).returncode == 0
-    srv = mock_claude.start()
-    base = f'http://127.0.0.1:{srv.server_address[1]}'
+    has_sdk = subprocess.run([py_api, '-c', 'import openai'], capture_output=True).returncode == 0
+    srv = mock_openai.start()
+    base = f'http://127.0.0.1:{srv.server_address[1]}/v1'
+    env = {k: v for k, v in os.environ.items() if k not in CLEAN}
+    env.update(PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')
+    # All three are set, so a .env file in labs/ (read by load_dotenv) cannot change what the test uses
+    mock_env = dict(env, LLM_BASE_URL=base, LLM_API_KEY=mock_openai.KEY, LLM_MODEL=DEFAULT_MODEL)
     files = sorted(f for f in os.listdir(LABS) if re.fullmatch(r'\d\d_[a-z0-9_]+\.py', f))
     fails = skips = count = 0
     for fn in files:
@@ -66,8 +61,7 @@ def main():
             continue
         count += 1
         code = open(os.path.join(LABS, fn), encoding='utf-8').read()
-        needs = (re.search(r'^Needs:\s*(.+)$', code, re.M) or [None, ''])[1]
-        api = 'ai model' in needs.lower()
+        api = bool(re.search(r'^from openai import', code, re.M))   # a model lab imports openai at the top
         has_model_flag = '"--model"' in code
         exp_p = os.path.join(LABS, 'tests', stem + '.expect')
         stdin_p = os.path.join(LABS, 'tests', stem + '.stdin')
@@ -76,129 +70,50 @@ def main():
         if not os.path.exists(exp_p):
             errs.append(f'missing labs/tests/{stem}.expect')
         if (api or has_model_flag) and not has_sdk:
-            print(f'[SKIP] {stem}: {py_api} cannot import anthropic (use --python with a venv that has it)')
+            print(f'[SKIP] {stem}: {py_api} cannot import openai (use --python with a venv that has it)')
             skips += 1
             continue
-        env = {k: v for k, v in os.environ.items() if k not in CLEAN}
-        env.update(PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')
-        local_env = dict(env) if live else dict(env, LOCAL_LLM_URL=base)
-        claude_env = dict(env, ANTHROPIC_BASE_URL=base, ANTHROPIC_API_KEY='mock-key')
-
-        before = len(mock_claude.REQUESTS)
-        out, e = run(py_api if api else sys.executable, fn, [], local_env if api else env, stdin)
+        if api and 'from llm import' in code:
+            errs.append('imports llm.py; each lab must create its own OpenAI client')
+        before = len(mock_openai.REQUESTS)
+        out, e, _ = run(py_api if api else sys.executable, fn, [], mock_env, stdin)
         errs += e
-        if os.path.exists(exp_p) and not live:
+        if os.path.exists(exp_p):
             for line in open(exp_p, encoding='utf-8').read().splitlines():
                 if line.strip() and not line.startswith('#') and line.strip() not in out:
                     errs.append(f'expected output missing: {line.strip()!r}')
         if show:
             print(f'----- {stem} -----\n{out}')
-        if api and not live:
-            reqs = [q for q in mock_claude.REQUESTS[before:] if q['path'] == '/v1/messages']
-            if not reqs:
-                errs.append('free mode made no request to the local model')
-            if any(q['body'].get('model', '').startswith('claude') for q in reqs):
-                errs.append('free mode sent a request to a Claude model')
-        extra = []
-        if api:
-            extra.append((['--claude'], claude_env))
         if has_model_flag:
-            extra += [(['--model'], local_env), (['--model', '--claude'], claude_env)]
-        for flags, fenv in extra:
-            if live and '--claude' in flags:
-                continue
-            before = len(mock_claude.REQUESTS)
-            o2, e2 = run(py_api, fn, flags, fenv, stdin)
-            errs += [f'with {" ".join(flags)}: {x}' for x in e2]
+            o2, e2, _ = run(py_api, fn, ['--model'], mock_env, stdin)
+            errs += [f'with --model: {x}' for x in e2]
             if show:
-                print(f'----- {stem} {" ".join(flags)} -----\n{o2}')
-            if '--claude' in flags:
-                reqs = [q for q in mock_claude.REQUESTS[before:] if q['path'] == '/v1/messages']
-                if not reqs:
-                    errs.append(f'with {" ".join(flags)}: made no request')
-                if any(q['body'].get('model') != 'claude-opus-5-5' for q in reqs):
-                    errs.append(f'with {" ".join(flags)}: did not use claude-opus-5-5')
+                print(f'----- {stem} --model -----\n{o2}')
+        reqs = mock_openai.REQUESTS[before:]
+        if (api or has_model_flag) and not reqs:
+            errs.append('made no request to the AI service')
+        if any(q['body'].get('model') != DEFAULT_MODEL for q in reqs):
+            errs.append(f'did not use the default model {DEFAULT_MODEL}')
         if errs:
             fails += 1
             print(f'[FAIL] {stem}\n  ' + '\n  '.join(errs[:10]))
         else:
-            mode = ' (free mode + --claude, mock server)' if api and not live else ' (live, local model)' if api else ''
-            print(f'[PASS] {stem}{mode}')
+            print(f'[PASS] {stem}' + (' (mock AI service)' if api or has_model_flag else ''))
+
+    # The friendly errors, through lab 10: one short line, no traceback, a non-zero exit code
+    cases = [('no key', dict(mock_env, LLM_API_KEY=''), 'Set LLM_API_KEY'),
+             ('wrong key', dict(mock_env, LLM_API_KEY='wrong'), 'Invalid API Key'),
+             ('free limit', dict(mock_env, LLM_MODEL='mock-rate-limited'), 'Rate limit reached'),
+             ('unknown model', dict(mock_env, LLM_MODEL='no-such-model'), 'no-such-model'),
+             ('no server', dict(mock_env, LLM_BASE_URL='http://127.0.0.1:9/v1'), 'Connection error')]
+    if has_sdk and (not wanted or '10_first_call' in wanted):
+        for label, case_env, message in cases:
+            out, _, code = run(py_api, '10_first_call.py', [], case_env, '')
+            ok = code not in (0, -1) and message in out and 'Traceback' not in out
+            fails += not ok
+            print(f'[{"PASS" if ok else "FAIL"}] friendly error: {label}' + ('' if ok else f'\n  got: {out.strip()[-300:]}'))
     srv.shutdown()
     print(f'\n{count} labs, {fails} failures, {skips} skipped')
-    return 1 if fails else 0
-
-
-PROVIDERS = [('groq', 'Groq', 'GROQ_API_KEY', 'openai/gpt-oss-120b'),
-             ('gemini', 'Google Gemini', 'GEMINI_API_KEY', 'gemini-3.8-flash'),
-             ('openrouter', 'OpenRouter', 'OPENROUTER_API_KEY', 'google/gemma-4-31b-it:free')]
-# The cloud path has no thinking block and its own cost wording; the rest of each .expect file must match.
-EXPECT_SWAPS = {'Model: qwen2.5:7b on your laptop through Ollama (free)': 'Model: {model} on the free tier of {name}',
-                '(free, on your laptop)': '(free tier of {name})', 'block 0: thinking': None, 'block 1: text': 'block 0: text'}
-
-
-def openai_mock(args, show):
-    """Every model lab through the free-cloud path of labs/llm.py, against tools/mock_openai.py.
-    Labs take turns on the three providers, so each provider's settings are used."""
-    py_api = args[args.index('--python') + 1] if '--python' in args else os.environ.get('AI_LABS_PYTHON', 'python3')
-    wanted = {a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--python')}
-    srv = mock_openai.start()
-    base = f'http://127.0.0.1:{srv.server_address[1]}/v1'
-    env = {k: v for k, v in os.environ.items() if k not in CLEAN}
-    env.update(PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1', LLM_BASE_URL=base)
-    fails = count = 0
-    files = sorted(f for f in os.listdir(LABS) if re.fullmatch(r'\d\d_[a-z0-9_]+\.py', f))
-    for fn in files:
-        stem = fn[:-3]
-        code = open(os.path.join(LABS, fn), encoding='utf-8').read()
-        needs = (re.search(r'^Needs:\s*(.+)$', code, re.M) or [None, ''])[1]
-        flags = [] if 'ai model' in needs.lower() else ['--model'] if '"--model"' in code else None
-        if flags is None or (wanted and stem not in wanted):
-            continue
-        provider, name, key_var, model = PROVIDERS[count % len(PROVIDERS)]
-        count += 1
-        lab_env = dict(env, LLM_PROVIDER=provider, **{key_var: mock_openai.KEY})
-        stdin_p = os.path.join(LABS, 'tests', stem + '.stdin')
-        stdin = open(stdin_p, encoding='utf-8').read() if os.path.exists(stdin_p) else ''
-        before = len(mock_openai.REQUESTS)
-        out, errs = run(py_api, fn, flags, lab_env, stdin)
-        for line in open(os.path.join(LABS, 'tests', stem + '.expect'), encoding='utf-8').read().splitlines():
-            line = line.strip()
-            for old, new in EXPECT_SWAPS.items():
-                if old in line:
-                    line = line.replace(old, new.format(name=name, model=model)) if new else ''
-            if line and not line.startswith('#') and line not in out:
-                errs.append(f'expected output missing: {line!r}')
-        reqs = mock_openai.REQUESTS[before:]
-        if not reqs:
-            errs.append('made no request to the provider')
-        if any(q['body'].get('model') != model for q in reqs):
-            errs.append(f'did not use the default model {model}')
-        if show:
-            print(f'----- {stem} ({provider}) -----\n{out}')
-        if errs:
-            fails += 1
-            print(f'[FAIL] {stem} ({provider})\n  ' + '\n  '.join(errs[:10]))
-        else:
-            print(f'[PASS] {stem} (free cloud path as {provider}, mock server)')
-    # The friendly errors: missing key, wrong key, free limit reached, unknown model, retired provider
-    first = '10_first_call.py'
-    cases = [('no key', {'LLM_PROVIDER': 'groq'}, 'No key found for Groq'),
-             ('wrong key', {'LLM_PROVIDER': 'groq', 'GROQ_API_KEY': 'wrong'}, 'Groq did not accept your key'),
-             ('free limit', {'LLM_PROVIDER': 'gemini', 'GEMINI_API_KEY': mock_openai.KEY, 'LLM_MODEL': 'mock-rate-limited'},
-              'The free limit of Google Gemini is used up'),
-             ('unknown model', {'LLM_PROVIDER': 'openrouter', 'OPENROUTER_API_KEY': mock_openai.KEY, 'LLM_MODEL': 'no-such-model'},
-              'OpenRouter does not know the model no-such-model'),
-             ('retired provider', {'LLM_PROVIDER': 'github'}, 'GitHub Models was retired')]
-    if not wanted:
-        for label, extra, message in cases:
-            r = subprocess.run([py_api, first], cwd=LABS, capture_output=True, text=True, timeout=120, env=dict(env, **extra))
-            text = r.stdout + r.stderr
-            ok = r.returncode != 0 and message in text and 'Traceback' not in text
-            fails += not ok
-            print(f'[{"PASS" if ok else "FAIL"}] friendly error: {label}' + ('' if ok else f'\n  got: {text.strip()[-300:]}'))
-    srv.shutdown()
-    print(f'\n{count} model labs through the free-cloud path, {fails} failures')
     return 1 if fails else 0
 
 

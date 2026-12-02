@@ -57,11 +57,11 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
     <tr><th>&nbsp;</th><th>A, vague</th><th>B, specific</th></tr>
     <tr><td>Input tokens</td><td>50</td><td>200</td></tr>
     <tr><td>Output tokens (example)</td><td>120</td><td>40</td></tr>
-    <tr><td>Cost on Opus 5.5</td><td>$0.0026</td><td>$0.0016</td></tr>
+    <tr><td>Cost at $4 in / $20 out per 1M</td><td>$0.0026</td><td>$0.0016</td></tr>
     <tr><td>For 1 lakh (100,000) complaints</td><td>$260</td><td>$160</td></tr>
     <tr><td>Can code read the result?</td><td>No: free text, a different shape each time</td><td>Yes: three fixed lines</td></tr>
   </table>
-  <p>The longer prompt is cheaper here, because an output token costs 5 times an input token on Opus 5.5. The output sizes are an example; the lab measures real ones. We left out the hidden thinking tokens.</p>
+  <p>The longer prompt is cheaper here, because an output token costs 5 times an input token at these example prices. The output sizes are an example too.</p>
   <div class="desi"><b>Hinglish mein</b> Lamba prompt hamesha mehenga nahi hota. Output token input se 5 guna mehenga hai, isliye clear prompt chhota jawab laata hai aur total bill kam ho jaata hai.</div>
 </section>
 
@@ -72,7 +72,7 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
     <li>You run it on 20 saved complaints. Your code looks for a line starting "Urgency:" and finds it in only 4 replies.</li>
     <li>You rewrite it: role and reason in the system prompt, the complaint in <code>&lt;complaint&gt;</code> tags, the exact 3-line format last.</li>
     <li>You rerun the same 20 complaints. All 20 replies now have the three lines.</li>
-    <li>Replies shrink from about 120 to 40 tokens, so a call costs $0.0016 instead of $0.0026 on Opus 5.5.</li>
+    <li>Replies shrink from about 120 to 40 tokens, so a call costs $0.0016 instead of $0.0026 at the example prices.</li>
     <li>For 1 lakh (100,000) complaints, that is $160 instead of $260.</li>
   </ol>
   <p><b>The lesson.</b> A clear brief gives replies your code can read, and often a smaller bill.</p>
@@ -86,7 +86,7 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
     <li><b>Show examples.</b> Two or three worked examples (<b>few-shot</b> prompting) teach format and tone faster than a page of rules. Put each in <code>&lt;example&gt;</code> tags and make them different, because the model copies patterns closely.</li>
     <li><b>Structure long prompts with XML tags.</b> Tags such as <code>&lt;document&gt;</code> and <code>&lt;instructions&gt;</code> keep parts apart. Put long documents <b>first</b> and your question <b>last</b>; answers are usually better that way.</li>
     <li><b>Use the system prompt for role and rules.</b> Who the model helps, the tone and the rules for the whole chat go in <code>system</code>. This turn's task goes in the user message.</li>
-    <li><b>Say the format you want.</b> "Three lines: Topic, Urgency, Summary". Say what to do, not only what not to do. When code reads the reply, use <a href="#lesson-structured-output">structured outputs</a> on Claude, or check the reply in code.</li>
+    <li><b>Say the format you want.</b> "Three lines: Topic, Urgency, Summary". Say what to do, not only what not to do. When code reads the reply, use <a href="#lesson-structured-output">JSON mode</a> and check the reply in code.</li>
     <li><b>Split big jobs into steps.</b> Read the report, find problems, write the email: three calls, each feeding the next. This is <b>prompt chaining</b>. Each step is simpler, and you can see which one failed.</li>
   </ol>
   <div class="desi"><b>Hinglish mein</b> Long document pehle rakho, sawaal aakhir mein. Rule ke saath reason bhi do, taaki model un cases ko bhi sahi handle kare jo aapne list nahi kiye.</div>
@@ -94,14 +94,14 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
 
 <section class="part">
   <h3>Thinking and effort</h3>
-  <p>Old advice said: write "think step by step". Current Claude models do this by themselves. With <b>adaptive thinking</b>, the model decides how much to think first; on Opus 5.5 it is always on.</p>
-  <p>You set the depth with <code>output_config={"effort": ...}</code>:</p>
+  <p>Old advice said: write "think step by step". Many current models do this by themselves. A <b>reasoning model</b>, such as <code>gpt-oss-120b</code> (the labs' default), thinks privately before it answers.</p>
+  <p>Some services let you set how much it thinks, with a setting such as <code>reasoning_effort</code>:</p>
   <table class="mini">
     <tr><th>Effort</th><th>Suits</th><th>Cost</th></tr>
     <tr><td><code>low</code></td><td>Summaries, sorting, simple extraction</td><td>Fewest thinking tokens</td></tr>
     <tr><td><code>medium</code> or <code>high</code></td><td>Tricky reasoning, maths, code</td><td>More thinking tokens, more time</td></tr>
   </table>
-  <p>Try the lowest effort that gives good answers on your test inputs. Effort is a Claude setting, so the labs send it only with <code>--claude</code>.</p>
+  <p>Try the lowest effort that gives good answers on your test inputs. The labs leave it out, because not every service accepts it.</p>
   <p>A small local model such as <code>qwen2.5:7b</code> does not think before answering. On it, asking for step-by-step working can still help.</p>
   <p class="why">You can still ask the model to check its work: "before you finish, check the summary against the complaint". That is a real instruction, not a trick.</p>
 </section>
@@ -151,10 +151,10 @@ Replies are read on phones, so keep them under 3 lines.</div>
   <div class="formula">Our example rule: 25% is cut if cancelled within 12 hours.
 Ticket ₹1,200, cancelled 5 hours before. Work it out step by step,
 then give the refund on the last line.</div>
-  <p>Current Claude models have <b>extended thinking</b>: they reason privately before answering. You set its depth with <code>effort</code>, as the section above showed.</p>
+  <p>Reasoning models do this privately before answering. Some services let you set the depth with an effort setting, as the section above showed.</p>
   <ul>
     <li><b>When:</b> maths, rules with conditions, multi-step logic. Use written steps on small local models.</li>
-    <li><b>Cost:</b> the working is output, which costs 5 times input. Thinking tokens are billed as output too.</li>
+    <li><b>Cost:</b> the working is output, which costs 5 times input. Hidden thinking tokens are usually billed as output too.</li>
   </ul>
 
   <p><b>5. Structured prompts and templates.</b> You split the prompt into parts with XML-style tags. A <b>template</b> is a fixed prompt with blanks your code fills.</p>
@@ -193,9 +193,9 @@ Call 3: write the reply to the passenger</div>
   <p><b>Example 1: the price of few-shot examples.</b> You add three examples of 120 tokens each to a prompt used 50,000 times. What does it add?</p>
   <div class="formula">extra per call: 3 × 120 = 360 tokens
 extra in all:   360 × 50,000 = 18,000,000 tokens
-Haiku 5.5:      18,000,000 × $0.10 ÷ 1,000,000 = $1.80
-Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
-  <p>Answer: <b>$1.80</b> on Haiku 5.5 or <b>$72</b> on Opus 5.5. Worth it if the examples fix the format.</p>
+small ($0.10):  18,000,000 × $0.10 ÷ 1,000,000 = $1.80
+large ($4):     18,000,000 × $4    ÷ 1,000,000 = $72</div>
+  <p>Answer: <b>$1.80</b> on a small model or <b>$72</b> on a large one. Worth it if the examples fix the format.</p>
   <p><b>Example 2 (interview style): fix this prompt.</b> A results-day helper uses: "YOU MUST ALWAYS BE BRIEF. Explain every step in detail. What is the revaluation last date? [20-page circular pasted here]"</p>
   <table class="mini">
     <tr><th>Problem</th><th>Fix</th></tr>
@@ -216,8 +216,8 @@ Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab runs the vague and specific prompts over the same three complaints. It prints the replies side by side with token counts, then scores both with a format check.</p>
-  <p>It runs free on your laptop; add <code>--claude</code> to compare on Claude. On <code>qwen2.5:7b</code> we saw the specific prompt pass all three and the vague one none; your run may differ.</p>
+  <p>The lab runs the vague and specific prompts over the same two complaints. It prints both replies, then counts how many replies pass a format check, out of 2 for each prompt.</p>
+  <p>Try it on two services by changing <code>LLM_MODEL</code> in <code>.env</code>. Results vary by model, so run it more than once.</p>
   <div data-lab="12_prompt_compare"></div>
   <p>Real projects keep prompts in version-controlled files, and an eval suite (<a href="#lesson-evals">Evals</a>) runs them over many saved inputs before every change.</p>
 </section>
@@ -239,7 +239,7 @@ Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
     <li><b>Conflicting rules.</b> "Be brief" and "explain every step". Say which wins, and when.</li>
     <li><b>Question lost in the document.</b> Document first in tags, question at the end.</li>
     <li><b>SHOUTING.</b> Capitals make current models apply a rule too rigidly. Write calmly, give the reason.</li>
-    <li><b>Old tricks.</b> "Think step by step" is not needed on Claude; raise <code>effort</code>.</li>
+    <li><b>Old tricks.</b> "Think step by step" is rarely needed on a reasoning model; raise its effort setting instead.</li>
     <li><b>Testing on one input.</b> Run every version over a small test set.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Brief it like a new colleague: context, reason, example, format. Document first, question last. Then test it like code."</div>
@@ -248,13 +248,8 @@ Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a> (Claude docs) - the official guide and the order to try the techniques in</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> (Claude docs) - XML tags, examples, and putting long documents before the question</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#chain-complex-prompts">Chain complex prompts</a> (Claude docs) - when and how to split a job into a chain of prompts</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking</a> (Claude docs) - how the model's own thinking works and how thinking tokens are billed</li>
+    <li><a href="https://platform.openai.com/docs/guides/prompt-engineering">Prompt engineering</a> (OpenAI docs) - message roles, examples and formatting the output</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> (Claude docs) - XML tags, examples, and putting long documents before the question; the advice works on most models</li>
     <li><a href="https://github.com/anthropics/prompt-eng-interactive-tutorial">Prompt engineering interactive tutorial</a> (Anthropic, GitHub) - free hands-on chapters with exercises</li>
-    <li><a href="https://www.deeplearning.ai/short-courses/chatgpt-prompt-engineering-for-developers/">ChatGPT Prompt Engineering for Developers</a> (DeepLearning.AI) - a short free course on clear instructions and iterating on prompts</li>
-    <li><a href="https://arxiv.org/abs/2201.11903">Chain-of-Thought Prompting</a> (arXiv paper) - Figure 1 compares a plain prompt with one that shows its working</li>
-    <li><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle</a> (arXiv paper) - Figure 1 shows models miss facts placed in the middle of a long prompt</li>
   </ul>
 </section>

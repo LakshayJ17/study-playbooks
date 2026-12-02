@@ -1,30 +1,22 @@
-"""Lab 17 · A tiny vector index (IVF)
-
-What it shows: groups vectors into clusters with k-means, then searches only the nearest clusters.
-    It counts distance calculations and checks the results against brute force with recall@5.
-Run it:  python3 17_vector_index.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 17 · A tiny vector index (IVF)
+# What: Groups vectors into clusters with k-means, then searches only the nearest clusters.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-vector-search
 import random
 
 
 def sq_dist(a, b):
-    """Squared straight-line distance. We skip the square root: it never changes which is closer."""
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
 def mean(vectors):
-    """The centre of a group of vectors: the average of each position."""
     return [sum(column) / len(vectors) for column in zip(*vectors)]
 
 
 def nearest(query, points, ids, k):
-    """Brute force over the given ids: the k ids whose points are closest to the query."""
     return sorted(ids, key=lambda i: sq_dist(query, points[i]))[:k]
 
 
 def ivf_search(query, points, centroids, groups, nprobe, k):
-    """Compare the query with every centroid, then search only the nprobe closest clusters."""
     order = sorted(range(len(centroids)), key=lambda c: sq_dist(query, centroids[c]))
     candidates = [i for c in order[:nprobe] for i in groups[c]]
     calcs = len(centroids) + len(candidates)    # distance calculations we had to do
@@ -32,7 +24,6 @@ def ivf_search(query, points, centroids, groups, nprobe, k):
 
 
 def assign(points, centroids):
-    """Put every point into the group of its closest centroid."""
     groups = [[] for _ in centroids]
     for i, p in enumerate(points):
         groups[min(range(len(centroids)), key=lambda c: sq_dist(p, centroids[c]))].append(i)
@@ -40,7 +31,6 @@ def assign(points, centroids):
 
 
 def kmeans(points, k, rounds=8):
-    """Simple k-means: start from k random points, then repeat 'assign, move each centre to its group's mean'."""
     centroids = [points[i][:] for i in random.sample(range(len(points)), k)]
     for _ in range(rounds):
         groups = assign(points, centroids)

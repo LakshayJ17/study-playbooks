@@ -4,22 +4,22 @@
   "part": "start",
   "order": 20,
   "minutes": 30,
-  "short": "The few Python habits every AI project needs: the terminal, virtual environments, secret keys kept out of code, and dicts sent as JSON.",
+  "short": "The few Python habits every AI project needs: the terminal, virtual environments, secret keys kept in a .env file, and dicts sent as JSON.",
   "labs": ["00_check_setup"],
   "revise": {
-    "idea": "One virtual environment per project (python3 -m venv .venv, then activate). Install with python -m pip. Keep the API key in ANTHROPIC_API_KEY. Every API request is a dict sent as JSON.",
+    "idea": "One virtual environment per project (python3 -m venv .venv, then activate). Install with python -m pip. Keep the API key in a .env file (read by load_dotenv) that .gitignore keeps off GitHub. Every API request is a dict sent as JSON.",
     "remember": "json.dumps: dict to text. json.loads: text to dict. Never print or commit a key."
   },
   "quiz": [
-    {"q": "You opened a new terminal and now Python says \"No module named anthropic\", although you installed it yesterday. What is the likely cause?", "a": "The virtual environment is not active in this new terminal. Run <code>source .venv/bin/activate</code> (Mac) or <code>.venv\\Scripts\\activate</code> (Windows) again."},
+    {"q": "You opened a new terminal and now Python says \"No module named openai\", although you installed it yesterday. What is the likely cause?", "a": "The virtual environment is not active in this new terminal. Run <code>source .venv/bin/activate</code> (Mac) or <code>.venv\\Scripts\\activate</code> (Windows) again."},
     {"q": "What does <code>json.loads('{\"n\": 2}')[\"n\"] + 1</code> give?", "a": "<b>3</b>. <code>json.loads</code> turns the text into the dict <code>{\"n\": 2}</code>, then we read 2 and add 1."},
-    {"q": "Why keep the API key in an environment variable instead of in your Python file?", "a": "So it never ends up in code you share or push to GitHub. The program reads it at run time with <code>os.environ.get</code>."},
+    {"q": "Why keep the API key in a <code>.env</code> file instead of in your Python file?", "a": "So it never ends up in code you share or push to GitHub: <code>.gitignore</code> lists <code>.env</code>. The program reads it at run time with <code>load_dotenv()</code> and <code>os.environ.get</code>."},
     {"q": "Why does the playbook suggest <code>python -m pip install ...</code> instead of plain <code>pip install ...</code>?", "a": "It installs into the exact Python you are running, so the package is found later. A plain <code>pip</code> can belong to a different Python on the same computer."},
-    {"q": "A teammate pushed an API key to a public GitHub repository. What two things do you do first?", "a": "Delete that key in the console and make a new one. Then keep the new key in the <code>ANTHROPIC_API_KEY</code> environment variable (or a <code>.env</code> file listed in <code>.gitignore</code>), never in code."},
+    {"q": "A teammate pushed an API key to a public GitHub repository. What two things do you do first?", "a": "Delete that key in the console and make a new one. Then keep the new key in a <code>.env</code> file listed in <code>.gitignore</code>, never in code."},
     {"q": "Why use a separate virtual environment for each project?", "a": "Each project gets its own packages and versions, so upgrading a library for one project cannot break another. It also shows exactly what this project needs."},
     {"q": "What is the difference between <code>json.dumps</code> and <code>json.loads</code>?", "a": "<code>json.dumps</code> turns a Python dict into JSON text; <code>json.loads</code> turns JSON text back into a dict. An API sends and receives text, so you need both."},
-    {"q": "What does 'every API request is a dict sent as JSON' mean?", "a": "In Python you build the request as a dict with keys like <code>model</code>, <code>max_tokens</code> and <code>messages</code>. The library turns it into JSON text, sends it over the internet, and turns the JSON reply back into Python objects."},
-    {"q": "<code>os.environ.get(\"ANTHROPIC_API_KEY\")</code> returns <code>None</code>. What do you check?", "a": "That the variable was set in this terminal (or loaded from the <code>.env</code> file) before the program ran, and that the name is spelt exactly the same. Never fix it by pasting the key into the code."},
+    {"q": "What does 'every API request is a dict sent as JSON' mean?", "a": "In Python you build the request as a dict with keys like <code>model</code> and <code>messages</code>. The library turns it into JSON text, sends it over the internet, and turns the JSON reply back into Python objects."},
+    {"q": "<code>os.environ.get(\"LLM_API_KEY\")</code> returns <code>None</code>. What do you check?", "a": "That a file named exactly <code>.env</code> (not <code>.env.txt</code>) is in the folder you run from, that <code>load_dotenv()</code> ran first, and that the name is spelt exactly <code>LLM_API_KEY</code>. Never fix it by pasting the key into the code."},
     {"q": "Why should you never print the API key, even while debugging?", "a": "Terminal output and logs get copied, shared and stored, so a printed key is a leaked key. Print only whether it is set, for example <code>key is not None</code>."}
   ]
 }

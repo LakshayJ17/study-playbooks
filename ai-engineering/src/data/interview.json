@@ -32,7 +32,7 @@
  {
   "topic": "How LLMs work",
   "q": "What is a token, and why does an AI engineer care?",
-  "a": "A token is the unit a model reads and writes: a common word, a piece of a longer word, or a symbol. English often averages about 4 characters per token, so a 1,500-token prompt is roughly 6,000 characters. Prices, context limits and speed are all counted in tokens: 1,500 input tokens on Opus 5.5 cost 1,500 × $4 ÷ 1,000,000 = $0.006. Numbers, code and many non-English languages often use more tokens than you expect. See <a href=\"#lesson-tokens\">Tokens</a>."
+  "a": "A token is the unit a model reads and writes: a common word, a piece of a longer word, or a symbol. English often averages about 4 characters per token, so a 1,500-token prompt is roughly 6,000 characters. Prices, context limits and speed are all counted in tokens: 1,500 input tokens at $4 per million cost 1,500 × $4 ÷ 1,000,000 = $0.006. Numbers, code and many non-English languages often use more tokens than you expect. See <a href=\"#lesson-tokens\">Tokens</a>."
  },
  {
   "topic": "How LLMs work",
@@ -52,7 +52,7 @@
  {
   "topic": "How LLMs work",
   "q": "What is temperature?",
-  "a": "Temperature divides the logits before softmax: below 1 it sharpens the probabilities, above 1 it flattens them. For logits [2, 1], temperature 1 gives 0.731 and 0.269; temperature 0.5 turns the logits into [4, 2] and gives 0.881 and 0.119. Lower temperature means more predictable text, higher means more varied text. Current Claude models do not accept temperature as a request parameter, so you steer them with the prompt and the effort setting. See <a href=\"#lesson-generation\">How an LLM writes</a>."
+  "a": "Temperature divides the logits before softmax: below 1 it sharpens the probabilities, above 1 it flattens them. For logits [2, 1], temperature 1 gives 0.731 and 0.269; temperature 0.5 turns the logits into [4, 2] and gives 0.881 and 0.119. Lower temperature means more predictable text, higher means more varied text. In Chat Completions it is the <code>temperature</code> field; for facts and extraction a low value is common. See <a href=\"#lesson-generation\">How an LLM writes</a>."
  },
  {
   "topic": "How LLMs work",
@@ -67,7 +67,7 @@
  {
   "topic": "How LLMs work",
   "q": "What is a context window, and what happens when you go over it?",
-  "a": "The context window is the most tokens a model can handle in one request, counting the prompt and the reply; current Claude models accept up to 1 million. A request that is too long is rejected with an error, so long chats need trimming, summarising, or retrieving only the relevant parts. Even well inside the limit, long prompts cost more and take longer, so sending the 5 relevant chunks usually beats sending the whole book. See <a href=\"#lesson-tokens\">Tokens</a>."
+  "a": "The context window is the most tokens a model can handle in one request, counting the prompt and the reply; many hosted models accept 100,000 tokens or more, while a small local model may default to 4,096. A request that is too long is rejected with an error, so long chats need trimming, summarising, or retrieving only the relevant parts. Even well inside the limit, long prompts cost more and take longer, so sending the 5 relevant chunks usually beats sending the whole book. See <a href=\"#lesson-tokens\">Tokens</a>."
  },
  {
   "topic": "Prompting and APIs",
@@ -82,17 +82,17 @@
  {
   "topic": "Prompting and APIs",
   "q": "How do you get reliable JSON out of a model?",
-  "a": "Use structured output: give the API a JSON Schema (or a Pydantic model) so the reply must have the right fields and types. Still validate it in your code, because a valid shape can hold a wrong value. For example, an extractor for job posts can require a title, a city and a list of skills, and you measure field accuracy on 20 hand-labelled posts. Avoid pulling fields out of free text with regular expressions when the API can enforce the format. See <a href=\"#lesson-structured-output\">Getting JSON you can trust</a>."
+  "a": "Turn on JSON mode (<code>response_format={\"type\": \"json_object\"}</code>) with the JSON Schema in the system prompt, or strict structured outputs where the service supports them. Then parse with <code>json.loads</code> and check the fields in code: required fields present, enum values allowed, numbers really numbers. A valid shape can still hold a wrong value, so also check facts against the source. For example, an extractor for job posts can require a title, a city and a list of skills, and you measure field accuracy on 20 hand-labelled posts. See <a href=\"#lesson-structured-output\">Getting JSON you can trust</a>."
  },
  {
   "topic": "Prompting and APIs",
   "q": "What does max_tokens do, and what happens if a reply hits it?",
-  "a": "max_tokens is the most output tokens a reply may use. It is a ceiling, not a target: you pay only for the tokens actually produced. If the reply reaches it, stop_reason is max_tokens and the text is cut off, so check stop_reason before trusting an answer; end_turn means it finished, tool_use means it wants a tool. A generous ceiling such as 16,000, plus a length instruction in the prompt, is a sensible default for simple calls. See <a href=\"#lesson-first-call\">Your first API call</a>."
+  "a": "max_tokens is the most output tokens a reply may use. It is a ceiling, not a target: you pay only for the tokens actually produced. If the reply reaches it, <code>finish_reason</code> is <code>length</code> and the text is cut off, so check it before trusting an answer; <code>stop</code> means it finished, <code>tool_calls</code> means it wants a tool. Set it high enough for the longest answer you expect, and add a length instruction in the prompt. See <a href=\"#lesson-first-call\">Your first API call</a>."
  },
  {
   "topic": "Prompting and APIs",
   "q": "How do you estimate what an LLM feature will cost?",
-  "a": "Multiply messages by tokens by price, separately for input and output. For 1,000 users sending 20 messages a day with 1,500 input and 300 output tokens each, that is 30 million input and 6 million output tokens a day. On Opus 5.5 ($4 and $20 per million) that is $120 + $120 = $240 a day; on Haiku 5.5 ($0.10 and $0.50) it is $6. Then lower it with caching, a cheaper model where the eval allows, and batches for work nobody waits for. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "Multiply messages by tokens by price, separately for input and output. For 1,000 users sending 20 messages a day with 1,500 input and 300 output tokens each, that is 30 million input and 6 million output tokens a day. At an example $1 and $4 per million that is $30 + $24 = $54 a day ($1,620 a month); at $4 and $20 it is $240 a day. Then lower it with caching, a cheaper model where the eval allows, and batches for work nobody waits for. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "Prompting and APIs",
@@ -136,8 +136,8 @@
  },
  {
   "topic": "Agents and tools",
-  "q": "How does tool use work in the Claude API?",
-  "a": "You describe each tool with a name, a description and a JSON Schema for its inputs. If the model wants one, the reply has stop_reason tool_use and a tool_use block with the inputs. Your code runs the function, sends the result back as a tool_result block in the next user message, and the model continues; this repeats until stop_reason is end_turn. The model never runs code itself, so your program decides what each tool may do. See <a href=\"#lesson-tool-use\">Tool use</a>."
+  "q": "How does tool use (function calling) work?",
+  "a": "You describe each tool with a name, a description and a JSON Schema for its parameters, in <code>tools=[{\"type\": \"function\", ...}]</code>. If the model wants one, <code>finish_reason</code> is <code>tool_calls</code> and <code>message.tool_calls</code> holds the name and JSON arguments. Your code runs the function and sends each result back as a <code>{\"role\": \"tool\", \"tool_call_id\": ...}</code> message, and the model continues; this repeats until <code>finish_reason</code> is <code>stop</code>. The model never runs code itself, so your program decides what each tool may do. See <a href=\"#lesson-tool-use\">Tool use</a>."
  },
  {
   "topic": "Agents and tools",
@@ -172,12 +172,12 @@
  {
   "topic": "Evals and production",
   "q": "How would you reduce the cost of an LLM app?",
-  "a": "First measure where the tokens go, from your logs. Then cache the fixed prefix (on Opus 5.5 a 10,000-token prefix sent 10 times drops from $0.40 to $0.068), move simple jobs such as routing to a cheaper model if the eval holds, use low effort for simple calls, trim long prompts and old history, and send work nobody waits for as batches at about 50% off. Re-run the eval after each change so the savings do not cost quality. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "First measure where the tokens go, from your logs. Then keep the fixed prefix first so it is cached (a 10,000-token prefix sent 10 times drops from $0.40 to $0.076 when cached tokens cost a tenth), move simple jobs such as routing to a cheaper model if the eval holds, use low reasoning effort for simple calls, trim long prompts and old history, and send work nobody waits for as batches at about 50% off. Re-run the eval after each change so the savings do not cost quality. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "Evals and production",
   "q": "What is prompt caching, and how do you know it is working?",
-  "a": "Prompt caching reuses the processed start of a prompt when the next request begins with exactly the same text, within 5 minutes by default. Writing the cache costs about 1.25 times the normal input price and reading it is much cheaper, about 0.1 times on most models. It is a prefix match, so a timestamp at the top of the system prompt breaks it. Check usage.cache_read_input_tokens on the second request: if it stays 0, something in the prefix is changing or the prefix is shorter than the minimum. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "Prompt caching reuses the processed start of a prompt when the next request begins with exactly the same text, within a few minutes. Cached input tokens are cheaper, often 50% to 90% off, and many services (OpenAI, for example) cache long prompts automatically. It is a prefix match, so a timestamp at the top of the system prompt breaks it. Check <code>usage.prompt_tokens_details.cached_tokens</code> on the second request: if it stays 0, something in the prefix is changing, the prompt is below the minimum length, or the service does not report caching. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "Evals and production",
@@ -187,12 +187,12 @@
  {
   "topic": "Evals and production",
   "q": "How do you handle rate limits and temporary errors?",
-  "a": "A 429 rate-limit error, a 5xx server error or a dropped connection is usually temporary, so retry with exponential backoff: wait about 1 second, then 2, then 4, with a little randomness added. The Anthropic Python SDK already retries twice by default, and max_retries changes that. Do not retry a 400 error, because the request itself is wrong. For steady heavy traffic, queue requests and spread them out, or use batches. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "A 429 rate-limit error, a 5xx server error or a dropped connection is usually temporary, so retry with exponential backoff: wait about 1 second, then 2, then 4, with a little randomness added. The openai Python library already retries twice by default, and max_retries changes that. Do not retry a 400 error, because the request itself is wrong. For steady heavy traffic, queue requests and spread them out, or use batches. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "Evals and production",
   "q": "What would you log for each model call, and why stream replies?",
-  "a": "Log the time, request id, model, input and output tokens, cache read and write tokens, latency, computed cost, stop_reason and a user id, with emails and phone numbers masked first. With those fields you can answer \"why did the bill double?\" or \"why was it slow yesterday?\" in minutes. Stream replies because users feel the time to first token: if the first token arrives after 1 second and the model writes 50 tokens a second, a 300-token reply takes about 7 seconds, but with streaming they start reading after 1. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "Log the time, request id, model, prompt and completion tokens, cached tokens, latency, computed cost, finish_reason and a user id, with emails and phone numbers masked first. With those fields you can answer \"why did the bill double?\" or \"why was it slow yesterday?\" in minutes. Stream replies because users feel the time to first token: if the first token arrives after 1 second and the model writes 50 tokens a second, a 300-token reply takes about 7 seconds, but with streaming they start reading after 1. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "Evals and production",
@@ -212,7 +212,7 @@
  {
   "topic": "About your projects",
   "q": "What was the hardest problem in your project, and how did you solve it?",
-  "a": "Pick a real problem and tell it as symptom, cause, fix and number. For example: \"The cache never hit: cache_read_input_tokens stayed 0. The cause was the date at the top of my system prompt. I moved it into the user message, reads appeared on every later call, and the prefix cost fell by about 80%.\" Explain how you found the cause, not only the fix. Avoid problems you cannot discuss in detail. See <a href=\"#lesson-production\">Shipping to production</a>."
+  "a": "Pick a real problem and tell it as symptom, cause, fix and number. For example: \"The cache never hit: cached_tokens stayed 0. The cause was the date at the top of my system prompt. I moved it into the user message, reads appeared on every later call, and the prefix cost fell by about 80%.\" Explain how you found the cause, not only the fix. Avoid problems you cannot discuss in detail. See <a href=\"#lesson-production\">Shipping to production</a>."
  },
  {
   "topic": "About your projects",

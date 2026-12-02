@@ -8,7 +8,7 @@
   <div class="callout tip"><b>In short</b>
     <ul>
       <li>A model chat is just a <b>list of dicts</b>: <code>[{"role": "user", "content": "..."}]</code>.</li>
-      <li>You send it, the reply comes back as an <b>object</b>; you read <code>.content</code>, <code>.stop_reason</code> and <code>.usage</code>.</li>
+      <li>You send it, the reply comes back as an <b>object</b>; you read <code>.choices[0].message.content</code> and <code>.usage</code>.</li>
       <li>Everything else is plain text work: f-strings, <code>split</code>, <code>join</code>, <code>json</code>.</li>
     </ul>
   </div>
@@ -26,13 +26,13 @@ print(type(max_tokens), type(temperature))</pre>
     <p>Used in: every lab, for example <a href="#lab-10_first_call">lab 10</a>.</p>
 
     <p><b>Choose what to do with if, elif and else.</b> <code>==</code> asks "is it equal?". Python runs only the first branch whose test is true. The indent (4 spaces) shows which lines belong to the branch.</p>
-    <pre data-snip="python">stop_reason = "max_tokens"
-if stop_reason == "end_turn":
+    <pre data-snip="python">finish_reason = "length"
+if finish_reason == "stop":
     print("The model finished its answer")
-elif stop_reason == "max_tokens":
+elif finish_reason == "length":
     print("Cut off: raise max_tokens")
 else:
-    print("Something else:", stop_reason)</pre>
+    print("Something else:", finish_reason)</pre>
     <pre data-snip="plaintext" data-name="Prints">Cut off: raise max_tokens</pre>
     <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-14_tool_use">lab 14</a>.</p>
 
@@ -76,7 +76,7 @@ What is RAG?</pre>
     <p>Used in: <a href="#lab-11_chat">lab 11</a>, <a href="#lab-18_agent">lab 18</a>, and every model lab.</p>
 
     <p><b>Look up a key safely with get.</b> <code>prices["key"]</code> crashes if the key is missing. <code>get(key, default)</code> returns the default instead. <code>items()</code> gives each key and value together.</p>
-    <pre data-snip="python">prices = {"qwen2.5:7b": 0.0, "claude-haiku-5-5": 0.10}
+    <pre data-snip="python">prices = {"qwen2.5:7b": 0.0, "big-paid-model": 0.10}
 print(prices["qwen2.5:7b"])
 print(prices.get("some-other-model", "not listed"))
 prices["qwen2.5:3b"] = 0.0
@@ -85,7 +85,7 @@ for model, price in prices.items():
     <pre data-snip="plaintext" data-name="Prints">0.0
 not listed
 qwen2.5:7b 0.0
-claude-haiku-5-5 0.1
+big-paid-model 0.1
 qwen2.5:3b 0.0</pre>
     <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-14_tool_use">lab 14</a>.</p>
 
@@ -202,7 +202,7 @@ print(ask("Hi", temperature=0.7))</pre>
 Hi (max_tokens=300, temperature=0.7)</pre>
     <p>Used in: <a href="#lab-23_router_and_chain">lab 23</a>, <a href="#lab-25_plain_agent_loop">lab 25</a>, <a href="#lab-28_reliable_agent">lab 28</a>.</p>
 
-    <p><b>Accept any named settings with **params.</b> <code>**params</code> collects every extra keyword argument into a dict. The shared helper <code>labs/llm.py</code> uses this: <code>create(client, **params)</code> passes your settings straight to the model.</p>
+    <p><b>Accept any named settings with **params.</b> <code>**params</code> collects every extra keyword argument into a dict. Lab 18 and lab 28 use it to build tool definitions: <code>tool("get_order", "...", order_id="string")</code>.</p>
     <pre data-snip="python">def create(model, **params):
     print("model:", model)
     for name, value in params.items():
@@ -212,7 +212,7 @@ create("qwen2.5:7b", max_tokens=200, temperature=0.2)</pre>
     <pre data-snip="plaintext" data-name="Prints">model: qwen2.5:7b
   max_tokens = 200
   temperature = 0.2</pre>
-    <p>Used in: the helper on the <a href="#labs">labs page</a>, which every model lab calls.</p>
+    <p>Used in: <a href="#lab-18_agent">lab 18</a>, <a href="#lab-28_reliable_agent">lab 28</a>.</p>
 
     <p><b>Return two values at once.</b> <code>return a_value, another_value</code> sends back a tuple. The caller can unpack it into two names in one line.</p>
     <pre data-snip="python">def count_sizes(text):
@@ -299,25 +299,24 @@ for path in sorted(folder.glob("*.md")):
 fees.md -&gt; Fees are due in July.</pre>
     <p>Used in: <a href="#lab-15_chunking">lab 15</a>, <a href="#lab-16_rag_bot">lab 16</a>.</p>
 
-    <p><b>Read a setting from the environment.</b> An <i>environment variable</i> is a setting you type in the terminal before running, like <code>export LOCAL_LLM_MODEL=qwen2.5:3b</code>. <code>os.environ.get</code> reads it, with a default if it is not set.</p>
+    <p><b>Read a setting from the environment.</b> An <i>environment variable</i> is a setting you type in the terminal before running, like <code>export LLM_MODEL=qwen2.5:3b</code>, or a line in a <code>.env</code> file that <code>load_dotenv()</code> reads. <code>os.environ.get</code> reads it, with a default if it is not set.</p>
     <pre data-snip="python">import os
-os.environ["LOCAL_LLM_MODEL"] = "qwen2.5:3b"   # same as the export line above
-print(os.environ.get("LOCAL_LLM_MODEL", "qwen2.5:7b"))
+os.environ["LLM_MODEL"] = "qwen2.5:3b"   # same as the export line above
+print(os.environ.get("LLM_MODEL", "openai/gpt-oss-120b"))
 print(os.environ.get("NOT_SET_ANYWHERE", "default value"))</pre>
     <pre data-snip="plaintext" data-name="Prints">qwen2.5:3b
 default value</pre>
-    <p>Used in: the helper <code>labs/llm.py</code> (model name, API key), <a href="#lab-00_check_setup">lab 0</a>.</p>
+    <p>Used in: the first lines of every model lab (<code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code>, <code>LLM_MODEL</code>), <a href="#lab-00_check_setup">lab 0</a>.</p>
 
-    <p><b>Read words typed after the file name.</b> <code>sys.argv</code> is the list of words from the command line; item 0 is the file name. Here we fill it by hand to copy <code>python3 16_rag_bot.py --claude refund in July</code>.</p>
+    <p><b>Read words typed after the file name.</b> <code>sys.argv</code> is the list of words from the command line; item 0 is the file name. Here we fill it by hand to copy <code>python3 19_eval_harness.py --model</code> and <code>python3 16_rag_bot.py refund in July</code>.</p>
     <pre data-snip="python">import sys
-sys.argv = ["16_rag_bot.py", "--claude", "refund", "in", "July"]
-use_claude = "--claude" in sys.argv
-question = " ".join(word for word in sys.argv[1:] if word != "--claude")
-print(use_claude)
-print(question)</pre>
+sys.argv = ["19_eval_harness.py", "--model"]
+print("--model" in sys.argv)
+sys.argv = ["16_rag_bot.py", "refund", "in", "July"]
+print(" ".join(sys.argv[1:]))</pre>
     <pre data-snip="plaintext" data-name="Prints">True
 refund in July</pre>
-    <p>Used in: <a href="#lab-16_rag_bot">lab 16</a>, <a href="#lab-19_eval_harness">lab 19</a>, and <code>--claude</code> in every model lab.</p>
+    <p>Used in: <a href="#lab-16_rag_bot">lab 16</a>, <a href="#lab-19_eval_harness">lab 19</a>.</p>
 
     <p><b>Same random numbers every run, and a stopwatch.</b> <code>random.seed(42)</code> fixes the starting point, so "random" numbers repeat exactly. <code>time.perf_counter()</code> is a precise stopwatch; subtract two readings to get seconds. <code>_</code> means "a loop counter I do not need".</p>
     <pre data-snip="python">import random, time
@@ -343,57 +342,47 @@ with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2) as rep
 names = [model["name"] for model in data["models"]]
 print(names)</pre>
     <pre data-snip="plaintext" data-name="Prints (with Ollama running)">['qwen2.5:7b']</pre>
-    <p>Used in: <a href="#lab-00_check_setup">lab 0</a>. <a href="#lab-29_ai_api_server">Lab 29</a> also sends a POST: it adds <code>data=json.dumps(body).encode()</code> to a <code>urllib.request.Request</code>, and runs its server on a background <i>thread</i> (a second worker inside the same program).</p>
+    <p>Used in: <a href="#lab-29_ai_api_server">lab 29</a>, which sends a POST: it adds <code>data=json.dumps(body).encode()</code> to a <code>urllib.request.Request</code>, and runs its server on a background <i>thread</i> (a second worker inside the same program).</p>
   </section>
 
   <section class="part">
     <h3>Reading a model reply</h3>
-    <p>The real reply comes from the <code>anthropic</code> package. Here we build a stand-in with <code>SimpleNamespace</code>, a quick object whose fields you name yourself, so the examples run without a model. The field names are the real ones.</p>
+    <p>The real reply comes from the <code>openai</code> library. Here we build a stand-in with <code>SimpleNamespace</code>, a quick object whose fields you name yourself, so the examples run without a model. The field names are the real ones.</p>
 
-    <p><b>Read stop_reason and usage with dots.</b> The reply is an <i>object</i>: you read its fields with a dot, not with <code>["..."]</code>. <code>usage</code> holds the token counts that decide the cost.</p>
-    <pre data-snip="python">from types import SimpleNamespace as Reply
-response = Reply(
-    stop_reason="end_turn",
-    usage=Reply(input_tokens=12, output_tokens=9),
+    <p><b>Read the answer, finish_reason and usage with dots.</b> The reply is an <i>object</i>: you read its fields with a dot, not with <code>["..."]</code>. <code>choices</code> is a list; the answer is in item 0. <code>usage</code> holds the token counts.</p>
+    <pre data-snip="python">from types import SimpleNamespace as Obj
+reply = Obj(
+    choices=[Obj(message=Obj(content="Namaste! How can I help?"), finish_reason="stop")],
+    usage=Obj(prompt_tokens=12, completion_tokens=9),
 )
-print(response.stop_reason)
-print(response.usage.input_tokens + response.usage.output_tokens, "tokens in total")</pre>
-    <pre data-snip="plaintext" data-name="Prints">end_turn
+print(reply.choices[0].message.content)
+print(reply.choices[0].finish_reason)
+print(reply.usage.prompt_tokens + reply.usage.completion_tokens, "tokens in total")</pre>
+    <pre data-snip="plaintext" data-name="Prints">Namaste! How can I help?
+stop
 21 tokens in total</pre>
-    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-21_cost_and_caching">lab 21</a>, and every model lab that prints tokens.</p>
+    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-21_cost_and_caching">lab 21</a>, and every model lab.</p>
 
-    <p><b>Join the text blocks; do not trust content[0].text.</b> <code>content</code> is a list of <i>blocks</i>. On many models block 0 is a "thinking" block with no <code>.text</code>. So keep only blocks whose type is <code>"text"</code>, and join them.</p>
-    <pre data-snip="python">from types import SimpleNamespace as Block
-content = [Block(type="thinking", thinking="Plan a short greeting."),
-           Block(type="text", text="Namaste! "),
-           Block(type="text", text="How can I help?")]
-print(content[0].type)
-answer = "".join(block.text for block in content if block.type == "text")
-print(answer)</pre>
-    <pre data-snip="plaintext" data-name="Prints">thinking
-Namaste! How can I help?</pre>
-    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, and <code>text_of</code> in the shared helper.</p>
-
-    <p><b>Answer a tool_use block with a tool_result.</b> When the model wants a tool, a block has <code>type="tool_use"</code>, a <code>name</code>, an <code>id</code> and an <code>input</code> dict. You run the tool and send back a dict with the same id.</p>
-    <pre data-snip="python">from types import SimpleNamespace as Block
-block = Block(type="tool_use", id="toolu_01", name="get_weather", input={"city": "Pune"})
-if block.type == "tool_use":
-    result_text = f"28 C and sunny in {block.input['city']}"
-    tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result_text}
-    print(block.name)
-    print(tool_result)</pre>
+    <p><b>Answer a tool call with a "tool" message.</b> When the model wants a tool, <code>message.tool_calls</code> holds calls with an <code>id</code>, a function <code>name</code> and its <code>arguments</code> as a JSON string. You run the tool and send back a message with the same id.</p>
+    <pre data-snip="python">import json
+from types import SimpleNamespace as Obj
+call = Obj(id="call_01", function=Obj(name="get_weather", arguments='{"city": "Pune"}'))
+args = json.loads(call.function.arguments)
+result = {"role": "tool", "tool_call_id": call.id, "content": f"28 C in {args['city']}"}
+print(call.function.name)
+print(result)</pre>
     <pre data-snip="plaintext" data-name="Prints">get_weather
-{'type': 'tool_result', 'tool_use_id': 'toolu_01', 'content': '28 C and sunny in Pune'}</pre>
+{'role': 'tool', 'tool_call_id': 'call_01', 'content': '28 C in Pune'}</pre>
     <p>Used in: <a href="#lab-14_tool_use">lab 14</a>, <a href="#lab-18_agent">lab 18</a>, <a href="#lab-25_plain_agent_loop">lab 25</a>.</p>
 
-    <p><b>Turn token counts into money.</b> Prices are in dollars per million tokens. <code>1_000_000</code> is one million; the underscores are only for easy reading. The free local model costs nothing; this is for <code>--claude</code>.</p>
+    <p><b>Turn token counts into money.</b> Prices are in dollars per million tokens. <code>1_000_000</code> is one million; the underscores are only for easy reading. The free tiers cost nothing; this is how you plan for a paid service.</p>
     <pre data-snip="python">input_tokens, output_tokens = 1200, 300
 price_in, price_out = 0.10, 0.50   # dollars per million tokens
 cost = input_tokens / 1_000_000 * price_in + output_tokens / 1_000_000 * price_out
 print(f"${cost:.6f}")</pre>
     <pre data-snip="plaintext" data-name="Prints">$0.000270</pre>
-    <p>Used in: <a href="#lab-21_cost_and_caching">lab 21</a>, and the cost line every model lab prints.</p>
+    <p>Used in: <a href="#lab-21_cost_and_caching">lab 21</a>.</p>
 
-    <div class="callout note"><b>Memory hook</b> "Send a list of dicts, get back an object: read it with dots, join the text blocks."</div>
+    <div class="callout note"><b>Memory hook</b> "Send a list of dicts, get back an object: read choices[0].message.content."</div>
   </section>
 </div>

@@ -25,38 +25,38 @@
   <div class="formula">messages a day = 1,000 × 20      = 20,000
 input tokens   = 20,000 × 1,500  = 30,000,000  (30 million)
 output tokens  = 20,000 × 300    = 6,000,000   (6 million)</div>
-  <p>Prices are per million tokens. Opus 5.5: $4 input, $20 output. Haiku 5.5: $0.10 and $0.50.</p>
-  <div class="formula">Opus 5.5:   30 × $4.00 + 6 × $20.00 = $120 + $120 = $240 a day
-Haiku 5.5:  30 × $0.10 + 6 × $0.50  = $3 + $3     = $6 a day</div>
+  <p>Prices are per million tokens and differ by provider. Lab 21 uses an <b>example</b> price of $1 input and $4 output:</p>
+  <div class="formula">30 × $1.00 + 6 × $4.00 = $30 + $24 = $54 a day
+30 days × $54          = $1,620 a month</div>
   <table class="mini">
-    <tr><th>Model</th><th>Per day</th><th>Per month (30 days)</th><th>Per message</th></tr>
-    <tr><td>Haiku 5.5</td><td>$6</td><td>$180</td><td>$0.0003</td></tr>
-    <tr><td>Sonnet 5.5</td><td>$120</td><td>$3,600</td><td>$0.006</td></tr>
-    <tr><td>Opus 5.5</td><td>$240</td><td>$7,200</td><td>$0.012</td></tr>
-    <tr><td>Fable 5.2</td><td>$480</td><td>$14,400</td><td>$0.024</td></tr>
+    <tr><th>Example price (in / out)</th><th>Per day</th><th>Per month (30 days)</th><th>Per message</th></tr>
+    <tr><td>Small: $0.10 / $0.50</td><td>$6</td><td>$180</td><td>$0.0003</td></tr>
+    <tr><td>Lab 21: $1 / $4</td><td>$54</td><td>$1,620</td><td>$0.0027</td></tr>
+    <tr><td>Medium: $2 / $10</td><td>$120</td><td>$3,600</td><td>$0.006</td></tr>
+    <tr><td>Large: $4 / $20</td><td>$240</td><td>$7,200</td><td>$0.012</td></tr>
   </table>
-  <p>The same traffic costs 40 times more on Opus 5.5 than on Haiku 5.5. Which is "right" depends on whether the cheap model is good enough, and only an eval can tell.</p>
-  <p><b>What caching saves.</b> Every request starts with the same 10,000-token prefix (a long system prompt and a policy document). 10 requests arrive a minute or two apart on Opus 5.5.</p>
+  <p>The same traffic costs 40 times more on the large model than on the small one. Which is "right" depends on whether the cheap model is good enough, and only an eval can tell.</p>
+  <p><b>What caching saves.</b> Every request starts with the same 10,000-token prefix (a long system prompt and a policy document). 10 requests arrive a minute or two apart, at $4 per million input tokens.</p>
   <ul>
-    <li>A cache write costs 1.25 × $4 = $5 per million.</li>
-    <li>A cache read on Opus 5.5 costs $0.20 per million.</li>
+    <li>The first request pays the full price for the prefix.</li>
+    <li>Suppose <b>cached</b> input tokens cost a tenth: $0.40 per million. (Discounts vary by provider, often 50% to 90%.)</li>
   </ul>
   <div class="formula">without cache:  10 × 10,000 × $4.00 ÷ 1,000,000           = $0.400
-with cache:     1 write:  10,000 × $5.00 ÷ 1,000,000       = $0.050
-                9 reads:  9 × 10,000 × $0.20 ÷ 1,000,000   = $0.018
-                total                                       = $0.068
-saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
-  <p>Even two requests win: $0.050 + $0.002 = $0.052 against $0.080. The question and reply in each request cost the normal price either way.</p>
+with cache:     1 full:     10,000 × $4.00 ÷ 1,000,000     = $0.040
+                9 cached:   9 × 10,000 × $0.40 ÷ 1,000,000 = $0.036
+                total                                       = $0.076
+saving on the prefix:  1 − 0.076 ÷ 0.400 = 0.81, about 81%</div>
+  <p>Even two requests win: $0.040 + $0.004 = $0.044 against $0.080. The question and reply in each request cost the normal price either way.</p>
 </section>
 
 <section class="part">
   <h3>Real-life scenario</h3>
   <p><b>The situation.</b> Suppose you run a university's exam-results helper bot. On results day, 2 lakh (200,000) messages arrive between 10 am and 2 pm. Each is 1,500 input tokens (1,200 of them a fixed FAQ prompt) and 300 output.</p>
   <ol class="steps">
-    <li>On Opus 5.5 without caching: 300 million in × $4 + 60 million out × $20 = $1,200 + $1,200 = <b>$2,400</b>.</li>
-    <li>You cache the 1,200-token FAQ prefix. Reads: 240 million × $0.20 = $48. The other 300 tokens: 60 million × $4 = $240.</li>
-    <li>With the $1,200 output, the day costs about <b>$1,488</b>, 38% less.</li>
-    <li>At 11 am, 429 errors start. The SDK retries twice with backoff; you add a queue and a "please wait" message.</li>
+    <li>On a large model ($4 / $20) without caching: 300 million in × $4 + 60 million out × $20 = $1,200 + $1,200 = <b>$2,400</b>.</li>
+    <li>You keep the 1,200-token FAQ first, so it is cached. At $0.40 per million: 240 million × $0.40 = $96. The other 300 tokens: 60 million × $4 = $240.</li>
+    <li>With the $1,200 output, the day costs about <b>$1,536</b>, 36% less.</li>
+    <li>At 11 am, 429 errors start. The library retries twice with backoff; you add a queue and a "please wait" message.</li>
     <li>A limit of 20 questions per student stops one script from flooding the bot.</li>
   </ol>
   <p><b>The lesson.</b> Plan the bill for the peak day, cache what repeats, and expect rate limits.</p>
@@ -64,7 +64,7 @@ saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player works out the daily bill on each model. Try 100 users instead of 1,000, or cut the input to 500 tokens per message, and see which model's bar shrinks most in dollars.</p>
+  <p>The player works out the daily bill at four example prices. Try 100 users instead of 1,000, or cut the input to 500 tokens per message, and see which bar shrinks most in dollars.</p>
   <div data-tracer="cost-at-scale"></div>
 </section>
 
@@ -74,16 +74,16 @@ saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
   <ul>
     <li>A cheap, fast model is usually enough for <b>routing</b> (which team gets this ticket?), short <b>classification</b>, and pulling fields from clean text.</li>
     <li>A strong model earns its price on hard reasoning, long documents and tricky code.</li>
-    <li>A common shape: Haiku 5.5 reads every message, and only the hard ones go to Opus 5.5.</li>
-    <li>Effort is the other dial: <code>output_config={"effort": "low"}</code> keeps simple replies quick and cheap.</li>
+    <li>A common shape: a small model reads every message, and only the hard ones go to a large one.</li>
+    <li>On a reasoning model, effort is the other dial: a low <code>reasoning_effort</code>, where supported, keeps simple replies quick and cheap.</li>
   </ul>
   <p><b>Latency</b> is how long the user waits. Two numbers describe it:</p>
   <ul>
-    <li><b>Time to first token</b> (TTFT): from sending the request until the first word arrives. Thinking happens in this gap; lower effort usually shortens it.</li>
+    <li><b>Time to first token</b> (TTFT): from sending the request until the first word arrives. A reasoning model thinks in this gap; lower effort usually shortens it.</li>
     <li><b>Tokens per second</b>: how fast the rest of the reply arrives.</li>
   </ul>
   <p>First token after 1 second, then 50 tokens a second: a 300-token reply takes about 1 + 300 ÷ 50 = 7 seconds.</p>
-  <p>Without streaming, the user stares at a spinner for 7 seconds. With <b>streaming</b> (the SDK's <code>messages.stream(...)</code> gives a <code>text_stream</code>), they start reading after 1 second. Same total time; the wait feels shorter.</p>
+  <p>Without streaming, the user stares at a spinner for 7 seconds. With <b>streaming</b> (<code>stream=True</code>, see <a href="#lesson-first-call">Your First API Call</a>), they start reading after 1 second. Same total time; the wait feels shorter.</p>
 </section>
 
 <section class="part">
@@ -92,8 +92,8 @@ saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
   <p>The bill does not disappear; it moves:</p>
   <ul>
     <li><b>Hardware.</b> The whole model must fit in memory. <code>qwen2.5:7b</code> is a 4.7 GB download and runs well on a 16 GB laptop. For many users you need a server with a strong graphics card (a <b>GPU</b>), paid every hour it is on.</li>
-    <li><b>Speed.</b> A laptop handles one request at a time, and a long prompt can take seconds before the first word. Lab 21 times this. A hosted API handles many requests at once.</li>
-    <li><b>Capability.</b> Small local models are weaker than <b>frontier models</b> (the strongest of the day, such as Claude) on hard reasoning, long documents and code. Ollama's default window is 4,096 tokens, against 1 million on Claude models.</li>
+    <li><b>Speed.</b> A laptop handles one request at a time, and a long prompt can take seconds before the first word. Lab 21 prints each call's time. A hosted API handles many requests at once.</li>
+    <li><b>Capability.</b> Small local models are weaker than <b>frontier models</b> (the strongest of the day, such as GPT, Claude or Gemini) on hard reasoning, long documents and code. Ollama's default window is 4,096 tokens, against 100,000 or more on most hosted models.</li>
   </ul>
   <p>The bills also grow differently. An API bill grows with every message; your own server costs about the same for 10 or 10,000. Little traffic: an API is usually cheaper. Large, steady or private: maybe your own.</p>
   <p>Do not guess whether the small model is good enough. Run the same eval on both (<a href="#lesson-evals">Evals</a>); lab 19's <code>--model</code> flag does this.</p>
@@ -101,28 +101,28 @@ saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
 
 <section class="part">
   <h3>Prompt caching</h3>
-  <p><b>Prompt caching</b> lets the API remember the processed start of a prompt for a few minutes. The next request that begins with exactly the same text pays far less for that part, and usually gets its first token sooner.</p>
+  <p><b>Prompt caching</b> lets the service reuse the processed start of a prompt for a few minutes. The next request that begins with exactly the same text pays less for that part, and usually gets its first token sooner.</p>
   <ol class="steps">
-    <li><b>It is a prefix match.</b> The API reads tools, then system prompt, then messages. The cached part must match byte for byte, from the very start up to the cache mark.</li>
-    <li><b>Mark where the fixed part ends</b> with <code>"cache_control": {"type": "ephemeral"}</code> on that block (lab 21 marks the system prompt). A top-level <code>cache_control</code> parameter marks the last block for you, which suits a growing chat.</li>
-    <li><b>Prices.</b> Writing costs about 1.25 × the normal input price. Reading costs about 0.1 × on most models; Opus 5.5 lists $0.20 per million, which is 0.05 ×. Check the pricing page for your model.</li>
-    <li><b>Lifetime.</b> The default cache lasts 5 minutes, and every read restarts the 5 minutes. A 1-hour option exists and costs 2 × to write.</li>
-    <li><b>Minimum length.</b> Prefixes below a minimum (a few hundred to a few thousand tokens, by model) are not cached. No error; <code>cache_creation_input_tokens</code> just stays 0.</li>
-    <li><b>Check it works.</b> On the second request, <code>usage.cache_read_input_tokens</code> should be above 0. The whole prompt is <code>input_tokens + cache_creation_input_tokens + cache_read_input_tokens</code>.</li>
+    <li><b>It is a prefix match.</b> The cached part must match byte for byte, from the very start of the prompt.</li>
+    <li><b>Fixed part first, changing part last.</b> System prompt, tools and documents go first; the user's question goes last. Lab 21 sends a long fixed policy as the system message.</li>
+    <li><b>Often automatic.</b> Services such as OpenAI cache long prompts by themselves, with no code change. Claude's native API instead asks you to mark the fixed part, and charges a little extra to write it.</li>
+    <li><b>Prices.</b> Cached input tokens are cheaper, often 50% to 90% off. Check your provider's pricing page.</li>
+    <li><b>Minimum length and lifetime.</b> Short prompts are not cached (OpenAI's minimum is 1,024 tokens). The cache is cleared after a few minutes without use.</li>
+    <li><b>Check it works.</b> On the second request, <code>reply.usage.prompt_tokens_details.cached_tokens</code> should be above 0. Some services do not report it.</li>
   </ol>
-  <p class="why">Caching is a paid-API feature; Ollama has no cache prices or fields. It does reuse work on the last prompt, so a repeat is usually quicker. Lab 21 times both calls; <code>--claude</code> sends a real cache mark.</p>
+  <p>Lab 21 on the test mock: the first call shows <code>1,929 input tokens, cached: 0</code>, the second <code>1,923 input tokens, cached: 1,856</code>. Almost all of the second prompt was reused.</p>
   <div class="callout warn"><b>The silent cache breaker</b> "Today is 29 Nov 2026, 10:15:02" or the user's name at the top of the system prompt changes the prefix every time. Nothing fails; the bill just stays high. Put anything that changes <i>after</i> the fixed part.</div>
   <div class="desi"><b>Hinglish mein</b> Cache sirf tab kaam karta hai jab prompt ki shuruaat har baar bilkul same ho. System prompt ke upar time ya user ka naam daala, toh cache kabhi hit nahi hoga aur bill bada hi rahega.</div>
 </section>
 
 <section class="part">
   <h3>Batches, rate limits and retries</h3>
-  <p><b>Batch processing.</b> When nobody waits for the answer, like tagging yesterday's 20,000 tickets overnight, send one <b>message batch</b>. It costs about 50% of the normal price. Most batches finish within an hour; some take up to 24 hours.</p>
-  <p>At 1,500 tokens in and 300 out per ticket, 20,000 tickets cost $240 on Opus 5.5 as normal calls, and about $120 as a batch.</p>
-  <p><b>Rate limits.</b> Each account may send only so many requests and tokens per minute; limits depend on the account. Going over returns HTTP 429, raised in Python as <code>anthropic.RateLimitError</code>.</p>
+  <p><b>Batch processing.</b> When nobody waits for the answer, like tagging yesterday's 20,000 tickets overnight, send one <b>batch</b> through a batch API. OpenAI's costs 50% of the normal price, and results arrive within 24 hours. Other providers have similar offers.</p>
+  <p>At 1,500 tokens in and 300 out per ticket, 20,000 tickets cost $240 on a large model ($4 / $20) as normal calls, and about $120 as a batch.</p>
+  <p><b>Rate limits.</b> Each account may send only so many requests and tokens per minute; limits depend on the account. Free tiers have low limits. Going over returns HTTP 429, raised in Python as <code>openai.RateLimitError</code>.</p>
   <p><b>Retries with backoff.</b> A 429, a server error (5xx) or a dropped connection is usually temporary. So try again, waiting longer each time: 1 second, then 2, then 4, plus a little randomness so clients do not all retry together.</p>
-  <p>The Python SDK already retries <b>twice</b> with exponential backoff. You can change the number:</p>
-  <pre data-snip="python">client = anthropic.Anthropic(max_retries=4)</pre>
+  <p>The <code>openai</code> library already retries <b>twice</b> with exponential backoff. You can change the number:</p>
+  <pre data-snip="python">client = OpenAI(base_url=BASE_URL, api_key=API_KEY, max_retries=4)</pre>
   <p>Do not retry a 400 "invalid request" error: it will fail the same way. Fix the request.</p>
 </section>
 
@@ -132,24 +132,24 @@ saving on the prefix:  1 − 0.068 ÷ 0.400 = 0.83, about 83%</div>
   <pre data-snip="json">{
   "time": "2026-11-29T10:15:02Z",
   "request_id": "req_0123abc",
-  "model": "claude-opus-5-5",
-  "input_tokens": 1500,
-  "output_tokens": 300,
-  "cache_read_input_tokens": 0,
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 1500,
+  "completion_tokens": 300,
+  "cached_tokens": 0,
   "latency_ms": 4200,
-  "cost_usd": 0.012,
-  "stop_reason": "end_turn",
+  "cost_usd": 0.0027,
+  "finish_reason": "stop",
   "user": "u_1042"
 }</pre>
   <ul>
     <li>In the log file each call is one line (JSONL); it is spread out here to read easily.</li>
-    <li>The <b>request id</b> (<code>response._request_id</code> in Python) is what support needs if you report a problem.</li>
+    <li>The <b>request id</b> (<code>reply._request_id</code> in the openai library) is what support needs if you report a problem.</li>
     <li>The user is an id, not a name or email.</li>
   </ul>
   <p><b>Monitoring</b> turns the log into a few daily numbers:</p>
   <ul>
     <li>Cost per day, and how slow the slowest 5% of requests are.</li>
-    <li>The error rate, and how often <code>stop_reason</code> is <code>max_tokens</code> or <code>refusal</code>.</li>
+    <li>The error rate, and how often <code>finish_reason</code> is <code>length</code> or <code>content_filter</code>.</li>
     <li>The share of input read from the cache.</li>
   </ul>
   <p>Set an alert for a jump in daily cost, so a bug stays a small bill.</p>
@@ -179,14 +179,14 @@ to help@example.com --&gt; Orders over Rs 500 ship free.</div>
   <ul>
     <li>Never in front-end code: anyone can read it with the browser's developer tools.</li>
     <li>Never in Git: keep it in a <code>.env</code> file listed in <code>.gitignore</code>.</li>
-    <li>If it leaks, delete it on the API keys page (platform.claude.com/settings/keys) and make a new one.</li>
+    <li>If it leaks, delete it on the service's API keys page and make a new one.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>The shape of a deployed app</h3>
   <p>Usually a small web API of your own sits between users and the model. In Python, <b>FastAPI</b> is a common choice: one endpoint such as <code>POST /ask</code> checks the caller, runs guardrails, calls the model, logs, and answers.</p>
-  <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Three boxes from left to right: the browser or app, your web API, and the Claude API. Your web API checks the login, masks personal data, runs guardrails, calls the model and logs tokens, and holds the API key. The browser never sees the key.">
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Three boxes from left to right: the browser or app, your web API, and the AI service. Your web API checks the login, masks personal data, runs guardrails, calls the model and logs tokens, and holds the API key. The browser never sees the key.">
     <rect class="d-box" x="10" y="60" width="140" height="70" rx="6"/>
     <text class="d-text" x="80" y="92" text-anchor="middle">Browser or app</text>
     <text class="d-muted" x="80" y="112" text-anchor="middle">the user</text>
@@ -206,7 +206,7 @@ to help@example.com --&gt; Orders over Rs 500 ship free.</div>
     <polyline class="d-arrow" points="481,89 488,95 481,101"/>
     <polyline class="d-arrow" points="437,89 430,95 437,101"/>
     <rect class="d-box" x="490" y="60" width="140" height="70" rx="6"/>
-    <text class="d-text" x="560" y="92" text-anchor="middle">Claude API</text>
+    <text class="d-text" x="560" y="92" text-anchor="middle">AI service</text>
     <text class="d-muted" x="560" y="112" text-anchor="middle">the model</text>
     <text class="d-muted" x="10" y="232">The browser never sees the API key: every request goes through your server.</text>
   </svg>
@@ -216,7 +216,7 @@ to help@example.com --&gt; Orders over Rs 500 ship free.</div>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: a small app's bill.</b> 300 users × 15 messages a day, 1,000 input and 200 output tokens each, on Sonnet 5.5 ($2 in, $10 out per million).</p>
+  <p><b>Example 1: a small app's bill.</b> 300 users × 15 messages a day, 1,000 input and 200 output tokens each, on a medium model ($2 in, $10 out per million).</p>
   <div class="formula">messages: 300 × 15 = 4,500
 input:    4,500 × 1,000 = 4.5 million × $2  = $9
 output:   4,500 × 200   = 0.9 million × $10 = $9
@@ -225,20 +225,20 @@ total:    $18 a day, 30 × $18 = $540 a month</div>
   <p><b>Example 2: how long is the wait?</b> First token after 2 seconds, then 40 tokens a second, for a 400-token reply.</p>
   <div class="formula">total = 2 + 400 ÷ 40 = 2 + 10 = 12 seconds</div>
   <p>Answer: <b>12 seconds</b> in all. With streaming, the user starts reading after 2.</p>
-  <p><b>Example 3 (interview style): when caching costs more.</b> A 5,000-token prefix, 4 requests a few minutes apart on Opus 5.5.</p>
+  <p><b>Example 3 (interview style): a broken cache.</b> A 5,000-token prefix, 4 requests a few minutes apart, at $4 per million and $0.40 cached.</p>
   <table class="mini">
     <tr><th>Case</th><th>Working</th><th>Prefix cost</th></tr>
     <tr><td>No cache</td><td>4 × 5,000 × $4/1M</td><td>$0.080</td></tr>
-    <tr><td>Cache works</td><td>5,000 × $5/1M + 3 × 5,000 × $0.20/1M</td><td>$0.028</td></tr>
-    <tr><td>Time at the top</td><td>4 writes: 4 × 5,000 × $5/1M</td><td>$0.100</td></tr>
+    <tr><td>Cache works</td><td>5,000 × $4/1M + 3 × 5,000 × $0.40/1M</td><td>$0.026</td></tr>
+    <tr><td>Time at the top</td><td>4 full prices: 4 × 5,000 × $4/1M</td><td>$0.080</td></tr>
   </table>
-  <p>Answer: a working cache saves 65%. A broken prefix writes every time and costs <b>more</b> than no cache at all.</p>
+  <p>Answer: a working cache saves about 68%. A broken prefix saves <b>nothing</b>, and no error tells you. (Where writing to the cache costs extra, as on Claude's native API, it even costs more.)</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>Lab 21 does this lesson's cost arithmetic, then sends a long fixed policy twice. By default it runs free: it times both calls and prices the same tokens on Opus 5.5 with and without caching.</p>
-  <p>With <code>--claude</code> it puts a real cache mark on the policy and prints the cache fields and the real cost.</p>
+  <p>Lab 21 first does this lesson's bill: <code>at $1.00 / $4.00 per million: $54.00 a day, $1,620 a month</code>. Then it sends a long fixed policy (1,588 words) twice, with two different questions.</p>
+  <p>For each call it prints the input tokens, the <code>cached_tokens</code> the service reports, and the time taken.</p>
   <div data-lab="21_cost_and_caching"></div>
   <p>Lab 22 runs three guardrails in plain Python: an injection phrase check, masking of emails and Indian mobile numbers, and a length and JSON check on replies.</p>
   <div data-lab="22_guardrails"></div>
@@ -261,7 +261,7 @@ total:    $18 a day, 30 × $18 = $540 a month</div>
   <h3>Common mistakes</h3>
   <ul class="traps">
     <li><b>The key in the front end or Git.</b> It will be found. Server only; revoke at once if leaked.</li>
-    <li><b>A timestamp at the top.</b> The cache never hits. Check <code>cache_read_input_tokens</code>.</li>
+    <li><b>A timestamp at the top.</b> The cache never hits. Check <code>cached_tokens</code>.</li>
     <li><b>Raw personal data in logs.</b> Mask it; log user ids.</li>
     <li><b>No limits.</b> One script can spend a month's budget overnight.</li>
     <li><b>Retrying 400s.</b> Retry 429 and 5xx; fix 400s.</li>
@@ -276,8 +276,8 @@ total:    $18 a day, 30 × $18 = $540 a month</div>
   <ul>
     <li><a href="https://huyenchip.com/2023/04/11/llm-engineering.html">Building LLM applications for production</a> (Chip Huyen) - cost, latency and testing problems teams hit after the demo</li>
     <li><a href="https://eugeneyan.com/writing/llm-patterns/">Patterns for Building LLM-based Systems</a> (Eugene Yan) - evals, caching and guardrails; see the diagram placing the seven patterns</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a> (Claude docs) - reuse a long prompt prefix to cut cost and wait</li>
-    <li><a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a> (Claude docs) - what the limits are and how to handle 429 errors</li>
+    <li><a href="https://platform.openai.com/docs/guides/prompt-caching">Prompt caching</a> (OpenAI docs) - how automatic caching works and how to read cached_tokens</li>
+    <li><a href="https://platform.openai.com/docs/guides/rate-limits">Rate limits</a> (OpenAI docs) - what the limits are and how to handle 429 errors</li>
     <li><a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications</a> (OWASP) - the standard list of security risks, from prompt injection to data leaks</li>
     <li><a href="https://simonwillison.net/series/prompt-injection/">Prompt injection series</a> (Simon Willison) - clear posts with real examples of why tool results must not be trusted</li>
     <li><a href="https://langfuse.com/docs">Langfuse</a> (docs) - an open-source tool to log and trace every LLM call</li>

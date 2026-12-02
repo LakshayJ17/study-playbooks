@@ -45,11 +45,11 @@ About one hour a day is enough. If a day takes two sittings, that is normal.
 
 3. On Windows, type python instead of python3.
 
-Labs 00 to 09, 15, 17, 19, 20 and 22 need only Python 3.10 or newer, and no internet. The others talk to an AI model. They are free too: they use a model that runs on your own laptop through Ollama, a free program. You install the anthropic Python package and Ollama once, and download the model once. The **Set up your laptop** page in the website shows every step.
+Labs 00 to 09, 15, 17, 19, 20 and 22 need only Python 3.10 or newer, and no internet. The others talk to an AI model with the standard openai Python library. They are free too: they use a free key from a service such as Groq or Gemini (or Ollama on a strong laptop). You install two libraries once and put your key in a .env file. The **Set up** page in the website shows every step.
 
 ## It is all free
 
-No account, no card and no API key are needed. Each model lab prints cost $0, and also what the same call would cost on a paid API, because that is what you will reason about at work. If you ever want to try Claude, the paid API, add --claude when you run a lab; the Set up page explains the optional key. Never put a key in code, screenshots or GitHub.
+No card is needed. The free key comes from a free account with a daily limit. Keep it in the labs folder's .env file, which .gitignore keeps out of GitHub. Never put a key in code, screenshots or GitHub.
 
 ## Other pages in the website
 
@@ -70,6 +70,6 @@ No account, no card and no API key are needed. Each model lab prints cost $0, an
 
 - **The page looks plain or broken**: open the file in Chrome, Safari, Edge or Firefox, not inside an email or chat preview.
 - **A lab says Python is too old**: install Python 3.10 or newer from python.org.
-- **No module named anthropic**: activate your virtual environment, then install the package. The Set up page shows both.
-- **A lab says it could not reach Ollama**: open the Ollama app, or run ollama serve in another terminal.
-- **A lab says the model is not on this laptop**: run ollama pull qwen2.5:7b once.
+- **No module named openai or dotenv**: activate your virtual environment, then run python -m pip install -r requirements.txt. The Set up page shows both.
+- **Set LLM_API_KEY to your free key**: copy .env.example to .env and paste your key.
+- **AI service problem: Error code: 429**: the free limit is used up for now; wait a minute or switch service in .env.

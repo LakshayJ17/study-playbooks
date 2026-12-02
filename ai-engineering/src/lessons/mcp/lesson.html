@@ -72,9 +72,9 @@
   <p>Every MCP message is <b>JSON-RPC 2.0</b>: a small JSON request with an <code>id</code> and a <code>method</code>, and a reply with the same <code>id</code>. Here is the call from the worked example:</p>
   <pre data-snip="json">{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
  "params": {"name": "get_fee_due", "arguments": {"student_id": "S102"}}}</pre>
-  <pre data-snip="json">{"jsonrpc": "2.0", "id": 3, "result": {"resultType": "complete",
+  <pre data-snip="json">{"jsonrpc": "2.0", "id": 3, "result": {
  "content": [{"type": "text", "text": "Student S102 owes Rs 12,500."}], "isError": false}}</pre>
-  <p>In the current spec (version 2026-07-28), every request also carries the protocol version in a <code>_meta</code> field. A client may first send <code>server/discover</code> to learn what the server supports.</p>
+  <p>In the current spec (version 2026-07-28), every request also carries the protocol version in a <code>_meta</code> field. A client may first send <code>server/discover</code> to learn what the server supports. Lab 24 leaves these extras out to stay short.</p>
   <p>There are two kinds of failure, and the difference matters:</p>
   <ul>
     <li><b>Tool error</b>: the tool ran but failed, for example "No exam for 'chemistry'". It comes back as a normal result with <code>"isError": true</code>, so the model can read it and retry.</li>
@@ -109,6 +109,7 @@ add 2 more apps:     6 × 6 = 36   versus   6 + 6 = 12</div>
 <section class="part">
   <h3>In code</h3>
   <p>Lab 24 plays both sides in plain Python, with no extra installs. It prints each JSON-RPC message, then lets a model choose the tools while the client calls the server.</p>
+  <p>Only the field names change on the way to the model: each MCP tool's <code>inputSchema</code> becomes <code>parameters</code> in <code>{"type": "function", "function": {...}}</code>.</p>
   <div data-lab="24_mcp_tools"></div>
   <p>A real server uses the official Python SDK (<code>pip install "mcp[cli]"</code>). The SDK reads the type hints and docstring to build the tool schema:</p>
   <pre data-snip="python">from mcp.server import MCPServer

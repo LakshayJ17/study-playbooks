@@ -1,7 +1,7 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">Programs need fields, not prose. Describe the fields with a <b>JSON Schema</b>, make sure the reply fits it (check and retry on any model, or let Claude guarantee it), then still check the values make sense.</p>
-  <div class="desi"><b>Hinglish mein</b> Program ko lambi chitthi nahi, bhara hua form chahiye. JSON Schema batata hai form mein kaun se boxes hain. Claude yeh shape guarantee karta hai; local model pe khud check karo aur ek baar retry karo.</div>
+  <p class="lede">Programs need fields, not prose. Describe the fields with a <b>JSON Schema</b>, ask for <b>JSON mode</b> so the reply is always valid JSON, then check the fields and the values in Python.</p>
+  <div class="desi"><b>Hinglish mein</b> Program ko lambi chitthi nahi, bhara hua form chahiye. JSON Schema batata hai form mein kaun se boxes hain. JSON mode valid JSON deta hai, par fields sahi hain ya nahi, yeh Python mein khud check karo.</div>
 </section>
 
 <section class="part">
@@ -56,7 +56,7 @@
 missing:           4   (company, city, work_mode, skills)
 wrong type:        1   (years_experience is text, not a number)
 problems:          4 + 1 = 5      usable: only role</div>
-  <p>The lab prints exactly this check: <b>5 problems</b>.</p>
+  <p>A field check in Python reports exactly this: <b>5 problems</b>.</p>
   <p class="why">The third failure is the worst kind: nothing crashes, so nobody notices. Limit fixed choices like work mode to a short list of exact words.</p>
   <div class="desi"><b>Hinglish mein</b> Sabse khatarnak galti woh hai jo crash nahi hoti. "WFH" likha aaya aur code ne chupchaap job galat jagah file kar di. Isliye choices ke liye enum use karo.</div>
 </section>
@@ -99,47 +99,39 @@ problems:          4 + 1 = 5      usable: only role</div>
     <tr><td><code>items</code></td><td>The rule for every element of an array.</td></tr>
     <tr><td><code>additionalProperties: false</code></td><td>No fields other than the ones listed.</td></tr>
   </table>
-  <p>Writing schemas by hand is tiring. So Python programs usually write a <b>Pydantic</b> class: a class whose attributes have type hints.</p>
-  <ul>
-    <li>For example <code>years_experience: int</code> and <code>work_mode: Literal["office", "remote", "hybrid"]</code>.</li>
-    <li>Pydantic turns the class into this schema, and later checks data against it.</li>
-    <li>It comes installed with the <code>anthropic</code> package.</li>
-  </ul>
+  <p>The lab keeps the schema as a Python dict and checks replies with a few plain <code>if</code> lines, so every step is visible.</p>
+  <p class="why">Bigger projects often write a <b>Pydantic</b> class instead (<code>pip install pydantic</code>). It makes the schema from type hints and checks data against it.</p>
 </section>
 
 <section class="part">
-  <h3>Without a guarantee: validate and retry</h3>
-  <p>A local model through Ollama cannot promise a shape: it ignores the schema setting and just writes text. So the lab's free path works in three steps:</p>
+  <h3>JSON mode, then checks in Python</h3>
+  <p>The lab works in four steps:</p>
   <ol class="steps">
-    <li><b>Ask clearly.</b> Put the schema in the system prompt with: "Reply with only one JSON object and nothing else: no code fences, no other words". (Code fences are the <code>```</code> marks around code.) <code>JobPost.model_json_schema()</code> writes the schema for you.</li>
-    <li><b>Validate.</b> <code>json.loads</code> checks the syntax. Then <code>JobPost.model_validate</code> checks the shape: required fields, right types, an allowed work mode.</li>
-    <li><b>Retry once, with the exact error.</b> Send the model its reply and the error, and ask for corrected JSON. If it fails again, skip the item and log it, so it cannot loop for ever.</li>
+    <li><b>Ask clearly.</b> Put the schema in the system prompt: "Reply with one JSON object that matches this JSON Schema". The word JSON must appear in the messages.</li>
+    <li><b>Turn on JSON mode.</b> Add <code>response_format={"type": "json_object"}</code>. The reply is then valid JSON, with no "Sure!" in front.</li>
+    <li><b>Parse.</b> <code>json.loads(reply.choices[0].message.content)</code> gives a dict.</li>
+    <li><b>Check the shape.</b> Are all required fields there? Is <code>work_mode</code> one of the three words? Is <code>years_experience</code> a whole number?</li>
   </ol>
-  <p>The retry message names the problem, so the model knows what to fix:</p>
-  <div class="formula">That reply was not valid. json.loads failed: Expecting value: line 1 column 1 (char 0).
+  <pre data-snip="python">reply = client.chat.completions.create(model=MODEL, messages=messages, response_format={"type": "json_object"})
+job = json.loads(reply.choices[0].message.content)</pre>
+  <p><b>JSON mode guarantees JSON, not your fields.</b> <code>{"role": "Analyst"}</code> is valid JSON with five fields missing. That is why step 4 exists.</p>
+  <p>When a check fails, a common fix is <b>one retry with the exact error</b>: send the reply and the problem back, and ask for corrected JSON. If it fails again, skip and log the item.</p>
+  <div class="formula">That reply was not valid: years_experience is not a whole number.
 Reply again with only the corrected JSON object.</div>
-  <p><b>Asking nicely usually works.</b> On <code>qwen2.5:7b</code>, all three posts came back valid on the first try. The checks are for the odd bad reply. Each retry is one more call: more waiting, and on a paid API, more cost.</p>
 </section>
 
 <section class="part">
-  <h3>Structured outputs: the guarantee</h3>
-  <p>On Claude you do not have to hope. With <b>structured outputs</b> you send the schema with the request, and the API guarantees the reply matches it. The lab does this with <code>--claude</code>. Two ways to ask:</p>
-  <ul>
-    <li><b>A raw schema.</b> Add <code>output_config={"format": {"type": "json_schema", "schema": {...}}}</code>. The answer is a text block of JSON that fits, so <code>json.loads</code> works.</li>
-    <li><b>A Pydantic class.</b> Call <code>messages.parse(..., output_format=JobPost)</code>. You get <code>response.parsed_output</code>, a ready <code>JobPost</code> object, so you write <code>job.city</code>.</li>
-  </ul>
-  <pre data-snip="python">response = client.beta.messages.parse(
-    model=MODEL, max_tokens=16000, messages=messages, output_format=JobPost,
-    betas=["server-side-fallback-2026-07-01"], fallbacks="default")
-job = response.parsed_output   # a JobPost object: job.role, job.city, job.skills ...</pre>
-  <p><b>How can it guarantee this?</b> The model picks one token at a time (see <a href="#lesson-generation">How an LLM writes</a>). With a schema, the API only allows tokens that keep the text on track to match. This is <b>constrained decoding</b>.</p>
+  <h3>Structured outputs: the stronger guarantee</h3>
+  <p>Some services and models go further. With <b>structured outputs</b> you send the schema itself, and the reply must match it, not just be JSON:</p>
+  <pre data-snip="python">response_format={"type": "json_schema", "json_schema": {"name": "job_post", "schema": SCHEMA, "strict": True}}</pre>
+  <p><b>How can it guarantee this?</b> The model picks one token at a time (see <a href="#lesson-generation">How an LLM writes</a>). With a schema, the service only allows tokens that keep the text on track to match. This is <b>constrained decoding</b>.</p>
   <ul>
     <li>"Sure!" cannot be the first token.</li>
     <li>A required field cannot be skipped.</li>
     <li><code>work_mode</code> can only become one of the three words.</li>
   </ul>
-  <p>Ollama does not do this, which is why the free path needs the checks above.</p>
-  <p><b>Two cases still need a check.</b> <code>stop_reason</code> <code>max_tokens</code> means the JSON was cut off. <code>refusal</code> means there is nothing to parse. Check <code>stop_reason</code> first, as the lab does.</p>
+  <p>OpenAI, Gemini and Ollama support it, and so do some models on other services. The labs use plain JSON mode because more services accept it.</p>
+  <p><b>One case still needs a check.</b> <code>finish_reason</code> <code>length</code> means the JSON was cut off, so <code>json.loads</code> fails. Check it before you parse.</p>
 </section>
 
 <section class="part">
@@ -149,9 +141,9 @@ job = response.parsed_output   # a JobPost object: job.role, job.city, job.skill
     <li><b>Look back at the source.</b> A company or city copied from the post should appear in the post. The lab checks this.</li>
     <li><b>Check ranges.</b> Years of experience between 0 and 40; a price above zero.</li>
     <li><b>Use enums for every category.</b> A fixed list beats free text when code branches on it.</li>
-    <li><b>Allow "not stated".</b> A required field the text never mentions forces a guess. Make it nullable (<code>str | None</code>) and say "use null when the post does not say".</li>
+    <li><b>Allow "not stated".</b> A required field the text never mentions forces a guess. Make it nullable (<code>{"type": ["string", "null"]}</code>) and say "use null when the post does not say".</li>
   </ul>
-  <p>Field descriptions help too. <code>Field(description="Minimum years asked for; 0 if freshers are welcome")</code> travels inside the schema and tells the model what you mean.</p>
+  <p>Field descriptions help too. <code>"description": "Minimum years asked for; 0 if freshers are welcome"</code> travels inside the schema and tells the model what you mean.</p>
   <div class="desi"><b>Hinglish mein</b> Schema sirf shape check karta hai, sach nahi. "Pune" ek valid string hai, chahe post mein Bengaluru likha ho. Isliye values ko original text se milao aur range check karo.</div>
 </section>
 
@@ -175,7 +167,7 @@ job = response.parsed_output   # a JobPost object: job.role, job.city, job.skill
     <tr><td><code>date</code></td><td>string</td><td>Ask for YYYY-MM-DD so it sorts</td></tr>
   </table>
   <p>Answer: <code>{"amount": 450.0, "direction": "debited", "account_last4": "1234", "payee": "RAJU KIRANA", "date": "2026-12-02"}</code>.</p>
-  <p><b>Example 3 (interview style): what do retries cost?</b> 1,000 job posts on Opus 5.5. Each attempt is 700 input + 70 output tokens; a retry also resends the bad reply, so say 800 + 70. 3% need one retry.</p>
+  <p><b>Example 3 (interview style): what do retries cost?</b> 1,000 job posts at $4 / $20 per million. An attempt is 700 in + 70 out; a retry resends the bad reply, so 800 + 70. 3% need one retry.</p>
   <div class="formula">first tries: 700 × $4/1M + 70 × $20/1M = $0.0042   × 1,000 = $4.20
 retries:     800 × $4/1M + 70 × $20/1M = $0.0046   ×    30 = $0.138
 total                                                       = $4.338</div>
@@ -184,10 +176,10 @@ total                                                       = $4.338</div>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab first shows the two failures from the table with plain <code>json.loads</code> and Pydantic, no model call. Then it pulls six fields from three made-up job posts and runs meaning checks.</p>
-  <p>By default it uses the free local model with validate-and-retry, printing each attempt. With <code>--claude</code> it uses <code>messages.parse</code>, where the shape is guaranteed.</p>
+  <p>The lab first shows that a chatty reply breaks <code>json.loads</code>, with no model call. Then it pulls six fields from two made-up job posts with JSON mode, and checks each reply.</p>
+  <p>The checks cover missing fields, the enum, the whole number, and one meaning check: is the company really in the post? On the test mock, post 1 prints <code>check: company 'mock company' is not in the post</code>.</p>
   <div data-lab="13_structured_output"></div>
-  <p>Real projects use Pydantic in Python or Zod in TypeScript, and reuse the same class in the web API and database layer.</p>
+  <p>Real projects often use Pydantic in Python or Zod in TypeScript, and reuse the same class in the web API and database layer.</p>
 </section>
 
 <section class="part">
@@ -203,12 +195,12 @@ total                                                       = $4.338</div>
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>String tricks on chatty replies.</b> Cutting between the first <code>{</code> and last <code>}</code> breaks one day. Validate and retry, or use structured outputs.</li>
+    <li><b>String tricks on chatty replies.</b> Cutting between the first <code>{</code> and last <code>}</code> breaks one day. Use JSON mode and check the fields.</li>
     <li><b>Retrying for ever.</b> Retry once or twice, then skip and log.</li>
     <li><b>Free text for categories.</b> "Remote", "WFH" and "remote " are three strings. Use an enum.</li>
     <li><b>Required fields that may not exist.</b> They force a guess. Make them nullable.</li>
     <li><b>Trusting valid JSON.</b> Right shape, wrong facts is still wrong.</li>
-    <li><b>Skipping stop_reason.</b> A reply cut at <code>max_tokens</code> is broken JSON.</li>
+    <li><b>Skipping finish_reason.</b> A reply cut off (<code>length</code>) is broken JSON.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Ask for a form, not a letter. The schema checks the shape; you check the facts."</div>
 </section>
@@ -218,7 +210,7 @@ total                                                       = $4.338</div>
   <ul>
     <li><a href="https://docs.ollama.com/capabilities/structured-outputs">Structured Outputs</a> (Ollama docs) - pass a JSON schema to a local model and get matching JSON back</li>
     <li><a href="https://ollama.com/blog/structured-outputs">Structured outputs</a> (Ollama blog) - worked Python examples using Pydantic models as the schema</li>
-    <li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> (Claude docs) - the same idea on Claude, with schemas and tool inputs</li>
+    <li><a href="https://platform.openai.com/docs/guides/structured-outputs">Structured Outputs</a> (OpenAI docs) - JSON mode and strict JSON Schema replies with the openai library</li>
     <li><a href="https://docs.pydantic.dev/latest/">Pydantic</a> (Pydantic docs) - define the shape of your data as a Python class and validate replies</li>
     <li><a href="https://json-schema.org/learn/getting-started-step-by-step">Creating your first schema</a> (json-schema.org) - JSON Schema explained one field at a time</li>
     <li><a href="https://python.useinstructor.com/">Instructor</a> (docs) - a popular library that adds Pydantic validation and retries to LLM calls</li>

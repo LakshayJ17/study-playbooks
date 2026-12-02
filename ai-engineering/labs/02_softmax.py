@@ -1,11 +1,6 @@
-"""Lab 02 · Softmax, temperature and cross-entropy
-
-What it shows: turns a model's raw scores into probabilities one step at a time, shows how
-    temperature sharpens or flattens them, why real code subtracts the largest score first,
-    and how cross-entropy loss measures a guess.
-Run it:  python3 02_softmax.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 02 · Softmax, temperature and cross-entropy
+# What: Turns a model's raw scores into probabilities one step at a time, shows how temperature sharpens or flattens them, why real code subtracts the largest score first, and how cross-entropy loss measures a guess.
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-softmax
 import math
 
 # A model has read "The cat sat on the" and gives a raw score (a logit) to three possible next words.
@@ -14,7 +9,6 @@ scores = [2.0, 1.0, 0.1]
 
 
 def softmax(scores, temperature=1.0):
-    """Scores in, probabilities out. This is the version real code uses."""
     scaled = [s / temperature for s in scores]   # temperature: divide every score first
     biggest = max(scaled)
     # Subtracting the biggest score keeps every power small (at most e^0 = 1), so nothing overflows.
@@ -29,7 +23,6 @@ def show(probs):
 
 
 def cross_entropy(p_right):
-    """The loss for one guess: -ln(probability the model gave to the right answer)."""
     return max(0.0, -math.log(p_right))   # max() only turns -0.0 into 0.0 for printing
 
 

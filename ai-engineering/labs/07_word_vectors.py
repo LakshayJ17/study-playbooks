@@ -1,10 +1,6 @@
-"""Lab 07 · Word vectors from co-occurrence counts
-
-What it shows: builds a vector for each word by counting the context words in the same
-    sentence, then ranks neighbours by cosine similarity (tea lands next to coffee).
-Run it:  python3 07_word_vectors.py
-Needs:   only Python 3.10 or newer (nothing to install)
-"""
+# Lab 07 · Word vectors from co-occurrence counts
+# What: Builds a vector for each word by counting the context words in the same sentence, then ranks neighbours by cosine similarity (tea lands next to coffee).
+# Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-embeddings
 import math
 
 SENTENCES = [
