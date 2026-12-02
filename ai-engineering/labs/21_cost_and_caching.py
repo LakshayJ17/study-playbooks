@@ -5,7 +5,7 @@ What it shows: works out a day's bill for 1,000 users on each Claude model and w
     laptop): it times both calls and prices them on Claude with and without caching. With
     --claude it uses real prompt caching and prints the cache numbers from the API.
 Run it:  python3 21_cost_and_caching.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import time
 

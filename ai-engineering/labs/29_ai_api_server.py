@@ -6,7 +6,7 @@ What it shows: a web server (Python's own http.server) in front of the model. PO
     never sends the API key out. The same script starts the server, calls it 5 times, and stops it.
     Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 29_ai_api_server.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json
 import threading

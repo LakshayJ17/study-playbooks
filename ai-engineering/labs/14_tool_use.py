@@ -4,7 +4,7 @@ What it shows: gives the model two tools, a safe calculator and a train timetabl
     lookup, then runs the tool loop by hand, printing every request, tool result
     and the tokens of every call. Free by default on a local model; add --claude to use Claude.
 Run it:  python3 14_tool_use.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import ast
 import operator

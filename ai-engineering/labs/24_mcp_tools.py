@@ -4,7 +4,7 @@ What it shows: the JSON-RPC 2.0 messages MCP uses (server/discover, tools/list, 
     passed between a small college help-desk server and a client in plain Python. Then the
     client hands the server's tools to a model and runs the calls the model asks for.
 Run it:  python3 24_mcp_tools.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json
 

@@ -4,7 +4,7 @@ What it shows: sends one request in the Messages API format, then prints every p
     reply: the content blocks, the text, the stop reason, the token counts and what the same
     call would cost on a paid API. Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 10_first_call.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 from llm import (CLAUDE_MODEL, LOCAL_MODEL, PRICES, USE_CLAUDE, API_ERRORS,
                  claude_cost, prompt_tokens, create, describe, explain_error, make_client, text_of)

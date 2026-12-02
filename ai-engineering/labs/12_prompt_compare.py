@@ -5,7 +5,7 @@ What it shows: runs a vague prompt and a specific prompt over the same three stu
     prompts with a simple format check, the way you would test code. Free by default on a
     local model; add --claude to use Claude.
 Run it:  python3 12_prompt_compare.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import itertools
 import textwrap

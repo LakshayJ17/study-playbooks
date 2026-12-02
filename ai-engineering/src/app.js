@@ -56,7 +56,7 @@
       <div class="rail-progress"><div class="nums"><span>Lessons done</span><span><b>${done}</b> / ${lessons.length}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="nav-group"><h4>Begin</h4>
-        <a href="#home">Home</a><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><a href="#python">Python for the labs</a><a href="#ai-helper">AI helper (free)</a></div>
+        <a href="#home">Home</a><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up (Colab or laptop)</a><a href="#python">Python for the labs</a><a href="#ai-helper">AI helper (free)</a></div>
       ${PARTS.map(([k, name]) => inPart(k).length ? `<div class="nav-group"><h4>${esc(name)}</h4>${inPart(k).map(link).join('')}</div>` : '').join('')}
       <div class="nav-group"><h4>Practise</h4>
         <a href="#labs">Hands-on labs <span class="count">${labs.length}</span></a>
@@ -102,6 +102,38 @@
   function selectText(node) {
     const r = document.createRange(); r.selectNodeContents(node);
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+
+  /* two separate ways to run a lab: in the cloud (Colab) or on your laptop */
+  const COLAB_URL = 'https://colab.research.google.com/github/LakshayJ17/study-playbooks/blob/main/ai-engineering/colab/run_labs.ipynb';
+  function runWays(lab) {
+    const file = lab ? lab.file || (lab.id + '.py') : '10_first_call.py';
+    const laptopCmd = lab ? (lab.run || 'python3 ' + lab.file) : 'python3 10_first_call.py';
+    const needsModel = lab ? !lab.offline : true;
+    return `<div class="ways">
+      <div class="way">
+        <div class="way-tag">Way 1 · no install</div>
+        <h4>In the cloud, with Google Colab</h4>
+        <p>Runs on Google's computers. Works on a phone or any laptop.</p>
+        <a class="btn way-btn" href="${COLAB_URL}" target="_blank" rel="noopener">Open the labs in Colab</a>
+        <ol class="steps">
+          <li>Sign in with your Google account and press play on <b>Step 1</b> (it downloads the labs).</li>
+          <li>${needsModel ? 'Press play on <b>Step 2</b> and paste your free Groq or Gemini key.' : 'This lab needs no key: skip <b>Step 2</b>.'}</li>
+          <li>In the last box write <code>!python ${esc(file)}</code> and press play.</li>
+        </ol>
+      </div>
+      <div class="way">
+        <div class="way-tag">Way 2 · on your laptop</div>
+        <h4>On your own laptop</h4>
+        <p>Works offline after a one-time setup. Your files stay on your laptop.</p>
+        <a class="btn ghost way-btn" href="#setup">Laptop setup (Way 2 on Set up)</a>
+        <ol class="steps">
+          <li>Unzip the labs folder and open a terminal in it.</li>
+          <li>${needsModel ? 'Start Ollama, or set a free Groq or Gemini key (see the setup steps).' : 'This lab needs only Python.'}</li>
+          <li>Run <code>${esc(laptopCmd)}</code> (on Windows, <code>python</code> instead of <code>python3</code>).</li>
+        </ol>
+      </div>
+    </div>`;
   }
   function runLine(lab) {
     return `<p class="run-line">Run it: <code>${esc(lab.run || 'python3 ' + lab.file)}</code> &nbsp;·&nbsp; Needs: ${esc(lab.needs)}</p>`;
@@ -321,7 +353,7 @@
         <h3>What you need</h3>
         <ul>
           <li>A laptop with Python 3.10 or newer. Parts 1 to 3 need nothing else, not even the internet.</li>
-          <li>For part 4 onwards: Ollama and a free AI model that runs on your own laptop (a one-time 4.7 GB download). Everything stays free: no account, no card, no API key. See <a href="#setup">Set up your laptop</a>.</li>
+          <li>For part 4 onwards: Ollama and a free AI model that runs on your own laptop (a one-time 4.7 GB download). Everything stays free: no account, no card, no API key. See <a href="#setup">Set up (Colab or laptop)</a>.</li>
           <li>About one hour a day for eight weeks. The <a href="#roadmap">roadmap</a> splits the work into days.</li>
         </ul>
       </section>
@@ -437,19 +469,12 @@
     return el(`<div class="page">
       <div class="head"><div class="eyebrow">Practise</div><h1>Hands-on labs</h1>
         <p class="lead">${labs.length} small Python programs, one or two per lesson. Each prints its working step by step, so you can compare it with the lesson's numbers. Read the code first, run it, then change one thing and run it again.</p></div>
-      <section class="part"><h3>How to run a lab</h3>
-        <ol class="steps">
-          <li>Open the <code>labs</code> folder that sits next to this page.</li>
-          <li>Open a terminal there. On a Mac: right-click the folder in Finder, then choose <b>New Terminal at Folder</b>. On Windows: open the folder, click the address bar, type <code>cmd</code> and press Enter.</li>
-          <li>Type the command shown on the lab, for example <code>python3 01_vectors.py</code>, and press Enter. On Windows, type <code>python</code> instead of <code>python3</code>.</li>
-        </ol>
-        <p>Every lab is free. Labs marked <b>Python only</b> need nothing else. Labs marked <b>Local model</b> talk to an AI model running on your own laptop through Ollama, using the <code>anthropic</code> package; <a href="#setup">Set up your laptop</a> shows the one-time setup. Add <code>--claude</code> to any model lab only if you ever want to try the paid Claude API.</p></section>
+      <section class="part"><h3>Two ways to run a lab</h3>${runWays(null)}<p>Labs marked <b>Python only</b> need nothing else. Labs marked <b>Local model</b> need an AI model: a free key (either way) or Ollama (laptop only). See <a href="#setup">Set up</a> for the differences.</p></section>
       <section class="part"><h3>The helper behind the model labs</h3><p>The labs that talk to a model share one small file, <code>labs/llm.py</code>. It decides where each request goes: to the free model on your laptop, or to Claude when you add <code>--claude</code>. Read it once and every model lab makes sense.</p><pre data-snip="python" data-name="labs/llm.py">${esc(D.helper || '')}</pre></section>
       <section class="part"><h3>Python only (${off.length})</h3><div class="plist">${off.map(row).join('')}</div></section>
       <section class="part"><h3>With a local model (${api.length})</h3><div class="plist">${api.map(row).join('') || '<div class="empty">None yet.</div>'}</div></section>
     </div>`);
   }
-  const COLAB_URL = 'https://colab.research.google.com/github/LakshayJ17/study-playbooks/blob/main/ai-engineering/colab/run_labs.ipynb';
   function viewLab(id) {
     const lab = LAB[id];
     if (!lab) return notFound();
@@ -460,9 +485,7 @@
         <h1>Lab ${esc(lab.num)}: ${esc(lab.title)}</h1>
         <p class="lead">${esc(lab.shows)}</p>
         <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Local model, free (add --claude for the paid Claude API)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
-      <section class="part"><h3>Run it</h3>${runLine(lab)}
-        ${lab.offline ? '' : '<p>Before the first model lab, finish the steps on <a href="#setup">Set up your laptop</a>: install the libraries, then either Ollama with a free model or a free Groq or Gemini key. No cost.</p>'}
-        <p><b>No laptop, or a weak one?</b> Run it in the cloud with Google Colab, free, even from a phone: <a href="${COLAB_URL}" target="_blank" rel="noopener">open the labs notebook in Colab</a>, press play on each step, and in the last step write <code>!python ${esc(lab.id)}.py</code>.</p></section>
+      <section class="part"><h3>Run it: choose one way</h3>${runWays(lab)}<p class="muted">Needs: ${esc(lab.needs)}</p></section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
       <nav class="pager" aria-label="Labs">
@@ -568,7 +591,7 @@
 
   /* ---------------- search ---------------- */
   const sBox = $('#searchBox'), sRes = $('#searchResults');
-  const PAGES = [['roadmap', '8-week roadmap'], ['setup', 'Set up your laptop'], ['python', 'Python for the labs'], ['labs', 'Hands-on labs'], ['glossary', 'Glossary'], ['revision', 'Quick revision'], ['interview', 'Interview questions'], ['sources', 'Further reading'], ['ai-helper', 'AI helper (free key)']];
+  const PAGES = [['roadmap', '8-week roadmap'], ['setup', 'Set up (Colab or laptop)'], ['python', 'Python for the labs'], ['labs', 'Hands-on labs'], ['glossary', 'Glossary'], ['revision', 'Quick revision'], ['interview', 'Interview questions'], ['sources', 'Further reading'], ['ai-helper', 'AI helper (free key)']];
   let sSel = 0, sItems = [];
   function doSearch() {
     const q = sBox.value.trim().toLowerCase();
@@ -675,7 +698,7 @@
       </div>
       <h2>Contents</h2>
       <div class="toc">
-        <div><h4>Begin</h4><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><a href="#python">Python for the labs</a><h4 style="margin-top:10px">At the end</h4><a href="#labs">All labs</a><a href="#revision">Quick revision</a><a href="#interview">Interview questions</a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>
+        <div><h4>Begin</h4><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up (Colab or laptop)</a><a href="#python">Python for the labs</a><h4 style="margin-top:10px">At the end</h4><a href="#labs">All labs</a><a href="#revision">Quick revision</a><a href="#interview">Interview questions</a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>
         ${[PARTS.slice(0, 3), PARTS.slice(3)].map(group => `<div>${group.map(([k, name]) => `<h4>${esc(name)}</h4>${inPart(k).map(l => `<a href="#lesson-${l.id}">${lessons.indexOf(l) + 1}. ${esc(l.title)}</a>`).join('')}`).join('<div style="height:8px"></div>')}</div>`).join('')}
       </div></div>`);
     html += chapter('roadmap', tplHtml(viewRoadmap()));

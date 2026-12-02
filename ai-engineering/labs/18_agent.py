@@ -5,7 +5,7 @@ What it shows: an agent loop with three tools and a budget of 6 steps. The model
     prints every step and the total cost. Free by default (a model on your laptop); add --claude
     for Claude.
 Run it:  python3 18_agent.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json
 import sys

@@ -4,7 +4,7 @@ What it shows: a chat that keeps a token budget for its history. When the histor
     the budget, older turns are folded into a short summary written by the model, and only the
     last 2 turns stay word for word. Part 1 does the lesson's sum; part 2 runs a real chat.
 Run it:  python3 26_memory_summary.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 from llm import API_ERRORS, cost_note, create, describe, explain_error, make_client, prompt_tokens, text_of
 

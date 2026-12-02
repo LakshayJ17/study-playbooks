@@ -4,7 +4,7 @@ What it shows: two workflow patterns where your code stays in charge. A router s
     tickets into fees, exams or hostel (and checks the label it gets back). A chain writes an
     outline, checks it in code, then turns it into a reply. It starts with the routing cost sum.
 Run it:  python3 23_router_and_chain.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 from llm import API_ERRORS, PRICES, cost_note, create, describe, explain_error, make_client, prompt_tokens, text_of
 

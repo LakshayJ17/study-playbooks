@@ -5,7 +5,7 @@ What it shows: why "please reply in JSON" can break, then pulls fields out of th
     Free by default on a local model: ask for JSON, validate, retry once with the error.
     Add --claude to use Claude's structured outputs, which guarantee the shape.
 Run it:  python3 13_structured_output.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json
 from typing import Literal

@@ -7,7 +7,7 @@ What it shows: an email assistant reads three emails. One email hides an instruc
     go to, asks a person before sending, and checks the final answer.
     Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 30_prompt_injection.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json, re, sys
 

@@ -5,7 +5,7 @@ What it shows: an orchestrator call splits one job into two briefs, two worker p
     of facts. Then one single call does the same job, so you can compare calls and tokens.
     Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 27_multi_agent.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import time
 from concurrent.futures import ThreadPoolExecutor

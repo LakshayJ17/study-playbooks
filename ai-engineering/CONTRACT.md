@@ -138,7 +138,7 @@ Run it:  python3 NN_short_name.py
 Needs:   only Python 3.10 or newer (nothing to install)
 """
 ```
-Model labs use `Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)`.
+Model labs use `Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page`.
 
 - Standard library only for offline labs (no numpy). No imports between labs.
 - Under 170 lines; aim for 60 to 120. Plain, beginner-readable code with comments that explain *why*.

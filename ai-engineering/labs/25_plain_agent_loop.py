@@ -4,7 +4,7 @@ What it shows: the small set of jobs every agent framework does for you, written
     a tool registry built from plain Python functions, the loop with a step budget, a hook
     that can block a tool, a session (the message list) and a trace of every step.
 Run it:  python3 25_plain_agent_loop.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import inspect
 import json

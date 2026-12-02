@@ -5,7 +5,7 @@ What it shows: an agent loop with the safety parts real apps add: an input check
     approval before the risky refund tool, an output check, and a printed trace of every step.
     Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 28_reliable_agent.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import json, re, sys, time
 from contextlib import contextmanager

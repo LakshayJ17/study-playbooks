@@ -4,7 +4,7 @@ What it shows: a multi-turn chat that streams each reply as it is written, keeps
     history (the model remembers nothing between calls) and prints the tokens and cost of
     every turn. Free by default on a local model; add --claude to use Claude.
 Run it:  python3 11_chat.py
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 from llm import API_ERRORS, USE_CLAUDE, cost_note, describe, explain_error, make_client, stream
 

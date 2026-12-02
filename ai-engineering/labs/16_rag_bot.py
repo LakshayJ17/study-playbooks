@@ -5,7 +5,7 @@ What it shows: chunks the fictional Sunrise Institute handbook, scores every chu
     numbered sources and asks the model for an answer with citations, then prints the cost.
     Free by default (a model on your laptop); add --claude for Claude.
 Run it:  python3 16_rag_bot.py "your question"   (with no question it uses a sample one)
-Needs:   the anthropic package and Ollama with qwen2.5:7b, both free (see the Set up page)
+Needs:   a free AI model: a free Groq or Gemini key (Colab or laptop) or Ollama (laptop). See the Set up page
 """
 import math
 import re
