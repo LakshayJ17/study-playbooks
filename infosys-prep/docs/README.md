@@ -1,6 +1,7 @@
 # Infy Coding Playbook: how to use it
 
-Prep material for the Infosys fresher coding round (SE, DSE, SP and HackWithInfy).
+Prep material for the Infosys SP / DSE hiring test: the coding round and the interviews after it
+(Specialist Programmer and Digital Specialist Engineer).
 It works offline. There is no login and no internet needed, except for the
 "More practice like this" links at the end of each problem.
 

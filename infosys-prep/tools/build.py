@@ -89,6 +89,15 @@ def load(kind, html_name):
         elif kind == 'problems':
             warnings.append(f'{kind}/{name}: no starter.py / Starter.java for "Try it yourself"')
         meta['code'] = code
+        tpath = os.path.join(d, 'tests.txt')   # a few small tests, so the AI code check can trace the student's code
+        if kind == 'problems' and os.path.exists(tpath):
+            small = []
+            for block in read(tpath).split('\n---\n'):
+                if '\n===\n' in block:
+                    inp, outp = block.split('\n===\n', 1)
+                    if len(inp) + len(outp) < 400:
+                        small.append([inp.strip('\n') + '\n', outp.strip()])
+            meta['tests'] = small[:5]
         tp = os.path.join(d, 'tracer.js')
         if os.path.exists(tp):
             tracers.append(f'/* {kind}/{name} */\ntry {{\n{read(tp)}\n}} catch (e) {{ console.error("tracer {name}", e); }}\n')

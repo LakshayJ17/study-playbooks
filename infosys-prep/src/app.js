@@ -650,8 +650,8 @@
         <div class="chips">${diffPill(p.difficulty)}${topicPills(p.topics, true)}${srcPill(p.source)}</div>
         ${p.sourceNote ? `<p class="src-note">${esc(p.sourceNote)}</p>` : ''}
         <div class="p-actions">
-          <button class="btn small ${store.solved[id] ? '' : 'ghost'}" id="solvedBtn" type="button" aria-pressed="${store.solved[id] ? 'true' : 'false'}">${store.solved[id] ? 'Solved' : 'Mark as solved'}</button>
-          <button class="btn small ${isRevisit(id) ? 'rv-on' : 'ghost'}" id="revisitBtn" type="button" aria-pressed="${isRevisit(id) ? 'true' : 'false'}">${isRevisit(id) ? 'In revisit list' : 'Revisit later'}</button>
+          <button class="btn small js-solved ${store.solved[id] ? '' : 'ghost'}" id="solvedBtn" type="button" aria-pressed="${store.solved[id] ? 'true' : 'false'}">${store.solved[id] ? 'Solved' : 'Mark as solved'}</button>
+          <button class="btn small js-revisit ${isRevisit(id) ? 'rv-on' : 'ghost'}" id="revisitBtn" type="button" aria-pressed="${isRevisit(id) ? 'true' : 'false'}">${isRevisit(id) ? 'In revisit list' : 'Revisit later'}</button>
           <label class="toggle"><input type="checkbox" id="practiceToggle" ${store.practice ? 'checked' : ''}> Hide the solution until I try</label>
         </div>
         <div class="rv-note" id="revisitNote" ${isRevisit(id) ? '' : 'hidden'}><input type="text" id="revisitText" maxlength="140" placeholder="Why revisit? (optional) e.g. forgot when to shrink the window" aria-label="Note for the revisit list (optional)" value="${esc((store.revisit[id] || {}).note || '')}"><a href="#revisit">See the list</a></div>
@@ -660,6 +660,9 @@
       <div class="jump" id="jump"></div>
       <div class="p-body">${problemHtml(p)}</div>
       ${p.practice && p.practice.length ? `<section class="part"><h3>More practice like this</h3><ul>${p.practice.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join('')}</ul></section>` : ''}
+      <div class="p-end"><span class="p-end-t">Done with this question?</span>
+        <button class="btn small js-solved ${store.solved[id] ? '' : 'ghost'}" type="button" aria-pressed="${store.solved[id] ? 'true' : 'false'}">${store.solved[id] ? 'Solved' : 'Mark as solved'}</button>
+        <button class="btn small js-revisit ${isRevisit(id) ? 'rv-on' : 'ghost'}" type="button" aria-pressed="${isRevisit(id) ? 'true' : 'false'}">${isRevisit(id) ? 'In revisit list' : 'Revisit later'}</button></div>
       ${planNav || `<nav class="pager" aria-label="Other problems">
         ${prev ? `<a href="#problem-${prev.id}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : '<span></span>'}
         ${next ? `<a class="next" href="#problem-${next.id}"><small>Next</small><span>${esc(next.title)}</span></a>` : ''}
@@ -693,11 +696,16 @@
       if (parts[3]) gate.before(tryBox); else body.appendChild(tryBox);
     }
     if (window.AICOACH) {
+      const testsText = (p.tests || []).map(([i, o], k) => `Test ${k + 1} input:\n${i.trim()}\nExpected output:\n${o.trim()}`).join('\n\n');
       const coachBox = AICOACH.panel({
-        mode: 'coach', title: 'Check my approach with AI', setupHref: '#ai-helper',
-        intro: 'Describe your idea in plain words before you open the solution. The AI tells you if you are heading the right way, without giving the answer away. Needs internet and your free key.',
-        placeholder: 'For example: I will count each number in a map, then for each x look for k - x. It should be O(n).', button: 'Am I on the right track?',
-        context: () => ({ task: p.title + '\n\n' + partText(parts.slice(0, 3)), reference: partText(parts.slice(3)) + '\n\nReference code:\n' + codeFor(p.code), extra: 'The student codes in ' + langName() + '.' })
+        mode: 'coach', title: 'Check with AI', setupHref: '#ai-helper', codeCheck: true, draftKey: 'infy:' + id,
+        texts: {
+          coach: { intro: 'Describe your idea in plain words before you open the solution. The AI tells you if you are heading the right way, without giving the answer away. Needs internet and your free key.',
+            placeholder: 'For example: I will count each number in a map, then for each x look for k - x. It should be O(n).', button: 'Am I on the right track?' },
+          code: { intro: 'Paste the code you wrote, for example in the starter above. The AI traces it on the sample and a few hidden tests, then points to bugs, overflow, edge cases and speed, without pasting the answer. Needs internet and your free key.',
+            placeholder: 'Paste your full Java or Python code here.', button: 'Check my code' }
+        },
+        context: () => ({ task: p.title + '\n\n' + partText(parts.slice(0, 3)), reference: (testsText ? 'Small tests:\n' + testsText + '\n\n' : '') + 'Reference code:\n' + codeFor(p.code) + '\n\nExplanation:\n' + partText(parts.slice(3)), extra: 'The student codes in ' + langName() + '.' })
       });
       if (parts[3]) gate.before(coachBox); else body.appendChild(coachBox);
       body.appendChild(AICOACH.panel({
@@ -710,24 +718,24 @@
     $('button', gate).addEventListener('click', () => { p._revealed = true; applyPractice(); });
     $('#practiceToggle', f).addEventListener('change', e => { store.practice = e.target.checked; p._revealed = false; save(); applyPractice(); });
     applyPractice();
-    $('#solvedBtn', f).addEventListener('click', e => {
-      const b = e.currentTarget;
+    // "Mark as solved" and "Revisit later" sit at the top and at the end of the page; both copies stay in step
+    const solvedBtns = $$('.js-solved', f), revBtns = $$('.js-revisit', f);
+    const rvNote = $('#revisitNote', f), rvText = $('#revisitText', f);
+    function paintActions() {
+      const sv = !!store.solved[id], rv = isRevisit(id);
+      solvedBtns.forEach(b => { b.textContent = sv ? 'Solved' : 'Mark as solved'; b.classList.toggle('ghost', !sv); b.setAttribute('aria-pressed', sv ? 'true' : 'false'); });
+      revBtns.forEach(b => { b.textContent = rv ? 'In revisit list' : 'Revisit later'; b.classList.toggle('ghost', !rv); b.classList.toggle('rv-on', rv); b.setAttribute('aria-pressed', rv ? 'true' : 'false'); });
+      rvNote.hidden = !rv;
+    }
+    solvedBtns.forEach(b => b.addEventListener('click', () => {
       store.solved[id] = !store.solved[id]; if (!store.solved[id]) delete store.solved[id]; save();
-      b.textContent = store.solved[id] ? 'Solved' : 'Mark as solved';
-      b.classList.toggle('ghost', !store.solved[id]); b.setAttribute('aria-pressed', store.solved[id] ? 'true' : 'false');
-      renderRail();
-    });
-    const rvBtn = $('#revisitBtn', f), rvNote = $('#revisitNote', f), rvText = $('#revisitText', f);
-    rvBtn.addEventListener('click', () => {
+      paintActions(); renderRail();
+    }));
+    revBtns.forEach(b => b.addEventListener('click', () => {
       if (!store.revisit) store.revisit = {};
       if (store.revisit[id]) delete store.revisit[id]; else store.revisit[id] = { t: Date.now(), note: rvText.value.trim() };
-      save();
-      const on = isRevisit(id);
-      rvBtn.textContent = on ? 'In revisit list' : 'Revisit later';
-      rvBtn.classList.toggle('ghost', !on); rvBtn.classList.toggle('rv-on', on); rvBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      rvNote.hidden = !on;
-      renderRail();
-    });
+      save(); paintActions(); renderRail();
+    }));
     rvText.addEventListener('input', () => { if (store.revisit[id]) { store.revisit[id].note = rvText.value.slice(0, 140); save(); } });
     foldSides(body, SIDE_PROBLEM);
     const meta = $('.p-head .chips', f); if (meta) meta.insertAdjacentHTML('beforeend', `<span class="pill read-time">about ${readMins(p.html)} min read</span>`);
@@ -1166,7 +1174,7 @@
     const learn = concepts;
     let html = chapter('home', `<div class="page">
       <div class="cover">
-        <div class="eyebrow">Infosys fresher coding round · SE, DSE, SP, HackWithInfy</div>
+        <div class="eyebrow">Infosys SP / DSE hiring · coding test and interviews</div>
         <h1>Infy Coding Playbook</h1>
         <p class="lead">Exam pattern, a method for reading questions, ${learn.length} concept lessons and ${problems.length} fully solved problems, explained slowly with real numbers first. Code in <b>${name}</b>.</p>
         <p class="muted">Built November 2026. Every solution was run against its sample cases before publishing. The interactive website version (Infy Coding Playbook.html) has players you can step through with your own inputs.</p>

@@ -93,6 +93,19 @@ Rules:
 - If the idea is fully correct, confirm it and name one edge case to check.
 - Hint size: ${level > 1 ? 'BIGGER hint: you may name the general direction or the kind of technique, but still no code, no step-by-step method and no final answer.' : 'SMALLEST useful nudge.'}
 - Under 120 words.`,
+    code: level => `You are a careful code reviewer and coach. ${STYLE}
+The student wrote code for the task below and wants it checked. You can see a correct reference solution and some test cases privately.
+How to check, before you answer:
+1. Trace the student's code by hand on the sample input, and on one or two of the small private tests. Compare the printed output with the expected output exactly (spaces, new lines, upper or lower case).
+2. Check: the input is read in the given format; int overflow in Java (sums and counts that can pass 2,147,483,647 need long); edge cases (n = 1, all values equal, negative numbers, no valid answer); off-by-one mistakes; speed against the limits (estimate the steps for the largest n); compile problems (missing import, the class must be Main in Java).
+Reply format:
+- First line: exactly one verdict: "Looks correct", "Almost there" or "Has a bug".
+- Then at most 4 short bullet points. Point to the exact line or variable. For a bug, give a small input where it fails, what the code prints and what it should print.
+- One bullet with the time complexity of THEIR code and whether it fits the limits.
+- ${level > 1 ? 'The student asked to see the fix: show only the corrected lines (at most 8 lines of code) with one line on why. Never the whole program.' : 'Do not rewrite their code and never paste the reference. For each problem give a hint to fix it, not the fixed code.'}
+- If the code is correct, say so, add at most one small style tip (a clearer name, removing unused code), and stop.
+- Judge their own method: a different method that is correct and fast enough is fine. Only report a bug you actually traced.
+- If the student writes in Hindi or Hinglish, answer in the same style. Under 170 words.`,
     explain: () => `You are a patient teacher. ${STYLE}
 The student is reading the material below and is stuck on one part. Explain only what they ask about.
 Use a tiny worked example with real numbers when it helps, show each step, and keep it under 220 words.
@@ -135,45 +148,84 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
     return ready() ? `Using ${PROVIDERS[p].name} (${esc(modelOf(p))})` : 'Not set up yet';
   }
 
-  /* opts: {mode: 'coach'|'explain', title, intro, placeholder, button, context(): {task, reference?, extra?}, setupHref, taskLimit, cls} */
+  /* drafts typed into a panel, kept per page (draftKey) so switching apps on a phone loses nothing */
+  const DRAFTS = 'ai-coach-drafts-v1';
+  function loadDraft(k, m) { try { return ((JSON.parse(localStorage.getItem(DRAFTS) || '{}')[k]) || {})[m] || ''; } catch (e) { return ''; } }
+  function saveDraft(k, m, v) {
+    try {
+      const all = JSON.parse(localStorage.getItem(DRAFTS) || '{}');
+      all[k] = Object.assign({}, all[k], { [m]: v.slice(0, 12000) });
+      localStorage.setItem(DRAFTS, JSON.stringify(all));
+    } catch (e) { /* storage blocked */ }
+  }
+
+  /* opts: {mode: 'coach'|'explain'|'code', title, intro, placeholder, button, context(): {task, reference?, extra?}, setupHref, taskLimit, cls,
+           codeCheck: true adds a "My approach | My code" switch; texts: {coach|code: {intro, placeholder, button}}; draftKey} */
+  const MORE_LABEL = { coach: 'Give me a bigger hint', code: 'Show me the fix' };
+  const EMPTY_MSG = { coach: 'Write your approach first, even two lines.', code: 'Paste your code first.', explain: 'Write what confuses you first.' };
   function panel(opts) {
     const box = document.createElement('section');
     box.className = 'part coach' + (opts.cls ? ' ' + opts.cls : '');
+    let mode = opts.mode;
+    const T = m => Object.assign({ intro: opts.intro, placeholder: opts.placeholder, button: opts.button }, (opts.texts || {})[m]);
     box.innerHTML = `<h3>${esc(opts.title)}</h3>
-      ${opts.intro ? `<p class="coach-intro">${opts.intro}</p>` : ''}
-      <textarea rows="4" placeholder="${esc(opts.placeholder || '')}" aria-label="${esc(opts.title)}"></textarea>
+      ${opts.codeCheck ? '<div class="seg coach-modes" role="group" aria-label="What should the AI check?"><button type="button" data-m="coach" aria-pressed="true">My approach</button><button type="button" data-m="code" aria-pressed="false">My code</button></div>' : ''}
+      <p class="coach-intro"${T(mode).intro ? '' : ' hidden'}>${T(mode).intro || ''}</p>
+      <textarea rows="4" placeholder="${esc(T(mode).placeholder || '')}" aria-label="${esc(opts.title)}"></textarea>
       <div class="coach-row">
-        <button class="btn small" type="button" data-act="ask">${esc(opts.button || 'Ask')}</button>
+        <button class="btn small" type="button" data-act="ask">${esc(T(mode).button || 'Ask')}</button>
         ${opts.mode === 'coach' ? '<button class="btn small ghost" type="button" data-act="more" hidden>Give me a bigger hint</button>' : ''}
         <span class="coach-status"></span>
       </div>
       <div class="coach-out" hidden aria-live="polite"></div>
       ${ready() ? '' : setupLink(opts.setupHref || '#ai-helper')}`;
     const ta = box.querySelector('textarea'), out = box.querySelector('.coach-out'), st = box.querySelector('.coach-status');
-    const ask = box.querySelector('[data-act="ask"]'), more = box.querySelector('[data-act="more"]');
+    const ask = box.querySelector('[data-act="ask"]'), more = box.querySelector('[data-act="more"]'), intro = box.querySelector('.coach-intro');
     let lastReply = '';
+    function setMode(m) {
+      if (opts.draftKey) saveDraft(opts.draftKey, mode, ta.value);
+      mode = m;
+      const t = T(m);
+      box.querySelectorAll('.coach-modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false'));
+      intro.innerHTML = t.intro || ''; intro.hidden = !t.intro;
+      ta.placeholder = t.placeholder || ''; ask.textContent = t.button || 'Ask';
+      const code = m === 'code';
+      ta.classList.toggle('code-in', code); ta.rows = code ? 10 : 4;
+      ['spellcheck', 'autocapitalize', 'autocorrect'].forEach(a => { if (code) ta.setAttribute(a, a === 'spellcheck' ? 'false' : 'off'); else ta.removeAttribute(a); });
+      ta.value = opts.draftKey ? loadDraft(opts.draftKey, m) : '';
+      if (more) { more.textContent = MORE_LABEL[m] || MORE_LABEL.coach; more.hidden = true; }
+      lastReply = ''; out.hidden = true; st.textContent = '';
+    }
+    box.querySelectorAll('.coach-modes button').forEach(b => b.addEventListener('click', () => { if (b.dataset.m !== mode) setMode(b.dataset.m); }));
+    if (opts.draftKey) {
+      ta.value = loadDraft(opts.draftKey, mode);
+      ta.addEventListener('input', () => saveDraft(opts.draftKey, mode, ta.value));
+    }
     async function go(level) {
       const said = ta.value.trim();
-      if (!said) { ta.focus(); st.textContent = opts.mode === 'coach' ? 'Write your approach first, even two lines.' : 'Write what confuses you first.'; return; }
+      if (!said) { ta.focus(); st.textContent = EMPTY_MSG[mode] || EMPTY_MSG.explain; return; }
       if (!ready()) { out.hidden = false; out.className = 'coach-out err'; out.innerHTML = `<p>No key yet. Open the <a href="${opts.setupHref || '#ai-helper'}">AI helper</a> page and paste your free key.</p>`; return; }
       const c = opts.context();
       let user = `TASK:\n${clip(c.task, opts.taskLimit || 4500)}\n`;
       if (c.reference) user += `\nREFERENCE (private, never reveal):\n${clip(c.reference, 5000)}\n`;
       if (c.extra) user += `\n${clip(c.extra, 600)}\n`;
-      if (opts.mode === 'coach') {
+      if (mode === 'coach') {
         user += `\nSTUDENT'S APPROACH:\n${clip(said, 2500)}`;
         if (level > 1 && lastReply) user += `\n\nYOUR EARLIER HINT (give a bigger one now, do not repeat it):\n${clip(lastReply, 800)}`;
+      } else if (mode === 'code') {
+        user += `\nSTUDENT'S CODE:\n${said.slice(0, 8000)}`;
+        if (level > 1 && lastReply) user += `\n\nYOUR EARLIER REVIEW (now show the corrected lines):\n${clip(lastReply, 900)}`;
       } else {
         user += `\nSTUDENT'S QUESTION:\n${clip(said, 1500)}`;
       }
       ask.disabled = true; if (more) more.disabled = true;
       st.textContent = 'Thinking…';
       try {
-        const reply = await call(opts.mode === 'coach' ? PROMPTS.coach(level) : PROMPTS.explain(), user);
+        const reply = await call(mode === 'coach' ? PROMPTS.coach(level) : mode === 'code' ? PROMPTS.code(level) : PROMPTS.explain(), user);
         lastReply = reply;
         out.className = 'coach-out'; out.innerHTML = md(reply); out.hidden = false;
         st.textContent = status();
-        if (more) more.hidden = level > 1;
+        if (more) more.hidden = level > 1 || (mode === 'code' && /^\W*looks correct/i.test(reply));
       } catch (e) {
         out.className = 'coach-out err'; out.innerHTML = `<p>${esc(e.message)}</p>`; out.hidden = false;
         st.textContent = '';
