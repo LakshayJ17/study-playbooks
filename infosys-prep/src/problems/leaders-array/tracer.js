@@ -20,7 +20,7 @@ TRACE.register('leaders-array', {
     let biggest = numbers[n - 1];
     isLeader[n - 1] = true;
     frames.push({
-      note: `The last number, ${numbers[n - 1]}, has nothing to its right, so it is always a leader. leaders = [${numbers[n - 1]}] and <b>biggest</b> = ${biggest}: the biggest number seen so far. Now walk left.`,
+      note: `We have ${n} number${n === 1 ? '' : 's'} in a row. A leader is a number strictly bigger than every number to its right, and we want all of them. We walk from the right end. The last number, ${numbers[n - 1]}, has nothing to its right, so it is always a leader. leaders = [${numbers[n - 1]}] and <b>biggest</b> = ${biggest}: the biggest number to the right of the next position we look at. Now we walk left.`,
       arrays: [look(n - 1, 'ok')],
       vars: { biggest, leaders: leaders.join(' ') }
     });
@@ -32,13 +32,13 @@ TRACE.register('leaders-array', {
         biggest = numbers[i];
         isLeader[i] = true;
         frames.push({
-          note: `Position ${i} shows ${numbers[i]}. It is bigger than biggest = ${old}, so it is bigger than <b>everything</b> to its right. It is a leader. biggest becomes ${biggest}.`,
+          note: `Position ${i} holds ${numbers[i]}. It is bigger than biggest = ${old}, the biggest number to its right, so it is bigger than <b>everything</b> to its right. It is a leader. It is also the new biggest for the positions further left, so biggest becomes ${biggest}.`,
           arrays: [look(i, 'ok')],
           vars: { i, 'numbers[i]': numbers[i], biggest, leaders: leaders.join(' ') }
         });
       } else {
         frames.push({
-          note: `Position ${i} shows ${numbers[i]}. It is not bigger than biggest = ${biggest}. The number ${biggest} sits to its right, so ${numbers[i]} is not a leader.`,
+          note: `Position ${i} holds ${numbers[i]}. It is not bigger than biggest = ${biggest}, and that ${biggest} sits somewhere to its right. So ${numbers[i]} is not a leader, and biggest stays ${biggest}.`,
           arrays: [look(i, 'bad')],
           vars: { i, 'numbers[i]': numbers[i], biggest, leaders: leaders.join(' ') }
         });

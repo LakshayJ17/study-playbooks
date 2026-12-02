@@ -1,6 +1,6 @@
 TRACE.register('climb-stairs', {
   inputs: [
-    { id: 'n', label: 'n (number of stairs)', value: '4' }
+    { id: 'n', label: 'n (how many steps the staircase has)', value: '4' }
   ],
   run(inp, T) {
     const n = T.int(inp.n, 'Number of stairs n');
@@ -21,7 +21,7 @@ TRACE.register('climb-stairs', {
     for (let i = 3; i <= Math.max(n, 2); i++) calls[i] = 1 + calls[i - 1] + calls[i - 2];
 
     frames.push({
-      note: `ways[i] will hold the number of ways to reach step i. We fill it from step 1 up to step ${n}, and every cell is worked out only once.`,
+      note: `The staircase has ${n} step${n === 1 ? '' : 's'}, and each move climbs 1 step or 2 steps. We want the number of different lists of moves that land exactly on step ${n}. The list ways will hold it: ways[i] = the number of ways to reach step i. We fill it from step 1 upwards and work out each cell only once.`,
       table: table(),
       vars: { n }
     });
@@ -29,7 +29,7 @@ TRACE.register('climb-stairs', {
     ways[1] = 1;
     lists[1] = ['1'];
     frames.push({
-      note: 'Base case: step 1 can only be reached one way, a single 1-step. So ways[1] = 1.',
+      note: 'We fill step 1 by hand. The only way to reach it is a single 1-step, because a 2-step would go past it. So ways[1] = 1.',
       table: table({ '0,0': 'ok' }),
       arrays: [{ label: 'ways to reach step 1', values: [...lists[1]], idx: false }],
       vars: { i: 1, 'ways[1]': 1 }
@@ -39,7 +39,7 @@ TRACE.register('climb-stairs', {
       ways[2] = 2;
       lists[2] = ['1+1', '2'];
       frames.push({
-        note: 'Base case: step 2 can be reached two ways, 1+1 or one 2-step. So ways[2] = 2.',
+        note: 'We fill step 2 by hand. There are two ways to reach it: two 1-steps (1+1), or one 2-step (2). So ways[2] = 2.',
         table: table({ '0,1': 'ok' }),
         arrays: [{ label: 'ways to reach step 2', values: [...lists[2]], idx: false }],
         vars: { i: 2, 'ways[2]': 2 }
@@ -50,7 +50,7 @@ TRACE.register('climb-stairs', {
       ways[i] = ways[i - 1] + ways[i - 2];
       const cls = { [`0,${i - 1}`]: 'cur', [`0,${i - 2}`]: 'cmp', [`0,${i - 3}`]: 'cmp' };
       const frame = {
-        note: `Step ${i}. The last move was a 1-step from step ${i - 1} (ways[${i - 1}] = ${ways[i - 1]} way${ways[i - 1] === 1 ? '' : 's'}) or a 2-step from step ${i - 2} (ways[${i - 2}] = ${ways[i - 2]} way${ways[i - 2] === 1 ? '' : 's'}). These two groups never overlap, so ways[${i}] = ${ways[i - 1]} + ${ways[i - 2]} = <b>${ways[i]}</b>.`,
+        note: `Step ${i}. Every way to reach it ends with one last move. Either a 1-step from step ${i - 1}, which can be reached in ways[${i - 1}] = ${ways[i - 1]} way${ways[i - 1] === 1 ? '' : 's'}, or a 2-step from step ${i - 2}, which can be reached in ways[${i - 2}] = ${ways[i - 2]} way${ways[i - 2] === 1 ? '' : 's'}. The two groups never overlap, so ways[${i}] = ${ways[i - 1]} + ${ways[i - 2]} = <b>${ways[i]}</b>.`,
         table: table(cls),
         vars: { i, [`ways[${i - 1}]`]: ways[i - 1], [`ways[${i - 2}]`]: ways[i - 2], [`ways[${i}]`]: ways[i] }
       };
@@ -67,7 +67,7 @@ TRACE.register('climb-stairs', {
     }
 
     frames.push({
-      note: `The table is full. The answer is ways[${n}] = <b>${ways[n]}</b>. Plain recursion with no table would make ${calls[n].toLocaleString('en-US')} calls for n = ${n}, and about 25 billion for n = 50. For big n, the code also takes % 1,000,000,007 after every addition.`,
+      note: `The table is full. The answer is ways[${n}] = <b>${ways[n]}</b>. The brute force, which works out the same answers again and again, would make ${calls[n].toLocaleString('en-US')} calls for n = ${n}, and about 25 billion for n = 50. For big n, the code also keeps only the remainder after dividing by 1,000,000,007.`,
       table: table({ [`0,${n - 1}`]: 'ans' }),
       vars: { n, [`ways[${n}]`]: ways[n], 'calls without a table': calls[n] },
       done: true,

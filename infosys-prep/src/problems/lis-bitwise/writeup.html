@@ -1,11 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers, each 0 or more. Pick a <b>subsequence</b> (keep the order, skip any numbers) that follows two rules:</p>
+  <p>You get <code>n</code> numbers, each 0 or more. Pick some of them, keeping their order (a <b>subsequence</b>). The pick must follow two rules:</p>
   <ul>
-    <li>Rule 1: <mark class="clue" data-hint="→ Longest increasing subsequence: LIS DP, best length ending at each position.">it is strictly increasing</mark>.</li>
-    <li>Rule 2: <mark class="clue" data-hint="→ A rule on neighbouring pairs: one extra check inside the DP loop.">for every two neighbours in it</mark>, <code>left</code> then <code>right</code>: <code>(left &amp; right) * 2 &lt; (left | right)</code>.</li>
+    <li>Rule 1: <mark class="clue" data-hint="→ Longest increasing subsequence: LIS DP, best length ending at each position.">it is strictly increasing</mark>: each number is bigger than the one before it.</li>
+    <li>Rule 2: <mark class="clue" data-hint="→ A rule on neighbouring pairs: one extra check inside the DP loop.">for every two neighbours in the pick</mark>, the earlier one <code>left</code> and the later one <code>right</code>: <code>(left &amp; right) * 2 &lt; (left | right)</code>.</li>
   </ul>
-  <p>Print its longest possible length. <mark class="clue" data-hint="→ AND and OR in the rule: look at the highest bit."><code>&amp;</code> is bitwise AND; <code>|</code> is bitwise OR</mark>.</p>
+  <p><mark class="clue" data-hint="→ AND and OR in the rule: look at the highest bit."><code>&amp;</code> (AND) and <code>|</code> (OR) work on the binary digits</mark> of the numbers; "Understand it" shows how. Print the longest possible length of such a pick.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), in order. <b>Limits:</b> <mark class="clue" data-hint="→ 1 lakh numbers: the n² DP is too slow; the bit fact helps.">n up to 10<sup>5</sup></mark>; numbers up to 10<sup>9</sup>.</li>
   </ul>
@@ -17,62 +17,103 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>7</td><td><code>n</code></td><td>7 numbers</td></tr>
-    <tr><td>17 16 12 2 8 17 17</td><td><code>numbers</code></td><td>the 7 numbers; a subsequence must keep this order</td></tr>
+    <tr><td>17 16 12 2 8 17 17</td><td><code>numbers</code></td><td>the 7 numbers; a pick must keep this order</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> Take 2, 8, 17. It increases. 2 &amp; 8 = 0 &lt; 10 = 2 | 8, and 8 &amp; 17 = 0 &lt; 25 = 8 | 17. No pick of 4 works.</p>
+  <p class="why"><b>Why 3?</b> Pick 2, 8, 17. It increases, so Rule 1 holds. Check Rule 2 for both pairs of neighbours:</p>
+  <table class="mini">
+    <tr><th>left, right</th><th>In binary</th><th>left &amp; right, doubled</th><th>left | right</th><th>Rule 2?</th></tr>
+    <tr><td>2, 8</td><td>10 and 1000</td><td>0, doubled 0</td><td>1010 = 10</td><td>0 &lt; 10: yes</td></tr>
+    <tr><td>8, 17</td><td>1000 and 10001</td><td>0, doubled 0</td><td>11001 = 25</td><td>0 &lt; 25: yes</td></tr>
+  </table>
+  <p>Could 4 work? No: after 2 and 8, only the two 17s are bigger, and a 17 cannot follow a 17. So 3 is the longest.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: increasing, but Rule 2 fails every time</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+4 5 6 7</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>The whole row increases, so Rule 1 alone would allow all 4. But check Rule 2 for 4 then 5: 4 &amp; 5 = 4, doubled is 8, and 4 | 5 = 5. 8 is not below 5, so it fails.</p>
+    <p>Every pair here fails the same way. For example, 5 &amp; 6 = 4, doubled 8, and 5 | 6 = 7.</p>
+    <p class="why"><b>Why 1?</b> No two of these numbers can be neighbours, so the best pick is a single number. One number alone always counts.</p>
+
+    <p class="ex-title"><b>Example 3: some pairs pass, some fail</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>6
+1 2 3 4 5 9</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Pair</th><th>left &amp; right, doubled</th><th>left | right</th><th>Rule 2?</th></tr>
+      <tr><td>2 then 3</td><td>2, doubled 4</td><td>3</td><td>no</td></tr>
+      <tr><td>4 then 5</td><td>4, doubled 8</td><td>5</td><td>no</td></tr>
+      <tr><td>1 then 2, 2 then 4, 4 then 9</td><td>0, doubled 0</td><td>3, 6, 13</td><td>yes</td></tr>
+    </table>
+    <p class="why"><b>Why 4?</b> The pick 1, 2, 4, 9 passes both rules. We cannot use both 2 and 3, or both 4 and 5, so at most 6 &minus; 2 = 4 numbers fit.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Without Rule 2 this is the classic Longest Increasing Subsequence (LIS). Rule 2 adds one check before a number may follow another.</p>
-  <p><code>&amp;</code> keeps the bits that are on in both numbers; <code>|</code> keeps the bits on in either. 6 is 110 and 12 is 1100 in binary:</p>
+  <p>Write two numbers in binary, one above the other, lined up on the right. <code>&amp;</code> keeps a 1 only where <b>both</b> have a 1. <code>|</code> keeps a 1 where <b>either</b> has a 1.</p>
   <table class="mini">
-    <tr><th>6 &amp; 12</th><th>6 | 12</th><th>Rule 2</th></tr>
-    <tr><td>0100 = 4</td><td>1110 = 14</td><td>4 &times; 2 = 8 &lt; 14, so 6 then 12 is allowed</td></tr>
+    <tr><th>left, right</th><th>Binary</th><th>left &amp; right</th><th>left | right</th><th>Rule 2: (&amp;) &times; 2 &lt; (|)?</th></tr>
+    <tr><td>6, 12</td><td>0110 and 1100</td><td>0100 = 4</td><td>1110 = 14</td><td>8 &lt; 14: yes</td></tr>
+    <tr><td>16, 17</td><td>10000 and 10001</td><td>10000 = 16</td><td>10001 = 17</td><td>32 &lt; 17: no</td></tr>
   </table>
-  <p>Rule 2 hides a simple fact about the highest bit, shown in the smart idea.</p>
+  <p>Rule 1 is simpler: in the sample, 16 then 17 increases, but 17 then 17 does not, because equal is not bigger.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"longest subsequence"</span><span class="tech">LIS <a href="#concept-dp">DP</a>: best length ending at each position</span></li>
-    <li><span class="clue">a rule about neighbouring pairs</span><span class="tech">one extra check inside the DP loop</span></li>
-    <li><span class="clue">&amp; and | in the rule</span><span class="tech">look at the highest <a href="#concept-bits">bit</a></span></li>
+    <li><span class="clue">"longest subsequence"</span><span class="tech">for each number, find the best pick that ends with it (<a href="#concept-dp">DP</a>)</span></li>
+    <li><span class="clue">a rule about neighbouring pairs</span><span class="tech">one extra check when one number follows another</span></li>
+    <li><span class="clue">&amp; and | in the rule</span><span class="tech">look at the highest binary digit of each number (<a href="#concept-bits">bits</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: build picks one number at a time and check both rules for each new neighbour.</p>
   <ol class="steps">
-    <li>Start a chain at every position <code>i</code>.</li>
-    <li>From the last number of the chain, try every later number that may follow it: bigger, and passing Rule 2.</li>
-    <li>Go deeper from each one, saving nothing, so every valid chain is walked.</li>
-    <li>Keep the longest chain length in <code>best</code>.</li>
+    <li>Start a pick at every position <code>i</code>.</li>
+    <li>From the last number of the pick, try every later number that may follow it: bigger, and passing Rule 2.</li>
+    <li>Go deeper from each one, saving nothing, so every valid pick is walked.</li>
+    <li>Keep the longest pick length in <code>best</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Chain so far</th><th>Next try</th><th>Allowed?</th></tr>
+    <tr><th>Pick so far</th><th>Next try</th><th>Allowed?</th></tr>
     <tr><td>16</td><td>17</td><td>no: 16 &amp; 17 = 16, and 32 is not below 16 | 17 = 17</td></tr>
-    <tr><td>2</td><td>8</td><td>yes: 0 &lt; 10; chain 2, 8</td></tr>
-    <tr><td>2, 8</td><td>17</td><td>yes: 0 &lt; 25; chain 2, 8, 17, length <b>3</b></td></tr>
+    <tr><td>2</td><td>8</td><td>yes: 0 &lt; 10; pick 2, 8</td></tr>
+    <tr><td>2, 8</td><td>17</td><td>yes: 0 &lt; 25; pick 2, 8, 17, length <b>3</b></td></tr>
   </table>
-  <p>Total: no chain of 4 passes, so <code>best</code> = 3.</p>
+  <p>No pick of 4 passes, so <code>best</code> = 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n)</span><span>Space: O(n)</span></p>
-  <p>Too slow: the numbers 1, 2, 3, ..., 10<sup>5</sup> have more than 10<sup>40</sup> valid chains. It is fine for about 20 numbers, for partial marks.</p>
+  <p>Too slow: the numbers 1, 2, 3, ..., 10<sup>5</sup> have more than 10<sup>40</sup> valid picks. It is fine for about 20 numbers, for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what is the longest valid chain that <b>ends</b> at each number? The brute force walks every chain again from scratch.</p>
-  <p>A chain ending at position <code>i</code> is a chain ending at some earlier position, plus <code>numbers[i]</code>. So we build the answers from left to right (Level 1). Then a bit trick makes each step tiny (Level 2).</p>
-  <p><b>Level 1: LIS DP, O(n<sup>2</sup>).</b></p>
-  <ol class="steps">
-    <li><code>longest[i]</code> means: the length of the best valid chain that ends at position <code>i</code>. Every <code>longest[i]</code> starts at 1, the number alone.</li>
-    <li>For each <code>i</code>, look at every earlier position <code>j</code>.</li>
-    <li>If <code>numbers[j]</code> can come right before <code>numbers[i]</code> (smaller, and Rule 2 holds), extend that chain: <code>longest[i] = max(longest[i], longest[j] + 1)</code>.</li>
-    <li>The answer is the largest value in <code>longest</code>.</li>
-  </ol>
+  <p>The brute force walks every pick again from scratch. We fix that in two levels: first save answers (Level 1), then find a shortcut inside Rule 2 (Level 2). Here is how you can discover both, using the sample.</p>
+
+  <p><b>Level 1, Step 1. For each number, find the longest valid pick that ends with it.</b></p>
+  <table class="mini">
+    <tr><th>Position</th><th>Number</th><th>Earlier numbers that may come right before it (longest pick ending at each)</th><th>Longest pick ending here</th></tr>
+    <tr><td>0 to 3</td><td>17, 16, 12, 2</td><td>none</td><td>1 each</td></tr>
+    <tr><td>4</td><td>8</td><td>the 2 (best pick ending there: 1)</td><td>2</td></tr>
+    <tr><td>5</td><td>17</td><td>12 (1), 2 (1), 8 (2); not 16, which fails Rule 2</td><td><b>3</b></td></tr>
+    <tr><td>6</td><td>17</td><td>the same three; not the other 17, which is not smaller</td><td>3</td></tr>
+  </table>
+
+  <p><b>Step 2. What we notice.</b> Each row reuses an earlier row. The pick ending at the first 17 is the pick ending at 8 (length 2) with the 17 added: 2 + 1 = 3.</p>
+
+  <p><b>Step 3. The rule.</b> Call the length of the longest valid pick ending at position <code>i</code> <code>longest[i]</code>.</p>
+  <div class="formula">longest[i] = 1 + the biggest longest[j], over earlier positions j that may come right before i</div>
+  <p>If no earlier number may come right before it, <code>longest[i]</code> = 1: the number alone. The answer is the largest value in <code>longest</code>.</p>
+
+  <p><b>Step 4. Level 1 as code, O(n<sup>2</sup>).</b></p>
 <pre>for i in range(n):
     longest[i] = 1
     for j in range(i):
@@ -80,34 +121,38 @@
         if left &lt; right and (left &amp; right) * 2 &lt; (left | right):
             longest[i] = max(longest[i], longest[j] + 1)
 answer = max(longest)</pre>
-  <table class="mini">
-    <tr><th>Position <code>i</code></th><th>Number</th><th>Earlier numbers that may come right before it</th><th><code>longest[i]</code></th></tr>
-    <tr><td>0 to 3</td><td>17, 16, 12, 2</td><td>none</td><td>1 each</td></tr>
-    <tr><td>4</td><td>8</td><td>the 2 (longest 1)</td><td>2</td></tr>
-    <tr><td>5</td><td>17</td><td>12 (1), 2 (1), 8 (2); not 16, which fails Rule 2</td><td><b>3</b></td></tr>
-    <tr><td>6</td><td>17</td><td>the same three; not the other 17, which is not smaller</td><td>3</td></tr>
-  </table>
-  <p>This is enough for n up to about 5,000.</p>
-  <p><b>Level 2: the bit trick, O(32 &middot; n).</b> The <b>bit length</b> of a number is how many binary digits it has: 12 = 1100 has bit length 4, and 0 has bit length 0. Test a few pairs:</p>
+  <p>This is fine for n up to about 5,000. For 10<sup>5</sup> numbers it is about 5 &times; 10<sup>9</sup> pair checks, far too slow. So we look inside Rule 2.</p>
+
+  <p><b>Level 2, Step 5. Test Rule 2 on a few pairs.</b> The <b>bit length</b> of a number is how many binary digits it has: 12 = 1100 has bit length 4, and 0 has bit length 0.</p>
   <table class="mini">
     <tr><th><code>left</code></th><th><code>right</code></th><th>Bit lengths</th><th>(left &amp; right) &times; 2 &lt; (left | right)?</th></tr>
     <tr><td>5 (101)</td><td>6 (110)</td><td>3 and 3</td><td>8 &lt; 7? <b>no</b></td></tr>
-    <tr><td>6 (110)</td><td>12 (1100)</td><td>3 and 4</td><td>8 &lt; 14? <b>yes</b></td></tr>
     <tr><td>16 (10000)</td><td>17 (10001)</td><td>5 and 5</td><td>32 &lt; 17? <b>no</b></td></tr>
+    <tr><td>6 (110)</td><td>12 (1100)</td><td>3 and 4</td><td>8 &lt; 14? <b>yes</b></td></tr>
     <tr><td>2 (10)</td><td>8 (1000)</td><td>2 and 4</td><td>0 &lt; 10? <b>yes</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why the bit lengths decide</b> With the same highest bit, say 16, <code>left &amp; right</code> keeps that 16, so doubled it is at least 32, while <code>left | right</code> stays below 32: the test fails. With different bit lengths, <code>left &amp; right</code> fits inside the shorter number, so doubled it stays below the longer number: the test passes.</div>
-  <p>So in a valid chain the bit lengths must strictly go up. Rising bit lengths also mean rising numbers, so Rule 1 comes for free.</p>
+
+  <p><b>Step 6. What we notice.</b> Rule 2 fails exactly when the two bit lengths are equal, and passes when they differ.</p>
+  <p>Why: with the same bit length, say 5, both numbers have their top 1 in the same place, worth 16. <code>left &amp; right</code> keeps that 16, so doubled it is at least 32.</p>
+  <p>But <code>left | right</code> has only 5 binary digits, so it is below 32. The test fails.</p>
+  <p>With different bit lengths, the longer number's top digit is in <code>left | right</code> but not in <code>left &amp; right</code>. That digit alone is worth more than all of <code>left &amp; right</code>.</p>
+  <p>So <code>left | right</code> is more than <code>left &amp; right</code> twice over, and the test passes. For 6 and 12: the top digit is 8, <code>left &amp; right</code> = 4, and 14 is more than 4 + 4.</p>
+
+  <p><b>Step 7. The new rule.</b></p>
+  <div class="formula">a pick is valid  exactly when  the bit lengths strictly go up along it</div>
+  <p>Rule 1 comes for free: a number with more binary digits is always bigger.</p>
+
+  <p><b>Step 8. One box per bit length.</b> Bit lengths only go up to about 30, so we keep a box for each one.</p>
   <ol class="steps">
     <li>Turn each number into its bit length, <code>bits</code>. Python: <code>number.bit_length()</code>. Java: <code>64 - Long.numberOfLeadingZeros(number)</code>.</li>
-    <li><code>best[bits]</code> means: the longest valid chain so far that ends with a number of this bit length. All boxes start at 0.</li>
+    <li><code>best[bits]</code> means: the longest valid pick so far that ends with a number of this bit length. All boxes start at 0.</li>
     <li>For each number: <code>chain</code> = 1 + the biggest of <code>best[0]</code> to <code>best[bits &minus; 1]</code>. Only smaller bit lengths may come right before it.</li>
     <li>Then <code>best[bits] = max(best[bits], chain)</code>.</li>
     <li>The answer is the largest value in <code>best</code>.</li>
   </ol>
   <p>On the sample the bit lengths are 5, 5, 4, 2, 4, 5, 5. Boxes 0 to 5:</p>
   <table class="mini">
-    <tr><th>Number</th><th><code>bits</code></th><th>Biggest of <code>best[0]</code> to <code>best[bits &minus; 1]</code></th><th><code>chain</code></th><th><code>best[0..5]</code> after</th></tr>
+    <tr><th>Number</th><th><code>bits</code></th><th>Biggest of <code>best[0]</code> to <code>best[bits &minus; 1]</code></th><th><code>chain</code></th><th><code>best</code> boxes 0 to 5 after</th></tr>
     <tr><td>17</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
     <tr><td>16</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
     <tr><td>12</td><td>4</td><td>0</td><td>1</td><td>0 0 0 0 1 1</td></tr>
@@ -117,6 +162,7 @@ answer = max(longest)</pre>
     <tr><td>17</td><td>5</td><td>2</td><td>3</td><td>0 0 1 0 2 <b>3</b></td></tr>
   </table>
   <p>The answer is the biggest box, <code>best[5]</code> = 3: the same as the brute force.</p>
+  <div class="callout tip"><b>Why stop before <code>best[bits]</code> itself?</b> Two numbers with the same bit length can never be neighbours (Step 6). In Example 2, 4 5 6 7 all have bit length 3, so every chain is 1 + 0 = 1, and the answer is 1.</div>
 </section>
 
 <section class="part">
@@ -135,8 +181,8 @@ answer = max(longest)</pre>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: LIS on the bit lengths, with binary search.</b> Turn the numbers into bit lengths (5 5 4 2 4 5 5) and find their longest strictly increasing subsequence.</p>
-  <p><code>tails[k]</code> means: the smallest bit length that can end a chain of length k + 1. For each bit length, replace the first tail &ge; it, or append it if there is none.</p>
+  <p><b>Way 2: increasing bit lengths with binary search (advanced, optional).</b> Turn the numbers into bit lengths (5 5 4 2 4 5 5) and find their longest strictly increasing pick.</p>
+  <p><code>tails[k]</code> = the smallest bit length that can end a pick of length k + 1. For each bit length, replace the first tail &ge; it, or append it if there is none.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Number</th><th><code>bits</code></th><th>First tail &ge; <code>bits</code></th><th><code>tails</code> after</th></tr>
@@ -148,15 +194,15 @@ answer = max(longest)</pre>
     <tr><td>17</td><td>5</td><td>none: append</td><td>[2, 4, 5]</td></tr>
     <tr><td>17</td><td>5</td><td><code>tails[2]</code> = 5</td><td>[2, 4, 5]</td></tr>
   </table>
-  <p>Total: <code>tails</code> holds 3 values, so the answer is 3.</p>
+  <p><code>tails</code> holds 3 values, so the answer is 3.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop stop before <code>best[bits]</code> itself?</b> Two numbers with the same bit length can never be neighbours. For 16 and 17: 16 &amp; 17 = 16, and 32 is not below 17.</p>
-  <p><b>Why 64 boxes?</b> Numbers up to 10<sup>9</sup> need at most 30 bits. 64 is a safe round size; the extra boxes stay 0.</p>
-  <p><b>What does <code>default=0</code> do?</b> For the number 0, <code>bits</code> = 0 and <code>best[:0]</code> is empty. <code>max</code> of an empty list stops Python with an error; <code>default=0</code> gives 0 instead, so <code>chain</code> = 1.</p>
+  <p><b>Why 64 boxes?</b> Numbers up to 10<sup>9</sup> need at most 30 binary digits. 64 is a safe round size; the extra boxes stay 0.</p>
+  <p><b>What does <code>default=0</code> do?</b> For the number 0, <code>bits</code> = 0 and <code>best[:0]</code> is an empty list. <code>max</code> of an empty list stops Python with an error; <code>default=0</code> gives 0 instead, so <code>chain</code> = 1.</p>
+  <p><b>Can 0 be in a pick?</b> Yes, but only first. 0 &amp; 3 = 0 and 0 | 3 = 3, and 0 &lt; 3, so 0 then 3 passes.</p>
 </section>
 
 <section class="part">
@@ -164,7 +210,7 @@ answer = max(longest)</pre>
   <ul class="traps">
     <li>Precedence: <code>left &amp; right * 2</code> means <code>left &amp; (right * 2)</code>. Write <code>(left &amp; right) * 2</code>.</li>
     <li>Strictly increasing: the two 17s at the end can never be neighbours.</li>
-    <li>The answer is never 0: one number alone is a chain.</li>
+    <li>The answer is never 0: one number alone is a valid pick.</li>
     <li>Bit length of 0 is 0: a 0 can sit before any positive number.</li>
   </ul>
 </section>

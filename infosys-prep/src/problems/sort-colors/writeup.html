@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers, <mark class="clue" data-hint="→ Only 0s, 1s and 2s: three zones, kept by positions low, mid, high.">each <code>0</code>, <code>1</code> or <code>2</code></mark>. Sort them: all the 0s, then the 1s, then the 2s. Do it <mark class="clue" data-hint="→ One pass: one walk that swaps each number into its zone (Two Pointers).">in <b>one pass</b></mark>, <mark class="clue" data-hint="→ No library sort, no second list: swaps only, the Dutch National Flag pass.">without a library sort and without a second list</mark>.</p>
+  <p>You get <code>n</code> numbers, <mark class="clue" data-hint="→ Only 0s, 1s and 2s: three zones, kept by positions low, mid, high.">each <code>0</code>, <code>1</code> or <code>2</code></mark>. Sort them: all the 0s first, then the 1s, then the 2s.</p>
+  <p>Do it <mark class="clue" data-hint="→ One pass: one walk that swaps each number into its zone (Two Pointers).">in <b>one pass</b></mark> (walk the list once), and <mark class="clue" data-hint="→ No library sort, no second list: swaps only, the Dutch National Flag pass.">without a library sort and without a second list</mark>: only swap numbers inside the list.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), each 0, 1 or 2, in any order.</li>
     <li><b>Output:</b> the sorted numbers on one line.</li>
@@ -16,77 +17,114 @@
     <tr><td>7</td><td><code>n</code></td><td>7 numbers</td></tr>
     <tr><td>1 2 0 2 1 0 1</td><td><code>numbers</code></td><td>two 0s, three 1s and two 2s, mixed up</td></tr>
   </table>
-  <p class="why"><b>Why?</b> There are two 0s, three 1s and two 2s, so they come out in that order.</p>
+  <p class="why"><b>Why 0 0 1 1 1 2 2?</b> Count each value, then lay them out in order:</p>
+  <table class="mini">
+    <tr><th>Value</th><th>How many in the input</th><th>Positions in the output</th></tr>
+    <tr><td>0</td><td>2</td><td>0 and 1</td></tr>
+    <tr><td>1</td><td>3</td><td>2, 3 and 4</td></tr>
+    <tr><td>2</td><td>2</td><td>5 and 6</td></tr>
+  </table>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: there are no 1s</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+2 0 2 0</pre></div>
+      <div><b>Output</b><pre>0 0 2 2</pre></div>
+    </div>
+    <p>There are two 0s and two 2s. The 0s go to positions 0 and 1, the 2s to positions 2 and 3.</p>
+    <p class="why"><b>Why no 1 in the middle?</b> The middle group is simply empty. The method must still work when a value is missing.</p>
+
+    <p class="ex-title"><b>Example 3: one of each, out of order</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+1 2 0</pre></div>
+      <div><b>Output</b><pre>0 1 2</pre></div>
+    </div>
+    <ul>
+      <li>The 0 is at the end, so it must travel all the way to the front.</li>
+      <li>The 2 is in the middle, so it must move to the end.</li>
+    </ul>
+    <p class="why"><b>Why 0 1 2?</b> One 0, one 1 and one 2 in order. This small list catches the most common mistake, shown in "Traps to avoid".</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Before any trick, make sure the three demands are clear:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>only 0, 1 and 2</td><td>three groups; inside a group the order does not matter</td></tr>
-    <tr><td>one pass</td><td>look at each number about once and put it in its group right away</td></tr>
-    <tr><td>in place</td><td>move numbers by swapping inside the list; no second list</td></tr>
+    <tr><th>Demand</th><th>What it means on the sample</th></tr>
+    <tr><td>Group the values</td><td>Inside a group the order does not matter: one 0 is the same as another 0.</td></tr>
+    <tr><td>One pass</td><td>Walk the positions from left to right about once, and put each number in its group right away.</td></tr>
+    <tr><td>In place</td><td>Move numbers only by swapping. Swapping the 1 at position 0 with the 0 at position 2 gives 0 2 1 2 1 0 1, with no second list.</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"only 0s, 1s and 2s"</span><span class="tech">three zones, three positions <code>low</code>, <code>mid</code>, <code>high</code></span></li>
-    <li><span class="clue">"in one pass", "in place"</span><span class="tech">swap each number into its zone (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
-    <li><span class="clue">"without the library sort"</span><span class="tech">counting, or the Dutch National Flag pass</span></li>
+    <li><span class="clue">"only 0s, 1s and 2s"</span><span class="tech">three zones in the list (0s, 1s, 2s), with a marker at each border</span></li>
+    <li><span class="clue">"in one pass", "in place"</span><span class="tech">swap each number into its zone as you meet it (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"without the library sort"</span><span class="tech">counting, or the one-pass "Dutch National Flag" method</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan sorts by hand: fill the positions from the left, each time with the smallest number that is left.</p>
   <ol class="steps">
-    <li>For each position <code>i</code> from left to right:</li>
-    <li>Find <code>min_at</code> (Java: <code>minAt</code>): the position of the smallest number from <code>i</code> to the end.</li>
+    <li>For each position <code>i</code> from left to right, find <code>min_at</code> (Java: <code>minAt</code>): the position of the smallest number from <code>i</code> to the end.</li>
     <li>Swap the numbers at <code>i</code> and <code>min_at</code>. Now position <code>i</code> holds the right number. This is called selection sort.</li>
   </ol>
   <table class="mini">
     <tr><th>Position <code>i</code></th><th><code>min_at</code></th><th>List after the swap</th></tr>
-    <tr><td>0</td><td>2 (shows 0)</td><td>0 2 1 2 1 0 1</td></tr>
-    <tr><td>1</td><td>5 (shows 0)</td><td>0 0 1 2 1 2 1</td></tr>
-    <tr><td>2</td><td>2 (shows 1, no move)</td><td>0 0 1 2 1 2 1</td></tr>
-    <tr><td>3</td><td>4 (shows 1)</td><td>0 0 1 1 2 2 1</td></tr>
-    <tr><td>4</td><td>6 (shows 1)</td><td>0 0 1 1 1 2 2</td></tr>
+    <tr><td>0</td><td>2 (it holds a 0)</td><td>0 2 1 2 1 0 1</td></tr>
+    <tr><td>1</td><td>5 (it holds a 0)</td><td>0 0 1 2 1 2 1</td></tr>
+    <tr><td>2</td><td>2 (it holds a 1, so no move)</td><td>0 0 1 2 1 2 1</td></tr>
+    <tr><td>3</td><td>4 (it holds a 1)</td><td>0 0 1 1 2 2 1</td></tr>
+    <tr><td>4</td><td>6 (it holds a 1)</td><td>0 0 1 1 1 2 2</td></tr>
   </table>
   <p>Positions 5 and 6 need no change. The list is sorted.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> means about 5 &times; 10<sup>9</sup> comparisons, around 50 seconds in Java. A library sort would be fast, but the question forbids it.</p>
+  <p>Too slow for the limits. With 1 lakh numbers it makes about 5 &times; 10<sup>9</sup> comparisons: around 50 seconds in Java.</p>
+  <p>A library sort would be fast, but the question forbids it. The brute force still earns marks on small tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> with only three kinds of number, can we drop each one straight into its zone as we meet it?</p>
-  <p>Yes: 0s go to a zone on the left, 2s to a zone on the right, and 1s stay in the middle.</p>
-  <p>Three positions mark where the zones end. Every step looks at one unchecked number and moves it into its zone with at most one swap.</p>
-  <ol class="steps">
-    <li>Start with <code>low = 0</code>, <code>mid = 0</code> and <code>high = n &minus; 1</code>.</li>
-    <li>The rule, kept true at every step: positions before <code>low</code> are 0s; <code>low</code> to <code>mid &minus; 1</code> are 1s; <code>mid</code> to <code>high</code> are not checked yet; after <code>high</code> are 2s.</li>
-    <li>While <code>mid &le; high</code>, look at the number at position <code>mid</code>.</li>
-    <li>A <b>0</b>: swap it with the number at <code>low</code> (the first 1 of the 1 zone). Then add 1 to <code>low</code> and to <code>mid</code>.</li>
-    <li>A <b>1</b>: it is already in the right zone. Add 1 to <code>mid</code>.</li>
-    <li>A <b>2</b>: swap it with the number at <code>high</code>, then subtract 1 from <code>high</code>. <code>mid</code> stays, because the number that came from <code>high</code> is not checked yet.</li>
-  </ol>
+  <p>The brute force searches the rest of the list for every position. The smart idea uses the fact that there are only three values: drop each number straight into its zone as you meet it.</p>
+  <p>Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the finished list.</b> 0 0 1 1 1 2 2 has three zones: the 0s fill the left end, the 2s fill the right end, and the 1s sit in between.</p>
+  <p>So a 0 can go to the left end, and a 2 to the right end, the moment we see it.</p>
+
+  <p><b>Step 2. Notice the four parts during the walk.</b> Halfway through, the list always looks like this:</p>
   <div class="cells"><span class="ok">0</span><span class="ok">0</span><span class="win">1</span><span class="win">1</span><span class="cur">?</span><span>?</span><span class="dim">2</span><span class="dim">2</span></div>
-  <div class="cells-cap">The four zones: 0s (green), 1s (teal), unchecked (from <code>mid</code> to <code>high</code>), 2s (grey).</div>
-  <p>Dry run on <code>1 2 0 2 1 0 1</code>:</p>
+  <div class="cells-cap">0s found so far (green), 1s found so far (teal), not looked at yet (the question marks), 2s found so far (grey).</div>
+  <p>Three markers sit at the borders. <code>low</code> is where the next 0 goes. <code>mid</code> is the next number to look at. <code>high</code> is where the next 2 goes.</p>
+
+  <p><b>Step 3. The rule.</b> Look at the number at <code>mid</code>. There are only three cases:</p>
+  <div class="formula">0: swap it with the number at low, then move low and mid right<br>1: it is already in place, so move mid right<br>2: swap it with the number at high, then move high left (mid stays)</div>
+  <p>After a 2 swap, <code>mid</code> stays, because the number that came from <code>high</code> has not been looked at yet. After a 0 swap, the number that came from <code>low</code> is a 1 we already saw, so <code>mid</code> moves on.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
+  <ol class="steps">
+    <li>Start with <code>low = 0</code>, <code>mid = 0</code> and <code>high = n &minus; 1</code>. At the start nothing has been looked at.</li>
+    <li>While <code>mid &le; high</code> (something is still unchecked), apply the rule to the number at <code>mid</code>.</li>
+    <li>When <code>mid</code> passes <code>high</code>, every number is in its zone. Print the list.</li>
+  </ol>
   <table class="mini">
-    <tr><th>Step</th><th>Number at <code>mid</code></th><th>What we do</th><th>List after</th><th><code>low</code>, <code>mid</code>, <code>high</code></th></tr>
-    <tr><td>1</td><td>1</td><td><code>mid</code> moves</td><td>1 2 0 2 1 0 1</td><td>0, 1, 6</td></tr>
-    <tr><td>2</td><td>2</td><td>swap with position 6, <code>high</code> moves</td><td>1 1 0 2 1 0 2</td><td>0, 1, 5</td></tr>
-    <tr><td>3</td><td>1</td><td><code>mid</code> moves</td><td>1 1 0 2 1 0 2</td><td>0, 2, 5</td></tr>
-    <tr><td>4</td><td>0</td><td>swap with position 0, <code>low</code> and <code>mid</code> move</td><td>0 1 1 2 1 0 2</td><td>1, 3, 5</td></tr>
-    <tr><td>5</td><td>2</td><td>swap with position 5, <code>high</code> moves</td><td>0 1 1 0 1 2 2</td><td>1, 3, 4</td></tr>
-    <tr><td>6</td><td>0</td><td>swap with position 1, <code>low</code> and <code>mid</code> move</td><td>0 0 1 1 1 2 2</td><td>2, 4, 4</td></tr>
-    <tr><td>7</td><td>1</td><td><code>mid</code> moves; now <code>mid</code> = 5 &gt; <code>high</code> = 4, stop</td><td>0 0 1 1 1 2 2</td><td>2, 5, 4</td></tr>
+    <tr><th>Step</th><th>Number at <code>mid</code></th><th>What we do</th><th>List after</th><th><code>low</code>, <code>mid</code>, <code>high</code> after</th></tr>
+    <tr><td>1</td><td>1</td><td>move <code>mid</code></td><td>1 2 0 2 1 0 1</td><td>0, 1, 6</td></tr>
+    <tr><td>2</td><td>2</td><td>swap with position 6, move <code>high</code> left</td><td>1 1 0 2 1 0 2</td><td>0, 1, 5</td></tr>
+    <tr><td>3</td><td>1 (it came from position 6)</td><td>move <code>mid</code></td><td>1 1 0 2 1 0 2</td><td>0, 2, 5</td></tr>
+    <tr><td>4</td><td>0</td><td>swap with position 0, move <code>low</code> and <code>mid</code></td><td>0 1 1 2 1 0 2</td><td>1, 3, 5</td></tr>
+    <tr><td>5</td><td>2</td><td>swap with position 5, move <code>high</code> left</td><td>0 1 1 0 1 2 2</td><td>1, 3, 4</td></tr>
+    <tr><td>6</td><td>0 (it came from position 5)</td><td>swap with position 1, move <code>low</code> and <code>mid</code></td><td>0 0 1 1 1 2 2</td><td>2, 4, 4</td></tr>
+    <tr><td>7</td><td>1</td><td>move <code>mid</code>; now <code>mid</code> = 5 is past <code>high</code> = 4, so stop</td><td>0 0 1 1 1 2 2</td><td>2, 5, 4</td></tr>
   </table>
-  <p>The list is 0 0 1 1 1 2 2, the sample output.</p>
-  <div class="callout tip"><b>Why does <code>mid</code> move after a 0 swap, but not after a 2 swap?</b> In step 4, the number that came back from <code>low</code> was a 1 we had already checked, so <code>mid</code> can move on. In step 2, the number that came back from <code>high</code> (a 1) had never been looked at, so <code>mid</code> must check it next.</div>
+  <p>The list is 0 0 1 1 1 2 2, the sample output, after 7 steps and one walk.</p>
+  <div class="callout tip"><b>Why does <code>mid</code> move after a 0 swap, but not after a 2 swap?</b> In step 4, the number that came back from <code>low</code> was a 1 we had already looked at, so <code>mid</code> can move on. In step 2, the 1 that came back from <code>high</code> had never been looked at, so <code>mid</code> checks it next, in step 3.</div>
   <div class="callout note"><b>Memory hook</b> "0 goes left and both step; 1 steps; 2 goes right and mid waits."</div>
 </section>
 
@@ -102,28 +140,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: count, then rewrite.</b> Pass 1 counts the 0s, 1s and 2s: <code>count[value]</code> is how many times that value appears. Pass 2 writes <code>count[0]</code> zeros, then <code>count[1]</code> ones, then <code>count[2]</code> twos.</p>
+  <p><b>Way 2: count, then rewrite.</b> The first walk counts the 0s, 1s and 2s: <code>count[value]</code> is how many times that value appears.</p>
+  <p>The second walk writes <code>count[0]</code> zeros, then <code>count[1]</code> ones, then <code>count[2]</code> twos, from position 0 onwards.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Value</th><td>0</td><td>1</td><td>2</td></tr>
     <tr><th><code>count[value]</code></th><td>2</td><td>3</td><td>2</td></tr>
     <tr><th>Written to positions</th><td>0, 1</td><td>2, 3, 4</td><td>5, 6</td></tr>
   </table>
-  <p>The easiest to get right, but it takes two passes, so it misses a strict &ldquo;one pass&rdquo; rule.</p>
+  <p>It is the easiest to get right, but it takes two walks, so it breaks a strict "one pass" rule.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>mid &lt;= high</code> and not <code>mid &lt; high</code>?</b> When <code>mid</code> equals <code>high</code>, one number is still unchecked. For <code>1 0</code>, stopping early leaves it unsorted.</p>
-  <p><b>What is &ldquo;Dutch National Flag&rdquo;?</b> Edsger Dijkstra's name for this problem, after the three bands of colour on the Dutch flag.</p>
+  <p><b>Why <code>mid &lt;= high</code> and not <code>mid &lt; high</code>?</b> When <code>mid</code> equals <code>high</code>, one number is still unchecked. For the list 1 0, stopping early never looks at the 0, and the list stays unsorted.</p>
+  <p><b>What is "Dutch National Flag"?</b> Edsger Dijkstra's name for this problem, after the three bands of colour on the flag of the Netherlands.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Moving <code>mid</code> after swapping a 2: on <code>1 2 0</code> the output becomes <code>1 0 2</code>.</li>
-    <li>Stopping at <code>mid &lt; high</code>: on <code>1 0</code> the 0 is never checked, and the output stays <code>1 0</code>.</li>
-    <li>Starting <code>high</code> at <code>n</code>: position <code>n</code> does not exist; start at <code>n &minus; 1</code>.</li>
+    <li>Moving <code>mid</code> after swapping a 2. On 1 2 0 (Example 3), the 0 that comes back is never looked at, and the output is 1 0 2.</li>
+    <li>Stopping when <code>mid &lt; high</code> fails. On 1 0 the 0 is never checked, and the output stays 1 0.</li>
+    <li>Starting <code>high</code> at <code>n</code>. Position <code>n</code> does not exist; the last position is <code>n &minus; 1</code>.</li>
   </ul>
 </section>

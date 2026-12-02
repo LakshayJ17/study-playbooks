@@ -19,7 +19,7 @@ TRACE.register('kadane', {
     }
 
     frames.push({
-      note: `Start with the first number, ${numbers[0]}. The best block ending here is just [${numbers[0]}], so ending_here = ${endingHere} and best = ${best}. The loop then starts at the second number. The teal cells are the block that ending_here adds up.`,
+      note: `We have ${numbers.length} number${numbers.length === 1 ? '' : 's'}. A block is one or more numbers that sit next to each other, and we want the largest total any block can have. At each position we keep <b>ending_here</b>: the best total of a block that ends exactly there. We start with the first number, ${numbers[0]}: the only block ending here is ${numbers[0]} itself, so ending_here = ${endingHere} and best = ${best}. The teal cells are the block that ending_here adds up.`,
       arrays: [{ label: 'numbers', values: [...numbers], cls: blockCls(0, 0, 0), ptrs: { 0: 'i' } }],
       vars: { ending_here: endingHere, best }
     });
@@ -30,18 +30,18 @@ TRACE.register('kadane', {
       const extend = endingHere + number;
       let note;
       if (number > extend) {
-        note = `Position ${i} shows ${number}. Extending gives ${endingHere} + ${show(number)} = ${extend}. Starting fresh gives ${number}. Fresh is bigger, because the old block had a negative total (${endingHere}). Drop the past and restart here.`;
+        note = `Position ${i} holds ${number}. Carrying the old block on gives ${endingHere} + ${show(number)} = ${extend}. Starting a new block here gives ${number}. The new block is bigger, because the old block had a negative total (${endingHere}) that only drags ${number} down. So we restart here.`;
         endingHere = number;
         start = i;
       } else {
-        note = `Position ${i} shows ${number}. Extending gives ${endingHere} + ${show(number)} = ${extend}. Starting fresh gives ${number}. Extending is at least as good, so keep the block and add ${number}.`;
+        note = `Position ${i} holds ${number}. Carrying the old block on gives ${endingHere} + ${show(number)} = ${extend}. Starting a new block here gives ${number}. Carrying on is at least as good, because the old block's total (${endingHere}) is not negative. So we keep the block and add ${number}.`;
         endingHere = extend;
       }
       if (endingHere > best) {
         best = endingHere;
         bestStart = start;
         bestEnd = i;
-        note += ` New record: best = ${best}.`;
+        note += ` ending_here = ${endingHere} is the biggest so far, so best = ${best}.`;
       } else {
         note += ` ending_here = ${endingHere} does not beat best = ${best}.`;
       }
@@ -55,7 +55,7 @@ TRACE.register('kadane', {
     const answer = {};
     for (let j = bestStart; j <= bestEnd; j++) answer[j] = 'ans';
     frames.push({
-      note: `Done. The best block runs from position ${bestStart} to position ${bestEnd}, and its total is ${best}.`,
+      note: `Every number has been used. The best block runs from position ${bestStart} to position ${bestEnd}, and its total is <b>${best}</b>.`,
       arrays: [{ label: 'numbers', values: [...numbers], cls: answer }],
       vars: { best },
       done: true,

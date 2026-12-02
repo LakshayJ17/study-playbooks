@@ -35,7 +35,7 @@ TRACE.register('longest-unique-substring', {
     const piece = (from, to) => '"' + text.slice(from, to + 1) + '"';
 
     frames.push({
-      note: 'The window text[left .. right] (L to R) starts empty and every count is 0. right moves one letter at a time. If a letter ends up in the window twice, left moves forward to let letters go.',
+      note: `The text "${text}" has ${n} letter${n === 1 ? '' : 's'}. We want the longest block of neighbouring letters in which no letter appears twice. We keep one block, the <b>window</b>, from position left (L) to position right (R). It starts empty and every count is 0. right moves one letter at a time. If a letter ends up in the window twice, left moves forward to let letters go.`,
       arrays: [{ label: 'text', values: [...letters] }],
       table: table(),
       vars: { left: 0, longest: 0 }
@@ -49,7 +49,7 @@ TRACE.register('longest-unique-substring', {
         const better = length > longest;
         if (better) { longest = length; bestLeft = left; bestRight = right; }
         frames.push({
-          note: `right moves to position ${right}: "${letter}" comes in. count["${letter}"] is 1, so there is no repeat` + (right > 0 && text.lastIndexOf(letter, right - 1) >= 0 ? ` (the earlier "${letter}" already left the window).` : '.') + ` The window ${piece(left, right)} has length ${length}.` +
+          note: `right moves to position ${right}: "${letter}" comes into the window. count["${letter}"] is 1, so there is no repeat` + (right > 0 && text.lastIndexOf(letter, right - 1) >= 0 ? ` (the earlier "${letter}" already left the window).` : '.') + ` The window ${piece(left, right)} has length ${length}.` +
             (better ? ` That is the longest so far: longest = ${longest}.` : ` Not longer than longest = ${longest}.`),
           arrays: [{ label: 'text', values: [...letters], cls: cells(left, right, { [right]: better ? 'ok' : 'cur' }), ptrs: ptrs(left, right) }],
           table: table({ [letter]: 'cur' }),
@@ -58,7 +58,7 @@ TRACE.register('longest-unique-substring', {
         continue;
       }
       frames.push({
-        note: `right moves to position ${right}: "${letter}" comes in. Now "${letter}" is in the window <b>twice</b> (count["${letter}"] = 2). The window is broken, so we shrink from the left.`,
+        note: `right moves to position ${right}: "${letter}" comes into the window. Now "${letter}" is in the window <b>twice</b> (count["${letter}"] = 2). That breaks the rule, so we let letters go from the left until the old "${letter}" is out.`,
         arrays: [{ label: 'text', values: [...letters], cls: cells(left, right, { [right]: 'bad' }), ptrs: ptrs(left, right) }],
         table: table({ [letter]: 'bad' }),
         vars: { left, right, longest }
@@ -67,8 +67,8 @@ TRACE.register('longest-unique-substring', {
         const leaving = letters[left];
         count[leaving]--;
         left++;
-        let note = `text[left] = "${leaving}" leaves (count["${leaving}"] goes down by 1), and left moves to position ${left}.`;
-        if (count[letter] > 1) note += ` count["${letter}"] is still 2, so we shrink again.`;
+        let note = `The letter at position ${left - 1}, "${leaving}", leaves the window (count["${leaving}"] goes down by 1), and left moves to position ${left}.`;
+        if (count[letter] > 1) note += ` count["${letter}"] is still 2, so the old "${letter}" is still inside: we let one more letter go.`;
         else {
           const length = right - left + 1;
           const better = length > longest;

@@ -22,7 +22,7 @@ TRACE.register('balanced-brackets', {
     };
 
     frames.push({
-      note: 'We read the brackets from left to right, one at a time. An opening bracket waits on the stack (teal). A closing bracket must match the bracket on <b>top</b> of the stack, which is stack[-1] in Python and stack.peek() in Java.',
+      note: `The string has ${chars.length} brackets. We want to know if every opener ( [ { is closed by a closer of the same kind, newest first. We read from left to right. Each opener waits on the stack (teal), a pile with the newest on <b>top</b>. Each closer must match that top: stack[-1] in Python, stack.peek() in Java.`,
       arrays: [row(null)],
       stack: { label: 'stack (waiting openers)', values: [] },
       vars: { bracket: '-', stack: 'empty' }
@@ -35,7 +35,7 @@ TRACE.register('balanced-brackets', {
         where.push(i);
         cls[i] = 'win';
         frames.push({
-          note: `Position ${i} shows "${bracket}", an opening bracket. Push it on the stack. It waits there for its partner.`,
+          note: `Position ${i} shows "${bracket}", an opener. We push it on top of the stack, because it must wait there until a "${{'(': ')', '[': ']', '{': '}'}[bracket]}" closes it.`,
           arrays: [row(i, { [i]: 'cur' })],
           stack: { label: 'stack (waiting openers)', values: [...stack] },
           vars: { bracket, stack: stack.join(' ') }
@@ -46,7 +46,7 @@ TRACE.register('balanced-brackets', {
       if (!stack.length) {
         cls[i] = 'bad';
         frames.push({
-          note: `Position ${i} shows "${bracket}", a closing bracket. It needs partner["${bracket}"] = "${need}", but the stack is empty. Nothing is open, so the answer is <b>NO</b>.`,
+          note: `Position ${i} shows "${bracket}", a closer. It needs a "${need}" to close (partner["${bracket}"] = "${need}"), but the stack is empty. Nothing is open, so there is nothing to close and the answer is <b>NO</b>.`,
           arrays: [row(i)],
           stack: { label: 'stack (waiting openers)', values: [] },
           vars: { bracket, 'partner[bracket]': need, 'top of stack': 'none (empty)' },
@@ -60,7 +60,7 @@ TRACE.register('balanced-brackets', {
         cls[i] = 'bad';
         cls[where[where.length - 1]] = 'bad';
         frames.push({
-          note: `Position ${i} shows "${bracket}". It needs partner["${bracket}"] = "${need}", but the top of the stack is "${top}". The pairs cross each other, so the answer is <b>NO</b>.`,
+          note: `Position ${i} shows "${bracket}", a closer. It needs a "${need}", but the newest open bracket (the top of the stack) is "${top}". That "${top}" must be closed first, so the pairs cross and the answer is <b>NO</b>.`,
           arrays: [row(i)],
           stack: { label: 'stack (waiting openers)', values: [...stack] },
           vars: { bracket, 'partner[bracket]': need, 'top of stack': top },
@@ -74,7 +74,7 @@ TRACE.register('balanced-brackets', {
       cls[i] = 'ok';
       cls[j] = 'ok';
       frames.push({
-        note: `Position ${i} shows "${bracket}". It needs partner["${bracket}"] = "${need}", and the top of the stack is "${top}". They match, so pop it. The pair at positions ${j} and ${i} is closed (green).`,
+        note: `Position ${i} shows "${bracket}", a closer. It needs a "${need}" (partner["${bracket}"] = "${need}"), and the top of the stack is "${top}". They match, so we pop the top. The pair at positions ${j} and ${i} is finished (green).`,
         arrays: [row(i)],
         stack: { label: 'stack (waiting openers)', values: [...stack] },
         vars: { bracket, 'partner[bracket]': need, 'top of stack': top }

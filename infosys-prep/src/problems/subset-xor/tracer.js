@@ -22,7 +22,7 @@ TRACE.register('subset-xor', {
     const frames = [];
 
     frames.push({
-      note: `The largest number is ${Math.max(...numbers)}, so limit = ${limit} (bits = ${bits}) and XOR values can only be 0 to ${limit - 1}. budget = ${n} // 2 = ${budget}` +
+      note: `The numbers are ${numbers.join(', ')}. We may pick at least 1 and at most budget = ${budget} of them, and we want the largest XOR of the picked numbers. The largest number is ${Math.max(...numbers)}, so limit = ${limit} (bits = ${bits}) and XOR values can only be 0 to ${limit - 1}. budget = ${n} // 2 = ${budget}` +
         (budget >= bits ? `. (Here budget &ge; bits, so the code would take the shortcut; the DP below gives the same answer.)` : `, which is less than bits = ${bits}, so the code runs this DP.`) +
         ` fewest[value] is the fewest numbers whose XOR is value (each column is one value; a dash means it cannot be made yet). At the start only value 0 is possible: choose nothing.`,
       table: { title: 'fewest (column = XOR value)', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls: { '0,0': 'ok' } },
@@ -34,12 +34,12 @@ TRACE.register('subset-xor', {
       const updated = T.range(limit).map(value => Math.min(fewest[value], fewest[value ^ number] + 1));
       const cls = {};
       const changed = [];
-      for (let value = 0; value < limit; value++) if (updated[value] < fewest[value]) { cls[`${i + 1},${value}`] = 'cur'; changed.push(`${value} (from ${value ^ number} ^ ${number})`); }
+      for (let value = 0; value < limit; value++) if (updated[value] < fewest[value]) { cls[`${i + 1},${value}`] = 'cur'; changed.push(`value ${value} (made as ${value ^ number} ^ ${number})`); }
       fewest = updated;
       rows.push(show(fewest));
       rowLabels.push(`after ${number}`);
       frames.push({
-        note: `number = ${number}. Each value may skip it, or take it on top of value ^ ${number}: new fewest[value] = min(fewest[value], fewest[value ^ ${number}] + 1). ` +
+        note: `Now add the number ${number}. For each value, either skip it (keep fewest[value]) or take it. If we take it, we were at value ^ ${number} just before, because XOR-ing ${number} again undoes it. So new fewest[value] = min(fewest[value], fewest[value ^ ${number}] + 1). ` +
           (changed.length ? `New or cheaper values (amber): ${changed.join(', ')}.` : 'Nothing gets cheaper.'),
         table: { title: 'fewest (column = XOR value)', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls },
         vars: { number, budget }

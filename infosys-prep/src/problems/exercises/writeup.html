@@ -1,9 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You start with some <code>energy</code>. There are <code>n</code> exercises, and <code>drains[i]</code> is the energy exercise <code>i</code> removes. You may do each exercise <b><mark class="clue" data-hint="→ At most 2 times: each drain may be taken up to twice.">at most 2 times</mark></b>. You are <b>tired</b> when your energy is 0 or less.</p>
+  <p>You start with some <code>energy</code>. There are <code>n</code> exercises, and each one removes some energy when you do it. The list <code>drains</code> holds these amounts. You may do each exercise <b><mark class="clue" data-hint="→ At most 2 times: each drain may be taken up to twice.">at most 2 times</mark></b>.</p>
+  <p>You are <b>tired</b> once your energy is 0 or less. Find the <mark class="clue" data-hint="→ Fewest items to reach a total: take the biggest first (Greedy)."><b>fewest exercises</b> to get tired</mark>, or print <code>-1</code> if you never can.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>energy</code> (your starting energy) and <code>n</code> (how many exercises). Line 2 has the list <code>drains</code>: the energy each exercise removes. <mark class="clue" data-hint="→ 1 lakh drains: sort once, O(n log n), then one pass.">All values are from 1 to 10<sup>5</sup></mark>.</li>
-    <li><b>Output:</b> the <mark class="clue" data-hint="→ Fewest items to reach a total: take the biggest first (Greedy)."><b>fewest exercises</b> to get tired</mark>, or <code>-1</code> if you never can.</li>
+    <li><b>Output:</b> the fewest exercises, or <code>-1</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 2
@@ -14,31 +15,62 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>6</td><td><code>energy</code></td><td>you start with 6 energy</td></tr>
     <tr><td>2</td><td><code>n</code></td><td>2 exercises</td></tr>
-    <tr><td>1 2</td><td><code>drains</code></td><td>exercise 0 removes 1 energy, exercise 1 removes 2</td></tr>
+    <tr><td>1 2</td><td><code>drains</code></td><td>the first exercise removes 1 energy, the second removes 2</td></tr>
   </table>
-  <p class="why"><b>Why 4?</b> Do the "2" exercise twice (6 &rarr; 4 &rarr; 2), then the "1" exercise twice (2 &rarr; 1 &rarr; 0). That is 4 exercises.</p>
+  <p class="why"><b>Why 4?</b> Start with the exercise that removes more, and do each one as often as allowed:</p>
+  <table class="mini">
+    <tr><th>Exercise number</th><th>What you do</th><th>Energy after it</th></tr>
+    <tr><td>1st</td><td>the exercise that removes 2</td><td>6 &minus; 2 = 4</td></tr>
+    <tr><td>2nd</td><td>the same exercise again (its 2nd and last time)</td><td>4 &minus; 2 = 2</td></tr>
+    <tr><td>3rd</td><td>the exercise that removes 1</td><td>2 &minus; 1 = 1</td></tr>
+    <tr><td>4th</td><td>the same exercise again</td><td>1 &minus; 1 = 0: tired</td></tr>
+  </table>
+  <p>Could 3 exercises be enough? The most 3 exercises can remove is 2 + 2 + 1 = 5, which leaves 1 energy. So 4 is the fewest.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: you can never get tired</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>10 2
+1 2</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>The same two exercises, but now you start with 10 energy. Doing both exercises twice removes 2 + 2 + 1 + 1 = 6. That is everything you are allowed to do.</p>
+    <p class="why"><b>Why -1?</b> After every allowed exercise you still have 10 &minus; 6 = 4 energy, so you are never tired.</p>
+
+    <p class="ex-title"><b>Example 3: one strong exercise is enough</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2 3
+1 5 2</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>You start with 2 energy. The exercise that removes 5 takes you to 2 &minus; 5 = &minus;3. Going below 0 is fine: 0 or less means tired.</p>
+    <p class="why"><b>Why 1?</b> One exercise already makes you tired, and you cannot do fewer than one. Starting with the weakest exercise (1) would need 2 exercises.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Pick as few drains as possible whose sum is at least <code>energy</code>.</li>
-    <li>Every drain can be picked two times.</li>
-    <li>If even everything twice is too little, print -1. Energy 10 with drains 1 and 2 removes only 1 + 1 + 2 + 2 = 6.</li>
-  </ul>
+  <p>Before any trick, here is one small case for each rule:</p>
+  <table class="mini">
+    <tr><th>The rule</th><th>A small case</th></tr>
+    <tr><td>Tired means 0 <b>or less</b>.</td><td>Energy 2 and an exercise that removes 5: energy becomes &minus;3, and you are tired.</td></tr>
+    <tr><td>Each exercise at most 2 times.</td><td>With drains 1 and 2, you may do "remove 2" twice, but not a third time.</td></tr>
+    <tr><td>Print -1 if it is impossible.</td><td>Energy 10 with drains 1 and 2: everything twice removes only 6.</td></tr>
+  </table>
+  <p>So think of each exercise as two <b>uses</b>. With drains 1 and 2 you have four uses: 2, 2, 1 and 1. Pick as few uses as possible that add up to at least <code>energy</code>.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"minimum number" to reach a total</span><span class="tech">take the biggest first</span></li>
-    <li><span class="clue">order does not matter</span><span class="tech">sort (<a href="#concept-sorting-greedy">Greedy</a>)</span></li>
-    <li><span class="clue">"at most 2 times"</span><span class="tech">each value used up to twice</span></li>
+    <li><span class="clue">fewest items to reach a total</span><span class="tech">take the biggest items first</span></li>
+    <li><span class="clue">the order of exercises does not matter</span><span class="tech">sort the drains (<a href="#concept-sorting-greedy">Greedy</a>)</span></li>
+    <li><span class="clue">"at most 2 times"</span><span class="tech">each drain gives up to two uses</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is to try every possible plan: how many times you do each exercise.</p>
   <ol class="steps">
     <li>For every exercise, try doing it 0, 1 or 2 times.</li>
     <li>For each full plan, add up the energy it removes and the exercises it uses.</li>
@@ -46,36 +78,53 @@
   </ol>
   <p>All 3 &times; 3 = 9 plans on the sample (energy 6):</p>
   <table class="mini">
-    <tr><th>Times of "1"</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
-    <tr><th>Times of "2"</th><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>
+    <tr><th>Times you do "remove 1"</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+    <tr><th>Times you do "remove 2"</th><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>
     <tr><th>Energy removed</th><td>0</td><td>2</td><td>4</td><td>1</td><td>3</td><td>5</td><td>2</td><td>4</td><td>6</td></tr>
     <tr><th>Tired?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes, 4 exercises</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(3<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 15 already gives about 14 million plans, and n can be 10<sup>5</sup>.</p>
+  <p>Too slow: every exercise triples the number of plans. 15 exercises already give about 14 million plans, and there can be 1 lakh exercises.</p>
+  <p>It still works for about 10 exercises, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> to get tired in as few exercises as possible, which exercise should we do first? The one that removes the <b>most</b> energy. The brute force tries every plan, even the obviously weak ones.</p>
-  <p>So we sort the drains from biggest to smallest and use each one twice, until we are tired.</p>
+  <p>The brute force tries every plan, even the obviously weak ones. The smart idea is to always use the strongest exercise that is left. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Ask: with a fixed number of exercises, what is the most energy you can remove?</b> On the sample the four uses are 2, 2, 1 and 1. The best choice is always the biggest uses:</p>
+  <table class="mini">
+    <tr><th>Number of exercises</th><th>The biggest uses</th><th>Most energy removed</th><th>Tired (at least 6)?</th></tr>
+    <tr><td>1</td><td>2</td><td>2</td><td>no</td></tr>
+    <tr><td>2</td><td>2, 2</td><td>4</td><td>no</td></tr>
+    <tr><td>3</td><td>2, 2, 1</td><td>5</td><td>no</td></tr>
+    <tr><td>4</td><td>2, 2, 1, 1</td><td>6</td><td><b>yes</b></td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> If the biggest uses cannot tire you with some number of exercises, no other plan with that many exercises can. Swapping a use for a smaller one only removes less energy.</p>
+
+  <p><b>Step 3. The rule.</b> Write each drain twice, sort them from biggest to smallest, and take them from the front until you are tired:</p>
+  <div class="formula">answer = the fewest biggest uses that add up to at least energy</div>
+  <p>If all the uses together are not enough, the answer is -1. This kind of plan, always taking the best choice right now, is called <b>greedy</b>.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
     <li>Sort <code>drains</code> from largest to smallest. On the sample: <code>[2, 1]</code>.</li>
-    <li>Go through the drains. Do each one up to two times.</li>
-    <li>Each time, if we are not tired yet (<code>energy &gt; 0</code>): take the drain off <code>energy</code> and add 1 to <code>count</code>.</li>
-    <li>Once <code>energy</code> is 0 or less, we do no more exercises, so <code>count</code> stops growing.</li>
+    <li>Go through the drains in that order. Do each one up to two times.</li>
+    <li>Before each use, check that we are not tired yet (<code>energy &gt; 0</code>). If so, take the drain off <code>energy</code> and add 1 to <code>count</code>, the exercises done so far.</li>
+    <li>Once <code>energy</code> is 0 or less, the check fails every time, so <code>count</code> stops growing.</li>
     <li>At the end, print <code>count</code> if we got tired, otherwise <code>-1</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Drain</th><th>Use</th><th>Energy after</th><th>Exercises done (count)</th></tr>
+    <tr><th>Drain</th><th>Which use</th><th>Energy after</th><th>Exercises done (<code>count</code>)</th></tr>
     <tr><td>2</td><td>1st</td><td>6 &minus; 2 = 4</td><td>1</td></tr>
     <tr><td>2</td><td>2nd</td><td>4 &minus; 2 = 2</td><td>2</td></tr>
     <tr><td>1</td><td>1st</td><td>2 &minus; 1 = 1</td><td>3</td></tr>
     <tr><td>1</td><td>2nd</td><td>1 &minus; 1 = 0</td><td><b>4</b>: tired, so print 4</td></tr>
   </table>
-  <div class="callout tip"><b>Why biggest first?</b> For energy 2 and drains 1, 5, 2: one use of 5 is enough, so the answer is 1. Smallest first would use 1 and then 1 again, and print 2.</div>
-  <div class="callout note"><b>Why check <code>energy &gt; 0</code> before each use?</b> To stop at the exact exercise that tires you. With energy 5 and drains [5], the answer is 1, not 2.</div>
+  <p>The answer is 4, the same as the brute force.</p>
+  <div class="callout note"><b>Why check <code>energy &gt; 0</code> before each use?</b> To stop at the exact exercise that tires you. With energy 5 and one exercise that removes 5, the answer is 1. Without the check, the code would do it a second time and print 2.</div>
 </section>
 
 <section class="part">
@@ -90,37 +139,37 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a heap instead of sorting.</b> A heap is a list that always hands out its biggest number next. Take the strongest drain out, use it up to twice, then take the next one.</p>
-  <p>Python's <code>heapq</code> hands out the smallest, so it stores <code>-drain</code>.</p>
+  <p><b>Way 2: a heap instead of sorting.</b> A <b>heap</b> is a list that always hands out its biggest number next, without sorting everything first. Take the strongest drain out, use it up to twice, then take the next one.</p>
+  <p>Python's <code>heapq</code> hands out the smallest number instead, so the code stores <code>-drain</code>: the biggest drain becomes the smallest number.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Drain taken out</th><th>Energy</th><th>Count</th></tr>
-    <tr><td>2</td><td>6 &rarr; 4 &rarr; 2</td><td>2</td></tr>
-    <tr><td>1</td><td>2 &rarr; 1 &rarr; 0</td><td><b>4</b></td></tr>
+    <tr><td>2</td><td>from 6 down to 2 (two uses)</td><td>2</td></tr>
+    <tr><td>1</td><td>from 2 down to 0 (two uses)</td><td><b>4</b></td></tr>
   </table>
   <div data-alt="1"></div>
-  <p><b>Way 3: count each drain value, no sorting.</b> <code>how_many[value]</code> (Java <code>howMany</code>) = how many exercises drain exactly that value. Walk the values from the biggest down. Each value gives <code>uses = 2 * how_many[value]</code>.</p>
-  <p><code>enough</code> = energy &divide; value, rounded up. If <code>enough &lt;= uses</code>, print <code>count + enough</code>. Otherwise use them all.</p>
+  <p><b>Way 3: count each drain value, no sorting.</b> <code>how_many[value]</code> (Java: <code>howMany</code>) is how many exercises remove exactly that value. Walk the values from the biggest down. Each value gives <code>uses = 2 * how_many[value]</code>.</p>
+  <p><code>enough</code> is energy &divide; value, rounded up: the uses that would finish the job. If <code>enough &lt;= uses</code>, print <code>count + enough</code>. Otherwise use them all and go on.</p>
   <p class="cx"><span>Time: O(n + largest drain)</span><span>Space: O(largest drain)</span></p>
   <table class="mini">
     <tr><th>Value</th><th>Uses</th><th>Enough</th><th>What happens</th></tr>
-    <tr><td>2</td><td>2</td><td>6 &divide; 2 = 3</td><td>3 &gt; 2: use both, energy 2, count 2</td></tr>
-    <tr><td>1</td><td>2</td><td>2 &divide; 1 = 2</td><td>2 &le; 2: print 2 + 2 = <b>4</b></td></tr>
+    <tr><td>2</td><td>2</td><td>6 &divide; 2 = 3</td><td>3 is more than 2: use both, energy 2, count 2</td></tr>
+    <tr><td>1</td><td>2</td><td>2 &divide; 1 = 2</td><td>2 is not more than 2: print 2 + 2 = <b>4</b></td></tr>
   </table>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>Integer[]</code> in Java?</b> <code>Collections.reverseOrder()</code> sorts only objects, not a plain <code>int[]</code>.</p>
+  <p><b>Why <code>Integer[]</code> in Java?</b> <code>Collections.reverseOrder()</code> can sort only objects, not a plain <code>int[]</code>. So the drains are stored as <code>Integer</code> objects.</p>
   <p><b>Does the loop keep running after we are tired?</b> Yes, but it does nothing: every use checks <code>energy &gt; 0</code> first, so <code>count</code> stays the same.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using each exercise only once.</b> The limit is two; the sample would print -1 instead of 4.</li>
-    <li><b>Checking <code>&lt; 0</code> instead of <code>&lt;= 0</code>.</b> Exactly 0 is already tired.</li>
-    <li><b>Sorting the wrong way.</b> Smallest first gives a valid plan, not the fewest exercises.</li>
+    <li>Using each exercise only once. The limit is two; with once only, the sample would print -1 instead of 4.</li>
+    <li>Checking <code>energy &lt; 0</code> instead of <code>energy &lt;= 0</code>. Exactly 0 is already tired.</li>
+    <li>Sorting from smallest to biggest. For energy 2 and drains 1, 5, 2, that prints 2 instead of 1.</li>
   </ul>
 </section>

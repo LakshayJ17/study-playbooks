@@ -1,9 +1,9 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You have <code>n</code> coin values and an <b><mark class="clue" data-hint="→ Unlimited supply: a coin may be used again, even as the last coin.">unlimited supply</mark></b> of each. Find the <mark class="clue" data-hint="→ Fewest items to make a total: a DP table for every value 0 to amount."><b>fewest coins</b> that add up to exactly <code>amount</code></mark>. If no mix works, print <code>-1</code>.</p>
+  <p>You have <code>n</code> kinds of coins, and an <b><mark class="clue" data-hint="→ Unlimited supply: a coin may be used again, even as the last coin.">unlimited supply</mark></b> of each kind. Find the <mark class="clue" data-hint="→ Fewest items to make a total: a DP table for every value 0 to amount."><b>fewest coins</b> that add up to exactly <code>amount</code></mark>. If no mix of coins works, print <code>-1</code>.</p>
   <ul>
-    <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many coin values) and <code>amount</code> (the total to make). Line 2 has the <code>n</code> coin values (the list <code>coins</code>).</li>
-    <li><b>Limits:</b> 1 &le; n &le; 100, <mark class="clue" data-hint="→ Amount at most 10^4: one table cell per value is cheap.">0 &le; amount &le; 10<sup>4</sup></mark>, every coin &ge; 1.</li>
+    <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many kinds of coins) and <code>amount</code> (the total to make). Line 2 has the <code>n</code> coin values (the list <code>coins</code>).</li>
+    <li><b>Limits:</b> 1 &le; n &le; 100, <mark class="clue" data-hint="→ Amount at most 10^4: one table cell per value is cheap.">0 &le; amount &le; 10<sup>4</sup></mark>, every coin is worth at least 1.</li>
     <li><b>Output:</b> the fewest coins that make <code>amount</code>, or <code>-1</code>.</li>
   </ul>
   <div class="sample">
@@ -13,40 +13,77 @@
   </div>
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
-    <tr><td>4</td><td><code>n</code></td><td>4 coin values</td></tr>
+    <tr><td>4</td><td><code>n</code></td><td>4 kinds of coins</td></tr>
     <tr><td>11</td><td><code>amount</code></td><td>make a total of exactly 11</td></tr>
     <tr><td>1 5 6 9</td><td><code>coins</code></td><td>coins worth 1, 5, 6 and 9, each usable any number of times</td></tr>
   </table>
-  <p class="why"><b>Why 2?</b> 5 + 6 = 11 uses two coins, and no single coin is worth 11.</p>
+  <p class="why"><b>Why 2?</b> Try the smallest number of coins first:</p>
+  <table class="mini">
+    <tr><th>Number of coins</th><th>Can they make exactly 11?</th></tr>
+    <tr><td>1</td><td>No. The coins are worth 1, 5, 6 and 9, and none of them is worth 11.</td></tr>
+    <tr><td>2</td><td>Yes: a coin worth 5 and a coin worth 6 make 5 + 6 = 11.</td></tr>
+  </table>
+  <p>One coin is not enough and two coins work, so the answer is 2. Notice that taking the biggest coin first gives 9 + 1 + 1, which is 3 coins: more than needed.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the same coin used twice</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 6
+1 3 4</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <ul>
+      <li>One coin cannot make 6: the coins are worth 1, 3 and 4.</li>
+      <li>Two coins can: a coin worth 3 and another coin worth 3 make 3 + 3 = 6. The supply is unlimited, so using 3 twice is allowed.</li>
+      <li>Taking the biggest coin first would give 4 + 1 + 1, which is 3 coins.</li>
+    </ul>
+    <p class="why"><b>Why 2?</b> Two coins worth 3 make exactly 6, and no single coin does.</p>
+
+    <p class="ex-title"><b>Example 3: no mix works</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>1 3
+2</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <ul>
+      <li>There is only one kind of coin, worth 2.</li>
+      <li>One coin makes 2, which is short of 3. Two coins make 4, which goes past 3.</li>
+      <li>Any number of 2s adds up to an even total, and 3 is odd.</li>
+    </ul>
+    <p class="why"><b>Why -1?</b> No number of coins worth 2 adds up to exactly 3, so the question asks us to print -1.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li><b>Taking the biggest coin first fails:</b> it takes 9 + 1 + 1 = 3 coins, but 5 + 6 needs only 2.</li>
-    <li>"Unlimited supply" means a coin can be used again and again.</li>
-    <li>An amount of 0 needs 0 coins. Coin 2 alone cannot make 3, so that prints -1.</li>
-  </ul>
+  <p>Before any trick, make sure each rule is clear. Here is one small case of each:</p>
+  <table class="mini">
+    <tr><th>The rule</th><th>A small case</th></tr>
+    <tr><td>"unlimited supply"</td><td>Coins 1, 3, 4 and amount 6: 3 + 3 is allowed. The same coin may be used again.</td></tr>
+    <tr><td>"exactly"</td><td>Coins worth 2 and amount 3: 2 is short and 2 + 2 = 4 goes past. Neither counts, so the answer is -1.</td></tr>
+    <tr><td>amount 0</td><td>No coins at all make 0, so the answer is 0 coins, not -1.</td></tr>
+    <tr><td>biggest coin first can fail</td><td>Coins 1, 5, 6, 9 and amount 11: biggest first gives 9 + 1 + 1 (3 coins), but 5 + 6 needs only 2.</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"fewest ... to make X"</span><span class="tech">a table for every value 0 to X: <a href="#concept-dp">DP</a></span></li>
-    <li><span class="clue">"unlimited supply"</span><span class="tech">a coin may be the last coin again</span></li>
-    <li><span class="clue">"-1 if not possible"</span><span class="tech">start every cell at "cannot make it"</span></li>
+    <li><span class="clue">"fewest ... to make X"</span><span class="tech">work out the answer for every value from 0 up to X, smallest first: <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"unlimited supply"</span><span class="tech">any coin can be the last coin, even if it was used before</span></li>
+    <li><span class="clue">"-1 if not possible"</span><span class="tech">mark every value as "cannot make it" until a mix is found</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is to try every mix of coins. A <b>mix</b> says how many copies of each coin we take, like "one 5 and one 6".</p>
   <ol class="steps">
     <li>For the first coin, try taking 0, 1, 2, ... copies, as many as still fit in the amount.</li>
     <li>For each choice, do the same with the next coin, on the amount that is <code>left</code>.</li>
     <li>After the last coin, if exactly 0 is left, this mix works. Count its coins.</li>
     <li>Keep the smallest count. If no mix works, print <code>-1</code>.</li>
   </ol>
-  <p>All the mixes that make 11 on the sample:</p>
+  <p>On the sample, these are all the mixes that make exactly 11:</p>
   <table class="mini">
     <tr><th>Copies of 1</th><th>Copies of 5</th><th>Copies of 6</th><th>Copies of 9</th><th>Coins used</th></tr>
     <tr><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td></tr>
@@ -59,36 +96,54 @@
   <p>The smallest is 2 coins.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O((amount + 1)<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: with 100 coin values and amount 10<sup>4</sup>, the mixes are far more than 10<sup>100</sup>. No computer can try them all. Fine for a few coins and small amounts.</p>
+  <p>Too slow for the limits. Each kind of coin can be taken up to <code>amount</code> times, and the choices multiply. With 100 kinds of coins and amount 10<sup>4</sup>, there are far more than 10<sup>100</sup> mixes.</p>
+  <p>No computer can try them all. It still works for a few coins and small amounts, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what was the last coin? If the last coin is 5, the coins before it made 11 &minus; 5 = 6. So we need the best answer for the smaller value 6.</p>
-  <p>The brute force works out answers for small values again and again. Instead, we work out the answer for every value from 0 up to <code>amount</code> once, and keep it in a list.</p>
+  <p>The brute force tries whole mixes. The smart idea is to think only about the <b>last coin</b> of a mix, and reuse answers for smaller amounts. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the last coin.</b> Any mix that makes 11 has some coin that was added last. Try each coin as that last coin, and see what the coins before it must make:</p>
+  <table class="mini">
+    <tr><th>If the last coin is</th><th>The coins before it must make</th><th>Fewest coins for that (by hand)</th><th>Total coins</th></tr>
+    <tr><td>1</td><td>11 &minus; 1 = 10</td><td>2 (for example 5 + 5)</td><td>2 + 1 = 3</td></tr>
+    <tr><td>5</td><td>11 &minus; 5 = 6</td><td>1 (one coin worth 6)</td><td>1 + 1 = <b>2</b></td></tr>
+    <tr><td>6</td><td>11 &minus; 6 = 5</td><td>1 (one coin worth 5)</td><td>1 + 1 = <b>2</b></td></tr>
+    <tr><td>9</td><td>11 &minus; 9 = 2</td><td>2 (1 + 1)</td><td>2 + 1 = 3</td></tr>
+  </table>
+  <p>The smallest total is 2, which matches the answer.</p>
+
+  <p><b>Step 2. What you notice.</b> To answer 11, we only needed the answers for the smaller amounts 10, 6, 5 and 2. Each of those can be found the same way, from even smaller amounts.</p>
+  <p>So if we already knew the answer for every amount below 11, the answer for 11 would take just four quick checks, one per coin.</p>
+
+  <p><b>Step 3. The rule.</b> Write <code>fewest[value]</code> for the fewest coins that make exactly <code>value</code>. Then:</p>
+  <div class="formula">fewest[value] = the smallest of  fewest[value &minus; coin] + 1,  over every coin that is not bigger than value</div>
+  <p>Why: the best mix has some last coin. The coins before it make <code>value &minus; coin</code>, and they should be as few as possible. The <code>+ 1</code> counts the last coin itself.</p>
+
+  <p><b>Step 4. The algorithm.</b> Fill <code>fewest</code> from value 0 upwards, so the smaller values are always ready when we need them.</p>
   <ol class="steps">
-    <li>Make a list <code>fewest</code> with <code>amount + 1</code> cells. <code>fewest[value]</code> means: the fewest coins that make exactly <code>value</code>.</li>
-    <li>Set <code>fewest[0] = 0</code>: zero coins make 0. Fill every other cell with <code>TOO_MANY = amount + 1</code> (12 on the sample). No real answer needs that many coins, so it means "cannot make this yet".</li>
-    <li>For each <code>value</code> from 1 to <code>amount</code>, try every <code>coin</code> that is not bigger than <code>value</code> as the last coin.</li>
-    <li>That choice needs <code>fewest[value - coin] + 1</code> coins. If this is smaller than <code>fewest[value]</code>, store it.</li>
+    <li>Make a list <code>fewest</code> with <code>amount + 1</code> cells, one for each value from 0 to <code>amount</code>.</li>
+    <li>Set <code>fewest[0] = 0</code>: zero coins make 0.</li>
+    <li>Fill every other cell with <code>TOO_MANY = amount + 1</code> (12 on the sample). No real answer needs that many coins, because even coins worth 1 need only 11. So it means "cannot make this yet".</li>
+    <li>For each <code>value</code> from 1 to <code>amount</code>, try every <code>coin</code> that is not bigger than <code>value</code> as the last coin. That choice needs <code>fewest[value - coin] + 1</code> coins. Keep the smallest.</li>
     <li>At the end, if <code>fewest[amount]</code> is still <code>TOO_MANY</code>, print <code>-1</code>. Otherwise print it.</li>
   </ol>
-  <p>The finished list on the sample, coins 1, 5, 6, 9:</p>
+  <p>Here is the finished list on the sample, with coins 1, 5, 6 and 9:</p>
   <table class="mini">
     <tr><th>Value</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
-    <tr><th>fewest[value]</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>1</td><td>2</td><td>3</td><td>1</td><td>2</td><td><b>2</b></td></tr>
+    <tr><th>Fewest coins (<code>fewest[value]</code>)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>1</td><td>2</td><td>3</td><td>1</td><td>2</td><td><b>2</b></td></tr>
   </table>
-  <p>How the last cell, value 11, is filled. <code>fewest[11]</code> starts at 12.</p>
+  <p>And here is how the last cell, value 11, gets filled. It starts at <code>TOO_MANY</code> = 12.</p>
   <table class="mini">
-    <tr><th>Last coin</th><th>Value before it (11 &minus; coin)</th><th>Coins needed (fewest[before] + 1)</th><th>fewest[11] after</th></tr>
+    <tr><th>Last coin</th><th>Value before it (11 &minus; coin)</th><th>Coins needed (fewest for that value + 1)</th><th><code>fewest[11]</code> after</th></tr>
     <tr><td>1</td><td>10</td><td>2 + 1 = 3</td><td>3 (smaller than 12)</td></tr>
     <tr><td>5</td><td>6</td><td>1 + 1 = 2</td><td><b>2</b> (smaller than 3)</td></tr>
-    <tr><td>6</td><td>5</td><td>1 + 1 = 2</td><td>2 (not smaller, stays)</td></tr>
+    <tr><td>6</td><td>5</td><td>1 + 1 = 2</td><td>2 (not smaller, so it stays)</td></tr>
     <tr><td>9</td><td>2</td><td>2 + 1 = 3</td><td>2</td></tr>
   </table>
-  <p>The answer is <code>fewest[11] = 2</code>: the coin 5 on top of value 6, which one coin makes. So 5 + 6.</p>
-  <div class="callout tip"><b>Why go from small values up?</b> To fill value 11 we read values 10, 6, 5 and 2. They are all smaller than 11, so they are already final when we reach 11.</div>
-  <div class="callout note"><b>How does -1 come out?</b> Coin 2, amount 3: the list ends as <code>[0, 4, 1, 4]</code>. <code>fewest[3]</code> is still <code>TOO_MANY</code> = 4, so the code prints <code>-1</code>.</div>
+  <p>The answer is <code>fewest[11] = 2</code>: a coin worth 5 on top of value 6, which one coin makes. So 5 + 6, the same as the brute force.</p>
+  <div class="callout note"><b>How does -1 come out?</b> Take only coins worth 2, and amount 3, so <code>TOO_MANY</code> is 4. The list ends as <code>[0, 4, 1, 4]</code>. <code>fewest[3]</code> is still 4, which means "cannot make it", so the code prints <code>-1</code>.</div>
 </section>
 
 <section class="part">
@@ -103,8 +158,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: breadth-first search from 0.</b> Start at value 0. Each coin is a hop forward. Visit values in rounds: all values one coin away, then two coins away, and so on.</p>
-  <p>The first round that reaches a value gives its fewest coins. A queue keeps the values in round order.</p>
+  <p><b>Way 2: grow outwards from 0, one coin at a time.</b> Start at value 0. Adding one coin reaches the values that need 1 coin. Adding one more coin to those reaches values that need 2 coins, and so on.</p>
+  <p>The first time a value is reached, that round's coin count is its answer. A <b>queue</b> (a waiting line: join at the back, leave from the front) keeps the values in round order. This is called breadth-first search.</p>
   <p class="cx"><span>Time: O(amount &times; n)</span><span>Space: O(amount)</span></p>
   <table class="mini">
     <tr><th>Coins used</th><th>Values reached for the first time</th></tr>
@@ -116,16 +171,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why check <code>coin &lt;= value</code>?</b> For value 3 and coin 5, <code>value - coin</code> is &minus;2. Java crashes on <code>fewest[-2]</code>, and Python quietly reads the wrong cell (position &minus;2 counts from the end).</p>
-  <p><b>Why not a very big number instead of <code>amount + 1</code>?</b> We add 1 to it. In Java, <code>Integer.MAX_VALUE + 1</code> wraps around to a negative number, which looks like a great answer.</p>
+  <p><b>Why check <code>coin &lt;= value</code>?</b> For value 3 and a coin worth 5, <code>value - coin</code> is &minus;2. Java crashes on <code>fewest[-2]</code>. Python quietly reads the wrong cell, because position &minus;2 counts from the end of the list.</p>
+  <p><b>Why not a very big number instead of <code>amount + 1</code>?</b> We add 1 to it. In Java, <code>Integer.MAX_VALUE + 1</code> wraps around to a negative number, which would look like a great answer.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Taking the biggest coin first.</b> For coins 1, 5, 6, 9 and amount 11 it uses 3 coins, not 2.</li>
-    <li><b>Amount 0.</b> The answer is 0 coins, not -1.</li>
-    <li><b>Printing <code>TOO_MANY</code>.</b> Coin 2 and amount 3 must print -1, not 4.</li>
-    <li><b>"Number of ways" is a different question.</b> It adds the counts instead of keeping the smallest.</li>
+    <li>Taking the biggest coin first. For coins 1, 5, 6, 9 and amount 11, it uses 3 coins (9 + 1 + 1), not 2.</li>
+    <li>Printing -1 for amount 0. Zero coins make 0, so the answer is 0.</li>
+    <li>Printing <code>TOO_MANY</code> itself. Coins worth 2 and amount 3 must print -1, not 4.</li>
+    <li>Mixing it up with "count the ways". That question adds the counts together instead of keeping the smallest.</li>
   </ul>
 </section>

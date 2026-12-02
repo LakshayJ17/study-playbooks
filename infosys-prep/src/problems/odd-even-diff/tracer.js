@@ -10,7 +10,7 @@ TRACE.register('odd-even-diff', {
     let evenSum = 0, oddSum = 0;
     const cls = {};
     frames.push({
-      note: `Positions start at 0. Numbers at even positions (0, 2, 4, ...) go into <code>even_sum</code> (Java: evenSum), numbers at odd positions (1, 3, 5, ...) into <code>odd_sum</code> (Java: oddSum). Both start at 0.`,
+      note: `We want (total at even positions) &minus; (total at odd positions) for the row ${numbers.join(' ')}. Positions start at 0. Numbers at even positions (0, 2, 4, ...) go into <code>even_sum</code> (Java: evenSum), and numbers at odd positions (1, 3, 5, ...) into <code>odd_sum</code> (Java: oddSum). Both start at 0.`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { n, even_sum: evenSum, odd_sum: oddSum }
     });
@@ -19,7 +19,7 @@ TRACE.register('odd-even-diff', {
       if (even) evenSum += number; else oddSum += number;
       const show = Object.assign({}, cls, { [i]: 'cur' });
       frames.push({
-        note: `i = ${i}: i % 2 = ${i % 2}, so position ${i} is ${even ? 'even' : 'odd'}. Add its number ${number} to <code>${even ? 'even_sum' : 'odd_sum'}</code>.`,
+        note: `i = ${i}: the remainder i % 2 is ${i % 2}, so position ${i} is ${even ? 'even' : 'odd'}. Add the number there, ${number}, to <code>${even ? 'even_sum' : 'odd_sum'}</code>, which becomes ${even ? evenSum : oddSum}.`,
         arrays: [{ label: 'numbers', values: [...numbers], cls: show, ptrs: { [i]: 'i' } }],
         vars: { i, 'numbers[i]': number, even_sum: evenSum, odd_sum: oddSum }
       });

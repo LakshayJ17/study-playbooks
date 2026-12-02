@@ -21,7 +21,7 @@ TRACE.register('jump-game', {
     }
 
     frames.push({
-      note: `We start on position 0 with jumps = 0. <b>end</b> = 0 is the farthest position reachable with 0 jumps. <b>far</b> will collect the farthest position reachable with one jump more. Teal = positions reachable with exactly <b>jumps</b> jumps; outlined = positions one more jump can reach.`,
+      note: `There are ${n} positions, numbered 0 to ${n - 1}. Each number is the longest jump allowed from that position. We stand on position 0 and want the fewest jumps to reach position ${n - 1}. We start with jumps = 0. <b>end</b> = 0 is the end of the current stretch: the farthest position reachable with 0 jumps. <b>far</b> will collect the farthest position reachable with one jump more. Teal = positions reachable with exactly <b>jumps</b> jumps; outlined = positions one more jump can reach.`,
       arrays: [look(null)],
       vars: { n, jumps, end, far }
     });
@@ -35,14 +35,14 @@ TRACE.register('jump-game', {
       const old = far;
       far = Math.max(far, i + maxJump[i]);
       frames.push({
-        note: `Position ${i}: from here we can land as far as ${i} + ${maxJump[i]} = ${i + maxJump[i]}. ${far > old ? `That beats ${old}, so far becomes <b>${far}</b>.` : `far stays ${far}.`}`,
+        note: `Position ${i} shows ${maxJump[i]}, so from here we can land as far as position ${i} + ${maxJump[i]} = ${i + maxJump[i]}. ${far > old ? `That is farther than ${old}, so far becomes <b>${far}</b>.` : `That is not farther than ${far}, so far stays ${far}.`}`,
         arrays: [look(i)],
         vars: { i, 'max_jump[i]': maxJump[i], jumps, end, far }
       });
       if (i === end) {
         if (far <= i) {
           frames.push({
-            note: `i = end = ${end}: we have looked at every position reachable with ${jumps} jump${jumps === 1 ? '' : 's'}, and none of them reaches past position ${i}. We are stuck, so print <b>-1</b>.`,
+            note: `Position ${i} is the end of the current stretch, so we have looked at every position reachable with ${jumps} jump${jumps === 1 ? '' : 's'}. None of them lands past position ${i} (far = ${far}). We are stuck, so we print <b>-1</b>.`,
             arrays: [look(i)],
             vars: { i, jumps, end, far },
             done: true,
@@ -54,7 +54,7 @@ TRACE.register('jump-game', {
         start = end + 1;
         end = far;
         frames.push({
-          note: `i has reached end, so every position reachable with ${jumps - 1} jump${jumps - 1 === 1 ? '' : 's'} has been looked at. Take one more jump: jumps = ${jumps}, and now end = far = <b>${end}</b>. Positions ${start} to ${Math.min(end, n - 1)} are reachable with ${jumps} jump${jumps === 1 ? '' : 's'}.`,
+          note: `Position ${i} is the end of the current stretch, so every position reachable with ${jumps - 1} jump${jumps - 1 === 1 ? '' : 's'} has been looked at. We take one more jump: jumps = ${jumps}, and the new stretch ends at far: end = <b>${end}</b>. Positions ${start} to ${Math.min(end, n - 1)} are reachable with ${jumps} jump${jumps === 1 ? '' : 's'}.`,
           arrays: [look(i)],
           vars: { i, jumps, end, far }
         });
@@ -66,7 +66,7 @@ TRACE.register('jump-game', {
     for (let j = 0; j < n; j++) fin[j] = 'dim';
     fin[n - 1] = 'ans';
     frames.push({
-      note: `end = ${end} reaches the last position, ${n - 1}. The fewest jumps is <b>${jumps}</b>.`,
+      note: `The stretch now ends at position ${end}, which includes the last position, ${n - 1}. So the fewest jumps is <b>${jumps}</b>.`,
       arrays: [{ label: 'max_jump', values: [...maxJump], cls: fin }],
       vars: { jumps, end },
       done: true,

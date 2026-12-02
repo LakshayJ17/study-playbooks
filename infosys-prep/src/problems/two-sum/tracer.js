@@ -21,11 +21,11 @@ TRACE.register('two-sum', {
         const j = keys.indexOf(Number(key));
         if (j >= 0) cls['0,' + j] = c;
       }
-      return { title: 'seen: value → how many earlier cards show it', rowLabels: ['count'], colLabels: keys.map(String), cells: [keys.map(v => seen.get(v))], cls };
+      return { title: 'seen: for each value, how many earlier cards show it', rowLabels: ['count'], colLabels: keys.map(String), cells: [keys.map(v => seen.get(v))], cls };
     }
 
     frames.push({
-      note: `target = ${target}. We go through the cards from left to right. At each card we ask: how many cards before me show my partner (${target} &minus; my value)? The map <b>seen</b> answers that in one step. It starts empty, and pairs = 0.`,
+      note: `The cards show ${cards.join(', ')}. We want to count the pairs of cards that add up to target = ${target}. A card's <b>partner</b> is the value that completes it: ${target} &minus; the card. We walk the cards from left to right and, at each card, ask: how many earlier cards show my partner? The map <b>seen</b> (for each value: how many earlier cards showed it) answers that in one lookup. It starts empty, and pairs = 0.`,
       arrays: [{ label: 'cards', values: [...cards] }],
       vars: { target, pairs: 0 }
     });

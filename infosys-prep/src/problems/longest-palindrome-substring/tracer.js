@@ -24,7 +24,7 @@ TRACE.register('longest-palindrome-substring', {
     const bestText = () => letters.slice(start, start + longest).join('');
 
     frames.push({
-      note: `Every palindrome has a middle. It is either one letter (odd length, gap = 0) or the gap between two letters (even length, gap = 1). For each centre we start <b>left</b> (L) and <b>right</b> (R) there and grow outwards while word[left] == word[right]. To begin, longest = 1: the single letter '${letters[0]}'.`,
+      note: `The word "${word}" has ${n} letters. We want the longest piece of neighbouring letters that reads the same forwards and backwards. Every palindrome has a middle: either one letter (odd length, gap = 0) or the gap between two letters (even length, gap = 1). For each centre we start <b>left</b> (L) and <b>right</b> (R) there and grow outwards while word[left] == word[right]. To begin, longest = 1: the single letter '${letters[0]}'.`,
       arrays: [{ label: 'word', values: [...letters] }],
       vars: { start, longest, 'best piece': bestText() }
     });
@@ -38,16 +38,16 @@ TRACE.register('longest-palindrome-substring', {
         const why = (left >= 0 && right < n) ? `stops because word[${left}] = '${letters[left]}' and word[${right}] = '${letters[right]}' differ (red)` : 'stops at the edge of the word';
         let note;
         if (length === 0) {
-          note = `centre = ${centre}, gap = 1, ${where}: ${right < n ? `'${letters[centre]}' and '${letters[centre + 1]}' differ, so there is no even palindrome here.` : 'nothing to its right, so no even palindrome.'}`;
+          note = `centre = ${centre}, gap = 1, ${where}: ${right < n ? `'${letters[centre]}' and '${letters[centre + 1]}' differ, so no even-length palindrome has its middle here.` : 'there is nothing to its right, so no even-length palindrome.'}`;
         } else if (length === 1) {
-          note = `centre = ${centre}, gap = 0, ${where}: only the letter itself; the growth ${why}. Length 1 is not longer than longest = ${longest}.`;
+          note = `centre = ${centre}, gap = 0, ${where}: we get only the letter itself, because the growth ${why}. Length 1 is not longer than longest = ${longest}.`;
         } else {
           const piece = letters.slice(left + 1, right).join('');
           const leftText = left < 0 ? `(&minus;${-left})` : String(left);
           note = `centre = ${centre}, gap = ${gap}, ${where}: it grows to '${piece}' and ${why}. Length right &minus; left &minus; 1 = ${right} &minus; ${leftText} &minus; 1 = ${length}.`;
           if (length > longest) {
             longest = length; start = left + 1;
-            note += ` That beats the old best, so longest = ${longest} and start = left + 1 = ${start}.`;
+            note += ` That is longer than the best so far, so longest = ${longest} and start = left + 1 = ${start}.`;
           } else if (length > 1) {
             note += ` Not longer than longest = ${longest}, so nothing changes.`;
           }

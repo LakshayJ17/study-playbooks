@@ -11,7 +11,7 @@ TRACE.register('largest-number', {
     const numbers = values.map(String);   // the code keeps them as strings
     const frames = [];
     frames.push({
-      note: 'numbers holds every number as text. We sort with one rule: <b>first</b> goes before <b>second</b> when first + second (glued) is bigger than second + first. Insertion sort lets us see each comparison of two neighbours.',
+      note: `We have ${numbers.length} number${numbers.length === 1 ? '' : 's'}: ${numbers.join(', ')}. We want to glue them, in the best order, into the largest number. numbers holds every number as text. We sort with one rule: <b>first</b> goes before <b>second</b> when first + second (glued) is bigger than second + first. Insertion sort lets us see each comparison of two neighbours.`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { n: numbers.length }
     });
@@ -26,8 +26,8 @@ TRACE.register('largest-number', {
         for (let rest = i + 1; rest < numbers.length; rest++) cls[rest] = 'dim';
         frames.push({
           note: swap
-            ? `first = "${first}", second = "${second}" (second is the one on the right). second + first = "${secondThenFirst}" is bigger than first + second = "${firstThenSecond}", so second should come first. Swap them.`
-            : `first = "${first}", second = "${second}". first + second = "${firstThenSecond}" is at least second + first = "${secondThenFirst}", so first stays in front and second is in its place.`,
+            ? `Compare two neighbours: first = "${first}" on the left, second = "${second}" on the right. Glued as they stand: "${firstThenSecond}". Glued the other way: "${secondThenFirst}", which is bigger. So second should come first: swap them.`
+            : `Compare two neighbours: first = "${first}" on the left, second = "${second}" on the right. Glued as they stand: "${firstThenSecond}". Glued the other way: "${secondThenFirst}", which is not bigger. So first stays in front, and second has found its place.`,
           arrays: [{ label: 'numbers', values: [...numbers], cls, ptrs: { [j - 1]: '1st', [j]: '2nd' } }],
           vars: { first, second, 'first + second': firstThenSecond, 'second + first': secondThenFirst }
         });
@@ -42,7 +42,7 @@ TRACE.register('largest-number', {
     const all = {};
     numbers.forEach((_, position) => { all[position] = 'ans'; });
     frames.push({
-      note: `Sorted. Glue them in this order: result = "${numbers.join('')}".${numbers.join('')[0] === '0' ? ' It starts with 0, so every number was 0 and we print just 0.' : ' It does not start with 0, so we print it.'}`,
+      note: `The list is sorted: every pair of neighbours is in the order that glues bigger. We glue them in this order: result = "${numbers.join('')}".${numbers.join('')[0] === '0' ? ' It starts with 0, so every number was 0 and we print just 0.' : ' It does not start with 0, so we print it.'}`,
       done: true,
       result,
       arrays: [{ label: 'numbers', values: [...numbers], cls: all }],

@@ -3,7 +3,7 @@
   <p>You get two words. Print <code>YES</code> if they are <b>anagrams</b>: <mark class="clue" data-hint="→ Same letters, any order: compare letter counts, not positions.">they use the same letters, each the same number of times, in any order</mark>. Otherwise print <code>NO</code>.</p>
   <ul>
     <li><b>Input:</b> two lines. Line 1 has <code>first</code> (the first word). Line 2 has <code>second</code> (the second word).</li>
-    <li><b>Limits:</b> each word has <mark class="clue" data-hint="→ 1 lakh letters: one counting pass per word, O(n).">1 to 10<sup>5</sup></mark> <mark class="clue" data-hint="→ Only 26 letters: one counter box per letter.">small letters, <code>a</code> to <code>z</code></mark>.</li>
+    <li><b>Limits:</b> each word has <mark class="clue" data-hint="→ 1 lakh letters: read each word only once, O(n).">1 to 10<sup>5</sup></mark> <mark class="clue" data-hint="→ Only 26 letters: one counter box per letter.">small letters, <code>a</code> to <code>z</code></mark>.</li>
     <li><b>Output:</b> <code>YES</code> or <code>NO</code>.</li>
   </ul>
   <div class="sample">
@@ -16,43 +16,81 @@ silent</pre></div>
     <tr><td>listen</td><td><code>first</code></td><td>the first word, 6 letters</td></tr>
     <tr><td>silent</td><td><code>second</code></td><td>the second word, 6 letters</td></tr>
   </table>
-  <p class="why"><b>Why YES?</b> Both words use one e, one i, one l, one n, one s and one t. Only the order differs.</p>
+  <p class="why"><b>Why YES?</b> Count how many times each letter appears in each word, and put the counts side by side:</p>
+  <table class="mini">
+    <tr><th>Letter</th><th>Times in "listen"</th><th>Times in "silent"</th><th>Same?</th></tr>
+    <tr><td>e</td><td>1</td><td>1</td><td>yes</td></tr>
+    <tr><td>i</td><td>1</td><td>1</td><td>yes</td></tr>
+    <tr><td>l</td><td>1</td><td>1</td><td>yes</td></tr>
+    <tr><td>n</td><td>1</td><td>1</td><td>yes</td></tr>
+    <tr><td>s</td><td>1</td><td>1</td><td>yes</td></tr>
+    <tr><td>t</td><td>1</td><td>1</td><td>yes</td></tr>
+  </table>
+  <p>Every letter appears the same number of times in both words. Only the order of the letters is different, and order does not matter. So the answer is <code>YES</code>.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the same letters, but different counts</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>aab
+abb</pre></div>
+      <div><b>Output</b><pre>NO</pre></div>
+    </div>
+    <p>Both words use only the letters a and b, and both have 3 letters. That looks like a match, but count them:</p>
+    <table class="mini">
+      <tr><th>Letter</th><th>Times in "aab"</th><th>Times in "abb"</th><th>Same?</th></tr>
+      <tr><td>a</td><td>2</td><td>1</td><td>no</td></tr>
+      <tr><td>b</td><td>1</td><td>2</td><td>no</td></tr>
+    </table>
+    <p class="why"><b>Why NO?</b> The first word has two a's, but the second word has only one. Having the same letters is not enough: each letter must appear the same number of times.</p>
+
+    <p class="ex-title"><b>Example 3: a letter that repeats</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>keen
+knee</pre></div>
+      <div><b>Output</b><pre>YES</pre></div>
+    </div>
+    <p>Here the letter e appears twice in each word.</p>
+    <table class="mini">
+      <tr><th>Letter</th><th>Times in "keen"</th><th>Times in "knee"</th><th>Same?</th></tr>
+      <tr><td>e</td><td>2</td><td>2</td><td>yes</td></tr>
+      <tr><td>k</td><td>1</td><td>1</td><td>yes</td></tr>
+      <tr><td>n</td><td>1</td><td>1</td><td>yes</td></tr>
+    </table>
+    <p class="why"><b>Why YES?</b> Each letter appears equally often in both words, including the repeated e. The letters sit in a different order, which is allowed.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Before any trick, make sure the rule is clear. Here are three small pairs of words, one for each kind of answer:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>same letters</td><td>every letter appears the <b>same number of times</b> in both words</td></tr>
-    <tr><td>any order</td><td>positions do not matter, only the counts</td></tr>
-    <tr><td>small letters only</td><td>26 possible letters, so 26 counters are enough</td></tr>
+    <tr><th>The two words</th><th>What the counts say</th><th>Answer</th></tr>
+    <tr><td>"tea" and "eat"</td><td>t, e and a appear once in each word.</td><td>YES: only the order differs.</td></tr>
+    <tr><td>"aab" and "abb"</td><td>a appears twice in the first word but once in the second.</td><td>NO: same letters, different counts.</td></tr>
+    <tr><td>"ab" and "abc"</td><td>c appears once in the second word but never in the first.</td><td>NO: a 2-letter word can never match a 3-letter word.</td></tr>
   </table>
-  <table class="mini">
-    <tr><th>Letter</th><td>e</td><td>i</td><td>l</td><td>n</td><td>s</td><td>t</td></tr>
-    <tr><th>Times in "listen"</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
-    <tr><th>Times in "silent"</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
-  </table>
+  <p>So the positions of the letters never matter. Only one thing matters: how many times each letter appears in each word.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"same letters, any order"</span><span class="tech">compare letter <b>counts</b>, not positions</span></li>
-    <li><span class="clue">"small letters a to z"</span><span class="tech">one counter box per letter: 26 boxes</span></li>
-    <li><span class="clue">words up to 10<sup>5</sup> letters</span><span class="tech">one pass per word: <a href="#concept-hashing">Hashing &amp; Counting</a></span></li>
+    <li><span class="clue">"same letters, any order"</span><span class="tech">compare how many times each letter appears, not where it appears</span></li>
+    <li><span class="clue">"small letters a to z"</span><span class="tech">only 26 letters exist, so 26 counters are enough</span></li>
+    <li><span class="clue">words up to 1 lakh letters</span><span class="tech">read each word only once and count: <a href="#concept-hashing">Hashing &amp; Counting</a></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is how you would check by hand: take each letter of the first word and cross off the same letter in the second word.</p>
   <ol class="steps">
     <li>If the two words have different lengths, print <code>NO</code>. They cannot use the same letters.</li>
     <li>Take each letter of the first word in turn.</li>
-    <li>Walk the second word to find a copy of that letter that is not crossed out yet. <code>used[j]</code> is true once the letter at position <code>j</code> is crossed out.</li>
+    <li>Walk along the second word to find a copy of that letter that is not crossed out yet. The list <code>used</code> remembers this: <code>used[j]</code> becomes true once the letter at position <code>j</code> is crossed out.</li>
     <li>If we find one, cross it out, so it cannot be used twice. If we find none, print <code>NO</code>.</li>
     <li>If every letter of the first word found its own copy, print <code>YES</code>.</li>
   </ol>
-  <p>On the sample, the second word "silent" has s at position 0, i at 1, l at 2, e at 3, n at 4 and t at 5.</p>
+  <p>On the sample, the second word "silent" has s at position 0, i at position 1, l at 2, e at 3, n at 4 and t at 5.</p>
   <table class="mini">
     <tr><th>Letter of "listen"</th><td>l</td><td>i</td><td>s</td><td>t</td><td>e</td><td>n</td></tr>
     <tr><th>Crossed out in "silent" at position</th><td>2</td><td>1</td><td>0</td><td>5</td><td>3</td><td>4</td></tr>
@@ -60,31 +98,48 @@ silent</pre></div>
   <p>Every letter found a copy, so the answer is <code>YES</code>.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow for the limits: each of 10<sup>5</sup> letters may walk 10<sup>5</sup> letters, about 10<sup>10</sup> steps. At 10<sup>8</sup> steps a second that is about 100 seconds. It still earns marks on short words.</p>
+  <p>Too slow for the limits: each of 1 lakh letters may walk all 1 lakh letters of the second word. That is about 10<sup>10</sup> steps.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 100 seconds. It still earns marks on short words.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how many times does each letter appear in each word? The brute force answers this by searching the second word again and again.</p>
-  <p>Instead, we keep one counter for each of the 26 letters. The first word adds to the counters and the second word takes away. If every counter ends at 0, the counts matched.</p>
+  <p>The brute force searches the second word again and again. The smart idea is to count each letter once and compare the counts. Here is how you can discover that, using the examples.</p>
+
+  <p><b>Step 1. Look at when crossing out fails.</b> Try the brute force on "aab" and "abb":</p>
+  <table class="mini">
+    <tr><th>Letter of "aab"</th><th>What happens in "abb"</th></tr>
+    <tr><td>the 1st letter, a</td><td>finds the a at position 0 and crosses it out</td></tr>
+    <tr><td>the 2nd letter, a</td><td>finds no a left: "abb" has only one a. The answer is <code>NO</code>.</td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> The second a failed because "aab" has 2 a's, but "abb" has only 1. Crossing out fails exactly when some letter appears more often in one word than in the other.</p>
+  <p>So we do not need to cross anything out. We only need the count of each letter in each word.</p>
+
+  <p><b>Step 3. The rule.</b> Two words are anagrams exactly when:</p>
+  <div class="formula">for every letter from a to z:  times in the first word  =  times in the second word</div>
+  <p>Why: positions never matter. Each letter only needs its own copy in the other word, and equal counts give every copy a partner.</p>
+
+  <p><b>Step 4. Keep the counts in 26 boxes.</b> Only 26 letters can appear, so a list of 26 numbers is enough, one box per letter.</p>
+  <p>We can even share one list: the first word adds 1 for each of its letters, and the second word takes 1 away.</p>
+  <p>Then each box ends as (times in the first word) minus (times in the second word). That is 0 exactly when the letter appears equally often. So: every box 0 means <code>YES</code>.</p>
   <ol class="steps">
-    <li>If the lengths differ, print <code>NO</code> at once.</li>
-    <li>Make a list <code>count</code> of 26 boxes, all 0. <code>count[0]</code> is the box for <code>a</code>, <code>count[1]</code> for <code>b</code>, and <code>count[25]</code> for <code>z</code>.</li>
-    <li>Find a letter's box with <code>ord(letter) - ord('a')</code>. <code>ord</code> gives a letter's code number: <code>ord('a')</code> is 97 and <code>ord('l')</code> is 108, so <code>l</code> goes to box 11. Java writes <code>letter - 'a'</code>.</li>
+    <li>If the lengths differ, print <code>NO</code> at once. No matching is possible.</li>
+    <li>Make a list <code>count</code> of 26 boxes, all 0. <code>count[0]</code> is the box for <code>a</code>, <code>count[1]</code> for <code>b</code>, and so on up to <code>count[25]</code> for <code>z</code>.</li>
+    <li>To find a letter's box, use <code>ord(letter) - ord('a')</code>. <code>ord</code> gives a letter's code number: <code>ord('a')</code> is 97 and <code>ord('l')</code> is 108, so <code>l</code> goes to box 108 &minus; 97 = 11. Java writes <code>letter - 'a'</code>.</li>
     <li>For each letter of the first word, add 1 to its box.</li>
     <li>For each letter of the second word, take 1 away from its box.</li>
     <li>If every box is 0, print <code>YES</code>. If any box is not 0, print <code>NO</code>.</li>
   </ol>
-  <p>On the sample, these are the six boxes that change. The other 20 boxes stay 0.</p>
+  <p>On the sample, only these six boxes change. The other 20 boxes stay 0 the whole time.</p>
   <table class="mini">
     <tr><th>Letter</th><td>e</td><td>i</td><td>l</td><td>n</td><td>s</td><td>t</td></tr>
-    <tr><th>Box (<code>ord(letter) - 97</code>)</th><td>4</td><td>8</td><td>11</td><td>13</td><td>18</td><td>19</td></tr>
-    <tr><th>Count after "listen" adds</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
-    <tr><th>Count after "silent" takes away</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><th>Its box number (<code>ord(letter) - 97</code>)</th><td>4</td><td>8</td><td>11</td><td>13</td><td>18</td><td>19</td></tr>
+    <tr><th>Box after "listen" adds its letters</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th>Box after "silent" takes its letters away</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
   </table>
-  <p>Every box is 0, so the answer is <code>YES</code>.</p>
-  <div class="callout tip"><b>Why does 0 everywhere mean YES?</b> Each box ends as (times in the first word) minus (times in the second word). For box 11 that is 1 &minus; 1 = 0. A box is 0 only when both words use that letter equally often.</div>
-  <div class="callout note"><b>Example of NO</b> For "aab" and "abb", box 0 (a) ends at 2 &minus; 1 = 1, and box 1 (b) ends at 1 &minus; 2 = &minus;1. Not all 0, so <code>NO</code>.</div>
+  <p>Every box is 0, so the answer is <code>YES</code>, the same as the brute force.</p>
+  <div class="callout note"><b>One more case: "aab" and "abb"</b> The box for a (box 0) ends at 2 &minus; 1 = 1. The box for b (box 1) ends at 1 &minus; 2 = &minus;1. Not every box is 0, so the answer is <code>NO</code>.</div>
 </section>
 
 <section class="part">
@@ -99,29 +154,30 @@ silent</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort both words.</b> Sort the letters of each word into a to z order. Anagrams then become exactly the same. This also works for any characters, not only a to z.</p>
+  <p><b>Way 2: sort both words.</b> Sorting puts the letters of a word in a to z order. Two anagrams have the same letters with the same counts, so after sorting they become exactly the same list.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>Word</th><th>Letters after sorting</th></tr>
+    <tr><th>Word</th><th>Its letters after sorting</th></tr>
     <tr><td>listen</td><td>e i l n s t</td></tr>
     <tr><td>silent</td><td>e i l n s t</td></tr>
   </table>
-  <p>The sorted lists (Java: <code>sortedFirst</code>, <code>sortedSecond</code>) match, so <code>YES</code>.</p>
+  <p>The two sorted lists (Java: <code>sortedFirst</code> and <code>sortedSecond</code>) match, so <code>YES</code>. This way also works for any characters, not only a to z, but sorting is slower than counting.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why one list of counts and not two?</b> Adding for the first word and taking away for the second does the same job with less code. On the sample every box goes 0, then 1, then back to 0.</p>
-  <p><b>Is the length check needed?</b> Not for the answer: with different lengths, the boxes cannot all end at 0. It is a quick exit. For "ab" and "abc" we print <code>NO</code> without counting.</p>
-  <p><b>Why 26 boxes and not a map?</b> Only 26 letters can appear. A list of 26 is simpler and does not grow with the words.</p>
+  <p><b>Why one list of counts and not two?</b> Adding for the first word and taking away for the second does the same job with less code.</p>
+  <p>On the sample, the box for l starts at 0. "listen" adds 1, so it becomes 1. "silent" takes 1 away, so it is back to 0.</p>
+  <p><b>Is the length check needed?</b> Not for the answer. With different lengths, the boxes can never all end at 0. It is only a quick exit: for "ab" and "abc" we print <code>NO</code> without counting.</p>
+  <p><b>Why 26 boxes and not a map?</b> Only 26 letters can appear. A list of 26 numbers is simpler, and it stays the same size however long the words are.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Checking letters, not counts.</b> "aab" and "abb" use the same letters a and b, but the answer is <code>NO</code>.</li>
-    <li><b>Capital letters.</b> <code>'A' - 'a'</code> is &minus;32, outside the boxes. Make the word lower-case first if capitals can appear.</li>
-    <li><b>Only checking that each letter of the first word is in the second.</b> "ab" and "abb" pass that check, but the answer is <code>NO</code>.</li>
+    <li>Checking only which letters appear, not how many times. "aab" and "abb" both use a and b, but the answer is <code>NO</code>.</li>
+    <li>Checking only that each letter of the first word is somewhere in the second. "ab" and "abb" pass that check, but the answer is <code>NO</code>.</li>
+    <li>Capital letters. <code>'A' - 'a'</code> is &minus;32, which is not a box number, so the program crashes. If capitals could appear, make both words small letters first.</li>
   </ul>
 </section>

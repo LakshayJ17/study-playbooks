@@ -21,7 +21,7 @@ TRACE.register('move-zeroes', {
     }
 
     frames.push({
-      note: '<code>write</code> (marked w) is the next position that should get a non-zero number. It starts at 0. <code>i</code> reads every position from left to right. Green = non-zeros already in their final position, grey = zeros waiting.',
+      note: `The row is ${numbers.join(' ')}. We must move every 0 to the end and keep the other numbers in their old order. <code>i</code> reads every position from left to right. <code>write</code> (marked w) is the next free position at the front for a number that is not 0; it starts at 0. Green = kept numbers already in their final place, grey = zeros waiting.`,
       arrays: [look(0)],
       vars: { n, write }
     });
@@ -29,7 +29,7 @@ TRACE.register('move-zeroes', {
     for (let i = 0; i < n; i++) {
       if (numbers[i] === 0) {
         frames.push({
-          note: `Position ${i} holds 0. Nothing to move: <code>i</code> goes on, and <code>write</code> stays at ${write}, so that position can be filled later.`,
+          note: `Position ${i} holds 0. A zero is skipped: <code>i</code> moves on, and <code>write</code> stays at ${write}, so that place can be filled by the next number that is not 0.`,
           arrays: [look(i)],
           vars: { i, write, 'numbers[i]': numbers[i] }
         });
@@ -39,13 +39,13 @@ TRACE.register('move-zeroes', {
       const number = numbers[i];
       if (i === write) {
         frames.push({
-          note: `Position ${i} holds ${number}, not 0, and <code>i</code> = <code>write</code> = ${write}: it is already in the right position. Swapping it with itself changes nothing. <code>write</code> becomes ${write + 1}.`,
+          note: `Position ${i} holds ${number}, which is not 0. ${write} kept number${write === 1 ? ' came' : 's came'} before it, so it belongs at position <code>write</code> = ${write}, and it is already there. Swapping it with itself changes nothing. <code>write</code> goes up to ${write + 1}.`,
           arrays: [look(i)],
           vars: { i, write, 'numbers[i]': number }
         });
       } else {
         frames.push({
-          note: `Position ${i} holds ${number}, not 0. It belongs at position <code>write</code> = ${write}, which holds a 0. We swap the two.`,
+          note: `Position ${i} holds ${number}, which is not 0. ${write} kept number${write === 1 ? ' came' : 's came'} before it, so it belongs at position <code>write</code> = ${write}, which holds a waiting 0. We swap the two.`,
           arrays: [look(i)],
           vars: { i, write, 'numbers[i]': number }
         });
@@ -57,7 +57,7 @@ TRACE.register('move-zeroes', {
         for (let j = 0; j < write; j++) cls[j] = 'ok';
         for (let j = write; j <= i; j++) cls[j] = 'dim';
         frames.push({
-          note: `After the swap, ${number} sits at position ${before} and the 0 moved up to position ${i}. <code>write</code> becomes ${write}. Positions 0 to ${write - 1} hold the non-zeros in their old order.`,
+          note: `After the swap, ${number} sits at position ${before} and the 0 moved up to position ${i}. <code>write</code> goes up to ${write}. Positions 0 to ${write - 1} now hold the kept numbers in their old order.`,
           arrays: [{ label: 'numbers (w = write)', values: [...numbers], cls, ptrs: write < n ? { [write]: 'w' } : {} }],
           vars: { i, write }
         });

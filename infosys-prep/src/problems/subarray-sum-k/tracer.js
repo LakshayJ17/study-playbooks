@@ -29,12 +29,12 @@ TRACE.register('subarray-sum-k', {
         const j = keys.indexOf(Number(key));
         if (j >= 0) cls['0,' + j] = c;
       }
-      return { title: 'seen: running total → how many times it appeared', rowLabels: ['times'], colLabels: keys.map(String), cells: [keys.map(key => seen.get(key))], cls };
+      return { title: 'seen: for each running total, how many times it appeared', rowLabels: ['times'], colLabels: keys.map(String), cells: [keys.map(key => seen.get(key))], cls };
     }
-    const range = (l, r) => (l === r ? `day ${l}` : `days ${l}–${r}`);
+    const range = (l, r) => (l === r ? `day ${l}` : `days ${l} to ${r}`);
 
     frames.push({
-      note: `Before day 1 the running total is total = 0. We write it in the map: seen[0] = 1. This lets a stretch start on day 1. We look for stretches that add up to target = ${target}.`,
+      note: `The profits are ${profits.join(', ')}, one per day, day 1 first. We count the stretches of back-to-back days that add up to target = ${target}. The running total (total) is the sum of all days so far. Before day 1 it is 0, and we write it in the map: seen[0] = 1. This lets a stretch start on day 1.`,
       arrays: [days({}), totalsRow({ 0: 'cur' })],
       table: mapTable({ 0: 'cur' }),
       vars: { total: 0, count: 0 }

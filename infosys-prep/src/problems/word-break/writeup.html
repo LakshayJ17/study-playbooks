@@ -18,30 +18,70 @@ san sand wich</pre></div>
     <tr><td>3</td><td><code>n</code></td><td>3 dictionary words</td></tr>
     <tr><td>san sand wich</td><td><code>words</code></td><td>the dictionary: san, sand and wich</td></tr>
   </table>
-  <p class="why"><b>Why Yes?</b> "sand" + "wich" = "sandwich". Starting with "san" fails, because the rest, "dwich", does not start with any word.</p>
+  <p class="why"><b>Why Yes?</b> Try each dictionary word that the text starts with, and see what is left:</p>
+  <table class="mini">
+    <tr><th>First piece</th><th>What is left</th><th>Can the rest be cut?</th></tr>
+    <tr><td>san</td><td>dwich</td><td>no: no dictionary word starts with d</td></tr>
+    <tr><td>sand</td><td>wich</td><td>yes: wich is a dictionary word</td></tr>
+  </table>
+  <p>So "sand" followed by "wich" makes "sandwich", and the answer is Yes. The first try, "san", led nowhere, but one working cut is enough.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the longest first word is the wrong choice</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>abcd
+3
+abc ab cd</pre></div>
+      <div><b>Output</b><pre>Yes</pre></div>
+    </div>
+    <ul>
+      <li>Take the longest word that fits first, "abc". What is left is "d", which is not a word. Dead end.</li>
+      <li>Take "ab" instead. What is left is "cd", which is a word.</li>
+    </ul>
+    <p class="why"><b>Why Yes?</b> "ab" followed by "cd" works. Grabbing the longest word first would wrongly say No, so every choice must be tried.</p>
+
+    <p class="ex-title"><b>Example 3: a word used again and again, but it does not fit</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>aaaaa
+1
+aa</pre></div>
+      <div><b>Output</b><pre>No</pre></div>
+    </div>
+    <p>The text has 5 a's. The only word is "aa", and we may use it as many times as we like.</p>
+    <ul>
+      <li>Two copies of "aa" cover 4 letters and leave one "a", which is not a word.</li>
+      <li>Every copy covers 2 letters, so we can only ever cover an even number of letters.</li>
+    </ul>
+    <p class="why"><b>Why No?</b> 5 is odd, so no number of "aa" pieces makes exactly 5 letters.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>The letters sit at <b>positions</b> 0 to 7. A <b>cut</b> can go between any two letters. Here is one small case of each rule:</p>
+  <table class="mini">
+    <tr><th>Cutting</th><th>Allowed?</th><th>Why</th></tr>
+    <tr><td>sand | wich</td><td>yes</td><td>both pieces are dictionary words</td></tr>
+    <tr><td>san | dwich</td><td>no</td><td>dwich is not a dictionary word</td></tr>
+    <tr><td>sandwich, with no cut</td><td>no</td><td>sandwich itself is not in the dictionary</td></tr>
+    <tr><td>aa | aa, with the word aa</td><td>yes</td><td>a word may be used many times</td></tr>
+  </table>
   <div class="cells"><span class="ok">s</span><span class="ok">a</span><span class="ok">n</span><span class="ok">d</span><span class="win">w</span><span class="win">i</span><span class="win">c</span><span class="win">h</span></div>
   <div class="cells-cap">"sand" (green) covers the first 4 letters, and "wich" (teal) the last 4.</div>
-  <ul>
-    <li>A cut can sit between any two letters. "The first i letters" means <code>text[0:i]</code>, so i runs from 0 (nothing) to <code>m</code> (all 8 letters).</li>
-    <li>For each i, ask: can the first i letters be cut into words?</li>
-  </ul>
+  <p>We will often talk about "the first i letters": for i = 4 that is "sand". In Python it is <code>text[0:i]</code>. <code>m</code> is the length of the text, 8 here.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"cut the text into words"</span><span class="tech">ask where the last word starts</span></li>
-    <li><span class="clue">"can it be done?"</span><span class="tech">a True/False table over prefixes: <a href="#concept-dp">DP</a></span></li>
-    <li><span class="clue">the first choice can fail ("san")</span><span class="tech">greedy fails; remember answers</span></li>
+    <li><span class="clue">"can it be done?"</span><span class="tech">a True/False table, one cell for "the first i letters": <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">the first choice can fail ("san")</span><span class="tech">grabbing one word and hoping fails; try all, remember answers</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why Yes?" table did by hand: try every word that fits, then try to cut the rest the same way.</p>
   <ol class="steps">
     <li><code>can(start)</code> asks: can the letters from position <code>start</code> to the end be cut into words? If <code>start == m</code>, nothing is left, so return True.</li>
     <li>Try each dictionary word that fits at position <code>start</code>.</li>
@@ -60,8 +100,26 @@ san sand wich</pre></div>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> the brute force asks "can the rest from here be cut?" again and again for the same position. Why not answer each position once and remember it?</p>
-  <p>We fill a table from left to right. Any good cutting has a last word, and the part before that word is a shorter good cutting, which is already in the table.</p>
+  <p>The brute force forgets every answer. Here is how to discover what it repeats, using a tiny text "aaab" with the words a and aa.</p>
+
+  <p><b>Step 1. Watch the brute force on "aaab".</b></p>
+  <table class="mini">
+    <tr><th>Pieces cut so far</th><th>Now standing at position</th><th>Question asked next</th></tr>
+    <tr><td>a</td><td>1</td><td>can "aab" be cut?</td></tr>
+    <tr><td>a, a</td><td>2</td><td>can "ab" be cut?</td></tr>
+    <tr><td>aa</td><td>2</td><td>can "ab" be cut? (the same question again)</td></tr>
+    <tr><td>a, a, a</td><td>3</td><td>can "b" be cut?</td></tr>
+    <tr><td>a, aa</td><td>3</td><td>can "b" be cut? (again)</td></tr>
+    <tr><td>aa, a</td><td>3</td><td>can "b" be cut? (again)</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> The same question comes back many times. Its answer does not depend on how we got to that position. With 30 a's, the repeats grow into millions.</p>
+  <p>So we should answer each position once, and remember it.</p>
+
+  <p><b>Step 3. The rule.</b> Work from the left. Any good cutting of the first i letters has a <b>last word</b>, starting at some position j. The part before it, the first j letters, must be a good cutting too.</p>
+  <div class="formula">first i letters can be cut  =  for some j:  first j letters can be cut  AND  text[j:i] is a word</div>
+  <p>Here <code>text[j:i]</code> is the piece from position j up to just before position i. Example: for all 8 letters of "sandwich", j = 4 works. The first 4 letters "sand" can be cut, and "wich" is a word.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Put the words in a set <code>words</code>, so "is this a dictionary word?" takes one step.</li>
     <li>Make a list <code>can_cut</code> (Java: <code>canCut</code>) of <code>m + 1</code> values, all False. <code>can_cut[i]</code> means: the first i letters can be cut into words.</li>
@@ -95,8 +153,8 @@ san sand wich</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: jump from stop to stop (BFS).</b> Positions 0 to <code>m</code> are stops. A word that starts at stop <code>i</code> lets us jump to stop <code>i + len(word)</code>.</p>
-  <p>A queue holds the stops still to explore. Each stop is visited once. If stop <code>m</code> is reached, print Yes.</p>
+  <p><b>Way 2: jump from stop to stop (breadth-first search).</b> Positions 0 to <code>m</code> are stops. A word that starts at stop <code>i</code> lets us jump to stop <code>i + len(word)</code>.</p>
+  <p>A <b>queue</b> (a waiting line: first in, first out) holds the stops still to explore. Each stop is visited once. If stop <code>m</code> is reached, print Yes.</p>
   <p class="cx"><span>Time: O(m &times; D)</span><span>Space: O(m)</span></p>
   <table class="mini">
     <tr><th>Stop taken</th><th>Words starting here</th><th><code>queue</code> after</th></tr>
@@ -117,7 +175,7 @@ san sand wich</pre></div>
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Greedy cutting: with words abc, ab, cd, the text <code>abcd</code> needs "ab" + "cd". Taking the longest word "abc" first fails.</li>
+    <li>Grabbing the longest word first (greedy cutting): with words abc, ab, cd, the text <code>abcd</code> needs "ab" + "cd". Taking the longest word "abc" first fails.</li>
     <li>Searching a list instead of a set: each check then compares against up to 1000 words.</li>
     <li>Off by one: the piece is <code>text[j:i]</code>, not <code>text[j:i+1]</code>.</li>
     <li>Print exactly <code>Yes</code> or <code>No</code>, with that capital letter.</li>

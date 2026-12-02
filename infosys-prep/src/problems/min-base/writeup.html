@@ -1,6 +1,8 @@
 <section class="part">
   <h3>The question in simple words</h3>
   <p>You get one number. We can <mark class="clue" data-hint="→ Writing in base B: repeated division, the remainders are the digits.">write it in any base</mark> from 2 upwards. Find the <b>smallest base</b> in which <b><mark class="clue" data-hint="→ Two equal digits means number = digit × (base + 1): try divisors.">all its digits are the same</mark></b>.</p>
+  <p>A <b>base</b> is the size of each "place". We normally use base 10: 41 is written 4 1, meaning 4 tens and 1 one.</p>
+  <p>In base 40, the places count forties instead: 41 is 1 forty and 1 one, written 1 1.</p>
   <ul>
     <li><b>Input:</b> one line, <code>number</code> (the number to write in other bases). The statement calls it M.</li>
     <li><b>Output:</b> the smallest such base.</li>
@@ -14,77 +16,123 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>41</td><td><code>number</code></td><td>the number is 41 (M = 41 in the statement)</td></tr>
   </table>
-  <p class="why"><b>Why 40?</b> In base 40, 41 = 1 &times; 40 + 1, so its digits are 1 and 1. Every base from 2 to 39 gives digits that differ.</p>
+  <p class="why"><b>Why 40?</b> Write 41 in each base, starting from 2, and check the digits. The last column adds the places back up, to show the digits are right:</p>
+  <table class="mini">
+    <tr><th>Base</th><th>41 written in that base</th><th>Check</th><th>All digits the same?</th></tr>
+    <tr><td>2</td><td>1 0 1 0 0 1</td><td>32 + 8 + 1 = 41</td><td>no</td></tr>
+    <tr><td>3</td><td>1 1 1 2</td><td>27 + 9 + 3 + 2 = 41</td><td>no: the last digit is 2</td></tr>
+    <tr><td>4</td><td>2 2 1</td><td>2 &times; 16 + 2 &times; 4 + 1 = 41</td><td>no</td></tr>
+    <tr><td>7</td><td>5 6</td><td>5 &times; 7 + 6 = 41</td><td>no</td></tr>
+    <tr><td>10</td><td>4 1</td><td>4 &times; 10 + 1 = 41</td><td>no</td></tr>
+    <tr><td>39</td><td>1 2</td><td>1 &times; 39 + 2 = 41</td><td>no</td></tr>
+    <tr><td>40</td><td>1 1</td><td>1 &times; 40 + 1 = 41</td><td><b>yes</b></td></tr>
+  </table>
+  <p>Every other base from 5 to 38 also gives digits that differ. So base 40 is the first one that works.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the answer is far below number &minus; 1</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>10</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <ul>
+      <li>In base 2, 10 is 1 0 1 0 (8 + 2). The digits differ.</li>
+      <li>In base 3, 10 is 1 0 1 (9 + 1). The digits differ.</li>
+      <li>In base 4, 10 is 2 2 (2 &times; 4 + 2). Both digits are 2.</li>
+    </ul>
+    <p class="why"><b>Why 4?</b> Base 4 is the first base where every digit is the same. Base 9 would also work (1 1), but 4 is smaller.</p>
+
+    <p class="ex-title"><b>Example 3: many equal digits in a small base</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>121</pre></div>
+      <div><b>Output</b><pre>3</pre></div>
+    </div>
+    <ul>
+      <li>In base 2, 121 is 1 1 1 1 0 0 1 (64 + 32 + 16 + 8 + 1). Two 0s spoil it.</li>
+      <li>In base 3, 121 is 1 1 1 1 1, because 81 + 27 + 9 + 3 + 1 = 121.</li>
+    </ul>
+    <p class="why"><b>Why 3?</b> All five digits are 1 in base 3, and base 2 failed. The answer can be a small base with many digits, not only a big base with two.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>To write a number in a base, divide by the base again and again. The remainders are the digits, lowest digit first.</p>
+  <p>To write a number in a base, divide by the base again and again. Each remainder is one digit, lowest digit first. Here is 10 in base 4:</p>
   <table class="mini">
-    <tr><th>Writing 10 in base 4</th><th>Division</th><th>Remainder = digit</th></tr>
-    <tr><td>step 1</td><td>10 &divide; 4 = 2</td><td>2</td></tr>
-    <tr><td>step 2</td><td>2 &divide; 4 = 0</td><td>2</td></tr>
+    <tr><th>Step</th><th>Division</th><th>Remainder = digit</th></tr>
+    <tr><td>1</td><td>10 &divide; 4 = 2, remainder 2</td><td>2 (the ones place)</td></tr>
+    <tr><td>2</td><td>2 &divide; 4 = 0, remainder 2</td><td>2 (the fours place)</td></tr>
   </table>
-  <p>So 10 is written <b>2 2</b> in base 4: 2 &times; 4 + 2 = 10.</p>
-  <p>An answer always exists. For a number of 3 or more, base <code>number &minus; 1</code> writes it as 1 1.</p>
+  <p>So 10 is written 2 2 in base 4. Check it: 2 &times; 4 + 2 = 10. The division stops when nothing is left.</p>
+  <p>Every digit is smaller than its base. In base 4, the only digits are 0, 1, 2 and 3.</p>
+  <p>An answer always exists. For a number of 3 or more, base <code>number &minus; 1</code> writes it as 1 1, like 41 in base 40.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"in base B"</span><span class="tech">repeated division and remainders</span></li>
-    <li><span class="clue">number up to 10<sup>12</sup></span><span class="tech">a loop can only go up to &radic;number = 10<sup>6</sup></span></li>
-    <li><span class="clue">two equal digits</span><span class="tech">number = digit &times; (base + 1): try divisors (<a href="#concept-math">Math</a>)</span></li>
+    <li><span class="clue">"in base B"</span><span class="tech">divide again and again; the remainders are the digits</span></li>
+    <li><span class="clue">number up to 10<sup>12</sup></span><span class="tech">a loop can only go up to the square root, 10<sup>6</sup></span></li>
+    <li><span class="clue">two equal digits</span><span class="tech">number = digit &times; (base + 1), so look at what divides the number (<a href="#concept-math">Math</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why 40?" table did by hand: try every base in order.</p>
   <ol class="steps">
     <li>Start with <code>base = 2</code>.</li>
-    <li>Check the digits with <code>all_same(number, base)</code> (<code>allSame</code> in Java). It takes the digits one by one with <code>%</code> and <code>//</code>, and says no at the first digit that differs.</li>
+    <li>Check the digits with <code>all_same(number, base)</code> (<code>allSame</code> in Java). It takes the digits one by one with <code>%</code> (the remainder) and <code>//</code> (whole division), and says no at the first digit that differs.</li>
     <li>If all digits match, print <code>base</code> and stop. We go upwards, so the first base that works is the smallest.</li>
-    <li>Otherwise try <code>base + 1</code>. It always stops by base <code>number &minus; 1</code>.</li>
+    <li>Otherwise try <code>base + 1</code>. It always stops by base <code>number &minus; 1</code>, where the digits are 1 1.</li>
   </ol>
-  <table class="mini">
-    <tr><th>Base</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8 to 39</td><td>40</td></tr>
-    <tr><th>Digits of 41</th><td>101001</td><td>1112</td><td>221</td><td>131</td><td>105</td><td>5 6</td><td>differ</td><td>1 1</td></tr>
-    <tr><th>All the same?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes</b></td></tr>
-  </table>
-  <p>The first base that works is 40, so it prints 40.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(number)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for a prime near 10<sup>12</sup> the answer is number &minus; 1, so about 10<sup>12</sup> bases are tried. At 10<sup>8</sup> steps a second that is close to 3 hours.</p>
-  <p>It still earns marks on small hidden tests.</p>
+  <p>Too slow for the limits: for a prime number near 10<sup>12</sup>, the answer is number &minus; 1, so about 10<sup>12</sup> bases are tried.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is close to 3 hours. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> almost all bases are big, and in a big base the number has only two digits. Two equal digits follow a simple formula. So we check small bases one by one, and find big bases with divisors.</p>
-  <p>Call a base <b>small</b> when <code>base &times; base &le; number</code>. Then the number has 3 or more digits, because 3-digit numbers start at base &times; base. In a <b>big</b> base it has at most 2 digits.</p>
+  <p>The brute force tries every base, and the answer can be as big as number &minus; 1. Here is how to skip most bases, discovered from the sample.</p>
+
+  <p><b>Step 1. Count the digits of 41 in each base.</b></p>
+  <table class="mini">
+    <tr><th>Base</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>...</td><td>40</td></tr>
+    <tr><th>How many digits</th><td>6</td><td>4</td><td>3</td><td>3</td><td>3</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+  </table>
+  <p>From base 7 onwards, 41 has only 2 digits. A third digit is needed only when the number reaches base &times; base (1 0 0 in base 7 is 49, more than 41).</p>
+
+  <p><b>Step 2. Split the bases into two groups.</b> Call a base <b>small</b> when <code>base &times; base &le; number</code> (for 41: bases 2 to 6). Call every other base <b>big</b>: there, the number has exactly 2 digits.</p>
+  <p>Small bases are few. Even for 10<sup>12</sup>, base &times; base &le; 10<sup>12</sup> means base &le; 10<sup>6</sup>. So we can simply check each small base with <code>all_same</code>.</p>
+
+  <p><b>Step 3. Two equal digits follow a formula.</b> Look at Example 2: 10 is 2 2 in base 4. Reading it back:</p>
+  <div class="formula">2 &times; 4 + 2  =  2 &times; (4 + 1)  =  10</div>
+  <p>In general, the digits "digit digit" in some base mean <code>number = digit &times; (base + 1)</code>. So the digit must divide the number exactly, and then <code>base = number / digit &minus; 1</code>.</p>
+  <p>Also, a digit must be smaller than its base. So <code>digit &times; digit</code> is less than the number, and we only try digits up to the square root.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Tiny cases first. The number 1 is the single digit 1 in base 2. The number 2 is the single digit 2 in base 3 (base 2 gives 1 0).</li>
-    <li><b>Part 1:</b> try every small base from 2 upwards, at most 10<sup>6</sup> of them. If <code>all_same</code> says yes, print that base and stop. Every small base is smaller than every big base, so this answer wins.</li>
-    <li><b>Part 2:</b> in a big base, two equal digits mean <code>number = digit &times; base + digit = digit &times; (base + 1)</code>. So <code>digit</code> must divide the number, and <code>base = number // digit &minus; 1</code>.</li>
-    <li>A digit must be smaller than its base. So <code>digit &times; digit</code> is less than the number, and we only try digits up to &radic;number.</li>
-    <li>Start with <code>best = number &minus; 1</code> (digit 1). For each digit that divides the number, if its base is bigger than the digit, set <code>best = min(best, base)</code>. Print <code>best</code>.</li>
+    <li><b>Part 1:</b> try every small base from 2 upwards. If <code>all_same</code> says yes, print that base and stop. Every small base is smaller than every big base, so this answer wins.</li>
+    <li><b>Part 2:</b> start with <code>best = number &minus; 1</code> (digit 1 always works). For each <code>digit</code> with <code>digit &times; digit &le; number</code> that divides the number, work out <code>base = number // digit &minus; 1</code>.</li>
+    <li>If that base is bigger than the digit, it is allowed: set <code>best = min(best, base)</code>. At the end, print <code>best</code>.</li>
   </ol>
-  <p>Dry run on 41. Part 1 tries bases 2 to 6 (6 &times; 6 = 36 &le; 41, but 7 &times; 7 = 49). The table above shows that none works. Part 2:</p>
+  <p>Dry run on 41. Part 1 tries bases 2 to 6 (6 &times; 6 = 36 is at most 41, but 7 &times; 7 = 49 is not). The "Why 40?" table shows none of them works. Part 2:</p>
   <table class="mini">
-    <tr><th><code>digit</code></th><th>Divides 41?</th><th><code>base = 41 // digit &minus; 1</code></th><th>Base bigger than digit?</th><th><code>best</code></th></tr>
+    <tr><th>Digit</th><th>Does it divide 41?</th><th>Base = 41 / digit &minus; 1</th><th>Is the base bigger than the digit?</th><th><code>best</code></th></tr>
     <tr><td>start</td><td></td><td></td><td></td><td>40</td></tr>
     <tr><td>1</td><td>yes</td><td>40</td><td>yes</td><td>40</td></tr>
-    <tr><td>2 to 6</td><td>no (41 is prime)</td><td>skip</td><td></td><td>40</td></tr>
+    <tr><td>2 to 6</td><td>no: 41 is prime</td><td>skipped</td><td></td><td>40</td></tr>
   </table>
-  <p>It prints 40, the same as the brute force. For 10, Part 2 does better than <code>number &minus; 1</code>:</p>
+  <p>It prints 40, the same as the brute force. For 10, Part 2 does better than number &minus; 1:</p>
   <table class="mini">
-    <tr><th><code>digit</code></th><th>Divides 10?</th><th><code>base = 10 // digit &minus; 1</code></th><th>Base bigger than digit?</th><th><code>best</code></th></tr>
+    <tr><th>Digit</th><th>Does it divide 10?</th><th>Base = 10 / digit &minus; 1</th><th>Is the base bigger than the digit?</th><th><code>best</code></th></tr>
     <tr><td>start</td><td></td><td></td><td></td><td>9</td></tr>
     <tr><td>1</td><td>yes</td><td>9</td><td>yes</td><td>9</td></tr>
     <tr><td>2</td><td>yes</td><td>4</td><td>yes</td><td><b>4</b></td></tr>
-    <tr><td>3</td><td>no</td><td>skip</td><td></td><td>4</td></tr>
+    <tr><td>3</td><td>no</td><td>skipped</td><td></td><td>4</td></tr>
   </table>
-  <div class="callout tip"><b>Why must the digit divide the number?</b> Digits 2 2 in base 4 mean 2 &times; 4 + 2 = 2 &times; (4 + 1) = 10. So the digit 2 divides 10. For 41 (a prime), only digit 1 divides it, which gives base 40.</div>
+  <div class="callout note"><b>Why the base must be bigger than the digit</b> For 9, the digit 3 divides it and gives base 9 / 3 &minus; 1 = 2. But 3 is not a digit in base 2 (only 0 and 1 are), so that base is skipped.</div>
 </section>
 
 <section class="part">
@@ -99,8 +147,9 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How does <code>all_same</code> read the digits?</b> <code>number % base</code> is the lowest digit, and <code>number //= base</code> drops it. For 10 in base 4: 10 % 4 = 2, 10 // 4 = 2, 2 % 4 = 2.</p>
-  <p><b>Why does Part 1 stop when base &times; base &gt; number?</b> For 41, 7 &times; 7 = 49 &gt; 41. From base 7 on, 41 has two digits (5 6 in base 7), so Part 2 takes over.</p>
+  <p><b>How does <code>all_same</code> read the digits?</b> <code>number % base</code> is the lowest digit, and <code>number //= base</code> drops it. For 10 in base 4: 10 % 4 = 2, then 10 // 4 = 2, then 2 % 4 = 2. Both digits are 2.</p>
+  <p><b>Why does Part 1 stop when base &times; base is more than the number?</b> For 41, 7 &times; 7 = 49. From base 7 on, 41 has two digits (5 6 in base 7), and Part 2 covers all those bases.</p>
+  <p><b>Why are 1 and 2 handled first?</b> For them, number &minus; 1 is 0 or 1, which is not a base. A single digit counts as "all the same", so 1 gives base 2 and 2 gives base 3.</p>
   <p><b>Why <code>long</code> in Java?</b> The number can be 10<sup>12</sup>, and an <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
@@ -108,8 +157,8 @@
   <h3>Traps to avoid</h3>
   <ul class="traps">
     <li>Using <code>int</code>: the number and <code>base &times; base</code> both reach 10<sup>12</sup>. Use <code>long</code>.</li>
-    <li>Forgetting Part 2: bases 2 to 6 alone never find 40 for 41.</li>
-    <li>Allowing a digit as big as its base: for 9, digit 3 gives base 9 // 3 &minus; 1 = 2, but 3 is not a digit in base 2.</li>
-    <li>Skipping 1 and 2: there <code>number &minus; 1</code> is not a valid base. Handle them first.</li>
+    <li>Forgetting Part 2: checking bases 2 to 6 alone never finds 40 for 41.</li>
+    <li>Allowing a digit as big as its base: for 9, the digit 3 would give base 2, which is wrong.</li>
+    <li>Skipping 1 and 2: there, number &minus; 1 is not a valid base. Handle them first.</li>
   </ul>
 </section>

@@ -18,7 +18,7 @@ TRACE.register('repeat-counts', {
     }
 
     frames.push({
-      note: 'Loop 1: for each number, add 1 to count[number]. The map <b>count</b> starts empty.',
+      note: `There are ${numbers.length} numbers. We want two counts: how many different values appear more than once, and how many appear exactly once. Loop 1 builds a tally for every value in the map <b>count</b> (value → how many times it appears): each number adds 1 to its own value's tally. The map starts empty.`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { repeated: 0, once: 0 }
     });
@@ -30,8 +30,8 @@ TRACE.register('repeat-counts', {
       cls[i] = 'cur';
       frames.push({
         note: count.get(number) === 1
-          ? `Position ${i} shows ${number}. It is new, so count.get(${number}, 0) gives 0, and count[${number}] becomes 1.`
-          : `Position ${i} shows ${number}. It is already in the map, so count[${number}] goes up to ${count.get(number)}.`,
+          ? `Position ${i} shows ${number}. This value is not in the map yet, so count.get(${number}, 0) gives 0, and count[${number}] becomes 0 + 1 = 1.`
+          : `Position ${i} shows ${number}. This value is already in the map, so its tally goes up by 1: count[${number}] = ${count.get(number)}.`,
         arrays: [{ label: 'numbers', values: [...numbers], cls, ptrs: { [i]: 'i' } }],
         table: table(number, false),
         vars: { number, 'count[number]': count.get(number) }
@@ -43,8 +43,8 @@ TRACE.register('repeat-counts', {
       if (times > 1) repeated++; else once++;
       frames.push({
         note: times > 1
-          ? `Loop 2: the value ${value} appears ${times} times, more than once. It is repeated: repeated = ${repeated}.`
-          : `Loop 2: the value ${value} appears exactly once: once = ${once}.`,
+          ? `Loop 2 reads the map, one entry per different value. The value ${value} appears ${times} times, more than once, so it is a repeating value: repeated = ${repeated}.`
+          : `Loop 2 reads the map, one entry per different value. The value ${value} appears exactly once: once = ${once}.`,
         arrays: [{ label: 'numbers', values: [...numbers] }],
         table: table(value, true),
         vars: { times, repeated, once }

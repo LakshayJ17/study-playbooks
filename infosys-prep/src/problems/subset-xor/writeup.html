@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers (<code>n</code> is even). <mark class="clue" data-hint="→ Choose a subset: take or skip each number, like 0/1 Knapsack (DP).">Pick a subset</mark>: at least 1 and <mark class="clue" data-hint="→ At most n/2 picks: store the fewest numbers needed for each result.">at most <code>budget = n // 2</code></mark> of them. Print the largest XOR of the picked numbers.</p>
+  <p>You get <code>n</code> numbers (<code>n</code> is even). <mark class="clue" data-hint="→ Choose a subset: take or skip each number, like 0/1 Knapsack (DP).">Pick a subset</mark>: some of the numbers, each used at most once. Pick at least 1 and <mark class="clue" data-hint="→ At most n/2 picks: store the fewest numbers needed for each result.">at most <code>budget = n // 2</code></mark> of them (<code>n // 2</code> is half of <code>n</code>).</p>
+  <p>Combine the picked numbers with <b>XOR</b>, written <code>^</code>, and print the largest result you can get. XOR is explained with examples in "Understand it". For now: 1 ^ 2 = 3, and 7 ^ 7 = 0.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers; always even). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>).</li>
     <li><b>Output:</b> the largest XOR you can make.</li>
@@ -16,76 +17,122 @@
     <tr><td>4</td><td><code>n</code></td><td>4 numbers, so <code>budget</code> = 4 // 2 = 2 picks at most</td></tr>
     <tr><td>1 2 4 7</td><td><code>numbers</code></td><td>the numbers you may pick from</td></tr>
   </table>
-  <p class="why"><b>Why 7?</b> The budget is 4 // 2 = 2 numbers. Picking just 7 gives 7. Every number fits in 3 bits, so no XOR can beat 111 in binary, which is 7.</p>
+  <p class="why"><b>Why 7?</b> We may pick 1 or 2 numbers. Here is every allowed pick and its XOR:</p>
+  <table class="mini">
+    <tr><th>Pick one number</th><td>1</td><td>2</td><td>4</td><td><b>7</b></td><td colspan="2"></td></tr>
+    <tr><th>Pick two numbers</th><td>1 ^ 2 = 3</td><td>1 ^ 4 = 5</td><td>1 ^ 7 = 6</td><td>2 ^ 4 = 6</td><td>2 ^ 7 = 5</td><td>4 ^ 7 = 3</td></tr>
+  </table>
+  <p>The largest result is 7, from picking only the 7. Picking 1, 2 and 4 would also give 7, but that is 3 numbers, over the budget of 2.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the budget blocks the best XOR</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+1 2</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <p>There are 2 numbers, so the budget is 2 // 2 = 1. We may pick only one number.</p>
+    <ul>
+      <li>Picking 1 gives 1. Picking 2 gives 2.</li>
+      <li>Picking both would give 1 ^ 2 = 3, which is bigger. But that is 2 numbers, over the budget.</li>
+    </ul>
+    <p class="why"><b>Why 2?</b> With one pick allowed, the best we can do is the larger number, 2.</p>
+
+    <p class="ex-title"><b>Example 3: two numbers beat the biggest one</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+4 3 2 1</pre></div>
+      <div><b>Output</b><pre>7</pre></div>
+    </div>
+    <p>The budget is 4 // 2 = 2. The biggest single number is 4. But two numbers can do better:</p>
+    <table class="mini">
+      <tr><th>Pick</th><td>4 ^ 3</td><td>4 ^ 2</td><td>4 ^ 1</td><td>3 ^ 2</td><td>3 ^ 1</td><td>2 ^ 1</td></tr>
+      <tr><th>XOR</th><td><b>7</b></td><td>6</td><td>5</td><td>1</td><td>2</td><td>3</td></tr>
+    </table>
+    <p class="why"><b>Why 7?</b> 4 ^ 3 = 7 is bigger than any single number. So simply picking the largest number is not always right.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p><b>XOR</b> (written <code>^</code>) compares two numbers bit by bit: the result has a 1 where the bits differ. For example, 5 ^ 3 is 101 ^ 011 = 110, which is 6.</p>
+  <p>Every number can be written in <b>binary</b>, using only the digits 0 and 1. For example, 5 is 101 (4 + 1) and 3 is 011 (2 + 1).</p>
+  <p><b>XOR</b> compares two numbers digit by digit. Where the digits differ, the result has a 1. Where they match, it has a 0.</p>
   <table class="mini">
-    <tr><th>Statement says</th><th>It really means</th></tr>
-    <tr><td>choose some numbers</td><td>a subset: each number used once or not at all</td></tr>
-    <tr><td>at most n/2 of them</td><td>for each XOR value, we want the <b>fewest</b> numbers that make it</td></tr>
-    <tr><td>each number &le; 10<sup>6</sup></td><td>every XOR is below 2<sup>20</sup> = 1,048,576, so an array can list them all</td></tr>
+    <tr><th>XOR</th><th>In binary</th><th>Result</th><th>What it shows</th></tr>
+    <tr><td>5 ^ 3</td><td>101 ^ 011 = 110</td><td>6</td><td>the result can be bigger than both numbers</td></tr>
+    <tr><td>1 ^ 2</td><td>01 ^ 10 = 11</td><td>3</td><td>no digits overlap, so XOR acts like adding</td></tr>
+    <tr><td>7 ^ 7</td><td>111 ^ 111 = 000</td><td>0</td><td>XOR with the same number again undoes it</td></tr>
   </table>
+  <p>The order does not matter: 1 ^ 4 ^ 7 gives the same as 7 ^ 1 ^ 4. Each number may be picked at most once.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"choose a subset"</span><span class="tech">take-or-skip (0/1 knapsack) <a href="#concept-dp">DP</a></span></li>
-    <li><span class="clue">"at most n/2"</span><span class="tech">store the fewest numbers for each result</span></li>
-    <li><span class="clue">numbers &le; 10<sup>6</sup></span><span class="tech">one table slot per XOR value</span></li>
+    <li><span class="clue">"choose a subset"</span><span class="tech">decide take or skip for each number, and remember results in a table (<a href="#concept-dp">DP</a>, like 0/1 knapsack)</span></li>
+    <li><span class="clue">"at most n/2"</span><span class="tech">for each result, store the fewest numbers that make it</span></li>
+    <li><span class="clue">numbers &le; 10<sup>6</sup></span><span class="tech">every XOR is small, so one table slot per value fits</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 7?" table did by hand: try every allowed pick and keep the largest XOR.</p>
   <ol class="steps">
     <li>Go through the numbers. For each one, either skip it or take it. Take it only while fewer than <code>budget</code> are taken, so the limit holds.</li>
     <li>Carry <code>value</code>, the XOR of the numbers taken so far.</li>
     <li>When every number is decided, keep <code>value</code> if at least one number was taken. Print the largest.</li>
   </ol>
-  <table class="mini">
-    <tr><th>Subsets of 1 2 4 7 (budget 2)</th><th>Their XORs</th></tr>
-    <tr><td>{1} {2} {4} {7}</td><td>1, 2, 4, <b>7</b></td></tr>
-    <tr><td>{1, 2} {1, 4} {1, 7}</td><td>3, 5, 6</td></tr>
-    <tr><td>{2, 4} {2, 7} {4, 7}</td><td>6, 5, 3</td></tr>
-  </table>
-  <p>The largest is 7.</p>
+  <p>On the sample it tries the 4 single picks and 6 pairs from the "Why" table, and keeps 7.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow for the limits: n = 40 already allows about 6 &times; 10<sup>11</sup> subsets. At 10<sup>8</sup> steps a second that is over 100 minutes, and n can be 120. It is fine for n &le; 20.</p>
+  <p>Each number is taken or skipped, so <code>n</code> numbers give 2 &times; 2 &times; ... = 2<sup>n</sup> ways. With n = 40 that is about 10<sup>12</sup> ways, and n can be 120.</p>
+  <p>At 10<sup>8</sup> steps a second that is hours. It is fine for n up to about 20.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> do we need to remember which subset made a value? No. We only need to know how <b>few</b> numbers can make it. If that is at most <code>budget</code>, the value is allowed.</p>
-  <p>All XOR values are small (below 8 in the sample), so a table can hold one count per value.</p>
+  <p>The brute force tries every pick. Here is how to discover a table that is much faster, using the sample.</p>
+
+  <p><b>Step 1. List each result and the fewest numbers that make it.</b> Ignore the budget for a moment. Here are four of the results:</p>
+  <table class="mini">
+    <tr><th>Result</th><th>Ways to make it</th><th>Fewest numbers</th></tr>
+    <tr><td>1</td><td>pick 1</td><td>1</td></tr>
+    <tr><td>3</td><td>1 ^ 2, or 4 ^ 7</td><td>2</td></tr>
+    <tr><td>6</td><td>2 ^ 4, or 1 ^ 7</td><td>2</td></tr>
+    <tr><td>7</td><td>pick 7, or 1 ^ 2 ^ 4</td><td>1</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> Result 7 has a 3-number way, which is over the budget, and a 1-number way, which fits. Which numbers we use does not matter. Only the <b>fewest</b> count matters.</p>
+  <p>Also, every result is between 0 and 7. All the numbers fit in 3 binary digits, and XOR never makes a 4th digit. So a list with 8 slots can hold every result.</p>
+
+  <p><b>Step 3. The rule.</b> Make a list <code>fewest</code>, where <code>fewest[value]</code> is the fewest numbers whose XOR is <code>value</code>. Add the numbers one at a time. For each value, the new number is either skipped or taken.</p>
+  <p>If it is taken, we were at <code>value ^ number</code> just before, because XOR-ing the number again undoes it.</p>
+  <div class="formula">new fewest[value]  =  smaller of  ( fewest[value] ,  fewest[value ^ number] + 1 )</div>
+  <p>Example: to reach 7 by taking the number 7, we were at 7 ^ 7 = 0 before. <code>fewest[0]</code> is 0 (pick nothing), so 7 needs 0 + 1 = 1 number.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
-    <li>Find <code>limit</code>, the smallest power of two above the largest number, and <code>bits</code> (<code>limit = 2<sup>bits</sup></code>). Every XOR is below <code>limit</code>. In the sample: largest 7, so limit = 8 and bits = 3.</li>
-    <li><b>Shortcut:</b> if <code>budget &ge; bits</code>, the budget never matters. Collect every reachable XOR in a set and print the largest.</li>
-    <li>Otherwise make a list <code>fewest</code> with one slot per value. <code>fewest[value]</code> = the fewest numbers whose XOR is <code>value</code>. Start with <code>fewest[0] = 0</code> (choose nothing). Fill the rest with <code>impossible = n + 1</code>.</li>
-    <li>For each number, update every value: new <code>fewest[value]</code> = the smaller of old <code>fewest[value]</code> (skip the number) and old <code>fewest[value ^ number] + 1</code> (take it).</li>
+    <li>Find <code>limit</code>: start at 1 and double it while it is at most the largest number. Count the doublings in <code>bits</code>. Every XOR is below <code>limit</code>. In the sample: largest 7, so limit = 8 and bits = 3.</li>
+    <li><b>Shortcut:</b> if <code>budget &ge; bits</code>, the budget never matters (see the note below). Collect every result you can reach in a set and print the largest.</li>
+    <li>Otherwise make <code>fewest</code> with one slot per value. Start with <code>fewest[0] = 0</code> (choose nothing). Fill the rest with <code>impossible = n + 1</code>, meaning "cannot be made yet".</li>
+    <li>For each number, update every value with the rule from Step 3.</li>
     <li>Scan <code>value</code> from <code>limit &minus; 1</code> down to 1. The first one with <code>fewest[value] &le; budget</code> is the answer.</li>
   </ol>
-  <p>Sample: limit = 8, bits = 3, budget = 2. Since 2 &lt; 3, the table runs. A dash means "cannot be made yet".</p>
+  <p>Sample: limit = 8, bits = 3, budget = 2. Since 2 is less than 3, the table runs. A dash means "cannot be made yet".</p>
   <table class="mini">
-    <tr><th>After number</th><th>value 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+    <tr><th>After adding the number</th><th>value 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
     <tr><td>start</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
     <tr><td>1</td><td>0</td><td>1</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
     <tr><td>2</td><td>0</td><td>1</td><td>1</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
     <tr><td>4</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
     <tr><td>7</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td><b>1</b></td></tr>
   </table>
-  <p>The scan starts at value 7: <code>fewest[7]</code> = 1 &le; 2, so the answer is 7.</p>
-  <div class="callout tip"><b>Why look at <code>fewest[value ^ number]</code>?</b> To end at 7 by taking the number 7, we must have been at 7 ^ 7 = 0 before, because XOR-ing 7 again undoes it. <code>fewest[0]</code> = 0, so value 7 needs 0 + 1 = 1 number.</div>
-  <div class="callout note"><b>Why the shortcut is safe</b> Any XOR that can be made at all can be made with at most <code>bits</code> numbers. So a budget of <code>bits</code> or more never blocks anything.</div>
+  <p>After the number 4, value 7 needs 3 numbers (1 ^ 2 ^ 4). The number 7 brings it down to 1. The scan starts at value 7: <code>fewest[7]</code> = 1, which is at most 2, so the answer is 7.</p>
+  <div class="callout note"><b>Why the shortcut is safe</b> Say you used more than <code>bits</code> numbers to make some result. Then some of the numbers you picked always XOR to 0 together. For example, with 3 binary digits, from 1, 2, 3 and 4 the group 1, 2, 3 gives 1 ^ 2 ^ 3 = 0. Drop that group: XOR-ing with 0 changes nothing, so you get the same result with fewer numbers. Keep dropping such groups until at most <code>bits</code> numbers are left. (That such a zero group always exists once you have more than <code>bits</code> numbers is a known fact about binary digits.)</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>Each row is <code>fewest</code> after one more number. The player always shows the table, even when the code would take the shortcut.</p>
+  <p>Each row of the table is <code>fewest</code> after adding one more number. The player always shows the table, even when the code would take the shortcut.</p>
   <div data-tracer="subset-xor"></div>
 </section>
 
@@ -96,17 +143,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How do <code>limit</code> and <code>bits</code> come out for the sample?</b> <code>limit</code> doubles 1, 2, 4, 8 while it is at most 7. It doubled 3 times, so bits = 3.</p>
-  <p><b>When is the shortcut taken?</b> For big inputs: with n = 120 the budget is 60, far above 20 bits. The sample has 2 &lt; 3, so it uses the table.</p>
+  <p><b>How do <code>limit</code> and <code>bits</code> come out for the sample?</b> <code>limit</code> starts at 1 and doubles while it is at most 7: it becomes 2, then 4, then 8. It doubled 3 times, so bits = 3.</p>
+  <p><b>When is the shortcut taken?</b> For big inputs. Numbers up to 10<sup>6</sup> need at most 20 binary digits, so bits is at most 20.</p>
+  <p>With n = 120 the budget is 60, far above that. The sample has 2 &lt; 3, so it uses the table.</p>
   <p><b>Why <code>impossible = n + 1</code>?</b> No value needs more than <code>n</code> numbers, so n + 1 can only mean "cannot be made". It is small, so adding 1 never overflows.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Using a number twice: build the new row only from the old row.</li>
-    <li>Answering 0: at least one number is picked, so scan only values 1 and up.</li>
-    <li>A table that is too small: 5 ^ 3 = 6 is bigger than both. Size it by the next power of two.</li>
-    <li>The budget is <code>n // 2</code>, rounded down.</li>
+    <li>Ignoring the budget: for the numbers 1 and 2, taking both gives 3, but only 1 pick is allowed. The answer is 2.</li>
+    <li>Counting "pick nothing": <code>fewest[0] = 0</code> means no number is chosen, which is not allowed. The scan stops at value 1.</li>
+    <li>A table that is too small: 5 ^ 3 = 6 is bigger than both numbers. A table sized by the largest number, 5, has no slot for 6. Size it by <code>limit</code>.</li>
   </ul>
 </section>

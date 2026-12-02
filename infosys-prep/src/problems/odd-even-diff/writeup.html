@@ -16,65 +16,95 @@
     <tr><td>5</td><td><code>n</code></td><td>5 numbers</td></tr>
     <tr><td>1 2 3 4 5</td><td><code>numbers</code></td><td>position 0 holds 1, position 1 holds 2, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> Even positions hold 1, 3, 5 (total 9). Odd positions hold 2, 4 (total 6). 9 &minus; 6 = 3.</p>
-  <div class="callout warn"><b>Check your statement</b> Only the name was reported. Some versions count from 1, or want odd &minus; even. Work the sample by hand first.</div>
-</section>
-
-<section class="part">
-  <h3>Understand it</h3>
+  <p class="why"><b>Why 3?</b> Write each number under its position and sort the positions into even and odd:</p>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
     <tr><th>Number</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th>Even or odd position?</th><td>even</td><td>odd</td><td>even</td><td>odd</td><td>even</td></tr>
   </table>
-  <p>Careful: we look at the <b>position</b>, not the number. At position 1 the number is 2, an even number, but it sits at an odd position.</p>
+  <p>The even positions hold 1, 3 and 5, which add up to 9. The odd positions hold 2 and 4, which add up to 6. So the answer is 9 &minus; 6 = 3.</p>
+  <div class="callout warn"><b>Check your statement</b> Only the name was reported. Some versions count from 1, or want odd &minus; even. Work the sample by hand first.</div>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the answer can be negative</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+10 20 30 40</pre></div>
+      <div><b>Output</b><pre>-20</pre></div>
+    </div>
+    <p>The even positions (0 and 2) hold 10 and 30: total 40. The odd positions (1 and 3) hold 20 and 40: total 60.</p>
+    <p class="why"><b>Why -20?</b> 40 &minus; 60 = &minus;20. The odd total is bigger, so the difference is below zero. Do not swap the order to make it positive.</p>
+
+    <p class="ex-title"><b>Example 3: very big numbers</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+1000000000 -1000000000 1000000000</pre></div>
+      <div><b>Output</b><pre>3000000000</pre></div>
+    </div>
+    <p>The even positions (0 and 2) hold 10<sup>9</sup> twice: total 2,000,000,000. The odd position 1 holds &minus;10<sup>9</sup>: total &minus;1,000,000,000.</p>
+    <p class="why"><b>Why 3000000000?</b> 2,000,000,000 &minus; (&minus;1,000,000,000) = 3,000,000,000. That is too big for a Java <code>int</code>, so the totals must be <code>long</code>.</p>
+  </div>
+</section>
+
+<section class="part">
+  <h3>Understand it</h3>
+  <p>The only tricky word is "position". We look at <b>where</b> a number sits, not at the number itself:</p>
+  <table class="mini">
+    <tr><th>Number</th><th>Its position</th><th>Which total?</th><th>Why</th></tr>
+    <tr><td>2</td><td>1</td><td>odd total</td><td>2 is an even number, but it sits at position 1, an odd position</td></tr>
+    <tr><td>3</td><td>2</td><td>even total</td><td>3 is an odd number, but it sits at position 2, an even position</td></tr>
+  </table>
+  <p>And the first number sits at position 0, which counts as even.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"odd and even index"</span><span class="tech">check <code>i % 2</code> in one loop</span></li>
+    <li><span class="clue">"odd and even positions"</span><span class="tech">one loop; the remainder <code>i % 2</code> says which kind each position is</span></li>
     <li><span class="clue">"sum of" many big numbers</span><span class="tech">use <code>long</code> in Java</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: split the numbers into two groups, then add each group.</p>
   <ol class="steps">
     <li>Copy the numbers at even positions into a list <code>evens</code>, and the rest into a list <code>odds</code>.</li>
     <li>Add up <code>evens</code> into <code>even_sum</code>, and <code>odds</code> into <code>odd_sum</code>.</li>
     <li>Print <code>even_sum &minus; odd_sum</code>.</li>
   </ol>
-  <table class="mini">
-    <tr><th>List</th><th>Numbers in it</th><th>Total</th></tr>
-    <tr><td><code>evens</code></td><td>1, 3, 5</td><td>9</td></tr>
-    <tr><td><code>odds</code></td><td>2, 4</td><td>6</td></tr>
-  </table>
-  <p>9 &minus; 6 = 3, the sample output.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>This one is not too slow: 10<sup>5</sup> numbers take about a millisecond. The main code only saves the two extra lists.</p>
+  <p>This one is not too slow: 1 lakh numbers take about a millisecond. The main code only saves the two extra lists.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> we never need the two lists. Each number can go straight into the right total as we read past it, so two running totals are enough.</p>
+  <p>The brute force is already fast. The smart idea only removes the two extra lists. Here is how to see that they are not needed, using the sample.</p>
+
+  <p><b>Step 1. Look at how each number is used.</b> In the brute force, 1 is copied into <code>evens</code>, and later added to <code>even_sum</code>. 2 is copied into <code>odds</code>, and later added to <code>odd_sum</code>.</p>
+
+  <p><b>Step 2. Notice that the copy is a detour.</b> Each number is used once, and we know its total the moment we see its position. So we can add it straight into the right total.</p>
+
+  <p><b>Step 3. Telling even from odd.</b> <code>%</code> gives the remainder after dividing. 4 % 2 = 0, because 4 splits evenly into twos. 3 % 2 = 1, with one left over.</p>
+  <div class="formula">i % 2 == 0: position i is even<br>i % 2 == 1: position i is odd</div>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Start two totals at 0: <code>even_sum</code> and <code>odd_sum</code> (in Java, <code>evenSum</code> and <code>oddSum</code>).</li>
     <li>Loop <code>i</code> over the positions, from 0 to n &minus; 1.</li>
-    <li>If <code>i % 2 == 0</code>, the position is even: add <code>numbers[i]</code> to <code>even_sum</code>. Otherwise add it to <code>odd_sum</code>.</li>
+    <li>If <code>i % 2 == 0</code>, add <code>numbers[i]</code> to <code>even_sum</code>. Otherwise add it to <code>odd_sum</code>.</li>
     <li>Print <code>even_sum &minus; odd_sum</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Position <code>i</code></th><th>Number</th><th><code>i % 2</code></th><th>Goes to</th><th><code>even_sum</code></th><th><code>odd_sum</code></th></tr>
-    <tr><td>0</td><td>1</td><td>0</td><td>even</td><td>1</td><td>0</td></tr>
-    <tr><td>1</td><td>2</td><td>1</td><td>odd</td><td>1</td><td>2</td></tr>
-    <tr><td>2</td><td>3</td><td>0</td><td>even</td><td>4</td><td>2</td></tr>
-    <tr><td>3</td><td>4</td><td>1</td><td>odd</td><td>4</td><td>6</td></tr>
-    <tr><td>4</td><td>5</td><td>0</td><td>even</td><td><b>9</b></td><td><b>6</b></td></tr>
+    <tr><th>Position <code>i</code></th><th>Number there</th><th><code>i % 2</code></th><th>Added to</th><th><code>even_sum</code> after</th><th><code>odd_sum</code> after</th></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>the even total</td><td>1</td><td>0</td></tr>
+    <tr><td>1</td><td>2</td><td>1</td><td>the odd total</td><td>1</td><td>2</td></tr>
+    <tr><td>2</td><td>3</td><td>0</td><td>the even total</td><td>4</td><td>2</td></tr>
+    <tr><td>3</td><td>4</td><td>1</td><td>the odd total</td><td>4</td><td>6</td></tr>
+    <tr><td>4</td><td>5</td><td>0</td><td>the even total</td><td><b>9</b></td><td><b>6</b></td></tr>
   </table>
-  <p>Answer: 9 &minus; 6 = <b>3</b>.</p>
-  <div class="callout tip"><b>What does <code>i % 2</code> mean?</b> <code>%</code> gives the remainder after dividing. 4 % 2 = 0 (4 splits evenly into twos), and 3 % 2 = 1. So a remainder of 0 means an even position.</div>
+  <p>Answer: 9 &minus; 6 = <b>3</b>, the same as by hand.</p>
+  <div class="callout note"><b>With one number</b> For the row 7, only position 0 exists. <code>even_sum</code> = 7 and <code>odd_sum</code> stays 0, so the answer is 7 &minus; 0 = 7. No special case is needed.</div>
 </section>
 
 <section class="part">
@@ -89,7 +119,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: one total with a flipping sign.</b> Add <code>sign &times; number</code> to <code>difference</code>, then flip <code>sign</code> between +1 and &minus;1. Useful for "alternating sum" questions.</p>
+  <p><b>Way 2: one total with a flipping sign.</b> Keep a single total, <code>difference</code>, and a <code>sign</code> that starts at +1. Add <code>sign &times; number</code>, then flip the sign to &minus;1, then back to +1, and so on.</p>
+  <p>Even positions get added and odd positions get subtracted. This is handy for "alternating sum" questions.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
@@ -112,8 +143,8 @@
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why does <code>i</code> stop at n &minus; 1?</b> 5 numbers sit at positions 0 to 4. Position 5 would be past the end.</p>
-  <p><b>Why <code>long</code> in Java?</b> The test <code>1000000000 -1000000000 1000000000</code> has <code>even_sum</code> = 2,000,000,000 and <code>odd_sum</code> = &minus;1,000,000,000, so the answer is 3,000,000,000. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
-  <p><b>Do negative numbers need special care?</b> No. For <code>-1 4</code>, <code>even_sum</code> = &minus;1 and <code>odd_sum</code> = 4, so the answer is &minus;5.</p>
+  <p><b>Why <code>long</code> in Java?</b> In Example 3 the answer is 3,000,000,000. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>, so it would print a wrong, wrapped-around number.</p>
+  <p><b>Do negative numbers need special care?</b> No. For <code>-1 4</code>, <code>even_sum</code> = &minus;1 and <code>odd_sum</code> = 4, so the answer is &minus;1 &minus; 4 = &minus;5.</p>
 </section>
 
 <section class="part">

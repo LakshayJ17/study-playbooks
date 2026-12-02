@@ -20,7 +20,7 @@ TRACE.register('stock-profit', {
     }
 
     frames.push({
-      note: `Day 1: price ${prices[0]}. <b>cheapest</b> (the cheapest price so far) starts as ${prices[0]}, and <b>best</b> (the best profit so far) starts as 0, which means "no trade". Selling on day 1 would give ${prices[0]} &minus; ${prices[0]} = 0, which changes nothing.`,
+      note: `The prices are ${prices.join(', ')}: one price per day, day 1 first. We want the biggest profit from buying on one day and selling on a later day, or 0 if no trade makes money. We walk the days in order. Day 1: price ${prices[0]}. <b>cheapest</b> (the cheapest price so far) starts as ${prices[0]}, and <b>best</b> (the best profit so far) starts as 0, which means "no trade". Selling on day 1 would give ${prices[0]} &minus; ${prices[0]} = 0, which changes nothing.`,
       arrays: rows({ 0: 'cmp' }, { 0: 'buy' }),
       vars: { cheapest: prices[0], best: 0 }
     });

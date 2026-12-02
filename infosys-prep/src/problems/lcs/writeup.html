@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <mark class="clue" data-hint="→ Two strings: a 2D DP table, rows for first, columns for second.">two strings</mark>, <code>first</code> and <code>second</code>. A <b><mark class="clue" data-hint="→ Subsequence, gaps allowed: compare the beginnings of both strings.">subsequence</mark></b> is what is left after deleting some letters, keeping the rest in order. For example, ACE is a subsequence of ABCDE.</p>
-  <p>Print the length of the longest subsequence of <b>both</b> strings: <mark class="clue" data-hint="→ Longest common: the LCS family, the same table as fewest edits.">the longest common subsequence</mark>, or LCS.</p>
+  <p>You get <mark class="clue" data-hint="→ Two strings: a 2D DP table, rows for first, columns for second.">two strings</mark>, <code>first</code> and <code>second</code>. A <b><mark class="clue" data-hint="→ Subsequence, gaps allowed: compare the beginnings of both strings.">subsequence</mark></b> is what is left after deleting some letters, keeping the rest in their order. For example, deleting B and D from ABCDE leaves ACE.</p>
+  <p>Print the length of the longest string that is a subsequence of <b>both</b>: <mark class="clue" data-hint="→ Longest common: the LCS family, the same table as fewest edits.">the longest common subsequence</mark>, or LCS for short.</p>
   <ul>
     <li><b>Input:</b> the string <code>first</code>, then the string <code>second</code>, separated by a space or a new line.</li>
     <li><b>Output:</b> one number, the length of the LCS.</li>
@@ -16,29 +16,62 @@
     <tr><td>ABCBDAB</td><td><code>first</code></td><td>the first string, 7 letters</td></tr>
     <tr><td>BDCAB</td><td><code>second</code></td><td>the second string, 5 letters</td></tr>
   </table>
-  <p class="why"><b>Why 4?</b> BCAB is in both, in order: A<b>BC</b>BD<b>AB</b> and <b>B</b>D<b>CAB</b>. No common subsequence has 5 letters.</p>
+  <p class="why"><b>Why 4?</b> The 4 letters BCAB can be picked from both strings, left to right. Count positions from 0:</p>
+  <table class="mini">
+    <tr><th>Letter of BCAB</th><th>Taken from ABCBDAB at position</th><th>Taken from BDCAB at position</th></tr>
+    <tr><td>B</td><td>1</td><td>0</td></tr>
+    <tr><td>C</td><td>2</td><td>2</td></tr>
+    <tr><td>A</td><td>5</td><td>3</td></tr>
+    <tr><td>B</td><td>6</td><td>4</td></tr>
+  </table>
+  <p>The positions only go up in both columns, so the order is kept. Could 5 work? The second string has only 5 letters, so the LCS would be all of BDCAB.</p>
+  <p>In ABCBDAB, the first B is at position 1 and the next D at position 4, but no C comes after that. So 5 fails, and 4 is the longest.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the same letters in reverse order</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>ABC CBA</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>Both strings use A, B and C. But in ABC, A comes before B; in CBA, B comes before A. So no two letters appear in the same order in both.</p>
+    <p class="why"><b>Why 1?</b> Any single letter, such as B, is a common subsequence. Any pair of letters is in the opposite order in the other string, so 2 is impossible.</p>
+
+    <p class="ex-title"><b>Example 3: one string hides inside the other</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>AXBYC ABC</pre></div>
+      <div><b>Output</b><pre>3</pre></div>
+    </div>
+    <p>Delete X and Y from AXBYC and you get ABC. The second string, ABC, is a subsequence of itself (delete nothing).</p>
+    <p class="why"><b>Why 3?</b> All of ABC is common to both, and the second string has only 3 letters, so 3 is the most possible.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>A subsequence picks letters from left to right, and gaps are allowed. We only need its length.</p>
-  <p>The small question we ask again and again: <b>do the last letters of the two parts match?</b></p>
-  <p>Example: ABC and BDC both end in C. So their LCS is 1 (the C) plus the LCS of AB and BD, which is 1 (the B). That gives 2.</p>
+  <p>Before any trick, make sure the subsequence rule is clear. Here are four checks against ABCDE:</p>
+  <table class="mini">
+    <tr><th>Candidate</th><th>A subsequence of ABCDE?</th><th>Why</th></tr>
+    <tr><td>ACE</td><td>yes</td><td>delete B and D; gaps are allowed</td></tr>
+    <tr><td>AEC</td><td>no</td><td>E comes after C in ABCDE; the order cannot change</td></tr>
+    <tr><td>ABCDE</td><td>yes</td><td>deleting nothing is allowed</td></tr>
+    <tr><td>ACF</td><td>no</td><td>ABCDE has no F</td></tr>
+  </table>
+  <p>A <b>common</b> subsequence must pass this check for both strings. We only need the length of the longest one, not the letters.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">two strings</span><span class="tech">a 2D <a href="#concept-dp">DP</a> table: rows for <code>first</code>, columns for <code>second</code></span></li>
-    <li><span class="clue">"subsequence" (gaps allowed)</span><span class="tech">compare the beginnings of both strings</span></li>
-    <li><span class="clue">"longest common", "fewest edits"</span><span class="tech">the LCS family: the same table</span></li>
+    <li><span class="clue">two strings</span><span class="tech">a 2D table: rows for the letters of <code>first</code>, columns for <code>second</code> (<a href="#concept-dp">DP</a>)</span></li>
+    <li><span class="clue">"subsequence" (gaps allowed)</span><span class="tech">solve it for the beginnings of both strings, then grow them</span></li>
+    <li><span class="clue">"longest common", "fewest edits"</span><span class="tech">the LCS family: they all use the same table</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 4?" table did by hand: pick letters from <code>first</code>, then check if <code>second</code> has them in the same order.</p>
   <ol class="steps">
-    <li>List every subsequence of <code>first</code> (m = its length). Use a number <code>mask</code> from 0 to 2<sup>m</sup> &minus; 1: bit <code>i</code> = 1 keeps <code>first[i]</code>.</li>
+    <li>List every subsequence of <code>first</code> (m = its length). Use a number <code>mask</code> from 0 to 2<sup>m</sup> &minus; 1: when bit <code>i</code> of <code>mask</code> is 1, we keep <code>first[i]</code>.</li>
     <li>Check whether that subsequence is also inside <code>second</code>: walk through <code>second</code> once, ticking off its letters in order.</li>
     <li>Keep the longest one that passes in <code>best</code>.</li>
   </ol>
@@ -48,7 +81,7 @@
     <tr><td>1, 2, 5, 6</td><td>BCAB</td><td>yes: length <b>4</b></td></tr>
     <tr><td>1, 4, 5, 6</td><td>BDAB</td><td>yes: length 4</td></tr>
   </table>
-  <p>Total: all 2<sup>7</sup> = 128 masks are tried. None of length 5 or more passes, so <code>best</code> = 4.</p>
+  <p>All 2<sup>7</sup> = 128 masks are tried. None of length 5 or more passes, so <code>best</code> = 4.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>m</sup> &times; (m + n))</span><span>Space: O(m)</span></p>
   <p>Too slow: 30 letters already give 2<sup>30</sup> &asymp; 10<sup>9</sup> subsequences. It is fine up to about 20 letters, for partial marks.</p>
@@ -56,14 +89,35 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what is the LCS of the first <code>i</code> letters of <code>first</code> and the first <code>j</code> letters of <code>second</code>? The brute force redoes this work for every subsequence.</p>
-  <p>Look only at the last letter of each part. If they match, they end the common subsequence. If not, one of them is useless, so drop it. Each answer comes from smaller answers kept in a table.</p>
+  <p>The brute force builds every subsequence. The smart idea looks only at the <b>last letters</b> of the two strings and makes the problem one letter smaller. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the last letters.</b> ABCBDAB ends with B, and BDCAB ends with B. They match. Our answer BCAB also ends with B, and it uses exactly these two last Bs.</p>
+  <p>So the LCS is 1 (for that B) plus the LCS of what is left before them: ABCBDA and BDCA.</p>
+
+  <p><b>Step 2. Keep going, one step at a time.</b></p>
+  <table class="mini">
+    <tr><th>The two strings now</th><th>Their last letters</th><th>What we do</th></tr>
+    <tr><td>ABCBDAB and BDCAB</td><td>B and B: match</td><td>count 1, drop both last letters</td></tr>
+    <tr><td>ABCBDA and BDCA</td><td>A and A: match</td><td>count 1, drop both last letters</td></tr>
+    <tr><td>ABCBD and BDC</td><td>D and C: differ</td><td>try both ways below and keep the bigger</td></tr>
+  </table>
+  <p>With D and C, both cannot be the last letter of a common subsequence. So at least one of them is not used. Try dropping each:</p>
+  <ul>
+    <li>Drop the D: ABCB and BDC have an LCS of 2 (BC).</li>
+    <li>Drop the C: ABCBD and BD have an LCS of 2 (BD).</li>
+  </ul>
+  <p>The bigger is 2. So the full answer is 1 + 1 + 2 = 4, the sample output.</p>
+
+  <p><b>Step 3. The rule.</b> Every question here is about a <b>beginning</b> of each string: its first few letters. Write <code>longest[i][j]</code> for the LCS length of the first <code>i</code> letters of <code>first</code> and the first <code>j</code> letters of <code>second</code>.</p>
+  <div class="formula">last letters match:  longest[i][j] = longest[i &minus; 1][j &minus; 1] + 1<br>they differ:  longest[i][j] = max( longest[i &minus; 1][j],  longest[i][j &minus; 1] )</div>
+  <p>The last letters are <code>first[i &minus; 1]</code> and <code>second[j &minus; 1]</code>, because positions start at 0. For example, <code>longest[3][3]</code> is about ABC and BDC, whose last letters are both C.</p>
+
+  <p><b>Step 4. Fill a table.</b> Different paths in Step 2 ask about the same beginnings again and again. A table answers each one once.</p>
   <ol class="steps">
     <li>Make a table <code>longest</code> with m + 1 rows and n + 1 columns (m and n are the two lengths).</li>
-    <li><code>longest[i][j]</code> means: the LCS length of the first <code>i</code> letters of <code>first</code> and the first <code>j</code> letters of <code>second</code>. For example, <code>longest[3][3]</code> is about ABC and BDC.</li>
-    <li>Row 0 and column 0 are all 0: an empty part has nothing in common with anything.</li>
-    <li>Fill row by row. The last letters are <code>first[i &minus; 1]</code> and <code>second[j &minus; 1]</code>, because positions start at 0. If they match: <code>longest[i][j] = longest[i &minus; 1][j &minus; 1] + 1</code>, the up-left cell plus one.</li>
-    <li>Otherwise: <code>longest[i][j] = max(longest[i &minus; 1][j], longest[i][j &minus; 1])</code>, the bigger of the cell above and the cell to the left.</li>
+    <li>Row 0 and column 0 are all 0: an empty beginning has nothing in common with anything.</li>
+    <li>Fill row by row. If the last letters match, take the cell up-left and add 1.</li>
+    <li>If they differ, take the bigger of the cell above (drop the letter of <code>first</code>) and the cell to the left (drop the letter of <code>second</code>).</li>
     <li>The answer is the bottom-right cell, <code>longest[m][n]</code>.</li>
   </ol>
   <table class="mini">
@@ -78,8 +132,7 @@
     <tr><th>7 (B)</th><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td><b>4</b></td></tr>
   </table>
   <p>The answer is <code>longest[7][5]</code> = 4, the same as the brute force.</p>
-  <div class="callout tip"><b>Why up-left plus one on a match?</b> At <code>longest[3][3]</code>, ABC and BDC both end in C. Use that C as the last common letter. Before it, AB and BD share <code>longest[2][2]</code> = 1 letter (the B). So 1 + 1 = 2.</div>
-  <div class="callout note"><b>Why the bigger of up and left on a mismatch?</b> At <code>longest[3][4]</code>, ABC ends in C and BDCA ends in A. They cannot both be the last common letter, so drop one. Up (AB, BDCA) gives 1; left (ABC, BDC) gives 2. Keep 2.</div>
+  <div class="callout tip"><b>Two cells, checked by hand.</b> <code>longest[3][3]</code>: ABC and BDC both end in C, so take up-left (AB and BD share 1 letter, the B) plus 1: 2. <code>longest[3][4]</code>: ABC ends in C, BDCA ends in A. Up (AB, BDCA) gives 1; left (ABC, BDC) gives 2. Keep 2.</div>
 </section>
 
 <section class="part">
@@ -94,8 +147,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: recursion with a memo.</b> <code>longest_common(i, j)</code> (Java: <code>longestCommon</code>) means the same as <code>longest[i][j]</code>. On a match it is <code>longest_common(i &minus; 1, j &minus; 1) + 1</code>; otherwise the bigger of dropping one last letter.</p>
-  <p><code>memo</code> saves each answer. Calls can go m + n deep, so the Python version raises the recursion limit.</p>
+  <p><b>Way 2: recursion with a memo.</b> <code>longest_common(i, j)</code> (Java: <code>longestCommon</code>) means the same as <code>longest[i][j]</code>. It follows Step 2 directly: on a match, one call with both letters dropped; otherwise the bigger of two calls.</p>
+  <p><code>memo</code> saves each answer, so no pair of beginnings is solved twice. Calls can go m + n deep, so the Python version raises the recursion limit.</p>
   <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(m &times; n)</span></p>
   <table class="mini">
     <tr><th>Call</th><th>Last letters</th><th>Result</th></tr>
@@ -106,7 +159,7 @@
   <div data-alt="1"></div>
 
   <p><b>Way 3: two rows at a time.</b> Each cell needs only the row above and the cell to its left. So keep two lists: <code>above</code> (row i &minus; 1) and <code>row</code> (row i).</p>
-  <p>Memory drops to two rows, but you lose the full table, so you cannot spell out the subsequence.</p>
+  <p>Memory drops to two rows, but you lose the full table, so you cannot spell out the subsequence afterwards.</p>
   <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th></th><th>j = 0</th><th>1 (B)</th><th>2 (D)</th><th>3 (C)</th><th>4 (A)</th><th>5 (B)</th></tr>
@@ -118,9 +171,9 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why m + 1 rows and n + 1 columns?</b> Row 0 and column 0 stand for an empty part and stay 0. Then every cell can look up, left and up-left without falling off the table.</p>
+  <p><b>Why m + 1 rows and n + 1 columns?</b> Row 0 and column 0 stand for an empty beginning and stay 0. Then every cell can look up, left and up-left without falling off the table.</p>
   <p><b>Why compare <code>first[i - 1]</code>, not <code>first[i]</code>?</b> Row <code>i</code> means the first <code>i</code> letters: <code>first[0]</code> to <code>first[i - 1]</code>. For i = 3 the last one is C.</p>
-  <p><b>Why not plain recursion without a memo?</b> The same pair of parts gets solved again and again, so the time explodes. Saving each answer fixes that.</p>
+  <p><b>What if the strings share no letter?</b> Every cell stays 0, so we print 0. ABC and DEF give 0.</p>
 </section>
 
 <section class="part">

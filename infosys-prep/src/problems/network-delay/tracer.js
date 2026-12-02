@@ -37,7 +37,7 @@ TRACE.register('network-delay', {
     }
 
     frames.push({
-      note: `The signal starts at computer ${source} at time 0, so arrival[${source}] = 0 and every other arrival is ∞ (not reached yet). The heap holds (time, node) pairs and always hands out the smallest time first.`,
+      note: `Computer ${source} sends a signal at time 0. Each one-way cable passes it on after its delay. We want the time when the last computer gets it. arrival[node] is the earliest time we know for each computer: arrival[${source}] = 0, and every other one is ∞ (not reached yet). The heap holds (time, computer) pairs and always hands out the smallest time first.`,
       arrays: [heapArr({ 0: 'cur' })],
       table: table({ ['0,' + (source - 1)]: 'ok' }),
       vars: { source }
@@ -48,7 +48,7 @@ TRACE.register('network-delay', {
       const [time, node] = heap.shift();
       if (time > arrival[node]) {
         frames.push({
-          note: `Take (${time}, ${node}) out of the heap. But arrival[${node}] is already ${arrival[node]}, smaller than ${time}: this is an old entry, so skip it.`,
+          note: `Take (${time}, ${node}) out of the heap. But arrival[${node}] is already ${arrival[node]}, earlier than ${time}: computer ${node} was reached sooner, so this old entry is skipped.`,
           arrays: [heapArr()],
           table: table({ ['0,' + (node - 1)]: 'dim' }),
           vars: { time, node, 'arrival[node]': arrival[node] }
@@ -62,18 +62,18 @@ TRACE.register('network-delay', {
       cls['0,' + (node - 1)] = 'cur';
       for (const [receiver, delay] of cables[node]) {
         if (time + delay < arrival[receiver]) {
-          parts.push(`to ${receiver}: ${time} + ${delay} = ${time + delay}, better than ${show(arrival[receiver])}, so arrival[${receiver}] = ${time + delay}`);
+          parts.push(`the cable to computer ${receiver} takes ${delay}: ${time} + ${delay} = ${time + delay}, earlier than ${show(arrival[receiver])}, so arrival[${receiver}] = ${time + delay}`);
           arrival[receiver] = time + delay;
           heap.push([arrival[receiver], receiver]);
           cls['0,' + (receiver - 1)] = 'ok';
         } else {
-          parts.push(`to ${receiver}: ${time} + ${delay} = ${time + delay}, not better than ${arrival[receiver]}`);
+          parts.push(`the cable to computer ${receiver} takes ${delay}: ${time} + ${delay} = ${time + delay}, not earlier than ${arrival[receiver]}, so no change`);
         }
       }
       frames.push({
         note: (settled.size === 1
-          ? `Take (${time}, ${node}): computer ${node} is reached at time ${time}, and nothing can beat that, because every other entry in the heap has a time of at least ${time} and times only grow. `
-          : `Take (${time}, ${node}): the smallest time in the heap, so computer ${node} is final at time ${time}. `) +
+          ? `Take (${time}, ${node}) out of the heap: computer ${node} has the signal at time ${time}, and nothing can beat that, because cables only add time. `
+          : `Take (${time}, ${node}) out of the heap. It has the smallest time there, and cables only add time, so computer ${node} is final at time ${time}. `) +
           (parts.length ? `Try its cables: ${parts.join('; ')}.` : 'It has no cables going out.'),
         arrays: [heapArr()],
         table: table(cls),

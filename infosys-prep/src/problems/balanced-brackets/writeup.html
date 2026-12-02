@@ -2,7 +2,7 @@
   <h3>The question in simple words</h3>
   <p>A string holds only brackets. We call <code>( [ {</code> <b>openers</b> and <code>) ] }</code> <b>closers</b>. Print <code>YES</code> if the string is <b><mark class="clue" data-hint="→ Balanced brackets: keep the open ones, close the newest first.">balanced</mark></b>, otherwise <code>NO</code>. Balanced means:</p>
   <ul>
-    <li>every opener is closed later by a closer of the <b>same kind</b>;</li>
+    <li>every opener is closed later by a closer of the <b>same kind</b>: <code>(</code> by <code>)</code>, <code>[</code> by <code>]</code>, <code>{</code> by <code>}</code>;</li>
     <li><mark class="clue" data-hint="→ Last in, first out: a Stack.">the bracket opened <b>last</b> is closed <b>first</b></mark>, so <code>([)]</code> is wrong;</li>
     <li>no closer appears when nothing is open.</li>
   </ul>
@@ -18,73 +18,132 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>{()[()]}</td><td><code>brackets</code></td><td>8 brackets: 4 openers and 4 closers</td></tr>
   </table>
-  <p class="why"><b>Why YES?</b> <code>()</code> opens and closes, then <code>[()]</code> opens and closes, and the last <code>}</code> closes the first <code>{</code>.</p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+    <tr><th>Bracket</th><td><code>{</code></td><td><code>(</code></td><td><code>)</code></td><td><code>[</code></td><td><code>(</code></td><td><code>)</code></td><td><code>]</code></td><td><code>}</code></td></tr>
+  </table>
+  <p class="why"><b>Why YES?</b> Match each opener with its closer, starting from the pairs that sit side by side:</p>
+  <table class="mini">
+    <tr><th>Opener</th><th>Its closer</th><th>Why this pair is fine</th></tr>
+    <tr><td>the <code>(</code> at position 1</td><td>the <code>)</code> at position 2</td><td>Same kind, and they sit side by side.</td></tr>
+    <tr><td>the <code>(</code> at position 4</td><td>the <code>)</code> at position 5</td><td>Same kind, and they sit side by side.</td></tr>
+    <tr><td>the <code>[</code> at position 3</td><td>the <code>]</code> at position 6</td><td>Same kind. The only thing between them is the finished pair at positions 4 and 5.</td></tr>
+    <tr><td>the <code>{</code> at position 0</td><td>the <code>}</code> at position 7</td><td>Same kind. Everything between them is already in finished pairs.</td></tr>
+  </table>
+  <p>Every opener has a closer of its own kind, and no two pairs cross. So the answer is <code>YES</code>.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the right brackets, in the wrong order</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>([)]</pre></div>
+      <div><b>Output</b><pre>NO</pre></div>
+    </div>
+    <p>There is one <code>(</code>, one <code>[</code>, one <code>)</code> and one <code>]</code>. The counts look fine, so walk through it:</p>
+    <ul>
+      <li>The <code>(</code> at position 0 opens. Then the <code>[</code> at position 1 opens.</li>
+      <li>The <code>)</code> at position 2 arrives. The bracket opened last is the <code>[</code>, and it must be closed first.</li>
+      <li>But a <code>)</code> cannot close a <code>[</code>. The two pairs cross each other.</li>
+    </ul>
+    <p class="why"><b>Why NO?</b> Having one closer for every opener is not enough. The newest open bracket must be closed first, and here it is not.</p>
+
+    <p class="ex-title"><b>Example 3: an opener that is never closed</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>(()</pre></div>
+      <div><b>Output</b><pre>NO</pre></div>
+    </div>
+    <ul>
+      <li>The <code>(</code> at position 0 opens. The <code>(</code> at position 1 opens.</li>
+      <li>The <code>)</code> at position 2 closes the newest one, the <code>(</code> at position 1. That pair is fine.</li>
+      <li>The string ends. The <code>(</code> at position 0 is still open.</li>
+    </ul>
+    <p class="why"><b>Why NO?</b> Nothing went wrong while reading, but one opener never got its closer. A balanced string must leave nothing open at the end.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>A string can go wrong in exactly three ways:</p>
+  <p>Before any trick, see what "the bracket opened last is closed first" means. In <code>{()}</code>, the <code>(</code> was opened after the <code>{</code>. So the <code>(</code> must close before the <code>{</code> does.</p>
+  <p>A string can go wrong in exactly three ways. Here is one small string for each:</p>
   <table class="mini">
     <tr><th>String</th><th>What goes wrong</th></tr>
-    <tr><td><code>([)]</code></td><td><code>)</code> arrives, but the newest open bracket is <code>[</code>. Wrong partner.</td></tr>
-    <tr><td><code>())</code></td><td>The last <code>)</code> arrives when nothing is open. Nobody to close.</td></tr>
-    <tr><td><code>(()</code></td><td>The string ends while one <code>(</code> is still open. Never closed.</td></tr>
+    <tr><td><code>([)]</code></td><td>The <code>)</code> arrives, but the newest open bracket is the <code>[</code>. Wrong partner.</td></tr>
+    <tr><td><code>())</code></td><td>The second <code>)</code> arrives when nothing is open. There is nobody to close.</td></tr>
+    <tr><td><code>(()</code></td><td>The string ends while one <code>(</code> is still open. It was never closed.</td></tr>
   </table>
+  <p>If none of these three happens, the string is balanced.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"balanced", "matching brackets"</span><span class="tech">keep the open brackets, close the newest first</span></li>
-    <li><span class="clue">"last opened is closed first"</span><span class="tech">last in, first out: a <a href="#concept-stack">Stack</a></span></li>
-    <li><span class="clue">length up to 10<sup>5</sup></span><span class="tech">one pass, O(n)</span></li>
+    <li><span class="clue">"balanced", "matching brackets"</span><span class="tech">remember which brackets are still open, and close the newest first</span></li>
+    <li><span class="clue">"last opened is closed first"</span><span class="tech">the newest item comes out first: a <a href="#concept-stack">Stack</a></span></li>
+    <li><span class="clue">length up to 1 lakh</span><span class="tech">read the string once, from left to right</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan uses what the "Why YES?" table did by hand: a pair like <code>()</code> sitting side by side is always a correct, finished pair. So delete it and look again.</p>
   <ol class="steps">
-    <li>Delete every side-by-side pair <code>()</code>, then <code>[]</code>, then <code>{}</code>. A pair sitting side by side is always a correct, finished pair.</li>
-    <li>Deleting it can bring a new pair side by side, so repeat until a whole round deletes nothing.</li>
+    <li>Delete every side-by-side pair <code>()</code>, then every <code>[]</code>, then every <code>{}</code>.</li>
+    <li>Deleting a pair can bring two other brackets side by side, so repeat until a whole round deletes nothing.</li>
     <li>If nothing is left, print <code>YES</code>. If something is left, print <code>NO</code>.</li>
   </ol>
   <table class="mini">
     <tr><th>Start</th><th>After deleting <code>()</code></th><th>After deleting <code>[]</code></th><th>After deleting <code>{}</code></th><th>Answer</th></tr>
     <tr><td><code>{()[()]}</code></td><td><code>{[]}</code></td><td><code>{}</code></td><td>empty</td><td>YES</td></tr>
-    <tr><td><code>([)]</code></td><td><code>([)]</code></td><td><code>([)]</code></td><td><code>([)]</code></td><td>NO</td></tr>
+    <tr><td><code>([)]</code></td><td><code>([)]</code></td><td><code>([)]</code></td><td><code>([)]</code></td><td>NO: nothing could be deleted</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: <code>((((…))))</code> loses only one pair per round. For n = 10<sup>5</sup> that is about 5 &times; 10<sup>9</sup> steps, around 50 seconds at 10<sup>8</sup> steps a second. Fine for partial marks.</p>
+  <p>Too slow for the limits. Take 50,000 <code>(</code> followed by 50,000 <code>)</code>. Only the middle pair sits side by side, so each round deletes just one pair.</p>
+  <p>That is 50,000 rounds, each reading up to 1 lakh brackets: about 5 &times; 10<sup>9</sup> steps. Java does about 10<sup>8</sup> steps a second, so around 50 seconds. It still earns marks on short strings.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> when a closer arrives, which opener must it close? Always the one opened <b>most recently</b> that is still open. The brute force rescans the whole string again and again to find pairs.</p>
-  <p>Instead, we keep the open brackets in a pile called a <b>stack</b>. The newest one is on top, so a closer only has to check the top.</p>
+  <p>The brute force reads the whole string again and again to find pairs. The smart idea is to read it once and remember only the openers that are still waiting. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at which opener each closer closes.</b> Read the sample from left to right. Each time a closer arrives, list the openers that are still open at that moment, oldest first:</p>
+  <table class="mini">
+    <tr><th>The closer</th><th>Openers still open just before it (oldest first)</th><th>The opener it closes</th></tr>
+    <tr><td><code>)</code> at position 2</td><td>the <code>{</code> at position 0, the <code>(</code> at position 1</td><td>the <code>(</code> at position 1: the newest</td></tr>
+    <tr><td><code>)</code> at position 5</td><td>the <code>{</code> at position 0, the <code>[</code> at position 3, the <code>(</code> at position 4</td><td>the <code>(</code> at position 4: the newest</td></tr>
+    <tr><td><code>]</code> at position 6</td><td>the <code>{</code> at position 0, the <code>[</code> at position 3</td><td>the <code>[</code> at position 3: the newest</td></tr>
+    <tr><td><code>}</code> at position 7</td><td>the <code>{</code> at position 0</td><td>the <code>{</code> at position 0: the newest</td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> Every closer closes the <b>newest</b> opener that is still open. It never needs to look at the older ones.</p>
+  <p>If the newest open bracket is the wrong kind, the string is broken. In <code>([)]</code>, the <code>)</code> finds the <code>[</code> as the newest, so the answer is <code>NO</code>.</p>
+
+  <p><b>Step 3. The rule.</b> Keep a list of the openers still waiting. New openers go on the end, and a closer looks only at the end. A closer is fine only when:</p>
+  <div class="formula">something is still open  AND  the newest open bracket is the same kind as the closer</div>
+  <p>A list used like this is called a <b>stack</b>. Think of a pile of plates: you put a plate on top, and you take a plate from the top. The newest one always comes out first.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li>Make an empty list <code>stack</code>. It holds the openers still waiting for a partner. Its top is <code>stack[-1]</code>, the last item (Java: <code>stack.peek()</code>).</li>
-    <li>Make the map <code>partner</code>. <code>partner[')']</code> is <code>'('</code>: the opener that this closer needs.</li>
-    <li>Read the brackets from left to right. An opener <code>( [ {</code> is put on top of the stack (a <b>push</b>).</li>
+    <li>Make an empty list <code>stack</code>. It holds the openers still waiting for a partner. Its top, the newest one, is <code>stack[-1]</code>: the last item (Java: <code>stack.peek()</code>).</li>
+    <li>Make the map <code>partner</code>. <code>partner[')']</code> is <code>'('</code>: the opener that this closer needs. Likewise <code>partner[']']</code> is <code>'['</code>.</li>
+    <li>Read the brackets from left to right. An opener <code>( [ {</code> is put on top of the stack. This is called a <b>push</b>.</li>
     <li>A closer when the stack is empty: nothing is open, so the answer is <code>NO</code>.</li>
     <li>A closer whose partner is not on top: the pairs cross, so the answer is <code>NO</code>.</li>
-    <li>Otherwise take the top off the stack (a <b>pop</b>). This pair is done.</li>
+    <li>Otherwise, take the top off the stack. This is called a <b>pop</b>. That pair is finished.</li>
     <li>At the end, the answer is <code>YES</code> only if the stack is empty. A leftover opener was never closed.</li>
   </ol>
-  <p>The stack after each bracket of the sample, top on the right:</p>
+  <p>Here is the stack after each bracket of the sample. The top of the stack is on the right.</p>
   <table class="mini">
     <tr><th>Position</th><th>Bracket</th><th>What the code does</th><th>Stack after it</th></tr>
-    <tr><td>0</td><td><code>{</code></td><td>opener: push</td><td><code>{</code></td></tr>
-    <tr><td>1</td><td><code>(</code></td><td>opener: push</td><td><code>{ (</code></td></tr>
-    <tr><td>2</td><td><code>)</code></td><td>needs <code>(</code>, the top is <code>(</code>: pop</td><td><code>{</code></td></tr>
-    <tr><td>3</td><td><code>[</code></td><td>opener: push</td><td><code>{ [</code></td></tr>
-    <tr><td>4</td><td><code>(</code></td><td>opener: push</td><td><code>{ [ (</code></td></tr>
-    <tr><td>5</td><td><code>)</code></td><td>needs <code>(</code>, the top is <code>(</code>: pop</td><td><code>{ [</code></td></tr>
-    <tr><td>6</td><td><code>]</code></td><td>needs <code>[</code>, the top is <code>[</code>: pop</td><td><code>{</code></td></tr>
-    <tr><td>7</td><td><code>}</code></td><td>needs <code>{</code>, the top is <code>{</code>: pop</td><td>empty</td></tr>
+    <tr><td>0</td><td><code>{</code></td><td>an opener: push it</td><td><code>{</code></td></tr>
+    <tr><td>1</td><td><code>(</code></td><td>an opener: push it</td><td><code>{ (</code></td></tr>
+    <tr><td>2</td><td><code>)</code></td><td>it needs <code>(</code>, and the top is <code>(</code>: pop</td><td><code>{</code></td></tr>
+    <tr><td>3</td><td><code>[</code></td><td>an opener: push it</td><td><code>{ [</code></td></tr>
+    <tr><td>4</td><td><code>(</code></td><td>an opener: push it</td><td><code>{ [ (</code></td></tr>
+    <tr><td>5</td><td><code>)</code></td><td>it needs <code>(</code>, and the top is <code>(</code>: pop</td><td><code>{ [</code></td></tr>
+    <tr><td>6</td><td><code>]</code></td><td>it needs <code>[</code>, and the top is <code>[</code>: pop</td><td><code>{</code></td></tr>
+    <tr><td>7</td><td><code>}</code></td><td>it needs <code>{</code>, and the top is <code>{</code>: pop</td><td>empty</td></tr>
   </table>
-  <p>The stack is empty at the end, so the code prints <code>YES</code>.</p>
-  <div class="callout tip"><b>Why check only the top?</b> In <code>([)]</code>, the <code>)</code> at position 2 arrives while the top is <code>[</code>. The <code>[</code> was opened after the <code>(</code>, so it must close first. The top does not match, so <code>NO</code>.</div>
+  <p>The stack is empty at the end, so the code prints <code>YES</code>, the same as the brute force.</p>
+  <div class="callout tip"><b>One more case: <code>([)]</code></b> After positions 0 and 1 the stack is <code>( [</code>. The <code>)</code> at position 2 needs a <code>(</code>, but the top is <code>[</code>. The top does not match, so the code prints <code>NO</code> right there.</div>
   <div class="callout note"><b>A version reported from InfyTQ</b> Some versions ask for the <b>position</b> where the order breaks. Run the same loop and print the position where the code would decide <code>NO</code>.</div>
 </section>
 
@@ -101,17 +160,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What is <code>stack[-1]</code>?</b> Position &minus;1 means the last item of a Python list. We push at the end, so the last item is the newest opener: the top.</p>
-  <p><b>Why test "is the stack empty?" first?</b> <code>or</code> (Java <code>||</code>) stops at the first true part. For <code>)(</code> the stack is empty, so the code never reads a top that does not exist.</p>
-  <p><b>What is <code>balanced</code> for?</b> It starts true and becomes false at the first problem. <code>break</code> then leaves the loop, and we print once at the end.</p>
+  <p><b>What is <code>stack[-1]</code>?</b> Position &minus;1 means the last item of a Python list. We push onto the end, so the last item is the newest opener: the top.</p>
+  <p><b>Why test "is the stack empty?" first?</b> <code>or</code> (Java <code>||</code>) stops at the first part that is true. For <code>)(</code> the stack is empty, so the code never tries to read a top that does not exist.</p>
+  <p><b>What is <code>balanced</code> for?</b> It starts as true and becomes false at the first problem. Then <code>break</code> leaves the loop early, and we print once at the end.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Reading the top of an empty stack.</b> <code>)(</code> starts with a closer: check for empty first.</li>
-    <li><b>Forgetting the final check.</b> <code>(((</code> never fails inside the loop, but three openers are left.</li>
-    <li><b>Counting instead of stacking.</b> <code>([)]</code> has one of each bracket but is <code>NO</code>.</li>
-    <li><b>Stray spaces.</b> Strip the line so a space or <code>\r</code> is not read as a bracket.</li>
+    <li>Reading the top of an empty stack. The string <code>)(</code> starts with a closer, so check that the stack is not empty first.</li>
+    <li>Forgetting the check at the end. <code>(((</code> never fails inside the loop, but three openers are left, so the answer is <code>NO</code>.</li>
+    <li>Only counting brackets. <code>([)]</code> has one closer for each opener, but the answer is <code>NO</code>.</li>
+    <li>Stray spaces. Strip the line, so a space or <code>\r</code> at the end is not read as a bracket.</li>
   </ul>
 </section>

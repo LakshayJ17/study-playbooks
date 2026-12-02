@@ -18,7 +18,7 @@ TRACE.register('platforms', {
     const A = 'arrivals (sorted)', D = 'departures (sorted)';
 
     frames.push({
-      note: 'First we sort <code>arrivals</code> and <code>departures</code> separately. We only need the order of the events, not which train is which. <code>platforms</code> = trains at the station now. <code>best</code> = the most we have needed so far.',
+      note: `There are ${n} trains. Each one needs a platform from the minute it arrives until the minute it leaves, and we want the most trains standing in the station at the same moment. First we sort the arrival times into one list and the departure times into another. We do not need to know which train is which: a counter only cares that <b>some</b> train arrives or leaves. <code>platforms</code> = trains in the station now; <code>best</code> = the most trains we have seen in at once.`,
       arrays: [
         { label: A, values: [...arrivals] },
         { label: D, values: [...departures] }
@@ -35,7 +35,7 @@ TRACE.register('platforms', {
         arrivedCls[i] = 'ok';
         const newBest = platforms > best;
         best = Math.max(best, platforms);
-        note = `Next arrival ${arrivals[i]} &le; next departure ${departures[j]}, so the next event is a train <b>arriving</b> at ${clock(arrivals[i])}. platforms goes up to ${platforms}.${newBest ? ` That is a new highest, so best = ${best}.` : ''} Move i to the next arrival.`;
+        note = `The next arrival is ${arrivals[i]} and the next departure is ${departures[j]}. ${arrivals[i]} is not later than ${departures[j]}, so the next event is a train <b>arriving</b> at ${clock(arrivals[i])}${arrivals[i] === departures[j] ? ' (on a tie the arrival goes first, because the leaving train still holds its platform in that minute)' : ''}. platforms goes up to ${platforms}.${newBest ? ` That is the most so far, so best = ${best}.` : ''} Move i on to the next arrival.`;
         frames.push({
           note,
           arrays: [
@@ -48,7 +48,7 @@ TRACE.register('platforms', {
       } else {
         platforms--;
         leftCls[j] = 'dim';
-        note = `Next arrival ${arrivals[i]} is later than next departure ${departures[j]}, so the next event is a train <b>leaving</b> at ${clock(departures[j])}. One platform becomes free: platforms drops to ${platforms}. Move j to the next departure.`;
+        note = `The next arrival is ${arrivals[i]} and the next departure is ${departures[j]}. The departure is earlier, so the next event is a train <b>leaving</b> at ${clock(departures[j])}. Its platform becomes free: platforms drops to ${platforms}. Move j on to the next departure.`;
         frames.push({
           note,
           arrays: [
@@ -62,7 +62,7 @@ TRACE.register('platforms', {
     }
 
     frames.push({
-      note: `Every train has arrived, so the loop stops. After the last arrival the count can only go down. platforms never went above ${best}, so print best = <b>${best}</b>.`,
+      note: `Every train has arrived, so the loop stops. Only departures are left, and they can only lower the count. The most trains in the station at once was ${best}, so the station needs best = <b>${best}</b> platform${best === 1 ? '' : 's'}.`,
       done: true,
       result: String(best),
       vars: { platforms, best }

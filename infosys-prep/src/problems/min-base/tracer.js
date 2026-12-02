@@ -19,7 +19,7 @@ TRACE.register('min-base', {
     }
 
     frames.push({
-      note: `Part 1: try every small base, where base &times; base &le; ${number}: base = 2 to ${Math.floor(Math.sqrt(number))}. In these bases ${number} has 3 or more digits, so all_same(number, base) checks the digits one by one.`,
+      note: `We want the smallest base in which ${number} is written with all digits the same. (To write a number in a base, divide by the base again and again; the remainders are the digits.) Part 1: try every small base, where base &times; base &le; ${number}, that is base 2 to ${Math.floor(Math.sqrt(number))}. In these bases ${number} has 3 or more digits, so all_same(number, base) checks them one by one.`,
       vars: { number, base: 2 }
     });
 
@@ -29,7 +29,7 @@ TRACE.register('min-base', {
       const cls = {};
       digits.forEach((digit, i) => { cls[i] = same ? 'ok' : (digit === digits[0] ? 'win' : 'bad'); });
       frames.push({
-        note: `base = ${base}: ${number} is written with the digits ${digits.join(' ')}. ` + (same ? 'All digits match. Found it.' : 'The digits differ, so all_same is false.'),
+        note: `base = ${base}: ${number} is written with the digits ${digits.join(' ')}. ` + (same ? 'All digits match, so this base works.' : 'The digits differ, so all_same is false and we try the next base.'),
         arrays: [{ label: `${number} in base ${base}`, values: digits, cls }],
         vars: { number, base }
       });
@@ -40,7 +40,7 @@ TRACE.register('min-base', {
     }
 
     frames.push({
-      note: `No small base worked. Part 2: in every bigger base ${number} has only 2 digits. Two equal digits "digit digit" mean ${number} = digit &times; (base + 1). So we try each digit that divides ${number}, with digit &times; digit &le; ${number}. Each gives base = ${number} / digit &minus; 1, allowed only if base &gt; digit. We start with best = ${number} &minus; 1 = ${number - 1}.`,
+      note: `No small base worked. Part 2: in every bigger base, ${number} has only 2 digits. Two equal digits "digit digit" mean ${number} = digit &times; base + digit = digit &times; (base + 1). So we try each digit that divides ${number} (with digit &times; digit &le; ${number}). Each one gives base = ${number} / digit &minus; 1, allowed only if the base is bigger than the digit. We start with best = ${number} &minus; 1 = ${number - 1}, where ${number} is written 1 1.`,
       vars: { number, best: number - 1 }
     });
     let best = number - 1;
@@ -50,7 +50,7 @@ TRACE.register('min-base', {
       const ok = base > digit;
       if (ok && base < best) best = base;
       frames.push({
-        note: `digit = ${digit} divides ${number}. base = ${number} / ${digit} &minus; 1 = ${base}. ` + (ok ? `base &gt; digit, so "${digit} ${digit}" in base ${base} is allowed, and best = ${best}.` : `base is not bigger than the digit ${digit}, so this base is not allowed.`),
+        note: `digit = ${digit} divides ${number}. base = ${number} / ${digit} &minus; 1 = ${base}. ` + (ok ? `The base is bigger than the digit, so "${digit} ${digit}" in base ${base} is allowed. best is the smaller of the old best and ${base}: best = ${best}.` : `The base ${base} is not bigger than the digit ${digit}, and a digit must be smaller than its base, so this base is not allowed.`),
         arrays: ok ? [{ label: `${number} in base ${base}`, values: [digit, digit], cls: { 0: 'ok', 1: 'ok' } }] : undefined,
         vars: { digit, base, best }
       });

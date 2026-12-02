@@ -30,7 +30,7 @@ TRACE.register('trapping-rain', {
       };
     }
 
-    frames.push(snap(`left = 0 starts at the left end and right = ${n - 1} at the right end. left_max and right_max (the tallest walls seen so far from each side) start at 0, and so does water. Each step, the lower side decides the water level, so we work on the lower side.`, null));
+    frames.push(snap(`The walls have heights ${h.join(', ')}, from left to right. We want the total water trapped on top of them. left = 0 starts at the left end and right = ${n - 1} at the right end. left_max and right_max (the tallest walls seen so far from each side) start at 0, and so does water. Each step, the lower side decides the water level, so we work on the lower side.`, null));
 
     while (left < right) {
       if (h[left] < h[right]) {

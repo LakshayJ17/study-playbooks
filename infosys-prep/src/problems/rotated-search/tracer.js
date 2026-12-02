@@ -37,14 +37,14 @@ TRACE.register('rotated-search', {
       if (numbers[i] > numbers[i + 1]) dropNote = `The drop is between ${numbers[i]} and ${numbers[i + 1]}. On each side of it the numbers are sorted.`;
     }
     frames.push({
-      note: `We look for target = ${target}. ${dropNote} The teal area (positions low to high) is where ${target} could still be: right now, the whole list.`,
+      note: `This is a sorted list that was cut at one point and turned. We want the position of target = ${target}, or -1 if it is not there, using about log n looks. ${dropNote} The teal area (positions low to high) is where ${target} could still be: right now, the whole list.`,
       arrays: [{ label: 'numbers', values: [...numbers], cls: cls(null), ptrs: ptrs(null) }],
       vars: { target, low, high, answer }
     });
 
     while (low <= high) {
       const mid = Math.floor((low + high) / 2);
-      let note = `mid = (${low} + ${high}) // 2 = ${mid}, and position ${mid} shows ${numbers[mid]}. `;
+      let note = `The search area is positions ${low} to ${high}. Its middle is mid = (${low} + ${high}) // 2 = ${mid}, and position ${mid} holds ${numbers[mid]}. `;
       if (numbers[mid] === target) {
         answer = mid;
         const c = cls(null);
@@ -59,7 +59,7 @@ TRACE.register('rotated-search', {
       let c, p = ptrs(mid);
       if (numbers[low] <= numbers[mid]) {
         c = cls(mid, low, mid);
-        note += `It is not ${target}. numbers[low] = ${numbers[low]} is at most numbers[mid] = ${numbers[mid]}, so the left half ${numbers[low]} .. ${numbers[mid]} has no drop. It is sorted (dashed outline). `;
+        note += `It is not ${target}. numbers[low] = ${numbers[low]} is at most numbers[mid] = ${numbers[mid]}, so the left half, from ${numbers[low]} up to ${numbers[mid]}, has no drop. It is sorted (dashed outline), so its first number is its smallest and its last is its biggest. `;
         if (numbers[low] <= target && target < numbers[mid]) {
           note += `${target} lies between ${numbers[low]} and ${numbers[mid]}, so it can only be in this left half. Keep it: high = ${mid - 1}.`;
           high = mid - 1;
@@ -69,7 +69,7 @@ TRACE.register('rotated-search', {
         }
       } else {
         c = cls(mid, mid, high);
-        note += `It is not ${target}. numbers[low] = ${numbers[low]} is bigger than numbers[mid] = ${numbers[mid]}, so the drop is in the left half. That means the right half ${numbers[mid]} .. ${numbers[high]} is sorted (dashed outline). `;
+        note += `It is not ${target}. numbers[low] = ${numbers[low]} is bigger than numbers[mid] = ${numbers[mid]}, so the drop is in the left half. There is only one drop, so the right half, from ${numbers[mid]} up to ${numbers[high]}, is sorted (dashed outline). `;
         if (numbers[mid] < target && target <= numbers[high]) {
           note += `${target} lies between ${numbers[mid]} and ${numbers[high]}, so it can only be in this right half. Keep it: low = ${mid + 1}.`;
           low = mid + 1;

@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers and a <code>limit</code>. For a number <code>x</code>, <mark class="clue" data-hint="→ XOR inside a sum: split the sum bit by bit (Bits).">XorSum(x) = (x ^ first number) + (x ^ second number) + ... + (x ^ last number)</mark>. Here <code>^</code> is XOR.</p>
+  <p>You get <code>n</code> numbers and a <code>limit</code>. For a number <code>x</code>, <mark class="clue" data-hint="→ XOR inside a sum: split the sum bit by bit (Bits).">XorSum(x) = (x ^ first number) + (x ^ second number) + ... + (x ^ last number)</mark>.</p>
+  <p>Here <code>^</code> is <b>XOR</b>, a way to combine two numbers digit by digit in binary. It is explained in "Understand it". For now, two examples: 4 ^ 1 = 5 and 4 ^ 6 = 2.</p>
   <p><mark class="clue" data-hint="→ x capped by limit: build x bit by bit, staying at or below limit.">Pick <code>x</code> from 0 to <code>limit</code></mark> to make XorSum(x) as large as possible. Print that largest sum.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many numbers) and <code>limit</code> (the largest value <code>x</code> may take). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>).</li>
@@ -18,40 +19,81 @@
     <tr><td>7</td><td><code>limit</code></td><td><code>x</code> may be 0, 1, 2, ..., 7</td></tr>
     <tr><td>1 6 3</td><td><code>numbers</code></td><td>the first number is 1, the second 6, the last 3</td></tr>
   </table>
-  <p class="why"><b>Why 14?</b> Take x = 4: 4 ^ 1 = 5, 4 ^ 6 = 2, 4 ^ 3 = 7, and 5 + 2 + 7 = 14. No x from 0 to 7 does better.</p>
+  <p class="why"><b>Why 14?</b> There are only 8 choices for x here, so try them all:</p>
+  <table class="mini">
+    <tr><th><code>x</code></th><th>x ^ 1</th><th>x ^ 6</th><th>x ^ 3</th><th>XorSum(x)</th></tr>
+    <tr><td>0</td><td>1</td><td>6</td><td>3</td><td>10</td></tr>
+    <tr><td>1</td><td>0</td><td>7</td><td>2</td><td>9</td></tr>
+    <tr><td>2</td><td>3</td><td>4</td><td>1</td><td>8</td></tr>
+    <tr><td>3</td><td>2</td><td>5</td><td>0</td><td>7</td></tr>
+    <tr><td>4</td><td>5</td><td>2</td><td>7</td><td><b>14</b></td></tr>
+    <tr><td>5</td><td>4</td><td>3</td><td>6</td><td>13</td></tr>
+    <tr><td>6</td><td>7</td><td>0</td><td>5</td><td>12</td></tr>
+    <tr><td>7</td><td>6</td><td>1</td><td>4</td><td>11</td></tr>
+  </table>
+  <p>The largest sum is 14, at x = 4. Notice that the biggest allowed x, 7, is not the best choice.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: x can only be 0</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2 0
+5 3</pre></div>
+      <div><b>Output</b><pre>8</pre></div>
+    </div>
+    <p>The limit is 0, so x must be 0. XOR with 0 changes nothing: 0 ^ 5 = 5 and 0 ^ 3 = 3.</p>
+    <p class="why"><b>Why 8?</b> The only choice gives 5 + 3 = 8.</p>
+
+    <p class="ex-title"><b>Example 3: the limit is what stops us</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 5
+0 0 0</pre></div>
+      <div><b>Output</b><pre>15</pre></div>
+    </div>
+    <p>All three numbers are 0, so each XOR is just x itself, and XorSum(x) = x + x + x = 3 &times; x.</p>
+    <ul>
+      <li>A bigger x always gives a bigger sum here.</li>
+      <li>x may be at most 5, so the best is x = 5.</li>
+    </ul>
+    <p class="why"><b>Why 15?</b> 3 &times; 5 = 15. Here x = limit itself is the best choice, so it must always be tried.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>XOR works on each bit separately: a bit of the result is 1 when the two bits differ. So we can study one bit column at a time. Bit <code>bit</code> is worth 2<sup>bit</sup>.</p>
-  <ul>
-    <li>Let <code>ones[bit]</code> = how many numbers have a 1 in that column.</li>
-    <li>If x has a 0 there, those <code>ones[bit]</code> numbers give 2<sup>bit</sup> each.</li>
-    <li>If x has a 1 there, the other <code>n &minus; ones[bit]</code> numbers give 2<sup>bit</sup> each instead.</li>
-  </ul>
+  <p>Every number can be written in <b>binary</b>, with only the digits 0 and 1. Each binary digit is called a <b>bit</b>.</p>
+  <p>From the right, the bits are worth 1, 2, 4, 8 and so on. We call them bit 0, bit 1, bit 2, ...</p>
+  <table class="mini">
+    <tr><th>Number</th><th>Binary</th><th>Because</th></tr>
+    <tr><td>4</td><td>100</td><td>4</td></tr>
+    <tr><td>6</td><td>110</td><td>4 + 2</td></tr>
+    <tr><td>3</td><td>011</td><td>2 + 1</td></tr>
+  </table>
+  <p><b>XOR</b> compares two numbers bit by bit. Where the bits differ, the result has a 1. Where they match, a 0.</p>
+  <table class="mini">
+    <tr><th>XOR</th><th>In binary</th><th>Result</th></tr>
+    <tr><td>4 ^ 1</td><td>100 ^ 001 = 101</td><td>5</td></tr>
+    <tr><td>4 ^ 6</td><td>100 ^ 110 = 010</td><td>2</td></tr>
+    <tr><td>4 ^ 3</td><td>100 ^ 011 = 111</td><td>7</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">XOR inside a sum</span><span class="tech">split the sum by <a href="#concept-bits">bits</a></span></li>
-    <li><span class="clue">"0 &le; x &le; limit"</span><span class="tech">copy limit's top bits, then drop below it at one bit</span></li>
+    <li><span class="clue">"0 &le; x &le; limit"</span><span class="tech">a smaller x matches limit's bits from the left, then has a 0 where limit has a 1</span></li>
     <li><span class="clue">limit up to 10<sup>9</sup></span><span class="tech">only about 32 candidates to check</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 14?" table did by hand: try every x.</p>
   <ol class="steps">
     <li>Try every <code>x</code> from 0 to <code>limit</code>.</li>
     <li>Add up <code>x ^ number</code> for every number: that is XorSum(x).</li>
     <li>Keep the largest sum in <code>best</code>.</li>
   </ol>
-  <table class="mini">
-    <tr><th><code>x</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
-    <tr><th>XorSum(x)</th><td>10</td><td>9</td><td>8</td><td>7</td><td><b>14</b></td><td>13</td><td>12</td><td>11</td></tr>
-  </table>
-  <p>The largest is 14, at x = 4.</p>
+  <p>On the sample it fills the 8 rows of the "Why" table and keeps 14.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(limit &times; n)</span><span>Space: O(1)</span></p>
   <p>Too slow for the limits: limit = 10<sup>9</sup> and n = 10<sup>5</sup> give 10<sup>14</sup> steps. Even at 10<sup>8</sup> steps a second that is about 12 days. It is fine only when <code>limit</code> is tiny.</p>
@@ -59,15 +101,36 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> do we really need to try a billion values of x? No. Each bit column of x can be scored on its own, and only about 32 values of x can be the best one.</p>
-  <p>Any x below <code>limit</code> copies limit's bits from the top, then puts a 0 where limit has a 1. Below that bit, it is free to choose the best bits.</p>
+  <p>The brute force tries up to a billion values of x. Here is how to discover that only about 32 of them matter, using the sample.</p>
+
+  <p><b>Step 1. Split the sum into bit columns.</b> Take x = 4 (binary 100). Write each XOR in binary, one below the other:</p>
+  <table class="mini">
+    <tr><th></th><th>bit 2 (worth 4)</th><th>bit 1 (worth 2)</th><th>bit 0 (worth 1)</th></tr>
+    <tr><th>4 ^ 1 = 5</th><td>1</td><td>0</td><td>1</td></tr>
+    <tr><th>4 ^ 6 = 2</th><td>0</td><td>1</td><td>0</td></tr>
+    <tr><th>4 ^ 3 = 7</th><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th>1s in the column</th><td>2, worth 2 &times; 4 = 8</td><td>2, worth 2 &times; 2 = 4</td><td>2, worth 2 &times; 1 = 2</td></tr>
+  </table>
+  <p>8 + 4 + 2 = 14, the same as 5 + 2 + 7. So the sum can be added up one column at a time.</p>
+
+  <p><b>Step 2. What you notice.</b> In each column, a result has a 1 exactly where the number's bit differs from x's bit.</p>
+  <p>So a column's value depends only on x's bit there, and on how many numbers have a 1 there.</p>
+  <p>Call that count <code>ones[bit]</code>. Then each column can be scored on its own.</p>
+
+  <p><b>Step 3. The rule.</b></p>
+  <div class="formula">column worth  =  ones[bit] &times; 2<sup>bit</sup>  if x has 0 there,   or   (n &minus; ones[bit]) &times; 2<sup>bit</sup>  if x has 1 there</div>
+  <p>With no limit, pick the better side in every column. Call that x <code>ideal</code>. But <code>ideal</code> may be bigger than <code>limit</code>.</p>
+  <p>Any x smaller than <code>limit</code> matches limit's bits from the left, then has a 0 where limit has a 1. After that bit, x is already smaller, so its lower bits are free: take ideal's.</p>
+  <p>That gives at most one candidate for each 1 in <code>limit</code>, plus x = limit itself.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
-    <li>For each bit from 0 to 30, count <code>ones[bit]</code>.</li>
-    <li><code>xor_sum(x)</code> (Java: <code>xorSum</code>) scores any x in 31 steps: for each bit, add <code>(n &minus; ones[bit]) &lt;&lt; bit</code> if x has that bit, else <code>ones[bit] &lt;&lt; bit</code>.</li>
+    <li>For each bit from 0 to 30, count <code>ones[bit]</code>. Numbers up to 10<sup>9</sup> fit in 31 bits, so that covers them all.</li>
+    <li><code>xor_sum(x)</code> (Java: <code>xorSum</code>) scores any x in 31 steps, with the rule from Step 3. In code, <code>&lt;&lt; bit</code> means "times 2<sup>bit</sup>".</li>
     <li><code>ideal</code> = the best x if there were no limit: its bit is 1 where <code>n &minus; ones[bit] &gt; ones[bit]</code>.</li>
     <li>Start with <code>best = xor_sum(limit)</code>: x = limit itself is allowed.</li>
     <li>For each bit where <code>limit</code> has a 1: <code>high</code> = limit's bits above it (this bit becomes 0), and <code>low</code> = ideal's bits below it.</li>
-    <li><code>high | low</code> is below <code>limit</code>, so try it: <code>best = max(best, xor_sum(high | low))</code>. Print <code>best</code>.</li>
+    <li>Join them into one x: <code>high | low</code> (a bit is 1 if it is 1 in either). It is below <code>limit</code>, so try it: <code>best = max(best, xor_sum(high | low))</code>. Print <code>best</code>.</li>
   </ol>
   <p>Sample in binary: the numbers are 001, 110, 011, and n = 3.</p>
   <table class="mini">
@@ -101,7 +164,7 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk the bits from the top with two bests.</b> <code>equal</code> = best sum while x still copies <code>limit</code>. <code>below</code> = the best sum once x is already smaller; it takes the bigger gain at every bit.</p>
+  <p><b>Way 2: walk the bits from the top with two bests (advanced, optional).</b> <code>equal</code> = best sum while x still copies <code>limit</code>. <code>below</code> = the best sum once x is already smaller; it takes the bigger gain at every bit.</p>
   <p>At a bit where limit has 1, an x that was equal may put 0 and move to below.</p>
   <p class="cx"><span>Time: O(31 &middot; n)</span><span>Space: O(31)</span></p>
   <table class="mini">
@@ -115,7 +178,7 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How is <code>high</code> made?</b> <code>(limit &gt;&gt; (bit + 1)) &lt;&lt; (bit + 1)</code> shifts the low bits out and back in as zeros. For bit 1, 111 becomes 100.</p>
+  <p><b>How is <code>high</code> made?</b> <code>limit &gt;&gt; 2</code> drops the last 2 binary digits: 111 becomes 1. Then <code>&lt;&lt; 2</code> puts two 0 digits back: 100. That is <code>high</code> for bit 1.</p>
   <p><b>Why is <code>high | low</code> always allowed?</b> It matches <code>limit</code> above the bit and has 0 where <code>limit</code> has 1. That alone makes it smaller, whatever the bits below are.</p>
 </section>
 

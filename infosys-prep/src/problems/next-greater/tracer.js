@@ -31,23 +31,23 @@ TRACE.register('next-greater', {
       };
     }
 
-    frames.push(snap('answer starts as all -1 ("no bigger number yet"). The stack of waiting positions is empty. Teal boxes will mean "still waiting for a bigger number".', null));
+    frames.push(snap(`For each number in ${numbers.join(' ')}, we want the first bigger number to its right, or -1. Instead of looking right, each number waits until a bigger one arrives. answer starts as all -1 ("no bigger number yet"). The stack holds the positions still waiting; it starts empty. Teal boxes mean "still waiting".`, null));
 
     for (let i = 0; i < n; i++) {
-      frames.push(snap(`Position ${i}: the number ${numbers[i]} arrives. Check the top of the stack.`, i));
+      frames.push(snap(`Position ${i}: the number ${numbers[i]} arrives. It may be the answer for numbers still waiting, so check the top of the stack (the newest waiting number).`, i));
       while (stack.length && numbers[stack[stack.length - 1]] < numbers[i]) {
         const top = stack.pop();
         answer[top] = numbers[i];
         answered[top] = true;
-        frames.push(snap(`The top of the stack is position ${top}, which holds ${numbers[top]} &lt; ${numbers[i]}. So ${numbers[i]} is its next greater number: pop ${top} and set answer[${top}] = ${numbers[i]}.`, i));
+        frames.push(snap(`The top of the stack is position ${top}, which holds ${numbers[top]}. That is smaller than ${numbers[i]}, so ${numbers[i]} is the first bigger number after it: take position ${top} off the stack and set answer[${top}] = ${numbers[i]}.`, i));
       }
       if (stack.length) {
         const top = stack[stack.length - 1];
         stack.push(i);
-        frames.push(snap(`The top of the stack is position ${top}, which holds ${numbers[top]}, not smaller than ${numbers[i]}, so we stop popping. Push position ${i}: ${numbers[i]} now waits for its own bigger number.`, i));
+        frames.push(snap(`The top of the stack is position ${top}, which holds ${numbers[top]}. That is not smaller than ${numbers[i]}, so we stop: older waiting numbers are even bigger. Put position ${i} on the stack: ${numbers[i]} now waits for its own bigger number.`, i));
       } else {
         stack.push(i);
-        frames.push(snap(`The stack is empty. Push position ${i}: ${numbers[i]} now waits for its own bigger number.`, i));
+        frames.push(snap(`The stack is empty, so nobody else is waiting. Put position ${i} on the stack: ${numbers[i]} now waits for its own bigger number.`, i));
       }
     }
 

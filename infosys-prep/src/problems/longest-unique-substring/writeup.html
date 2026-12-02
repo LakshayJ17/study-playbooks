@@ -1,8 +1,8 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a string <code>text</code> of lowercase letters. Find the <mark class="clue" data-hint="→ Longest block of neighbours: a Sliding Window that grows and shrinks.">longest <b>substring</b> (a block of neighbouring letters)</mark> in which <mark class="clue" data-hint="→ No repeats allowed: count each letter inside the window.">no letter appears twice</mark>. Print its length.</p>
+  <p>You get a string <code>text</code> of lowercase letters. Find the <mark class="clue" data-hint="→ Longest block of neighbours: a Sliding Window that grows and shrinks.">longest <b>block</b> of neighbouring letters</mark> (also called a <b>substring</b>) in which <mark class="clue" data-hint="→ No repeats allowed: count each letter inside the window.">no letter appears twice</mark>. Print its length.</p>
   <ul>
-    <li><b>Input:</b> one line, <code>text</code> (lowercase letters, no spaces). <b>Output:</b> one number, the length of that longest piece.</li>
+    <li><b>Input:</b> one line, <code>text</code> (lowercase letters, no spaces). <b>Output:</b> one number, the length of that longest block.</li>
     <li><b>Limits:</b> <mark class="clue" data-hint="→ 1 lakh letters: one pass, O(n).">1 to 10<sup>5</sup> letters</mark>.</li>
   </ul>
   <div class="sample">
@@ -17,26 +17,64 @@
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
     <tr><th>Letter</th><td>p</td><td>r</td><td>o</td><td>g</td><td>r</td><td>a</td><td>m</td><td>m</td><td>i</td><td>n</td><td>g</td></tr>
   </table>
-  <p class="why"><b>Why 5?</b> ogram (positions 2 to 6) has five different letters. Every longer block repeats a letter: rogram has two r's, and ogramm has two m's.</p>
+  <p class="why"><b>Why 5?</b> Check some blocks:</p>
+  <table class="mini">
+    <tr><th>Block (positions)</th><th>Letters</th><th>A letter twice?</th><th>Length</th></tr>
+    <tr><td>0 to 3</td><td>prog</td><td>no</td><td>4</td></tr>
+    <tr><td>0 to 4</td><td>progr</td><td>yes: two r's</td><td>&ndash;</td></tr>
+    <tr><td>2 to 6</td><td>ogram</td><td>no</td><td><b>5</b></td></tr>
+    <tr><td>1 to 6</td><td>rogram</td><td>yes: two r's</td><td>&ndash;</td></tr>
+    <tr><td>2 to 7</td><td>ogramm</td><td>yes: two m's</td><td>&ndash;</td></tr>
+    <tr><td>7 to 10</td><td>ming</td><td>no</td><td>4</td></tr>
+  </table>
+  <p>ogram has five different letters. Growing it either way brings in a second r or a second m, so 5 is the longest.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: every letter is the same</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>aaaa</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>Any block of two neighbouring letters is aa, which repeats a. A single letter has nothing to repeat.</p>
+    <p class="why"><b>Why 1?</b> The best block is one letter long. The answer is never 0, because the text has at least one letter.</p>
+
+    <p class="ex-title"><b>Example 3: restarting after the repeat is wrong</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>dvdf</pre></div>
+      <div><b>Output</b><pre>3</pre></div>
+    </div>
+    <ul>
+      <li>dv (positions 0 to 1) has no repeat. Adding the d at position 2 repeats d.</li>
+      <li>A quick guess is to start again at that new d: df, length 2.</li>
+      <li>But we only need to drop the <i>old</i> d. Keep the v: vdf (positions 1 to 3) has three different letters.</li>
+    </ul>
+    <p class="why"><b>Why 3?</b> vdf is the longest block with no repeated letter. Restarting from the new d throws away the v for no reason.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>We look at one block at a time, called the <b>window</b>: the positions from <code>left</code> to <code>right</code>. "No letter twice" means every letter appears at most once inside the window.</p>
-  <p>Think of a caterpillar. Its head (<code>right</code>) eats one letter at a time. On a repeat, its tail (<code>left</code>) lets go from the back until the repeat is gone. Neither end ever moves backwards.</p>
+  <p>Before any trick, make sure the rules are clear. Here are four checks on the sample:</p>
+  <table class="mini">
+    <tr><th>Candidate</th><th>Allowed?</th><th>Why</th></tr>
+    <tr><td>ogram (positions 2 to 6)</td><td>yes</td><td>neighbouring letters, all different</td></tr>
+    <tr><td>progamin (picked from all over)</td><td>no</td><td>the letters are not next to each other in the text</td></tr>
+    <tr><td>ogramm (positions 2 to 7)</td><td>no</td><td>m appears twice</td></tr>
+    <tr><td>p (position 0 alone)</td><td>yes</td><td>one letter never repeats</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"substring", "longest ... such that"</span><span class="tech">a growing and shrinking <a href="#concept-sliding-window">Sliding Window</a></span></li>
-    <li><span class="clue">"no repeated character"</span><span class="tech">count each letter in the window</span></li>
+    <li><span class="clue">"substring", "longest ... such that"</span><span class="tech">a block whose two ends move forward, growing and shrinking: a <a href="#concept-sliding-window">Sliding Window</a></span></li>
+    <li><span class="clue">"no repeated character"</span><span class="tech">count each letter inside the block</span></li>
     <li><span class="clue">length up to 10<sup>5</sup></span><span class="tech">one pass, O(n)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 5?" table did by hand, but for every block.</p>
   <ol class="steps">
     <li>Try every start position <code>i</code>.</li>
     <li>From there, try every end position <code>j</code>, adding <code>text[j]</code> to a set <code>seen</code> (the letters of the block so far).</li>
@@ -49,7 +87,7 @@
     <tr><td>6</td><td>m</td><td>yes</td><td><b>5</b></td></tr>
     <tr><td>7</td><td>m</td><td>no: m is already in <code>seen</code></td><td>&ndash;</td></tr>
   </table>
-  <p>Total: the best block is 5 letters long, from position 2. No other start does better.</p>
+  <p>The best block is 5 letters long, from position 2. No other start does better.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
   <p>Too slow for the limits: 10<sup>5</sup> letters give about 5 &times; 10<sup>9</sup> blocks, around 50 seconds even in Java.</p>
@@ -58,29 +96,46 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> when the window hits a repeat, must we start over? The brute force starts over from every position.</p>
-  <p>No. Only the letter that just came in can be repeated. So we drop letters from the left until its old copy is gone, and carry on. Each end only moves forward.</p>
+  <p>The brute force starts over from every position. The smart idea keeps one block and only ever moves its two ends forward. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Read the letters one by one. After each, write the longest repeat-free block that ends with that letter.</b></p>
+  <table class="mini">
+    <tr><th>Position</th><th>New letter</th><th>Longest block ending here</th><th>Starts at</th></tr>
+    <tr><td>0 to 3</td><td>p, r, o, g</td><td>prog</td><td>0</td></tr>
+    <tr><td>4</td><td>r</td><td>ogr (the old r at position 1 must go)</td><td>2</td></tr>
+    <tr><td>5, 6</td><td>a, m</td><td>ogra, then <b>ogram</b></td><td>2</td></tr>
+    <tr><td>7</td><td>m</td><td>m (the old m at position 6 must go)</td><td>7</td></tr>
+    <tr><td>8 to 10</td><td>i, n, g</td><td>mi, min, ming (the old g at 3 is already out)</td><td>7</td></tr>
+  </table>
+
+  <p><b>Step 2. What we notice.</b> The start of the block never moves backwards: 0, 0, 0, 0, 2, 2, 2, 7, 7, 7, 7.</p>
+  <p>It moves only when the new letter is already inside the block, and then just far enough to push the old copy out. The rest of the block stays, like the v in Example 3.</p>
+
+  <p><b>Step 3. The rule.</b> Call the block the <b>window</b>, from position <code>left</code> to position <code>right</code>.</p>
+  <div class="formula">add the letter at right; while it appears twice, drop the letter at left and move left forward</div>
+  <p>Only the new letter can be repeated, because the window had no repeats before it came in. The window then holds <code>right &minus; left + 1</code> letters.</p>
+
+  <p><b>Step 4. The algorithm.</b> Think of a caterpillar. Its head (<code>right</code>) eats one letter at a time. On a repeat, its tail (<code>left</code>) lets go from the back until the repeat is gone.</p>
   <ol class="steps">
-    <li>Keep a window from <code>left</code> to <code>right</code> and a <code>count</code> for the letters inside it. <code>count[letter]</code> means: how many times this letter is in the window now. For example, <code>{p: 1, r: 1}</code> means one p and one r. Start with <code>left</code> = 0 and nothing counted.</li>
+    <li>Keep <code>count</code> for the letters in the window. <code>count[letter]</code> = how many times this letter is in the window now. For example, <code>{p: 1, r: 1}</code> means one p and one r. Start with <code>left</code> = 0 and nothing counted.</li>
     <li>Move <code>right</code> one step. Its letter comes in: <code>count[letter] += 1</code>.</li>
     <li><b>While</b> <code>count[letter] &gt; 1</code>, the window has a repeat: lower <code>count[text[left]]</code> by 1 and move <code>left</code> one step right.</li>
     <li>Now the window has no repeats. Its length is <code>right &minus; left + 1</code>; keep the biggest in <code>longest</code>.</li>
     <li>When <code>right</code> reaches the end, print <code>longest</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>right</code></th><th>Letter</th><th>Shrink?</th><th><code>left</code> after</th><th>Window</th><th>Length (right &minus; left + 1)</th><th><code>longest</code></th></tr>
-    <tr><td>0 to 3</td><td>p, r, o, g</td><td>no</td><td>0</td><td>prog</td><td>4</td><td>4</td></tr>
-    <tr><td>4</td><td>r</td><td>drop p, then r</td><td>2</td><td>ogr</td><td>3</td><td>4</td></tr>
-    <tr><td>5</td><td>a</td><td>no</td><td>2</td><td>ogra</td><td>4</td><td>4</td></tr>
-    <tr><td>6</td><td>m</td><td>no</td><td>2</td><td>ogram</td><td>5</td><td>5</td></tr>
-    <tr><td>7</td><td>m</td><td>drop o, g, r, a, m</td><td>7</td><td>m</td><td>1</td><td>5</td></tr>
-    <tr><td>8 to 10</td><td>i, n, g</td><td>no</td><td>7</td><td>ming</td><td>4</td><td>5</td></tr>
+    <tr><th><code>right</code></th><th>Letter</th><th>Letters dropped from the left</th><th><code>left</code> after</th><th>Window</th><th>Length (right &minus; left + 1)</th><th><code>longest</code></th></tr>
+    <tr><td>0 to 3</td><td>p, r, o, g</td><td>none</td><td>0</td><td>prog</td><td>4</td><td>4</td></tr>
+    <tr><td>4</td><td>r</td><td>p, then r</td><td>2</td><td>ogr</td><td>3</td><td>4</td></tr>
+    <tr><td>5</td><td>a</td><td>none</td><td>2</td><td>ogra</td><td>4</td><td>4</td></tr>
+    <tr><td>6</td><td>m</td><td>none</td><td>2</td><td>ogram</td><td>5</td><td>5</td></tr>
+    <tr><td>7</td><td>m</td><td>o, g, r, a, m</td><td>7</td><td>m</td><td>1</td><td>5</td></tr>
+    <tr><td>8 to 10</td><td>i, n, g</td><td>none</td><td>7</td><td>ming</td><td>4</td><td>5</td></tr>
   </table>
   <p>The answer is 5, the same as the brute force.</p>
   <div class="cells"><span>p</span><span>r</span><span class="ans">o</span><span class="ans">g</span><span class="ans">r</span><span class="ans">a</span><span class="ans">m</span><span>m</span><span>i</span><span>n</span><span>g</span></div>
   <div class="cells-cap">The best block, ogram: 5 different letters.</div>
-  <div class="callout tip"><b>Why <code>while</code> and not <code>if</code>?</b> At right = 4 the new r repeats the r at position 1. Dropping p (position 0) is not enough; that r must go too. So the window shrinks twice, from prog + r to ogr.</div>
-  <div class="callout note"><b>Why check only the new letter?</b> Before it came in, the window had no repeats. So only the new letter can now be there twice.</div>
+  <div class="callout tip"><b>Why <code>while</code> and not <code>if</code>?</b> At right = 4 the new r repeats the r at position 1. Dropping p (position 0) is not enough; that r must go too. So the window shrinks twice, from progr to ogr.</div>
 </section>
 
 <section class="part">
@@ -104,7 +159,7 @@
     <tr><td>7</td><td>m</td><td>6</td><td>max(2, 7) = 7</td><td>m</td></tr>
     <tr><td>10</td><td>g</td><td>3</td><td>max(7, 4) = 7 (no jump back)</td><td>ming</td></tr>
   </table>
-  <p>Total: <code>longest</code> = 5 again.</p>
+  <p><code>longest</code> = 5 again.</p>
   <div data-alt="1"></div>
 </section>
 

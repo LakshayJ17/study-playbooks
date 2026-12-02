@@ -1,9 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><code>n</code> gifts stand in a row, each with a <b>type</b> (a number). <mark class="clue" data-hint="→ Split a row into exactly k parts: a DP table by boxes and gifts.">Cut the row into <b>exactly k boxes</b></mark> of gifts that stand next to each other, none empty. A box is worth its number of <b><mark class="clue" data-hint="→ Different types in a range: grow the range with a set.">different types</mark></b>.</p>
+  <p><code>n</code> gifts stand in a row. Each gift has a <b>type</b>, written as a number. <mark class="clue" data-hint="→ Split a row into exactly k parts: a DP table by boxes and gifts.">Cut the row into <b>exactly k boxes</b></mark>. Each box holds gifts that stand next to each other, and no box is empty.</p>
+  <p>A box is worth its number of <b><mark class="clue" data-hint="→ Different types in a range: grow the range with a set.">different types</mark></b>. We write a box in square brackets: <code>[2 3 3]</code> holds types 2 and 3, so it is worth 2.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many gifts) and <code>k</code> (how many boxes). Line 2 has the type of each gift, in row order: the list <code>gifts</code> (Java: <code>types</code>).</li>
-    <li><b>Output:</b> <mark class="clue" data-hint="→ Maximise the total: try every place for the last cut, keep the best.">the largest total worth</mark>, or <code>-1</code> if <code>k &gt; n</code>.</li>
+    <li><b>Output:</b> <mark class="clue" data-hint="→ Maximise the total: try every place for the last cut, keep the best.">the largest total worth</mark> of the k boxes, or <code>-1</code> if <code>k &gt; n</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 3
@@ -14,38 +15,74 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>6</td><td><code>n</code></td><td>6 gifts</td></tr>
     <tr><td>3</td><td><code>k</code></td><td>cut the row into exactly 3 boxes</td></tr>
-    <tr><td>1 1 2 2 3 3</td><td><code>gifts</code></td><td>gifts 0 and 1 are type 1, gifts 2 and 3 are type 2, gifts 4 and 5 are type 3</td></tr>
+    <tr><td>1 1 2 2 3 3</td><td><code>gifts</code></td><td>the gifts at positions 0 and 1 are type 1, at positions 2 and 3 type 2, at positions 4 and 5 type 3</td></tr>
   </table>
-  <p class="why"><b>Why 5?</b> <code>[1] [1 2] [2 3 3]</code> has 1, 2 and 2 different types: 1 + 2 + 2 = 5. No way of cutting gives more.</p>
+  <p class="why"><b>Why 5?</b> Here are three of the ways to cut the row into 3 boxes:</p>
+  <table class="mini">
+    <tr><th>The 3 boxes</th><th>Different types in each box</th><th>Total worth</th></tr>
+    <tr><td>[1 1] [2 2] [3 3]</td><td>1, 1 and 1</td><td>3</td></tr>
+    <tr><td>[1] [1 2 2] [3 3]</td><td>1, 2 and 1</td><td>4</td></tr>
+    <tr><td>[1] [1 2] [2 3 3]</td><td>1, 2 and 2</td><td><b>5</b></td></tr>
+  </table>
+  <p>Could 6 work? Every box would need 2 types. The first box must stretch until it holds a 2, and the second box must then stretch until it holds a 3.</p>
+  <p>That leaves only 3s for the last box: 1 type. So 5 is the most.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: more boxes than gifts</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2 3
+5 5</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>There are only 2 gifts, but we need 3 boxes, and no box may be empty. At least one box would have to stay empty.</p>
+    <p class="why"><b>Why -1?</b> The cut is impossible because <code>k</code> = 3 is more than <code>n</code> = 2, and the question asks for -1 then.</p>
+
+    <p class="ex-title"><b>Example 3: the same type can count in two boxes</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 2
+1 2 1 2</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>The 2 boxes</th><th>Different types in each box</th><th>Total worth</th></tr>
+      <tr><td>[1] [2 1 2]</td><td>1 and 2</td><td>3</td></tr>
+      <tr><td>[1 2] [1 2]</td><td>2 and 2</td><td><b>4</b></td></tr>
+      <tr><td>[1 2 1] [2]</td><td>2 and 1</td><td>3</td></tr>
+    </table>
+    <p class="why"><b>Why 4?</b> Each box counts its own types. Types 1 and 2 count in the first box, and again in the second box.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>We only choose <b>where to cut</b>: <code>k - 1</code> cuts in the <code>n - 1</code> gaps.</li>
-    <li>Each choice of the <b>last</b> cut leaves a smaller row with one box fewer.</li>
-  </ul>
+  <p>Before any trick, here is one small case for each rule, on the sample gifts 1 1 2 2 3 3:</p>
+  <table class="mini">
+    <tr><th>The rule</th><th>A small case</th></tr>
+    <tr><td>A box holds neighbours only.</td><td>[1 2] is fine (positions 1 and 2). A box with only the gifts at positions 0 and 5 is not allowed.</td></tr>
+    <tr><td>A box is worth its different types.</td><td>[2 2 3] holds types 2 and 3, so it is worth 2, not 3.</td></tr>
+    <tr><td>Exactly k boxes, none empty.</td><td>For k = 3 we make 2 cuts in the 5 gaps between the gifts.</td></tr>
+  </table>
   <div class="cells"><span class="win">1</span><span class="cur">1</span><span class="cur">2</span><span class="ok">2</span><span class="ok">3</span><span class="ok">3</span></div>
-  <div class="cells-cap">One best cut: box 1 (teal) has 1 type, box 2 (amber) has 2, box 3 (green) has 2.</div>
+  <div class="cells-cap">One best cut: the first box (teal) has 1 type, the second (amber) has 2, the third (green) has 2.</div>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"split into exactly k parts in a row"</span><span class="tech">a table by boxes and gifts (<a href="#concept-dp">DP</a>)</span></li>
-    <li><span class="clue">"maximise the total"</span><span class="tech">try every last cut, keep the best</span></li>
-    <li><span class="clue">"different types" in a range</span><span class="tech">grow the range with a set <code>seen</code></span></li>
+    <li><span class="clue">"split a row into exactly k parts"</span><span class="tech">a table with one row per number of boxes and one column per number of gifts (<a href="#concept-dp">DP</a>)</span></li>
+    <li><span class="clue">"the largest total"</span><span class="tech">try every place for the last box, keep the best</span></li>
+    <li><span class="clue">"different types" in a range</span><span class="tech">grow the box one gift at a time with a set <code>seen</code></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 5?" table did by hand, but for every way to cut.</p>
   <ol class="steps">
-    <li>The first box is gifts <code>start</code> to <code>end - 1</code>. Try every <code>end</code> that leaves at least one gift for each later box.</li>
-    <li>Count its different types from scratch, then pack the rest into one box fewer, the same way.</li>
+    <li>The first box is the gifts from position <code>start</code> up to <code>end - 1</code>. Try every <code>end</code> that leaves at least one gift for each later box.</li>
+    <li>Count the box's different types from scratch. Then pack the rest of the row into one box fewer, the same way.</li>
     <li>The last box takes every gift that is left. Keep the best total.</li>
   </ol>
-  <p>All C(5, 2) = 10 ways on the sample (choose 2 of the 5 gaps to cut):</p>
+  <p>On the sample there are 5 gaps between the gifts, and we choose 2 of them to cut. That gives 10 ways, written C(5, 2) = 10:</p>
   <table class="mini">
     <tr><th>Boxes</th><th>Worth of each box</th><th>Total</th></tr>
     <tr><td>[1] [1] [2 2 3 3]</td><td>1 + 1 + 2</td><td>4</td></tr>
@@ -61,38 +98,49 @@
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(C(n&minus;1, k&minus;1) &times; n)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 40 and k = 20 already have about 6.9 &times; 10<sup>10</sup> ways to cut. Fine for tiny tests.</p>
+  <p>Too slow: the number of ways to cut explodes. 40 gifts in 20 boxes already have about 6.9 &times; 10<sup>10</sup> ways. It still works for tiny tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> where does the last box start? Say it starts at gift <code>j</code>. Then the gifts before <code>j</code> fill one box fewer, and they should be packed as well as possible.</p>
-  <p>The brute force repacks those same front gifts again and again. So we fill a table: the best total for every "first i gifts in some number of boxes", from small to big.</p>
+  <p>The brute force packs the same front part of the row again and again. The smart idea is to choose only where the <b>last box</b> starts, and reuse the best answer for the gifts in front of it.</p>
+  <p>Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Try every start for the last box.</b> The last box always ends at the last gift (position 5). Whatever stands in front of it must fill the other 2 boxes, as well as possible:</p>
+  <table class="mini">
+    <tr><th>Last box starts at position</th><th>Last box</th><th>Its worth</th><th>Gifts in front, best in 2 boxes (by hand)</th><th>Total</th></tr>
+    <tr><td>5</td><td>[3]</td><td>1</td><td>1 1 2 2 3 as [1] [1 2 2 3]: 4</td><td><b>5</b></td></tr>
+    <tr><td>4</td><td>[3 3]</td><td>1</td><td>1 1 2 2 as [1] [1 2 2]: 3</td><td>4</td></tr>
+    <tr><td>3</td><td>[2 3 3]</td><td>2</td><td>1 1 2 as [1] [1 2]: 3</td><td><b>5</b></td></tr>
+    <tr><td>2</td><td>[2 2 3 3]</td><td>2</td><td>1 1 as [1] [1]: 2</td><td>4</td></tr>
+  </table>
+  <p>The last box cannot start at position 1 or 0, because the 2 boxes in front need at least 2 gifts. The best total is 5.</p>
+
+  <p><b>Step 2. What you notice.</b> Each row asks a smaller question of the same kind: "the best total for the first few gifts in one box fewer". The brute force answers those smaller questions again for every cut.</p>
+  <p>So answer every smaller question once, from small to big, and keep the answers in a table.</p>
+
+  <p><b>Step 3. The rule.</b> Let <code>most[used][i]</code> be the best total when the first <code>i</code> gifts go into <code>used</code> boxes. If the last box starts at position <code>j</code>, it holds the gifts at positions <code>j</code> to <code>i - 1</code>:</p>
+  <div class="formula">most[used][i] = the largest, over every start j, of  most[used &minus; 1][j] + (different types in gifts j to i &minus; 1)</div>
+  <p>Why: whatever the best cut is, its last box starts somewhere. The boxes in front of it must be the best packing of the first <code>j</code> gifts, or we could swap in a better one.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li>Make a table <code>most</code>. <code>most[used][i]</code> means: the best total worth when the first <code>i</code> gifts go into <code>used</code> boxes. <code>-1</code> means impossible.</li>
-    <li>Set <code>most[0][0] = 0</code> (no gifts in no boxes). Every other cell starts at <code>-1</code>.</li>
-    <li>For a cell, try every start <code>j</code> of the last box: gifts <code>j</code> to <code>i - 1</code>. The total is <code>most[used - 1][j] + distinct</code>, where <code>distinct</code> = different types in that last box.</li>
-    <li>Walk <code>j</code> from <code>i - 1</code> down to <code>used - 1</code>. Each step adds one gift to the last box. If its type is not in the set <code>seen</code>, <code>distinct</code> goes up by 1.</li>
-    <li>Keep the largest total in the cell. Print <code>most[k][n]</code>.</li>
+    <li>Make a table <code>most</code> with <code>k + 1</code> rows (boxes used) and <code>n + 1</code> columns (gifts). <code>-1</code> means impossible.</li>
+    <li>Set <code>most[0][0] = 0</code>: no gifts in no boxes is worth 0. Every other cell starts at <code>-1</code>.</li>
+    <li>For each cell, try every start <code>j</code> of the last box. The total is <code>most[used - 1][j] + distinct</code>, where <code>distinct</code> is the number of different types in the last box.</li>
+    <li>Walk <code>j</code> from <code>i - 1</code> down to <code>used - 1</code>. Each step adds one gift to the front of the last box. If its type is not yet in the set <code>seen</code>, <code>distinct</code> goes up by 1.</li>
+    <li>Skip a start when <code>most[used - 1][j]</code> is -1 (impossible). Keep the largest total in the cell. Print <code>most[k][n]</code>.</li>
   </ol>
-  <p>The full table on the sample (a dash is -1):</p>
+  <p>The full table on the sample (a dash means -1, impossible):</p>
   <table class="mini">
-    <tr><th>Boxes used \ first i gifts</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
-    <tr><th>0</th><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
-    <tr><th>1</th><td>–</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
-    <tr><th>2</th><td>–</td><td>–</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td></tr>
-    <tr><th>3</th><td>–</td><td>–</td><td>–</td><td>3</td><td>4</td><td>5</td><td><b>5</b></td></tr>
+    <tr><th>Boxes used, then first i gifts</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+    <tr><th>0 boxes</th><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+    <tr><th>1 box</th><td>–</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
+    <tr><th>2 boxes</th><td>–</td><td>–</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td></tr>
+    <tr><th>3 boxes</th><td>–</td><td>–</td><td>–</td><td>3</td><td>4</td><td>5</td><td><b>5</b></td></tr>
   </table>
-  <p>Filling the last cell, <code>most[3][6]</code>, with <code>j</code> walking left from 5:</p>
-  <table class="mini">
-    <tr><th>Last box starts at j</th><th>Last box</th><th>Different types in it</th><th>Best for the first j gifts in 2 boxes</th><th>Total</th></tr>
-    <tr><td>5</td><td>3</td><td>1</td><td>4</td><td><b>5</b></td></tr>
-    <tr><td>4</td><td>3 3</td><td>1</td><td>3</td><td>4</td></tr>
-    <tr><td>3</td><td>2 3 3</td><td>2</td><td>3</td><td><b>5</b></td></tr>
-    <tr><td>2</td><td>2 2 3 3</td><td>2</td><td>2</td><td>4</td></tr>
-  </table>
-  <p>The best is 5. The loop stops at <code>j</code> = 2, because the first 2 boxes need at least 2 gifts.</p>
-  <div class="callout tip"><b>Why grow the box to the left?</b> The right end of the last box is fixed at gift <code>i - 1</code>. Each step left adds one gift, so <code>seen</code> and <code>distinct</code> only grow. We never have to count a box from scratch.</div>
+  <p>The last cell, <code>most[3][6]</code>, is filled exactly like the Step 1 table: it reads <code>most[2][5]</code> = 4, <code>most[2][4]</code> = 3, <code>most[2][3]</code> = 3 and <code>most[2][2]</code> = 2. The best is 5, the same as the brute force.</p>
+  <div class="callout tip"><b>Why grow the box to the left?</b> The right end of the last box is fixed at gift <code>i - 1</code>. Each step left adds one gift, so <code>seen</code> and <code>distinct</code> only grow. We never count a box from scratch.</div>
   <div class="callout note"><b>Why -1 for impossible, not 0?</b> 0 is a real total (<code>most[0][0]</code>). The check <code>most[used - 1][j] &gt;= 0</code> skips packings that do not exist, like 2 boxes for 1 gift.</div>
 </section>
 
@@ -108,9 +156,9 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: the same table with a segment tree (advanced, optional).</b>  A segment tree is a helper that can add 1 to a whole range and find a range's largest value, each in about log n steps.</p>
-  <p>For one row, it keeps <code>most[used - 1][j]</code> + (types in gifts <code>j</code> to <code>i - 1</code>) for every start <code>j</code>.</p>
-  <p>When gift <code>i - 1</code> joins, add 1 to every start after its previous copy, then read the largest.</p>
+  <p><b>Way 2: the same table with a segment tree (advanced, optional).</b> A <b>segment tree</b> is a helper that can add 1 to a range of positions, or find the largest value in a range, in about log n steps.</p>
+  <p>For one row of the table, it keeps <code>most[used - 1][j]</code> + (types in gifts <code>j</code> to <code>i - 1</code>) for every start <code>j</code>.</p>
+  <p>When gift <code>i - 1</code> joins, it is a new type for every start after its previous copy. So add 1 to those starts, then read the largest.</p>
   <p class="cx"><span>Time: O(k &middot; n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Gifts i (row: 2 boxes)</th><th>Previous copy of gift i &minus; 1</th><th>Add 1 to starts</th><th>Best</th></tr>
@@ -123,16 +171,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does Java change the types into ids?</b> Its <code>seen</code> is a <code>boolean</code> array, and 1000000000 cannot be a position in it. Each type gets a small id 0, 1, 2, ... Python's set takes any number.</p>
-  <p><b>Why is the answer 5 and not 4?</b> Some prep sites print 4 (<code>[1] [1 2 2] [3 3]</code>). That is a valid packing, but <code>[1] [1 2] [2 3 3]</code> is worth more.</p>
+  <p><b>Why does Java change the types into ids?</b> Its <code>seen</code> is a <code>boolean</code> array, and a type like 1000000000 cannot be a position in it. So each type gets a small id: 0, 1, 2, ... Python's set takes any number.</p>
+  <p><b>Why is the answer 5 and not 4?</b> Some prep sites print 4, from <code>[1] [1 2 2] [3 3]</code>. That is a valid cut, but <code>[1] [1 2] [2 3 3]</code> is worth more.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Empty boxes.</b> <code>j</code> must stop at <code>used - 1</code>, so every earlier box keeps a gift.</li>
-    <li><b>Building on -1.</b> Adding to an impossible cell can make a fake total like -1 + 2 = 1.</li>
-    <li><b>Counting each box from scratch.</b> That adds another factor of n; grow the box instead.</li>
-    <li><b>Reusing <code>seen</code>.</b> Each new <code>i</code> starts a new last box, so make a fresh set.</li>
+    <li>Leaving a box empty. <code>j</code> must stop at <code>used - 1</code>, so every earlier box keeps at least one gift.</li>
+    <li>Building on an impossible cell. Adding to -1 can make a fake total, like -1 + 2 = 1.</li>
+    <li>Counting each box from scratch. That costs another factor of n; grow the box one gift at a time instead.</li>
+    <li>Reusing <code>seen</code> between cells. Each new <code>i</code> starts a new last box, so make a fresh set.</li>
   </ul>
 </section>

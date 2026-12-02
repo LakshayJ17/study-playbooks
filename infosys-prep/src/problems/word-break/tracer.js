@@ -26,7 +26,7 @@ TRACE.register('word-break', {
     }
 
     frames.push({
-      note: `can_cut[i] answers one question: can the first i letters of <code>text</code> be cut into dictionary words? can_cut[0] = T, because the empty start needs no words. All other cells start as F. We fill can_cut[1] to can_cut[${m}] from left to right.`,
+      note: `The text is "${s}" and the dictionary is ${list.join(', ')}. We want to know if the text can be cut into pieces that are all dictionary words. can_cut[i] answers one question: can the first i letters of <code>text</code> be cut into dictionary words? can_cut[0] = T, because the empty start needs no words. All other cells start as F. We fill can_cut[1] to can_cut[${m}] from left to right.`,
       arrays: [{ label: 'text (letters)', values: [...letters] }],
       table: table({ '0,0': 'ok' }),
       vars: { m, i: 0 }

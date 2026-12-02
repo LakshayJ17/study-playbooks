@@ -21,16 +21,54 @@
     <tr><th>Day</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
     <tr><th>Price</th><td>6</td><td>2</td><td>9</td><td>5</td><td>1</td><td>4</td></tr>
   </table>
-  <p class="why"><b>Why 7?</b> Buy on day 2 at 2, sell on day 3 at 9: profit 9 &minus; 2 = 7. The price 1 on day 5 comes after the 9, so it cannot help.</p>
+  <p class="why"><b>Why 7?</b> Here are a few trades on the sample:</p>
+  <table class="mini">
+    <tr><th>Buy</th><th>Sell</th><th>Allowed?</th><th>Profit</th></tr>
+    <tr><td>day 2, price 2</td><td>day 3, price 9</td><td>yes: day 3 is later</td><td>9 &minus; 2 = <b>7</b></td></tr>
+    <tr><td>day 5, price 1</td><td>day 6, price 4</td><td>yes</td><td>4 &minus; 1 = 3</td></tr>
+    <tr><td>day 5, price 1</td><td>day 3, price 9</td><td>no: day 3 comes before day 5</td><td>not a trade</td></tr>
+  </table>
+  <p>The highest price is 9, on day 3. The cheapest day before day 3 is day 2, with price 2. So no allowed trade beats 9 &minus; 2 = 7.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the price only falls</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+9 7 5 3 1</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>Every price is lower than the day before it. So whatever day you buy on, every later day sells for less.</p>
+    <ul>
+      <li>Buy on day 1 at 9 and sell on day 2 at 7: you lose 2.</li>
+      <li>Buy on day 4 at 3 and sell on day 5 at 1: you lose 2.</li>
+    </ul>
+    <p class="why"><b>Why 0?</b> Every trade loses money, so the best choice is not to trade at all. Not trading gives profit 0.</p>
+
+    <p class="ex-title"><b>Example 3: the lowest price is not the best buy</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+3 8 1 2 4</pre></div>
+      <div><b>Output</b><pre>5</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Buy</th><th>Best later day to sell</th><th>Profit</th></tr>
+      <tr><td>day 1, price 3</td><td>day 2, price 8</td><td>8 &minus; 3 = <b>5</b></td></tr>
+      <tr><td>day 3, price 1 (the lowest)</td><td>day 5, price 4</td><td>4 &minus; 1 = 3</td></tr>
+    </table>
+    <p class="why"><b>Why 5?</b> The lowest price, 1, comes after the 8, so it can only sell for 4 at most. Buying at 3 earlier and selling at 8 earns more.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>A trade is two days: a buy day and a later sell day. Profit = sell price &minus; buy price.</li>
-    <li>If you sell today, the best day to have bought is the <b>cheapest day before today</b>.</li>
-    <li>The answer is never below 0, because you may skip trading.</li>
-  </ul>
+  <p>A <b>trade</b> is two days: a buy day and a later sell day. Its <b>profit</b> is the sell price minus the buy price. Here is one case of each rule, on the sample prices:</p>
+  <table class="mini">
+    <tr><th>Trade</th><th>Rule it shows</th><th>Profit</th></tr>
+    <tr><td>buy day 2 (price 2), sell day 3 (price 9)</td><td>sell on a later day: allowed</td><td>9 &minus; 2 = 7</td></tr>
+    <tr><td>buy day 1 (price 6), sell day 4 (price 5)</td><td>a trade can lose money</td><td>5 &minus; 6 = &minus;1</td></tr>
+    <tr><td>buy day 3 (price 9), sell day 1 (price 6)</td><td>selling before buying is not allowed</td><td>not a trade</td></tr>
+    <tr><td>no trade at all</td><td>you may skip trading</td><td>0</td></tr>
+  </table>
+  <p>Because skipping is allowed, the answer is never below 0.</p>
 </section>
 
 <section class="part">
@@ -45,6 +83,7 @@
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 7?" table did by hand, but for every buy day and every later sell day.</p>
   <ol class="steps">
     <li>Start with <code>best = 0</code>. That is the profit of not trading.</li>
     <li>Try every day as the buy day. For each, try every <b>later</b> day as the sell day. Only later days, because you must buy before you sell.</li>
@@ -52,12 +91,12 @@
   </ol>
   <table class="mini">
     <tr><th>Buy day (price)</th><th>Highest later price</th><th>Best profit from this buy</th></tr>
-    <tr><td>day 1 (6)</td><td>9</td><td>9 &minus; 6 = 3</td></tr>
-    <tr><td>day 2 (2)</td><td>9</td><td>9 &minus; 2 = <b>7</b></td></tr>
-    <tr><td>day 3 (9)</td><td>5</td><td>5 &minus; 9 = &minus;4</td></tr>
-    <tr><td>day 4 (5)</td><td>4</td><td>4 &minus; 5 = &minus;1</td></tr>
-    <tr><td>day 5 (1)</td><td>4</td><td>4 &minus; 1 = 3</td></tr>
-    <tr><td>day 6 (4)</td><td>no later day</td><td>none</td></tr>
+    <tr><td>day 1 (price 6)</td><td>9</td><td>9 &minus; 6 = 3</td></tr>
+    <tr><td>day 2 (price 2)</td><td>9</td><td>9 &minus; 2 = <b>7</b></td></tr>
+    <tr><td>day 3 (price 9)</td><td>5</td><td>5 &minus; 9 = &minus;4</td></tr>
+    <tr><td>day 4 (price 5)</td><td>4</td><td>4 &minus; 5 = &minus;1</td></tr>
+    <tr><td>day 5 (price 1)</td><td>4</td><td>4 &minus; 1 = 3</td></tr>
+    <tr><td>day 6 (price 4)</td><td>no later day</td><td>none</td></tr>
   </table>
   <p>The biggest is 7, so <code>best</code> = 7.</p>
   <div data-brute></div>
@@ -68,10 +107,27 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> if we sell today, what is the best day to have bought? The cheapest day before today. The brute force looks back at every earlier day to find it.</p>
-  <p>Instead, we carry the cheapest price so far as we walk. Then each day needs one subtraction.</p>
+  <p>The brute force looks back at every earlier day, again and again. Here is how to discover a faster way, using the sample.</p>
+
+  <p><b>Step 1. Fix the sell day.</b> If we sell on a given day, the best buy is the cheapest earlier price. Look at each sell day:</p>
+  <table class="mini">
+    <tr><th>Sell on</th><th>Earlier prices</th><th>Cheapest earlier price</th><th>Profit</th></tr>
+    <tr><td>day 2 (price 2)</td><td>6</td><td>6</td><td>2 &minus; 6 = &minus;4</td></tr>
+    <tr><td>day 3 (price 9)</td><td>6, 2</td><td>2</td><td>9 &minus; 2 = <b>7</b></td></tr>
+    <tr><td>day 4 (price 5)</td><td>6, 2, 9</td><td>2</td><td>5 &minus; 2 = 3</td></tr>
+    <tr><td>day 5 (price 1)</td><td>6, 2, 9, 5</td><td>2</td><td>1 &minus; 2 = &minus;1</td></tr>
+    <tr><td>day 6 (price 4)</td><td>6, 2, 9, 5, 1</td><td>1</td><td>4 &minus; 1 = 3</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> Each row's "earlier prices" is the row above plus one more day. So the cheapest earlier price changes only when that one new day is cheaper: 6, then 2, 2, 2, then 1.</p>
+  <p>We never need to look back at the whole list. One number, carried along the walk, is enough.</p>
+
+  <p><b>Step 3. The rule.</b></p>
+  <div class="formula">profit if we sell today  =  today's price  &minus;  cheapest price before today</div>
+  <p>The answer is the biggest of these profits, or 0 if all of them are negative.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
-    <li>Set <code>cheapest = prices[0]</code>: the cheapest price seen so far. Set <code>best = 0</code>: the best profit so far.</li>
+    <li>Set <code>cheapest = prices[0]</code> (the price on day 1): the cheapest price seen so far. Set <code>best = 0</code>: the best profit so far.</li>
     <li>Go through the days in order. Call today's price <code>price</code>.</li>
     <li>If we sell today, the profit is <code>price &minus; cheapest</code>. If that is bigger than <code>best</code>, update <code>best</code>.</li>
     <li>Then, if <code>price</code> is lower than <code>cheapest</code>, set <code>cheapest = price</code>. Today may be the best buy day for a later sale.</li>
@@ -88,7 +144,6 @@
   </table>
   <p>The answer is 7, the same as the brute force.</p>
   <div class="callout tip"><b>Why can the 1 on day 5 not pair with the 9?</b> When we stand on day 3, <code>cheapest</code> has seen only days 1 to 3, so it is 2. The 1 arrives on day 5, and only later days (day 6) can sell against it.</div>
-  <div class="callout note"><b>Why this finds the best trade</b> Every day is tried as the sell day. For that day, <code>cheapest</code> is already the best possible buy before it.</div>
 </section>
 
 <section class="part">
@@ -103,7 +158,7 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: best block of daily changes (Kadane).</b> The change on a day is today's price minus yesterday's. A trade earns the sum of the changes between buy and sell, so find the best block of changes.</p>
+  <p><b>Way 2: best block of daily changes (advanced, optional).</b> The change on a day is today's price minus yesterday's. A trade earns the sum of the changes between buy and sell, so find the best block of changes.</p>
   <p><code>sell_today</code> (Java: <code>sellToday</code>) is the best profit of a trade that sells today. This is <a href="#problem-kadane">Maximum Subarray Sum</a> on the changes.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
@@ -117,7 +172,7 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Day 1 sells on day 1. Is that allowed?</b> It is harmless: the profit is 6 &minus; 6 = 0, the same as not trading, so <code>best</code> does not change.</p>
+  <p><b>On day 1 the code "sells" on the same day it bought. Is that allowed?</b> It is harmless: the profit is 6 &minus; 6 = 0, the same as not trading, so <code>best</code> does not change.</p>
   <p><b>Why not remember which day was cheapest?</b> The question asks only for the profit, and that needs only the price.</p>
   <p><b>What if there is only one day?</b> Say its price is 5. The loop runs once and finds 5 &minus; 5 = 0, so we print 0: no trade is possible.</p>
 </section>

@@ -17,7 +17,7 @@ TRACE.register('reverse-words', {
     const backwards = [];
 
     frames.push({
-      note: `The line has ${line.length} characters. Each dot · is a space: there are ${spaces} of them. The teal runs are the words. Gaps can be wide, and the line may start or end with spaces.`,
+      note: `We must print the words of this line from the last word to the first, with exactly one space between words. The line has ${line.length} characters. Each dot · is a space: there are ${spaces} of them. The teal runs are the words. Gaps can be wide, and the line may start or end with spaces.`,
       arrays: [{ label: 'line (· = space)', values: chars, cls: inWord }]
     });
 
@@ -37,8 +37,8 @@ TRACE.register('reverse-words', {
       cls[i] = 'cur';
       frames.push({
         note: i === words.length - 1
-          ? `Start at the last word: i = len(words) &minus; 1 = ${i}. Add words[${i}] = '${words[i]}' to backwards.`
-          : `i = ${i}: add words[${i}] = '${words[i]}' to backwards. Grey words are already in backwards.`,
+          ? `The answer starts with the last word, so start at i = len(words) &minus; 1 = ${i}. Add words[${i}] = '${words[i]}' to the list backwards.`
+          : `Move i one place left, to ${i}. Add words[${i}] = '${words[i]}' to the end of backwards. Grey words are already in backwards.`,
         arrays: [
           { label: 'words', values: [...words], cls, ptrs: { [i]: 'i' } },
           { label: 'backwards', values: [...backwards], cls: { [backwards.length - 1]: 'ok' } }
@@ -49,7 +49,7 @@ TRACE.register('reverse-words', {
 
     const result = backwards.join(' ');
     frames.push({
-      note: `i went below 0, so every word is in backwards. Join them with one space each: <b>${result}</b>. No space at the start or the end.`,
+      note: `i went below 0, so every word is in backwards, last word first. Join them once, with one space between words: <b>${result}</b>. No space at the start or the end.`,
       arrays: [
         { label: 'words', values: [...words], cls: Object.fromEntries(words.map((_, j) => [j, 'dim'])) },
         { label: 'backwards', values: [...backwards], cls: Object.fromEntries(backwards.map((_, j) => [j, 'ans'])) }

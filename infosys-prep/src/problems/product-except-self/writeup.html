@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers. For every position, print the product of <mark class="clue" data-hint="→ All except this one: split into before it and after it."><b>all the other numbers</b></mark>. <mark class="clue" data-hint="→ No division: running products from each end (Prefix Sum idea)."><b>Division is not allowed.</b></mark></p>
+  <p>You get <code>n</code> numbers in a row. For every position, multiply together <mark class="clue" data-hint="→ All except this one: split into before it and after it."><b>all the other numbers</b></mark>, leaving out only the one at that position. Print these products.</p>
+  <p><mark class="clue" data-hint="→ No division: running products from each end (Prefix Sum idea)."><b>Division is not allowed.</b></mark></p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>).</li>
     <li><b>Output:</b> the <code>n</code> answers on one line, separated by spaces: one for each position, in order.</li>
@@ -16,68 +17,130 @@
     <tr><td>4</td><td><code>n</code></td><td>4 numbers</td></tr>
     <tr><td>2 3 4 5</td><td><code>numbers</code></td><td>position 0 holds 2, position 1 holds 3, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 60 40 30 24?</b> Leave out the 2: 3 &times; 4 &times; 5 = 60. Leave out the 3: 2 &times; 4 &times; 5 = 40. Leave out the 4: 30. Leave out the 5: 24.</p>
+  <p class="why"><b>Why 60 40 30 24?</b> Take each position in turn, leave its number out, and multiply the rest:</p>
+  <table class="mini">
+    <tr><th>Position</th><th>Number left out</th><th>The other numbers multiplied</th><th>Answer</th></tr>
+    <tr><td>0</td><td>2</td><td>3 &times; 4 &times; 5</td><td>60</td></tr>
+    <tr><td>1</td><td>3</td><td>2 &times; 4 &times; 5</td><td>40</td></tr>
+    <tr><td>2</td><td>4</td><td>2 &times; 3 &times; 5</td><td>30</td></tr>
+    <tr><td>3</td><td>5</td><td>2 &times; 3 &times; 4</td><td>24</td></tr>
+  </table>
+  <p>The four answers are printed in position order on one line.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: one of the numbers is 0</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+1 2 0 4</pre></div>
+      <div><b>Output</b><pre>0 0 8 0</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Position</th><th>Number left out</th><th>The other numbers multiplied</th><th>Answer</th></tr>
+      <tr><td>0</td><td>1</td><td>2 &times; 0 &times; 4</td><td>0</td></tr>
+      <tr><td>1</td><td>2</td><td>1 &times; 0 &times; 4</td><td>0</td></tr>
+      <tr><td>2</td><td>0</td><td>1 &times; 2 &times; 4</td><td>8</td></tr>
+      <tr><td>3</td><td>4</td><td>1 &times; 2 &times; 0</td><td>0</td></tr>
+    </table>
+    <p class="why"><b>Why 0 0 8 0?</b> Any product that includes the 0 is 0. Only position 2 leaves the 0 out, so only its answer is not 0.</p>
+    <p>This is also why division fails. The product of everything is 0, and 0 divided by 0 cannot give the 8.</p>
+
+    <p class="ex-title"><b>Example 3: only two numbers, one negative</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+-3 5</pre></div>
+      <div><b>Output</b><pre>5 -3</pre></div>
+    </div>
+    <ul>
+      <li>Leave out the &minus;3 at position 0: the only number left is 5, so the answer is 5.</li>
+      <li>Leave out the 5 at position 1: the only number left is &minus;3, so the answer is &minus;3.</li>
+    </ul>
+    <p class="why"><b>Why 5 -3?</b> With two numbers, each answer is simply the other number, sign included.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>The numbers other than the one at position <code>i</code> are exactly the ones <b>before</b> it plus the ones <b>after</b> it.</p>
+  <p>Before any trick, make sure the rules are clear. One small example of each:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>product of all except this one</td><td>(product of everything before it) &times; (product of everything after it)</td></tr>
-    <tr><td>without division</td><td>we cannot divide the total by this number; build the two parts instead</td></tr>
-    <tr><td>fits in 64 bits</td><td>use <code>long</code> in Java; Python numbers never overflow</td></tr>
+    <tr><th>Rule</th><th>A small example</th></tr>
+    <tr><td>Leave out one <b>position</b>, not every copy of its value.</td><td>For <code>2 2 3</code>, the answer at position 0 is 2 &times; 3 = 6. The other 2 stays in.</td></tr>
+    <tr><td>No division.</td><td>For <code>2 3 4 5</code>, you may not work out 2 &times; 3 &times; 4 &times; 5 = 120 and then divide by 2.</td></tr>
+    <tr><td>Signs follow normal multiplication.</td><td>For <code>-1 2 -3</code>, the answer at position 1 is &minus;1 &times; &minus;3 = 3.</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"product of all except this one"</span><span class="tech">split into &ldquo;before&rdquo; and &ldquo;after&rdquo;</span></li>
-    <li><span class="clue">&ldquo;before&rdquo; and &ldquo;after&rdquo; for every position</span><span class="tech">running products from each end (<a href="#concept-prefix-sum">Prefix Sum</a>)</span></li>
-    <li><span class="clue">"without division"</span><span class="tech">before &times; after never divides, so zeros are safe</span></li>
+    <li><span class="clue">"all the other numbers"</span><span class="tech">the others are the numbers to the left of the position plus the numbers to its right</span></li>
+    <li><span class="clue">left part and right part, for every position</span><span class="tech">running products, one from each end (<a href="#concept-prefix-sum">Prefix Sums</a>)</span></li>
+    <li><span class="clue">"division is not allowed"</span><span class="tech">only multiply, so a 0 in the list causes no trouble</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why" table did by hand.</p>
   <ol class="steps">
     <li>For each position <code>i</code>, start with <code>product = 1</code>. We start at 1 because multiplying by 1 changes nothing.</li>
-    <li>Multiply in the number at every other position <code>j</code> (skip <code>j == i</code>).</li>
-    <li>Store <code>product</code> in <code>answer[i]</code>. Print all the answers.</li>
+    <li>Go through every other position <code>j</code> (skip <code>j == i</code>) and multiply its number into <code>product</code>.</li>
+    <li>Store <code>product</code> in <code>answer[i]</code>. When every position is done, print all the answers.</li>
   </ol>
   <table class="mini">
-    <tr><th>Position</th><th>Numbers multiplied</th><th>Answer</th></tr>
-    <tr><td>0 (shows 2)</td><td>3 &times; 4 &times; 5</td><td>60</td></tr>
-    <tr><td>1 (shows 3)</td><td>2 &times; 4 &times; 5</td><td>40</td></tr>
-    <tr><td>2 (shows 4)</td><td>2 &times; 3 &times; 5</td><td>30</td></tr>
-    <tr><td>3 (shows 5)</td><td>2 &times; 3 &times; 4</td><td>24</td></tr>
+    <tr><th>Position <code>i</code></th><th>Numbers multiplied into <code>product</code></th><th><code>answer[i]</code></th></tr>
+    <tr><td>0 (it holds 2)</td><td>3, then 4, then 5</td><td>60</td></tr>
+    <tr><td>1 (it holds 3)</td><td>2, then 4, then 5</td><td>40</td></tr>
+    <tr><td>2 (it holds 4)</td><td>2, then 3, then 5</td><td>30</td></tr>
+    <tr><td>3 (it holds 5)</td><td>2, then 3, then 4</td><td>24</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> it makes about 10<sup>10</sup> multiplications. At about 10<sup>8</sup> steps a second that is around 100 seconds.</p>
+  <p>Too slow for the limits. With 1 lakh numbers, each of the 1 lakh positions multiplies about 1 lakh others: 10<sup>10</sup> multiplications.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 100 seconds. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what does the brute force repeat? For position 0 it works out 4 &times; 5, and for position 1 it works out 4 &times; 5 again.</p>
-  <p>Instead, build two lists once. <code>before[i]</code> is the product of all the numbers before position <code>i</code>. <code>after[i]</code> is the product of all the numbers after it. Each box is the box next to it times one number.</p>
+  <p>The brute force multiplies the same numbers together again and again. The smart idea is to keep two running products, one from each end. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the work the brute force repeats.</b> These are its four rows on <code>2 3 4 5</code>:</p>
+  <table class="mini">
+    <tr><th>Leaving out</th><th>Multiplications done</th></tr>
+    <tr><td>the 2</td><td>3 &times; <b>4 &times; 5</b></td></tr>
+    <tr><td>the 3</td><td>2 &times; <b>4 &times; 5</b></td></tr>
+    <tr><td>the 4</td><td><b>2 &times; 3</b> &times; 5</td></tr>
+    <tr><td>the 5</td><td><b>2 &times; 3</b> &times; 4</td></tr>
+  </table>
+  <p>4 &times; 5 is worked out twice, and so is 2 &times; 3. With 1 lakh numbers, the same products are rebuilt again and again.</p>
+
+  <p><b>Step 2. Split each row at the number left out.</b> The other numbers are the ones to its <b>left</b> and the ones to its <b>right</b>. When there is nothing on one side, use 1, because multiplying by 1 changes nothing.</p>
+  <table class="mini">
+    <tr><th>Leaving out</th><th>Numbers to its left</th><th>Their product</th><th>Numbers to its right</th><th>Their product</th><th>Answer</th></tr>
+    <tr><td>the 2 (position 0)</td><td>none</td><td>1</td><td>3, 4, 5</td><td>60</td><td>1 &times; 60 = 60</td></tr>
+    <tr><td>the 3 (position 1)</td><td>2</td><td>2</td><td>4, 5</td><td>20</td><td>2 &times; 20 = 40</td></tr>
+    <tr><td>the 4 (position 2)</td><td>2, 3</td><td>6</td><td>5</td><td>5</td><td>6 &times; 5 = 30</td></tr>
+    <tr><td>the 5 (position 3)</td><td>2, 3, 4</td><td>24</td><td>none</td><td>1</td><td>24 &times; 1 = 24</td></tr>
+  </table>
+
+  <p><b>Step 3. Notice how each column grows.</b> Read the "left" products from the top: 1, 2, 6, 24. Each one is the one above it times one more number: 1 &times; 2 = 2, then 2 &times; 3 = 6, then 6 &times; 4 = 24.</p>
+  <p>Read the "right" products from the bottom: 1, 5, 20, 60. Each one is the one below it times one more number: 1 &times; 5 = 5, then 5 &times; 4 = 20, then 20 &times; 3 = 60.</p>
+
+  <p><b>Step 4. The rule.</b> Give the two columns names. <code>before[i]</code> is the product of the numbers to the left of position <code>i</code>. <code>after[i]</code> is the product of the numbers to its right.</p>
+  <div class="formula">before[i] = before[i &minus; 1] &times; numbers[i &minus; 1]<br>after[i] = after[i + 1] &times; numbers[i + 1]<br>answer[i] = before[i] &times; after[i]</div>
+  <p>Each box needs one multiplication, so the whole job is a few walks over the list.</p>
+
+  <p><b>Step 5. The algorithm.</b></p>
   <ol class="steps">
-    <li>Set <code>before[0] = 1</code>: nothing is before position 0, and 1 changes nothing when multiplied.</li>
-    <li>For <code>i</code> from 1 to <code>n &minus; 1</code>: <code>before[i] = before[i &minus; 1] &times; numbers[i &minus; 1]</code>. The product before <code>i</code> is the product before <code>i &minus; 1</code>, times the number at <code>i &minus; 1</code>.</li>
-    <li>Set <code>after[n &minus; 1] = 1</code>: nothing is after the last position.</li>
+    <li>Set <code>before[0] = 1</code>: nothing is to the left of position 0.</li>
+    <li>For <code>i</code> from 1 to <code>n &minus; 1</code>: <code>before[i] = before[i &minus; 1] &times; numbers[i &minus; 1]</code>. The left side of position <code>i</code> is the left side of position <code>i &minus; 1</code>, plus the number at <code>i &minus; 1</code>.</li>
+    <li>Set <code>after[n &minus; 1] = 1</code>: nothing is to the right of the last position.</li>
     <li>For <code>i</code> from <code>n &minus; 2</code> down to 0: <code>after[i] = after[i + 1] &times; numbers[i + 1]</code>.</li>
     <li>For every <code>i</code>: <code>answer[i] = before[i] &times; after[i]</code>. Print <code>answer</code>.</li>
   </ol>
-  <p>For position 1 (shows 3), the numbers before it multiply to 2 and the numbers after it multiply to 4 &times; 5 = 20:</p>
-  <div class="cells"><span class="win">2</span><span class="cur">3</span><span class="ok">4</span><span class="ok">5</span></div>
-  <div class="cells-cap">before[1] = 2, after[1] = 20, answer[1] = 2 &times; 20 = 40.</div>
-  <p>Dry run on <code>2 3 4 5</code>:</p>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
     <tr><th>Number</th><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th><code>before</code> (product of the numbers before)</th><td>1</td><td>1 &times; 2 = 2</td><td>2 &times; 3 = 6</td><td>6 &times; 4 = 24</td></tr>
-    <tr><th><code>after</code> (product of the numbers after)</th><td>20 &times; 3 = 60</td><td>5 &times; 4 = 20</td><td>1 &times; 5 = 5</td><td>1</td></tr>
+    <tr><th><code>before</code> (product of the numbers to the left)</th><td>1</td><td>1 &times; 2 = 2</td><td>2 &times; 3 = 6</td><td>6 &times; 4 = 24</td></tr>
+    <tr><th><code>after</code> (product of the numbers to the right)</th><td>20 &times; 3 = 60</td><td>5 &times; 4 = 20</td><td>1 &times; 5 = 5</td><td>1</td></tr>
     <tr><th><code>answer</code> = before &times; after</th><td>1 &times; 60 = <b>60</b></td><td>2 &times; 20 = <b>40</b></td><td>6 &times; 5 = <b>30</b></td><td>24 &times; 1 = <b>24</b></td></tr>
   </table>
   <p>The answer row is 60 40 30 24, the same as the brute force.</p>
@@ -96,17 +159,18 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why not take the total and divide?</b> Zeros break it. For <code>1 2 0 4</code> the total is 0, but the answer at position 2 is 1 &times; 2 &times; 4 = 8.</p>
-  <p><b>Can I avoid the <code>after</code> list?</b> Yes. Walk from the right with one running product, <code>suffix = 1</code>. At each position set <code>answer[i] = before[i] &times; suffix</code>, then <code>suffix = suffix &times; numbers[i]</code>.</p>
+  <p><b>Why not multiply everything once and divide?</b> Zeros break it. For <code>1 2 0 4</code> the product of everything is 0, but the answer at position 2 is 1 &times; 2 &times; 4 = 8.</p>
+  <p><b>Can I avoid the <code>after</code> list?</b> Yes. Walk from the right end with one running product, called <code>suffix</code>, that starts at 1.</p>
+  <p>At each position set <code>answer[i] = before[i] &times; suffix</code>, then multiply <code>numbers[i]</code> into <code>suffix</code>. On the sample <code>suffix</code> goes 1, 5, 20, 60, just like the <code>after</code> row.</p>
   <p><b>Why <code>long</code> in Java?</b> Seven 30s multiply to 30<sup>7</sup> = 21,870,000,000. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Starting <code>before[0]</code> or <code>after[n &minus; 1]</code> at 0: every product becomes 0.</li>
-    <li>Using <code>numbers[i]</code> in <code>before[i]</code>: on the sample, position 1 gives 120 instead of 40.</li>
-    <li>Using <code>int</code> in Java: 30<sup>7</sup> already passes the <code>int</code> limit.</li>
-    <li>Printing one answer per line: all <code>n</code> answers go on one line, with single spaces.</li>
+    <li>Starting <code>before[0]</code> or <code>after[n &minus; 1]</code> at 0. Every product then becomes 0.</li>
+    <li>Using <code>numbers[i]</code> in <code>before[i]</code>. On the sample, position 1 then gives 120 instead of 40.</li>
+    <li>Using <code>int</code> in Java. 30<sup>7</sup> already passes the <code>int</code> limit.</li>
+    <li>Printing one answer per line. All <code>n</code> answers go on one line, with single spaces.</li>
   </ul>
 </section>

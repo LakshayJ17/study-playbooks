@@ -13,7 +13,7 @@ TRACE.register('mountain', {
     const frames = [];
 
     frames.push({
-      note: `Every mountain of ${n} numbers is a start number plus the same pattern: ${pattern.join(' ')}. The pattern counts up from 0 to the middle and back down. The code makes it with min(i, n &minus; 1 &minus; i).`,
+      note: `The row is ${numbers.join(' ')}. We want the fewest changes that make it a mountain (up by exactly 1 from each end to the middle). Every mountain of ${n} numbers is a start number plus the same pattern: ${pattern.join(' ')}. The code makes the pattern with min(i, n &minus; 1 &minus; i): count from the left, count from the right, take the smaller.`,
       arrays: [
         { label: 'numbers', values: [...numbers] },
         { label: 'pattern', values: [...pattern] }
@@ -26,7 +26,7 @@ TRACE.register('mountain', {
       starts.push(start);
       count[start] = (count[start] || 0) + 1;
       frames.push({
-        note: `Position ${i}: the number is ${numbers[i]} and the pattern is ${pattern[i]}. It fits only the mountain whose start = ${numbers[i]} &minus; ${pattern[i]} = <b>${start}</b>. So count[${start}] becomes ${count[start]}.`,
+        note: `Position ${i}: the number is ${numbers[i]}. It is ${i} step${i === 1 ? '' : 's'} from the left end and ${n - 1 - i} from the right, so the pattern here is the smaller, ${pattern[i]}. This number fits only the mountain whose start = ${numbers[i]} &minus; ${pattern[i]} = <b>${start}</b>. So count[${start}] goes up to ${count[start]}.`,
         arrays: [
           { label: 'numbers', values: [...numbers], cls: { [i]: 'cur' }, ptrs: { [i]: 'i' } },
           { label: 'pattern', values: [...pattern], cls: { [i]: 'cur' } },
@@ -43,7 +43,7 @@ TRACE.register('mountain', {
     const mountain = pattern.map(step => bestStart + step);
 
     frames.push({
-      note: `Start ${bestStart} is the most common: keep = ${keep}. Green numbers already fit the mountain that starts at ${bestStart}, so they stay. Red ones must change.`,
+      note: `Start ${bestStart} is the most common: it appears ${keep} time${keep === 1 ? '' : 's'}, so keep = ${keep}. The green numbers already fit the mountain that starts at ${bestStart} (bottom row), so they stay. The red ones must change to the value below them.`,
       arrays: [
         { label: 'numbers', values: [...numbers], cls },
         { label: 'start', values: [...starts], cls },

@@ -3,8 +3,9 @@
   <p>You get <code>n</code> cards in a row. Each card shows a number. You also get a number called <code>target</code>.</p>
   <p><mark class="clue" data-hint="→ counting, not finding one: the map must store how many times each value appeared.">Count how many</mark> <b><mark class="clue" data-hint="→ Hashing: for each card, look for its partner target − card in a map.">pairs of cards add up to exactly</mark></b> <code>target</code>.</p>
   <ul>
+    <li>Cards are numbered by <b>position</b> from 0: the first card is at position 0.</li>
     <li>Two cards at different positions make a pair, even if they show the same number.</li>
-    <li>Each pair counts once: cards 0 and 1 are the same pair as 1 and 0.</li>
+    <li>Each pair counts once: positions 0 and 1 make the same pair as positions 1 and 0.</li>
   </ul>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many cards) and <code>target</code> (the sum a pair must make). Line 2 has the <code>n</code> card values (the list <code>cards</code>), position 0 first.</li>
@@ -26,30 +27,76 @@
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th>Card</th><td>4</td><td>6</td><td>5</td><td>5</td><td>6</td><td>3</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> Three pairs make 10: positions 0 and 1 (4 + 6), positions 0 and 4 (4 + 6), and positions 2 and 3 (5 + 5).</p>
+  <p class="why"><b>Why 3?</b> Look for every two cards whose numbers add up to 10:</p>
+  <table class="mini">
+    <tr><th>The two cards</th><th>Sum</th><th>A pair?</th></tr>
+    <tr><td>position 0 (shows 4) and position 1 (shows 6)</td><td>4 + 6 = 10</td><td>yes</td></tr>
+    <tr><td>position 0 (shows 4) and position 4 (shows 6)</td><td>4 + 6 = 10</td><td>yes</td></tr>
+    <tr><td>position 2 (shows 5) and position 3 (shows 5)</td><td>5 + 5 = 10</td><td>yes</td></tr>
+    <tr><td>position 1 (shows 6) and position 4 (shows 6)</td><td>6 + 6 = 12</td><td>no</td></tr>
+    <tr><td>position 5 (shows 3) and any other card</td><td>it would need a 7, and no card shows 7</td><td>no</td></tr>
+  </table>
+  <p>The card showing 4 pairs with both cards showing 6, as they are different cards. With the two 5s, that makes 3.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: every card shows the same number</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 10
+5 5 5 5</pre></div>
+      <div><b>Output</b><pre>6</pre></div>
+    </div>
+    <p>4 cards, all showing 5. Any two of them add up to 5 + 5 = 10, so every two cards make a pair.</p>
+    <table class="mini">
+      <tr><th>First card of the pair</th><th>Cards after it that it can pair with</th><th>Pairs</th></tr>
+      <tr><td>position 0</td><td>positions 1, 2 and 3</td><td>3</td></tr>
+      <tr><td>position 1</td><td>positions 2 and 3</td><td>2</td></tr>
+      <tr><td>position 2</td><td>position 3</td><td>1</td></tr>
+      <tr><td>position 3</td><td>none left after it</td><td>0</td></tr>
+    </table>
+    <p class="why"><b>Why 6?</b> 3 + 2 + 1 = 6. We only pair a card with cards after it, so no pair is counted twice.</p>
+
+    <p class="ex-title"><b>Example 3: no pair at all</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 8
+4 1 2</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>3 cards showing 4, 1 and 2. A pair must add up to 8.</p>
+    <ul>
+      <li>4 + 1 = 5, 4 + 2 = 6 and 1 + 2 = 3. None of these is 8.</li>
+      <li>4 + 4 would make 8, but only one card shows 4. A card cannot pair with itself.</li>
+    </ul>
+    <p class="why"><b>Why 0?</b> No two different cards add up to 8, so there are 0 pairs.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Pick any card. Only one value can complete it. A card showing 4 needs a <b>partner</b> showing 10 &minus; 4 = 6.</p>
+  <p>Before any trick, here is one small case of each rule, with target 10:</p>
+  <table class="mini">
+    <tr><th>The cards</th><th>Rule it shows</th><th>Pairs</th></tr>
+    <tr><td>5 and 5 (two cards)</td><td>Two different cards may show the same number and still pair.</td><td>1</td></tr>
+    <tr><td>5 (only one card)</td><td>A card cannot pair with itself, even though 5 + 5 = 10.</td><td>0</td></tr>
+    <tr><td>4 and 6</td><td>Order does not matter: 4 with 6 and 6 with 4 is one pair.</td><td>1</td></tr>
+  </table>
+  <p>Now pick any card. Only one value can complete it to 10. A card showing 4 needs a card showing 10 &minus; 4 = 6. We call that value its <b>partner</b>.</p>
   <table class="mini">
     <tr><th>Card</th><td>4</td><td>6</td><td>5</td><td>5</td><td>6</td><td>3</td></tr>
     <tr><th>Partner it needs (10 &minus; card)</th><td>6</td><td>4</td><td>5</td><td>5</td><td>4</td><td>7</td></tr>
   </table>
-  <p>So for each card, ask: <b>how many cards before it show its partner?</b> Add up those answers. Each pair is counted once, at its second card.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"two numbers that add up to a target"</span><span class="tech">look for target &minus; number in a map: <a href="#concept-hashing">Hashing</a></span></li>
-    <li><span class="clue">"count the pairs", numbers repeat</span><span class="tech">the map stores how many times each value appeared</span></li>
-    <li><span class="clue">up to 1 lakh cards</span><span class="tech">checking every pair is too slow; one pass is needed</span></li>
+    <li><span class="clue">"two numbers that add up to a target"</span><span class="tech">each card has exactly one partner value; look for it in a map: <a href="#concept-hashing">Hashing</a></span></li>
+    <li><span class="clue">"count the pairs", numbers repeat</span><span class="tech">the map stores how many times each value appeared, not just yes or no</span></li>
+    <li><span class="clue">up to 1 lakh cards</span><span class="tech">checking every two cards is too slow; one pass is needed</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: try every two cards.</p>
   <ol class="steps">
     <li>Take the card at position <code>i</code>. Call it the left card of the pair.</li>
     <li>Compare it with every card at a position <code>j</code> to its right. Looking only to the right means no pair is checked twice.</li>
@@ -57,10 +104,10 @@
   </ol>
   <table class="mini">
     <tr><th>Left card</th><th>Cards to its right that make 10</th><th>Pairs added</th></tr>
-    <tr><td>position 0 (shows 4)</td><td>position 1 (6) and position 4 (6)</td><td>2</td></tr>
+    <tr><td>position 0 (shows 4)</td><td>position 1 (shows 6) and position 4 (shows 6)</td><td>2</td></tr>
     <tr><td>position 1 (shows 6)</td><td>none: it needs a 4, and no 4 is to its right</td><td>0</td></tr>
-    <tr><td>position 2 (shows 5)</td><td>position 3 (5)</td><td>1</td></tr>
-    <tr><td>positions 3, 4, 5</td><td>none</td><td>0</td></tr>
+    <tr><td>position 2 (shows 5)</td><td>position 3 (shows 5)</td><td>1</td></tr>
+    <tr><td>positions 3, 4 and 5</td><td>none</td><td>0</td></tr>
   </table>
   <p>Total: 2 + 1 = 3 pairs.</p>
   <div data-brute></div>
@@ -71,8 +118,26 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> when we reach a card, how many cards before it show its partner? The brute force looks back at every earlier card to answer that.</p>
-  <p>Instead, we keep a running count of the values we have already passed. Then the answer is one lookup.</p>
+  <p>The brute force looks back at every earlier card, again and again. Here is how to discover a faster way, using the sample.</p>
+
+  <p><b>Step 1. Count from the right card of each pair.</b> Walk the cards from left to right. At each card, count the earlier cards that show its partner:</p>
+  <table class="mini">
+    <tr><th>Position</th><th>Card</th><th>Partner</th><th>Earlier cards showing the partner</th></tr>
+    <tr><td>0</td><td>4</td><td>6</td><td>none: 0</td></tr>
+    <tr><td>1</td><td>6</td><td>4</td><td>the 4 at position 0: 1</td></tr>
+    <tr><td>2</td><td>5</td><td>5</td><td>none: 0</td></tr>
+    <tr><td>3</td><td>5</td><td>5</td><td>the 5 at position 2: 1</td></tr>
+    <tr><td>4</td><td>6</td><td>4</td><td>the 4 at position 0: 1</td></tr>
+    <tr><td>5</td><td>3</td><td>7</td><td>none: 0</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> The last column adds up to 0 + 1 + 0 + 1 + 1 + 0 = 3, the answer. Every pair is found exactly once: when we stand on its right card, its left card is already behind us.</p>
+
+  <p><b>Step 3. The rule.</b> We only need to know, for each value, how many earlier cards showed it. Keep a tally of that as we walk, like a shopkeeper ticking off items as they come in.</p>
+  <p>The tally lives in a <b>map</b> (a Python dict or a Java HashMap): it links each value to a count.</p>
+  <div class="formula">pairs found at this card  =  how many earlier cards showed (target &minus; card)</div>
+  <p>With the tally, that number is one lookup. We never look back at the earlier cards themselves.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Make an empty map called <code>seen</code>. <code>seen[value]</code> means: how many cards showing this value we have already passed. For example, <code>{4: 1, 6: 2}</code> means one card showing 4 and two cards showing 6.</li>
     <li>Go through the cards from left to right. For the current card, work out <code>partner = target &minus; card</code>.</li>
@@ -81,7 +146,7 @@
     <li>After the last card, print <code>pairs</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Position</th><th>Card</th><th>Partner (10 &minus; card)</th><th>Earlier cards showing the partner</th><th>Pairs so far</th><th><code>seen</code> after adding this card</th></tr>
+    <tr><th>Position</th><th>Card</th><th>Partner (10 &minus; card)</th><th>Earlier cards showing the partner (from <code>seen</code>)</th><th>Pairs so far</th><th><code>seen</code> after adding this card</th></tr>
     <tr><td>0</td><td>4</td><td>6</td><td>0 (no 6 yet)</td><td>0</td><td>{4: 1}</td></tr>
     <tr><td>1</td><td>6</td><td>4</td><td>1 (the 4 at position 0)</td><td>1</td><td>{4: 1, 6: 1}</td></tr>
     <tr><td>2</td><td>5</td><td>5</td><td>0 (no 5 yet)</td><td>1</td><td>{4: 1, 6: 1, 5: 1}</td></tr>
@@ -91,7 +156,6 @@
   </table>
   <p>The answer is 3, the same as the brute force.</p>
   <div class="callout tip"><b>Why look up first, then add?</b> At position 2 the card is 5, and its partner is also 5. If we added the card to <code>seen</code> first, we would find the card itself and count a wrong pair. Looking up first means <code>seen</code> only holds earlier cards.</div>
-  <div class="callout note"><b>Why each pair is counted exactly once</b> We find a pair when we stand on its right card. At that moment its left card is already in <code>seen</code>. We never look to the right, so the same pair cannot be found a second time.</div>
 </section>
 
 <section class="part">
@@ -106,7 +170,7 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort, then binary search.</b> After sorting, all copies of a value sit next to each other. For each card, a binary search counts the copies of its partner to its right.</p>
+  <p><b>Way 2: sort, then binary search (advanced, optional).</b> After sorting, all copies of a value sit next to each other. For each card, a binary search finds where the copies of its partner start and end to its right.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the sorted array</span></p>
   <table class="mini">
     <tr><th>Sorted position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
@@ -114,10 +178,11 @@
     <tr><th>Partner</th><td>7</td><td>6</td><td>5</td><td>5</td><td>4</td><td>4</td></tr>
     <tr><th>Copies of the partner to the right</th><td>0</td><td>2</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
   </table>
-  <p>Total: 2 + 1 = 3. The 4 at position 1 pairs with the 6s at positions 4 and 5. The 5 at position 2 pairs with the 5 at position 3.</p>
+  <p>Total: 2 + 1 = 3.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: sort, then two pointers.</b> Put <code>left</code> on the smallest card and <code>right</code> on the biggest. If their sum is too small, move <code>left</code> to a bigger card. If it is too big, move <code>right</code> to a smaller card.</p>
+  <p><b>Way 3: sort, then walk in from both ends.</b> Sort the cards. Put a marker called <code>left</code> on the smallest card and one called <code>right</code> on the biggest.</p>
+  <p>If their sum is too small, move <code>left</code> one card right, to a bigger card. If it is too big, move <code>right</code> one card left, to a smaller card.</p>
   <p>When the sum matches, count the copies at each end. Every left copy pairs with every right copy.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the sorted array</span></p>
   <table class="mini">
@@ -139,7 +204,7 @@
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Adding the card to <code>seen</code> before looking up: a single 5 with target 10 pairs with itself.</li>
+    <li>Adding the card to <code>seen</code> before looking up: with target 10, a single card showing 5 finds itself and counts a pair that does not exist.</li>
     <li>Using a set instead of counts: cards 6, 6, 4 with target 10 have 2 pairs, but a set remembers the 6 only once and gives 1.</li>
     <li>Filling the whole map first and then counting: each pair is found from both of its cards, so it is counted twice.</li>
   </ul>

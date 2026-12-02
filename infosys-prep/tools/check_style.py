@@ -7,7 +7,7 @@
 Rules (the reader dislikes long paragraphs; main approach sections may be long, but in steps and tables):
   * no <p> (outside tables, formulas and callouts' titles) longer than 40 words, anywhere
   * side sections have a word budget (text outside code, tables and players):
-      The question in simple words 170 (extra examples not counted), Understand it 160, Spot the pattern 90,
+      The question in simple words 230 (extra examples not counted), Understand it 160, Spot the pattern 90,
       Questions you might have 220, Traps to avoid 130, Other ways to solve it 140 per way;
       concepts: Real-life picture 90, Clue words 80, Common mistakes 90, Variations you will meet 110
   * problems: "Brute force first" contains <div data-brute></div> and brute.py + Brute.java exist
@@ -15,7 +15,7 @@ Rules (the reader dislikes long paragraphs; main approach sections may be long, 
 import html, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUDGET = {'The question in simple words': 170, 'Understand it': 160, 'Spot the pattern': 90,
+BUDGET = {'The question in simple words': 230, 'Understand it': 160, 'Spot the pattern': 90,
           'Questions you might have': 220, 'Traps to avoid': 130,
           'Real-life picture': 90, 'Clue words': 80, 'Common mistakes': 90, 'Variations you will meet': 110}
 PER_WAY = 140

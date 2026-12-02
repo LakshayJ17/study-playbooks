@@ -32,20 +32,20 @@ TRACE.register('sliding-window-max', {
       };
     }
 
-    frames.push(snap(null, `width = ${width}. <b>candidates</b> holds positions whose values fall from front to back, so the front is always the biggest of the window. The teal part of numbers is the current window.`));
+    frames.push(snap(null, `A window covers ${width} neighbouring numbers and slides one step at a time; we want the biggest number in each window. <b>candidates</b> holds the positions of the numbers that could still win a window. Their numbers fall from front to back, so the front is always the biggest of the window. The teal part of numbers is the current window.`));
 
     for (let i = 0; i < n; i++) {
       const steps = [];
       const gone = {};
       if (candidates.length && candidates[0] <= i - width) {
         const front = candidates.shift();
-        steps.push(`the front position ${front} is &le; i &minus; width = ${i - width}, so it has slid out of the window: remove it from the front`);
+        steps.push(`the front of candidates is position ${front} (it holds ${numbers[front]}). ${front} is &le; i &minus; width = ${i - width}, so it has slid out of the window: remove it from the front`);
         gone[front] = 'dim';
       }
       const popped = [];
       while (candidates.length && numbers[candidates[candidates.length - 1]] <= numbers[i]) popped.push(candidates.pop());
       if (popped.length) {
-        steps.push(`${numbers[i]} is at least as big as ${popped.map(pos => `${numbers[pos]} (position ${pos})`).join(' and ')}, so ${popped.length === 1 ? 'that one' : 'those'} can never be the biggest again: remove from the back`);
+        steps.push(`${numbers[i]} is at least as big as ${popped.map(pos => `the ${numbers[pos]} at position ${pos}`).join(' and ')}. The new ${numbers[i]} also stays in the window longer, so ${popped.length === 1 ? 'that number' : 'those numbers'} can never be the biggest again: remove from the back`);
         popped.forEach(pos => { gone[pos] = 'bad'; });
       }
       if (steps.length) {

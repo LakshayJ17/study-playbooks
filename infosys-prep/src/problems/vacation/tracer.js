@@ -24,7 +24,7 @@ TRACE.register('vacation', {
 
     const frames = [];
     frames.push({
-      note: `Here are days 1 to ${n}. Red days are busy: busy = the days sorted, each only once. Grey 0 and ${n + 1} are pretend walls we add at both ends, so free days at the edges are counted too.`,
+      note: `Here are days 1 to ${n}. We may cancel at most cancels = ${cancels} busy day${cancels === 1 ? '' : 's'}, and we want the longest run of free days in a row. Red days are busy: busy = the days sorted, each only once. Grey 0 and ${n + 1} are pretend walls we add at both ends, so free days at the edges are counted too.`,
       arrays: [{ label: 'day', values: dayVals, cls: strip(), idx: false }],
       vars: { busy: busy.join(', ') || 'none', cancels }
     });
@@ -62,8 +62,8 @@ TRACE.register('vacation', {
       const better = free > best;
       if (better) { best = free; bestI = i; }
       frames.push({
-        note: `i = ${i}: walls walls[${i}] = ${left} and walls[${i + cancels + 1}] = ${right}.` +
-          (cancelled.length ? ` We cancel ${cancelled.join(' and ')} (amber).` : '') +
+        note: `i = ${i}: the left wall is walls[${i}] = ${left}, and the right wall is walls[${i + cancels + 1}] = ${right}, ${cancels + 1} places later.` +
+          (cancelled.length ? ` We cancel the busy day${cancelled.length === 1 ? '' : 's'} ${cancelled.join(' and ')} (amber) between them.` : '') +
           ` free = ${right} &minus; ${left} &minus; 1 = <b>${free}</b> days strictly between them.` +
           (better ? ` That is the best so far: best = ${best}.` : ` Not better than best = ${best}.`),
         arrays: [

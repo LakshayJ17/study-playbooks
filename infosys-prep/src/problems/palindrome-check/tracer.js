@@ -24,7 +24,7 @@ TRACE.register('palindrome-check', {
 
     let left = 0, right = line.length - 1;
     frames.push({
-      note: `Put left on the first character (position 0) and right on the last (position ${right}). Spaces and signs will be skipped; letters are compared ignoring case.`,
+      note: `Does this line read the same forwards and backwards, if we ignore case and everything that is not a letter or digit? Put left on the first character (position 0) and right on the last (position ${right}). Spaces and signs will be stepped over, and letters are compared as small letters.`,
       arrays: arr(left, right, { [left]: 'cur', [right]: 'cur' }),
       vars: { left, right }
     });
@@ -35,15 +35,15 @@ TRACE.register('palindrome-check', {
         skipped[left] = true;
         const what = leftChar === ' ' ? 'a space' : `'${leftChar}'`;
         left++;
-        frames.push({ note: `line[left] is ${what}, not a letter or digit. Skip it: left moves right to ${left}.`, arrays: arr(left, right, { [left]: 'cur', [right]: 'cur' }), vars: { left, right } });
+        frames.push({ note: `The character at left is ${what}, not a letter or digit, so it is ignored. Only left moves, one step right, to ${left}; right waits.`, arrays: arr(left, right, { [left]: 'cur', [right]: 'cur' }), vars: { left, right } });
       } else if (!isAlnum(rightChar)) {
         skipped[right] = true;
         const what = rightChar === ' ' ? 'a space' : `'${rightChar}'`;
         right--;
-        frames.push({ note: `line[right] is ${what}, not a letter or digit. Skip it: right moves left to ${right}.`, arrays: arr(left, right, { [left]: 'cur', [right]: 'cur' }), vars: { left, right } });
+        frames.push({ note: `The character at right is ${what}, not a letter or digit, so it is ignored. Only right moves, one step left, to ${right}; left waits.`, arrays: arr(left, right, { [left]: 'cur', [right]: 'cur' }), vars: { left, right } });
       } else if (leftChar.toLowerCase() !== rightChar.toLowerCase()) {
         frames.push({
-          note: `Compare line[${left}] = '${leftChar}' with line[${right}] = '${rightChar}'. In lower case they are '${leftChar.toLowerCase()}' and '${rightChar.toLowerCase()}': different. A mirror image cannot have two different characters here, so print NO and stop.`,
+          note: `Compare position ${left} ('${leftChar}') with position ${right} ('${rightChar}'). As small letters they are '${leftChar.toLowerCase()}' and '${rightChar.toLowerCase()}': different. A line that reads the same both ways cannot have two different characters here, so print NO and stop.`,
           arrays: arr(left, right, { [left]: 'bad', [right]: 'bad' }),
           vars: { left, right },
           done: true,
@@ -52,7 +52,7 @@ TRACE.register('palindrome-check', {
         return frames;
       } else {
         matched[left] = true; matched[right] = true;
-        const note = `Compare line[${left}] = '${leftChar}' with line[${right}] = '${rightChar}'. In lower case both are '${leftChar.toLowerCase()}': a match. Move both inwards.`;
+        const note = `Compare position ${left} ('${leftChar}') with position ${right} ('${rightChar}'). As small letters both are '${leftChar.toLowerCase()}': a match. Move both inwards to the next pair.`;
         left++; right--;
         frames.push({ note, arrays: arr(left, right, left <= right ? { [left]: 'cur', [right]: 'cur' } : {}), vars: { left, right } });
       }

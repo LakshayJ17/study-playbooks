@@ -26,16 +26,51 @@
     <tr><td>1 2 4</td><td><code>sender receiver delay</code></td><td>the 1st cable: from computer 1 to computer 2, taking 4 time</td></tr>
     <tr><td>the next 6 lines</td><td>the other 6 cables</td><td>read the same way: 1 3 1 goes from computer 1 to computer 3, taking 1</td></tr>
   </table>
-  <p class="why"><b>Why 7?</b> Computer 5 is the last. Its fastest route is 1 &rarr; 3 &rarr; 2 &rarr; 4 &rarr; 5, which takes 1 + 2 + 1 + 3 = 7.</p>
+  <p class="why"><b>Why 7?</b> Work out when each computer first gets the signal, using its fastest way in:</p>
+  <table class="mini">
+    <tr><th>Computer</th><th>Fastest way in</th><th>First gets it at</th></tr>
+    <tr><td>1</td><td>it sends the signal</td><td>0</td></tr>
+    <tr><td>3</td><td>the cable from computer 1 takes 1</td><td>0 + 1 = 1</td></tr>
+    <tr><td>2</td><td>from computer 3, which has it at time 1, the cable takes 2. (The direct cable from computer 1 takes 4, which is slower.)</td><td>1 + 2 = 3</td></tr>
+    <tr><td>4</td><td>from computer 2 (time 3), the cable takes 1. (From computer 3 it would be 1 + 5 = 6.)</td><td>3 + 1 = 4</td></tr>
+    <tr><td>5</td><td>from computer 4 (time 4), the cable takes 3. (From computer 3 it would be 1 + 9 = 10.)</td><td>4 + 3 = <b>7</b></td></tr>
+  </table>
+  <p>Every computer has the signal once the last one, computer 5, gets it at time 7.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a computer that no cable reaches</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 1 1
+1 2 5</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>There are 3 computers but only one cable, from computer 1 to computer 2. Computer 2 gets the signal at time 5.</p>
+    <p class="why"><b>Why -1?</b> No cable ends at computer 3, so it never gets the signal.</p>
+
+    <p class="ex-title"><b>Example 3: more cables can be faster</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 4 1
+1 4 100
+1 2 1
+2 3 1
+3 4 1</pre></div>
+      <div><b>Output</b><pre>3</pre></div>
+    </div>
+    <ul>
+      <li>The direct cable from computer 1 to computer 4 takes 100.</li>
+      <li>Going through computers 2 and 3 uses three cables, but each takes 1: computer 2 at time 1, computer 3 at time 2, computer 4 at time 3.</li>
+    </ul>
+    <p class="why"><b>Why 3?</b> The route with more cables is much faster. The fewest cables is not the same as the least time.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Three small rules, each seen in the sample:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a one-way cable taking <code>delay</code> time</td><td>stored in <code>cables[sender]</code> as the pair (receiver, delay)</td></tr>
-    <tr><td>when a computer first gets the signal</td><td>its fastest route time, <code>arrival[node]</code></td></tr>
-    <tr><td>when every computer has it</td><td>the largest arrival time; -1 if one is never reached</td></tr>
+    <tr><th>Rule</th><th>Example</th></tr>
+    <tr><td>A cable works in one direction only.</td><td><code>1 2 4</code> carries the signal from computer 1 to computer 2, never back.</td></tr>
+    <tr><td>A computer can be reached in several ways; the earliest one counts.</td><td>Computer 2: directly at time 4, or through computer 3 at time 3. It gets it at 3.</td></tr>
+    <tr><td>We want the moment <b>every</b> computer has it.</td><td>That is the latest of the first-arrival times: 0, 3, 1, 4, 7 gives 7.</td></tr>
   </table>
   <svg viewBox="0 0 520 190" width="100%" role="img" aria-label="Five nodes with timed one-way cables; the fastest routes are 1 to 3 to 2 to 4 to 5">
     <defs><marker id="nd-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="d-arrow"/></marker></defs>
@@ -52,64 +87,79 @@
     <circle cx="340" cy="30" r="20" class="d-box"/><text x="340" y="35" class="d-text" text-anchor="middle">4</text>
     <circle cx="480" cy="94" r="20" class="d-ok"/><text x="480" y="99" class="d-text" text-anchor="middle">5</text><text x="480" y="132" class="d-muted" text-anchor="middle">time 7</text>
   </svg>
-  <p class="muted">Circles are computers. Teal arrows: the fastest routes. Grey arrows: cables that are never the fastest.</p>
+  <p class="muted">Circles are computers. Teal arrows: the fastest ways in. Grey arrows: cables that are never the fastest.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"each cable takes a different time"</span><span class="tech">a weighted graph: plain BFS is not enough</span></li>
-    <li><span class="clue">"minimum time", all delays positive</span><span class="tech">Dijkstra with a heap (<a href="#concept-graphs">Graphs</a>)</span></li>
-    <li><span class="clue">"until ALL computers get it"</span><span class="tech">the largest of the fastest times</span></li>
+    <li><span class="clue">"each cable takes its own time"</span><span class="tech">counting cables (plain BFS) is not enough, as Example 3 shows</span></li>
+    <li><span class="clue">"earliest time", all delays positive</span><span class="tech">finish computers from earliest to latest: Dijkstra (<a href="#concept-graphs">Graphs</a>)</span></li>
+    <li><span class="clue">"until all computers get it"</span><span class="tech">the largest of the earliest times</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan: follow every possible route out of the source, and keep the earliest time seen at each computer.</p>
   <ol class="steps">
     <li>Start at <code>source</code> at time 0.</li>
-    <li>Follow every cable to a computer not yet on this route. The arrival time there is the time so far + <code>delay</code>.</li>
+    <li>Follow every cable to a computer not yet on this route. The arrival time there is the time so far plus the cable's <code>delay</code>.</li>
     <li>If that beats the best arrival known for that computer, save it. Keep walking from there, then step back and try the next cable.</li>
     <li>When every route is done: if some computer was never reached, print -1. Otherwise print the largest arrival time.</li>
   </ol>
   <table class="mini">
-    <tr><th>Route</th><th>Arrival time</th><th>Kept?</th></tr>
-    <tr><td>1 &rarr; 2</td><td>4</td><td>later beaten</td></tr>
-    <tr><td>1 &rarr; 3 &rarr; 2</td><td>1 + 2 = 3</td><td>yes: computer 2 at 3</td></tr>
-    <tr><td>1 &rarr; 3 &rarr; 5</td><td>1 + 9 = 10</td><td>later beaten</td></tr>
-    <tr><td>1 &rarr; 3 &rarr; 2 &rarr; 4 &rarr; 5</td><td>1 + 2 + 1 + 3 = 7</td><td>yes: computer 5 at 7</td></tr>
+    <tr><th>Route</th><th>Arrival time at its last computer</th><th>Kept?</th></tr>
+    <tr><td>computer 1, then 2</td><td>4</td><td>later beaten</td></tr>
+    <tr><td>computer 1, then 3, then 2</td><td>1 + 2 = 3</td><td>yes: computer 2 at time 3</td></tr>
+    <tr><td>computer 1, then 3, then 5</td><td>1 + 9 = 10</td><td>later beaten</td></tr>
+    <tr><td>computer 1, then 3, 2, 4 and 5</td><td>1 + 2 + 1 + 3 = 7</td><td>yes: computer 5 at time 7</td></tr>
   </table>
   <p>The best times are 0, 3, 1, 4, 7 for computers 1 to 5, so the answer is 7.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n!)</span><span>Space: O(n)</span></p>
-  <p>Too slow: 15 computers all joined to each other already give over 10<sup>11</sup> routes, more than 1,000 seconds at 10<sup>8</sup> steps a second. And n can be 10<sup>5</sup>.</p>
-  <p>It still earns marks on tiny hidden tests.</p>
+  <p>Too slow: 15 computers all joined to each other already give over 10<sup>11</sup> routes. Java does about 10<sup>8</sup> steps a second, so that is over 1,000 seconds.</p>
+  <p>And n can be 1 lakh. It still earns marks on tiny hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> the brute force walks the same cables again on every route. Instead, we finish computers in order of arrival time, earliest first.</p>
-  <p>The computer with the smallest known time can never be reached sooner, because every cable only adds time.</p>
-  <p>A <b>heap</b> keeps (time, computer) pairs and always hands out the smallest time first. Python has <code>heapq</code>; Java has <code>PriorityQueue</code>. This method is called <b>Dijkstra's algorithm</b>.</p>
+  <p>The brute force walks the same cables again on every route. Here is how to visit each computer once, discovered from the sample.</p>
+
+  <p><b>Step 1. List the computers in the order they get the signal.</b></p>
+  <table class="mini">
+    <tr><th>Order</th><td>1st</td><td>2nd</td><td>3rd</td><td>4th</td><td>5th</td></tr>
+    <tr><th>Computer</th><td>1</td><td>3</td><td>2</td><td>4</td><td>5</td></tr>
+    <tr><th>Time</th><td>0</td><td>1</td><td>3</td><td>4</td><td>7</td></tr>
+    <tr><th>Reached from</th><td>(start)</td><td>computer 1</td><td>computer 3</td><td>computer 2</td><td>computer 4</td></tr>
+  </table>
+
+  <p><b>Step 2. Notice two things.</b> Each computer is reached from one that got the signal <b>earlier</b>. And once a computer has the smallest time among those not yet finished, nothing can beat it, because every cable only adds time.</p>
+  <p>So the signal spreads like ripples: we can finish computers one by one, earliest first.</p>
+
+  <p><b>Step 3. The rule.</b> Keep <code>arrival[node]</code>, the earliest time we know for each computer. Again and again, take the unfinished computer with the smallest known time. Its time is now final.</p>
+  <p>Then try each of its cables: if going through it reaches a neighbour sooner, lower that neighbour's time. This method is called <b>Dijkstra's algorithm</b>.</p>
+  <p>To find the smallest time quickly, we use a <b>heap</b>: a container of (time, computer) pairs that always hands out the smallest time first. Python has <code>heapq</code>; Java has <code>PriorityQueue</code>.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Store the cables: <code>cables[sender]</code> is a list of (receiver, delay) pairs.</li>
-    <li>Set <code>arrival[source] = 0</code> and every other arrival to <code>INF</code>, a huge number meaning "not reached yet".</li>
-    <li>Put (0, source) into the heap.</li>
-    <li>Take out the smallest pair (<code>time</code>, <code>node</code>). If <code>time &gt; arrival[node]</code>, it is an old entry (a faster one came first): skip it.</li>
-    <li>For every cable (receiver, delay) of <code>node</code>: if <code>time + delay &lt; arrival[receiver]</code>, we found a faster way there. Save it and push (new time, receiver).</li>
+    <li>Set <code>arrival[source] = 0</code> and every other arrival to <code>INF</code>, a huge number meaning "not reached yet". Put (0, source) into the heap.</li>
+    <li>Take out the smallest pair (<code>time</code>, <code>node</code>). If <code>time</code> is more than <code>arrival[node]</code>, it is an old entry (a faster one came first): skip it.</li>
+    <li>For every cable (receiver, delay) of <code>node</code>: if <code>time + delay</code> is less than <code>arrival[receiver]</code>, save it and push (new time, receiver).</li>
     <li>Repeat until the heap is empty. If any arrival is still <code>INF</code>, print -1. Otherwise print the largest arrival.</li>
   </ol>
   <table class="mini">
-    <tr><th>Take out (time, node)</th><th>What happens</th><th><code>arrival</code> for computers 1 to 5</th></tr>
-    <tr><td>(0, 1)</td><td>1&rarr;2 gives 4; 1&rarr;3 gives 1</td><td>0, 4, 1, &infin;, &infin;</td></tr>
-    <tr><td>(1, 3)</td><td>3&rarr;2 gives 3 (beats 4); 3&rarr;4 gives 6; 3&rarr;5 gives 10</td><td>0, 3, 1, 6, 10</td></tr>
-    <tr><td>(3, 2)</td><td>2&rarr;4 gives 4 (beats 6)</td><td>0, 3, 1, 4, 10</td></tr>
-    <tr><td>(4, 2)</td><td>old entry (4 &gt; 3): skip</td><td>0, 3, 1, 4, 10</td></tr>
-    <tr><td>(4, 4)</td><td>4&rarr;5 gives 7 (beats 10)</td><td>0, 3, 1, 4, 7</td></tr>
-    <tr><td>(6, 4), (7, 5), (10, 5)</td><td>old entries, or no cables out</td><td>0, 3, 1, 4, 7</td></tr>
+    <tr><th>Taken out (time, computer)</th><th>Its cables</th><th><code>arrival</code> for computers 1 to 5 after</th></tr>
+    <tr><td>(0, 1)</td><td>to computer 2: 0 + 4 = 4. To computer 3: 0 + 1 = 1.</td><td>0, 4, 1, &infin;, &infin;</td></tr>
+    <tr><td>(1, 3)</td><td>to computer 2: 1 + 2 = 3, earlier than 4. To computer 4: 6. To computer 5: 10.</td><td>0, 3, 1, 6, 10</td></tr>
+    <tr><td>(3, 2)</td><td>to computer 4: 3 + 1 = 4, earlier than 6.</td><td>0, 3, 1, 4, 10</td></tr>
+    <tr><td>(4, 2)</td><td>old entry: computer 2 already has 3, so skip.</td><td>0, 3, 1, 4, 10</td></tr>
+    <tr><td>(4, 4)</td><td>to computer 5: 4 + 3 = 7, earlier than 10.</td><td>0, 3, 1, 4, 7</td></tr>
+    <tr><td>(6, 4), (7, 5), (10, 5)</td><td>old entries, or no cables going out.</td><td>0, 3, 1, 4, 7</td></tr>
   </table>
   <p>The largest arrival is <b>7</b>, the same as the brute force.</p>
-  <div class="callout tip"><b>Why is (1, 3) final when it comes out?</b> Every other pair in the heap has time 4 or more, and delays are positive. Any other route to computer 3 would arrive after 4, so time 1 cannot be beaten.</div>
+  <div class="callout tip"><b>Why is (1, 3) final when it comes out?</b> Every other pair in the heap then has time 4 or more, and every delay is at least 1. Any other way into computer 3 would arrive after time 4, so time 1 cannot be beaten.</div>
 </section>
 
 <section class="part">
@@ -124,20 +174,21 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: Bellman-Ford (try every cable, again and again).</b> In each round, check every cable: if <code>arrival[sender] + delay &lt; arrival[receiver]</code>, improve it. Stop when a round changes nothing (at most n &minus; 1 rounds).</p>
+  <p><b>Way 2: Bellman-Ford, try every cable again and again.</b> In each round, look at every cable. If <code>arrival[sender] + delay</code> is less than <code>arrival[receiver]</code>, lower it.</p>
+  <p>Stop when a round changes nothing. A fastest route uses at most n &minus; 1 cables, so n &minus; 1 rounds are always enough.</p>
   <p class="cx"><span>Time: O(n &times; m)</span><span>Space: O(n + m)</span></p>
   <table class="mini">
     <tr><th>Round</th><th><code>arrival</code> for computers 1 to 5</th><th>What changed</th></tr>
     <tr><td>start</td><td>0, &infin;, &infin;, &infin;, &infin;</td><td></td></tr>
-    <tr><td>1</td><td>0, 3, 1, 4, 7</td><td>computers 2 to 5 all set, in input cable order</td></tr>
-    <tr><td>2</td><td>0, 3, 1, 4, 7</td><td>nothing: stop. Answer 7.</td></tr>
+    <tr><td>1</td><td>0, 3, 1, 4, 7</td><td>computers 2 to 5 all set, going through the cables in input order</td></tr>
+    <tr><td>2</td><td>0, 3, 1, 4, 7</td><td>nothing, so stop. The answer is 7.</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why skip when <code>time &gt; arrival[node]</code>?</b> Computer 2 was pushed as (4, 2) and later as (3, 2). When (4, 2) comes out, <code>arrival[2]</code> is already 3, so that entry is out of date.</p>
+  <p><b>Why skip when <code>time</code> is more than <code>arrival[node]</code>?</b> Computer 2 was pushed as (4, 2) and later as (3, 2). When (4, 2) comes out, <code>arrival[2]</code> is already 3, so that entry is out of date.</p>
   <p><b>Why the largest arrival, not the sum?</b> The signal travels along all cables at the same time. Everyone has it when the slowest computer has it.</p>
   <p><b>Why <code>long</code> for <code>arrival</code> in Java?</b> A route can use 10<sup>5</sup> cables of 10<sup>6</sup> each, about 10<sup>11</sup>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
@@ -145,9 +196,9 @@
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Plain BFS: it reaches computer 2 first through the direct cable (time 4), but the true time is 3.</li>
-    <li>Two-way cables: <code>1 2 4</code> goes from 1 to 2 only.</li>
-    <li>Forgetting -1: one computer still at <code>INF</code> makes the answer -1.</li>
+    <li>Counting cables instead of time (plain BFS): it finishes computer 2 through the direct cable (time 4), but the true time is 3.</li>
+    <li>Two-way cables: <code>1 2 4</code> goes from computer 1 to computer 2 only.</li>
+    <li>Forgetting -1: one computer still at <code>INF</code> makes the answer -1, as in Example 2.</li>
     <li>Computers are numbered from 1: make lists of size <code>n + 1</code> and skip position 0.</li>
   </ul>
 </section>

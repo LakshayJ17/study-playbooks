@@ -16,7 +16,8 @@
     <tr><td>12</td><td><code>n</code></td><td>12 walls</td></tr>
     <tr><td>0 1 0 2 1 0 1 3 2 1 2 1</td><td><code>heights</code></td><td>the 1st wall has height 0, the 2nd has 1, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 6?</b> The teal water in the picture sits in the dips: 1 + 1 + 2 + 1 + 1 = 6 units.</p>
+  <p class="why"><b>Why 6?</b> Number the walls by <b>position</b> from 0, left to right. Water sits on top of a wall only if taller walls stand on <b>both</b> sides of it.</p>
+  <p>The water rises until it would spill over the lower of those two sides.</p>
   <svg viewBox="0 0 384 156" width="100%" role="img" aria-label="Bar chart of heights 0 1 0 2 1 0 1 3 2 1 2 1 with 6 units of water trapped in the dips">
     <rect class="d-box" x="14" y="8" width="12" height="12"/>
     <text class="d-muted" x="32" y="18" font-size="11">wall</text>
@@ -51,15 +52,51 @@
     <text class="d-muted" x="357" y="138" font-size="11" text-anchor="middle">1</text>
     <text class="d-muted" x="192" y="153" font-size="10" text-anchor="middle">numbers under the bars are the wall heights</text>
   </svg>
+  <table class="mini">
+    <tr><th>Position (its height)</th><th>Tallest wall on its left</th><th>Tallest wall on its right</th><th>Water rises to the lower one</th><th>Water on top</th></tr>
+    <tr><td>2 (height 0)</td><td>1</td><td>3</td><td>1</td><td>1 &minus; 0 = 1</td></tr>
+    <tr><td>4 (height 1)</td><td>2</td><td>3</td><td>2</td><td>2 &minus; 1 = 1</td></tr>
+    <tr><td>5 (height 0)</td><td>2</td><td>3</td><td>2</td><td>2 &minus; 0 = 2</td></tr>
+    <tr><td>6 (height 1)</td><td>2</td><td>3</td><td>2</td><td>2 &minus; 1 = 1</td></tr>
+    <tr><td>9 (height 1)</td><td>3</td><td>2</td><td>2</td><td>2 &minus; 1 = 1</td></tr>
+  </table>
+  <p>That is 1 + 1 + 2 + 1 + 1 = 6. Every other wall holds nothing. For example, the wall at position 7 (height 3) is the tallest, so water on it would spill off.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the lower side sets the level</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+3 0 2</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <p>Three walls: height 3, then 0, then 2. Water can only sit on the middle wall.</p>
+    <ul>
+      <li>On its left stands a wall of 3. On its right stands a wall of 2.</li>
+      <li>Water rises to 2. Any higher, and it spills over the wall of height 2.</li>
+    </ul>
+    <p class="why"><b>Why 2?</b> The lower side is 2 and the middle wall has height 0, so 2 &minus; 0 = 2 units stay.</p>
+
+    <p class="ex-title"><b>Example 3: a hill holds no water</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+1 2 3 2 1</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>The walls go up to 3 in the middle, then down again. Take the wall of height 2 at position 1: no wall on its left is taller than 2, so water there runs off to the left.</p>
+    <p class="why"><b>Why 0?</b> Every wall has open ground going down on at least one side. Water needs taller walls on both sides, so nothing is trapped.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Look at one position <code>i</code>. Find the tallest wall on its left and the tallest on its right (both counting wall <code>i</code> itself).</li>
-    <li>The <b>lower</b> of those two sets the water level, like the lower edge of a bucket.</li>
-    <li>Water above position <code>i</code> = that level &minus; <code>heights[i]</code>. Add this over all positions.</li>
-  </ul>
+  <p>Think of a bucket with one short side: water stops at the short side's top. Here is one small case of each rule:</p>
+  <table class="mini">
+    <tr><th>Walls</th><th>Look at</th><th>Water on it</th><th>Why</th></tr>
+    <tr><td>3 0 2</td><td>the 0</td><td>2</td><td>the lower side is 2, so the level is 2</td></tr>
+    <tr><td>3 1 3</td><td>the 1</td><td>2</td><td>both sides are 3, so the level is 3, and 3 &minus; 1 = 2</td></tr>
+    <tr><td>1 2 3</td><td>the 2</td><td>0</td><td>nothing on its left is taller, so water runs off</td></tr>
+  </table>
+  <p>The general rule for a position <code>i</code>: find the tallest wall from the left end up to <code>i</code>, and the tallest from <code>i</code> to the right end. Both include wall <code>i</code> itself.</p>
+  <p>The lower of the two is the water level. The water on top of wall <code>i</code> is that level minus <code>heights[i]</code>.</p>
 </section>
 
 <section class="part">
@@ -73,6 +110,7 @@
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 6?" table did by hand, for every position.</p>
   <ol class="steps">
     <li>For each position <code>i</code>, scan from position 0 to <code>i</code> for the tallest wall. Call it <code>left_max</code>.</li>
     <li>Scan from <code>i</code> to the last position for the tallest wall. Call it <code>right_max</code>.</li>
@@ -93,8 +131,23 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> to fill one position, do we really need both exact maximums? No. We only need to know which side is lower, and the tallest wall on that side.</p>
-  <p>So we walk in from both ends. The side with the lower wall is the one that decides, and we already know its tallest wall so far.</p>
+  <p>The brute force scans the whole row again for every position. Here is how to discover a single walk, using the brute-force table above.</p>
+
+  <p><b>Step 1. Look at which side was lower.</b> For the positions that hold water:</p>
+  <table class="mini">
+    <tr><th>Position</th><th>Tallest on the left</th><th>Tallest on the right</th><th>Lower side</th></tr>
+    <tr><td>2</td><td>1</td><td>3</td><td>left</td></tr>
+    <tr><td>4, 5, 6</td><td>2</td><td>3</td><td>left</td></tr>
+    <tr><td>9</td><td>3</td><td>2</td><td>right</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> At positions 2 to 6 the answer only used the left number. The exact right number did not matter. We only needed to know that <i>some</i> wall on the right is taller.</p>
+
+  <p><b>Step 3. The rule.</b> Walk in from both ends with two markers, <code>left</code> and <code>right</code>. Keep <code>left_max</code>, the tallest wall seen so far from the left, and <code>right_max</code> from the right.</p>
+  <p>If the wall at <code>left</code> is shorter than the wall at <code>right</code>, the right side surely has a taller wall. So the left side decides:</p>
+  <div class="formula">water on top of the wall at left  =  left_max &minus; heights[left]</div>
+  <p>Otherwise the right side decides, with <code>right_max</code>, in the same way.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Put <code>left = 0</code> and <code>right = n &minus; 1</code>. Set <code>left_max = right_max = 0</code> (the tallest wall seen so far from each side; Java: <code>leftMax</code>, <code>rightMax</code>) and <code>water = 0</code>.</li>
     <li>If <code>heights[left] &lt; heights[right]</code>, the right side has a taller wall, so the left side decides the level at <code>left</code>.</li>
@@ -103,7 +156,7 @@
     <li>Stop when <code>left</code> meets <code>right</code>. Print <code>water</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>left</code>, <code>right</code></th><th>Their heights</th><th>Side that decides</th><th>Tallest on that side</th><th>Water added</th><th><code>water</code></th></tr>
+    <tr><th>Positions <code>left</code>, <code>right</code></th><th>Their heights</th><th>Side that decides</th><th>Tallest on that side</th><th>Water added</th><th><code>water</code></th></tr>
     <tr><td>0, 11</td><td>0, 1</td><td>left</td><td>0</td><td>0</td><td>0</td></tr>
     <tr><td>1, 11</td><td>1, 1</td><td>right (a tie)</td><td>1</td><td>0</td><td>0</td></tr>
     <tr><td>1, 10</td><td>1, 2</td><td>left</td><td>1</td><td>0</td><td>0</td></tr>
@@ -133,20 +186,20 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: two helper arrays.</b> Fill <code>left_max[i]</code> from left to right and <code>right_max[i]</code> from right to left, one pass each. Then add <code>min(left_max[i], right_max[i]) &minus; heights[i]</code> for every position.</p>
+  <p><b>Way 2: two helper lists.</b> Fill <code>left_max[i]</code> from left to right and <code>right_max[i]</code> from right to left, one pass each. Then add <code>min(left_max[i], right_max[i]) &minus; heights[i]</code> for every position.</p>
   <p>These are the rows of the brute-force table, built in one pass each instead of a scan per position.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: a stack, filling water in flat layers.</b> Keep a <code>stack</code> of wall positions whose heights go down.</p>
+  <p><b>Way 3: a stack, filling water in flat layers (advanced, optional).</b> Keep a <code>stack</code> of wall positions whose heights go down.</p>
   <p>When wall <code>i</code> is taller than the top, pop the top as the <code>bottom</code> of a dip. Add one layer: <code>width &times; level</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>Wall <code>i</code> (height)</th><th><code>bottom</code>, left wall</th><th><code>width</code> &times; <code>level</code></th><th><code>water</code></th></tr>
-    <tr><td>3 (2)</td><td>2, 1</td><td>1 &times; 1</td><td>1</td></tr>
-    <tr><td>6 (1)</td><td>5, 4</td><td>1 &times; 1</td><td>2</td></tr>
-    <tr><td>7 (3)</td><td>4, 3</td><td>3 &times; 1</td><td>5</td></tr>
-    <tr><td>10 (2)</td><td>9, 8</td><td>1 &times; 1</td><td>6</td></tr>
+    <tr><th>Taller wall <code>i</code> arrives</th><th>Floor of the dip (<code>bottom</code>)</th><th>Wall on the left of the dip</th><th><code>width</code> &times; <code>level</code></th><th><code>water</code></th></tr>
+    <tr><td>position 3 (height 2)</td><td>position 2</td><td>position 1</td><td>1 &times; 1</td><td>1</td></tr>
+    <tr><td>position 6 (height 1)</td><td>position 5</td><td>position 4</td><td>1 &times; 1</td><td>2</td></tr>
+    <tr><td>position 7 (height 3)</td><td>position 4</td><td>position 3</td><td>3 &times; 1</td><td>5</td></tr>
+    <tr><td>position 10 (height 2)</td><td>position 9</td><td>position 8</td><td>1 &times; 1</td><td>6</td></tr>
   </table>
   <div data-alt="2"></div>
 </section>
@@ -161,7 +214,7 @@
   <h3>Traps to avoid</h3>
   <ul class="traps">
     <li>Using max instead of min: the <b>lower</b> wall sets the level. With walls 3 0 1, only 1 unit stays.</li>
-    <li>Negative water: count wall <code>i</code> in its own maximums, or the sum can drop below 0.</li>
+    <li>Negative water: count wall <code>i</code> in its own maximums. At position 3 (height 2), the tallest wall before it is only 1, and 1 &minus; 2 would be &minus;1.</li>
     <li>Overflow: the total can reach about 10<sup>14</sup>. Use <code>long</code> in Java.</li>
   </ul>
 </section>

@@ -41,7 +41,7 @@ TRACE.register('min-eating-speed', {
     }
 
     frames.push({
-      note: `The answer is somewhere from 1 to max(pages) = ${biggest} (the biggest chapter). At speed ${biggest} every chapter takes 1 hour, so ${n} hour${n === 1 ? '' : 's'} in total, and ${n} &le; ${hours}. So speed ${biggest} surely fits. Set low = 1, high = ${biggest}, answer = ${biggest}.`,
+      note: `Asha has ${n} chapter${n === 1 ? '' : 's'} with ${pages.join(', ')} pages and ${hours} hours. Each hour she reads from one chapter only, so each chapter takes its pages / speed hours, rounded up. We want the smallest speed that fits. It lies somewhere from 1 to the biggest chapter, ${biggest}: at speed ${biggest} every chapter takes 1 hour, ${n} in total, and ${n} &le; ${hours}. So set low = 1, high = ${biggest} and answer = ${biggest}.`,
       arrays: arrays(null, null, false),
       vars: { low, high, answer, hours }
     });
@@ -51,14 +51,14 @@ TRACE.register('min-eating-speed', {
       const hoursEach = hoursAt(mid);
       const total = hoursEach.reduce((sum, value) => sum + value, 0);
       const sumText = n <= 6 ? `${hoursEach.join(' + ')} = ${total}` : `${total}`;
-      let note = `Try mid = (${low} + ${high}) / 2 = ${mid} pages per hour. Each chapter takes its pages / ${mid}, rounded up. hours_needed adds them: total = ${sumText}. `;
+      let note = `Try the middle speed, mid = (${low} + ${high}) / 2 = ${mid} pages an hour. Each chapter takes its pages / ${mid} hours, rounded up, and hours_needed adds them: total = ${sumText}. `;
       const before = arrays(mid, hoursEach, false);
       if (total <= hours) {
-        note += `${total} &le; ${hours}, so speed ${mid} fits. Remember answer = ${mid}. A slower speed might fit too, so look left: high = ${mid - 1}.`;
+        note += `${total} is at most ${hours}, so speed ${mid} fits. Remember answer = ${mid}. A slower speed might fit too, so drop every faster speed: high = ${mid - 1}.`;
         answer = mid;
         high = mid - 1;
       } else {
-        note += `${total} is more than ${hours}, so speed ${mid} is too slow, and every slower speed is too slow as well. Look right: low = ${mid + 1}.`;
+        note += `${total} is more than ${hours}, so speed ${mid} is too slow, and every slower speed is too slow as well. Drop them all: low = ${mid + 1}.`;
         low = mid + 1;
       }
       frames.push({ note, arrays: before, vars: { low, high, mid, total, hours, answer } });

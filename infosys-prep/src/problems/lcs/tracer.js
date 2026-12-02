@@ -28,7 +28,7 @@ TRACE.register('lcs', {
     }
 
     frames.push({
-      note: `The table <b>longest</b> has m + 1 = ${m + 1} rows and n + 1 = ${n + 1} columns. longest[i][j] = the LCS length of the first i letters of first = "${first}" and the first j letters of second = "${second}". Row 0 and column 0 are 0, because an empty part has nothing in common with anything. Now fill the table row by row.`,
+      note: `We want the length of the longest string whose letters appear, in order, in both first = "${first}" and second = "${second}" (gaps allowed). The table <b>longest</b> has m + 1 = ${m + 1} rows and n + 1 = ${n + 1} columns. longest[i][j] = that length for just the first i letters of first and the first j letters of second. Row 0 and column 0 are 0, because an empty beginning has nothing in common with anything. Now we fill the table row by row.`,
       table: table(),
       vars: { m, n }
     });
@@ -40,13 +40,13 @@ TRACE.register('lcs', {
         if (first[i - 1] === second[j - 1]) {
           longest[i][j] = longest[i - 1][j - 1] + 1;
           cls[`${i - 1},${j - 1}`] = 'cmp';
-          note = `i = ${i}, j = ${j}: the last letters first[${i - 1}] = '${first[i - 1]}' and second[${j - 1}] = '${second[j - 1]}' match. Take the up-left cell longest[${i - 1}][${j - 1}] = ${longest[i - 1][j - 1]} and add 1: longest[${i}][${j}] = ${longest[i][j]}.`;
+          note = `Compare "${first.slice(0, i)}" with "${second.slice(0, j)}". Their last letters, first[${i - 1}] = '${first[i - 1]}' and second[${j - 1}] = '${second[j - 1]}', match, so they can end a common subsequence. Take the answer without both letters (up-left, longest[${i - 1}][${j - 1}] = ${longest[i - 1][j - 1]}) and add 1: longest[${i}][${j}] = ${longest[i][j]}.`;
         } else {
           const up = longest[i - 1][j], left = longest[i][j - 1];
           longest[i][j] = Math.max(up, left);
           cls[`${i - 1},${j}`] = 'cmp';
           cls[`${i},${j - 1}`] = 'cmp';
-          note = `i = ${i}, j = ${j}: the last letters first[${i - 1}] = '${first[i - 1]}' and second[${j - 1}] = '${second[j - 1]}' differ. Take the bigger of up longest[${i - 1}][${j}] = ${up} and left longest[${i}][${j - 1}] = ${left}: longest[${i}][${j}] = ${longest[i][j]}.`;
+          note = `Compare "${first.slice(0, i)}" with "${second.slice(0, j)}". Their last letters, first[${i - 1}] = '${first[i - 1]}' and second[${j - 1}] = '${second[j - 1]}', differ, so at least one of them is not used. Drop the '${first[i - 1]}' (up: ${up}) or drop the '${second[j - 1]}' (left: ${left}), and keep the bigger: longest[${i}][${j}] = ${longest[i][j]}.`;
         }
         filled[i][j] = true;
         cls[`${i},${j}`] = 'cur';
@@ -73,7 +73,7 @@ TRACE.register('lcs', {
     }
     const word = picked.reverse().join('');
     frames.push({
-      note: `The bottom-right cell longest[m][n] = longest[${m}][${n}] holds the answer: ${longest[m][n]}. Walking back from it (teal path, green = matches) spells one longest common subsequence: "${word || '(empty)'}".`,
+      note: `The bottom-right cell longest[${m}][${n}] covers both whole strings, so it holds the answer: <b>${longest[m][n]}</b>. Walking back from it (teal path, green = matches) spells one longest common subsequence: "${word || '(empty)'}".`,
       table: table(cls),
       vars: { 'longest[m][n]': longest[m][n], 'one LCS': word || '-' },
       done: true,

@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers and a group size <code>k</code>. Put the numbers in a <mark class="clue" data-hint="→ Reverse a linked list: save next, flip the link, step on (three pointers).">singly linked list</mark>. Reverse the list <mark class="clue" data-hint="→ In groups of k: flip k links, join the group back, move on."><b>in groups of k</b></mark>. A last group shorter than k stays as it is.</p>
+  <p>You get <code>n</code> numbers and a group size <code>k</code>. Put the numbers in a <mark class="clue" data-hint="→ Reverse a linked list: save next, flip the link, step on (three pointers).">singly linked list</mark>: a chain of <b>nodes</b>, where each node holds one number and an arrow to the next node.</p>
+  <p>Reverse the list <mark class="clue" data-hint="→ In groups of k: flip k links, join the group back, move on."><b>in groups of k</b></mark>: turn the first k nodes around, then the next k, and so on. A last group shorter than k stays as it is.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many values) and <code>k</code> (the group size). Line 2 has the <code>n</code> values (the list <code>values</code>), from the front of the list to the back.</li>
     <li><b>Output:</b> the final list, values separated by spaces.</li>
@@ -18,78 +19,132 @@
     <tr><td>3</td><td><code>k</code></td><td>reverse in groups of 3</td></tr>
     <tr><td>1 2 3 4 5 6 7 8</td><td><code>values</code></td><td>the list, front to back: 1 first, 8 last</td></tr>
   </table>
-  <p class="why"><b>Why this output?</b> The groups are <code>1 2 3</code>, <code>4 5 6</code> and <code>7 8</code>. The two full groups turn around. <code>7 8</code> is short, so it stays.</p>
+  <p class="why"><b>Why 3 2 1 6 5 4 7 8?</b> Cut the list into groups of 3, from the front:</p>
+  <table class="mini">
+    <tr><th>Group</th><th>Numbers in it</th><th>A full group of 3?</th><th>After reversing</th></tr>
+    <tr><td>the 1st</td><td>1 2 3</td><td>yes</td><td>3 2 1</td></tr>
+    <tr><td>the 2nd</td><td>4 5 6</td><td>yes</td><td>6 5 4</td></tr>
+    <tr><td>the 3rd</td><td>7 8</td><td>no, only 2 numbers</td><td>7 8 (stays)</td></tr>
+  </table>
+  <p>Put the groups back in their order: 3 2 1, then 6 5 4, then 7 8.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: one group covers the whole list</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5 5
+1 2 3 4 5</pre></div>
+      <div><b>Output</b><pre>5 4 3 2 1</pre></div>
+    </div>
+    <p>Here k = 5 and there are 5 numbers, so there is exactly one full group: all five numbers. Nothing is left over.</p>
+    <p class="why"><b>Why 5 4 3 2 1?</b> Reversing the one group reverses the whole list.</p>
+
+    <p class="ex-title"><b>Example 3: groups of one</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 1
+5 6 7 8</pre></div>
+      <div><b>Output</b><pre>5 6 7 8</pre></div>
+    </div>
+    <p>With k = 1, every group holds a single number. Turning around a group of one number leaves it the same.</p>
+    <p class="why"><b>Why 5 6 7 8?</b> Four groups are reversed, but each has one number, so the list does not change.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>A linked list is a chain of <b>nodes</b>. Each node holds a value and an arrow, <code>next</code>, to the node after it. The last arrow points to nothing (<code>None</code> in Python, <code>null</code> in Java).</p>
+  <p>A linked list stores each number in its own <b>node</b>. Each node has an arrow, <code>next</code>, to the node after it. The last arrow points to nothing (<code>None</code> in Python, <code>null</code> in Java).</p>
   <table class="mini">
-    <tr><th>Question says</th><th>It really means</th></tr>
-    <tr><td>reverse in groups of k</td><td>turn the <code>next</code> arrows around inside each block of k nodes</td></tr>
-    <tr><td>a short last group stays</td><td>reverse only <code>n // k</code> groups; the last <code>n % k</code> nodes are not touched</td></tr>
+    <tr><th>The list 1, 2, 3</th><th>Arrows before</th><th>Arrows after reversing</th></tr>
+    <tr><td>the node holding 1</td><td>points to the node holding 2</td><td>points to nothing</td></tr>
+    <tr><td>the node holding 2</td><td>points to the node holding 3</td><td>points to the node holding 1</td></tr>
+    <tr><td>the node holding 3</td><td>points to nothing</td><td>points to the node holding 2, and is now first</td></tr>
   </table>
+  <p>So reversing means turning arrows around. The nodes and their numbers never move.</p>
+  <p>The number of full groups is <code>n // k</code> (whole-number division). The leftover is <code>n % k</code> (the remainder). For the sample: 8 // 3 = 2 full groups and 8 % 3 = 2 numbers left over.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"linked list", "reverse"</span><span class="tech">save, flip, step with three pointers (<a href="#concept-linked-list">Linked Lists</a>)</span></li>
-    <li><span class="clue">"in groups of k"</span><span class="tech">k flips, join the group back, move on</span></li>
-    <li><span class="clue">the first node changes</span><span class="tech">a spare <code>dummy</code> node in front</span></li>
+    <li><span class="clue">"linked list", "reverse"</span><span class="tech">turn arrows around with three markers: save, flip, step (<a href="#concept-linked-list">Linked Lists</a>)</span></li>
+    <li><span class="clue">"in groups of k"</span><span class="tech">flip k arrows, join the group back to the list, move on</span></li>
+    <li><span class="clue">the first node of the list changes</span><span class="tech">put a spare <code>dummy</code> node in front</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why" table did by hand: forget the nodes and reverse blocks of a plain list.</p>
   <ol class="steps">
     <li>Keep the <code>n</code> values in a plain list <code>values</code>.</li>
     <li>There are <code>n // k</code> full blocks. For each one, put <code>i</code> on its first position and <code>j</code> on its last.</li>
-    <li>Swap <code>values[i]</code> and <code>values[j]</code>, then move both inwards, until they meet. That reverses the block.</li>
+    <li>Swap <code>values[i]</code> and <code>values[j]</code>, then move both one step inwards. Stop when they meet. That reverses the block.</li>
     <li>Leave the last <code>n % k</code> values alone. Print the list.</li>
   </ol>
   <table class="mini">
     <tr><th>Block</th><th>Before</th><th>After</th></tr>
     <tr><td>positions 0 to 2</td><td>1 2 3</td><td>3 2 1</td></tr>
     <tr><td>positions 3 to 5</td><td>4 5 6</td><td>6 5 4</td></tr>
-    <tr><td>short block (8 % 3 = 2 values)</td><td>7 8</td><td>7 8 (stays)</td></tr>
+    <tr><td>positions 6 and 7 (the 2 left over)</td><td>7 8</td><td>7 8 (stays)</td></tr>
   </table>
   <p>The list becomes 3 2 1 6 5 4 7 8.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>Not slow: 1 lakh values need about 50,000 swaps. But interviewers say &ldquo;change the links, not the values&rdquo;, so learn the real method below.</p>
+  <p>This is not slow: 1 lakh values need about 50,000 swaps. But interviewers say "change the links, not the values", so learn the real method below.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how do we reverse a group without moving any values? We turn its arrows around, one node at a time. Then we fix the two arrows that join the group to the rest of the list.</p>
+  <p>The brute force moves numbers. The real method leaves every node where it is and only changes arrows. Here is how you can discover which arrows change, using the first group of the sample.</p>
+
+  <p><b>Step 1. Look at the arrows before and after the first group is reversed.</b> The list goes from 1 2 3 4 ... to 3 2 1 4 ...:</p>
+  <table class="mini">
+    <tr><th>Arrow</th><th>Before</th><th>After</th></tr>
+    <tr><td>where the list starts</td><td>at the node holding 1</td><td>at the node holding 3</td></tr>
+    <tr><td>the node holding 1</td><td>points to the node holding 2</td><td>points to the node holding 4</td></tr>
+    <tr><td>the node holding 2</td><td>points to the node holding 3</td><td>points to the node holding 1</td></tr>
+    <tr><td>the node holding 3</td><td>points to the node holding 4</td><td>points to the node holding 2</td></tr>
+  </table>
+
+  <p><b>Step 2. Notice two kinds of change.</b> Inside the group, each arrow simply turns around: the node holding 2 pointed forward to 3, and now points back to 1.</p>
+  <p>Only two arrows need extra care: the one coming <b>into</b> the group, and the one going <b>out</b> of it.</p>
+
+  <p><b>Step 3. Turning one arrow around safely.</b> If we make the node holding 1 point backwards first, nothing remembers where the node holding 2 is. So every turn has three moves. We use three markers:</p>
+  <ul>
+    <li><code>current</code>: the node whose arrow we turn now.</li>
+    <li><code>previous</code>: the node just behind it, which its arrow should point to.</li>
+    <li><code>next_node</code> (Java: <code>nextNode</code>): the node after it, saved before we change anything.</li>
+  </ul>
+  <div class="formula">save: next_node = current.next<br>flip: current.next = previous<br>step: previous = current, then current = next_node</div>
+
+  <p><b>Step 4. The two joins.</b> The first group has no node in front of it. So we put a spare node called <code>dummy</code> in front of the list. Now every group has a node just in front of it: <code>before</code>.</p>
+  <p>We also keep the group's first node in <code>first</code>, because it ends up last. After the flips, <code>before</code> must point to the new first node, and <code>first</code> must point to the node after the group.</p>
+
+  <p><b>Step 5. The algorithm.</b></p>
   <ol class="steps">
-    <li>Build the list behind a spare node called <code>dummy</code>. It sits in front of the first real node, so even the first group has a node before it.</li>
-    <li>Set <code>before = dummy</code>. <code>before</code> is always the node just in front of the next group.</li>
-    <li>Repeat <code>n // k</code> times (Java: <code>n / k</code>). Set <code>first = before.next</code>: the group's first node, which will end up last. Start with <code>previous = None</code> and <code>current = first</code>.</li>
-    <li>Do k rounds. <b>Save:</b> <code>next_node = current.next</code> (Java: <code>nextNode</code>), so we do not lose the rest of the list. <b>Flip:</b> <code>current.next = previous</code>. <b>Step:</b> <code>previous = current</code>, then <code>current = next_node</code>.</li>
-    <li>Now <code>previous</code> is the group's new first node and <code>current</code> is the node after the group. <b>Join the front:</b> <code>before.next = previous</code>. <b>Join the back:</b> <code>first.next = current</code>.</li>
-    <li>Move <code>before = first</code>, the group's new last node. Finally print the values from <code>dummy.next</code> to the end.</li>
+    <li>Build the list behind <code>dummy</code>. Set <code>before = dummy</code>.</li>
+    <li>Repeat <code>n // k</code> times (Java: <code>n / k</code>). Set <code>first = before.next</code>. Start with <code>previous = None</code> and <code>current = first</code>.</li>
+    <li>Do k rounds of save, flip, step.</li>
+    <li>Now <code>previous</code> is the group's new first node and <code>current</code> is the node after the group. Join the front: <code>before.next = previous</code>. Join the back: <code>first.next = current</code>.</li>
+    <li>Move <code>before = first</code>, the group's new last node. When all groups are done, print the values from <code>dummy.next</code> to the end.</li>
   </ol>
-  <p>Dry run of the first group: <code>previous = None</code>, <code>current = first</code> = node 1.</p>
+  <p>Dry run of the first group. It starts with <code>previous</code> = nothing and <code>current</code> = the node holding 1:</p>
   <table class="mini">
-    <tr><th>Round</th><th>Save: <code>next_node</code></th><th>Flip: arrow now</th><th>Step: <code>previous</code></th><th>Step: <code>current</code></th></tr>
-    <tr><td>1</td><td>2</td><td>1 &rarr; None</td><td>1</td><td>2</td></tr>
-    <tr><td>2</td><td>3</td><td>2 &rarr; 1</td><td>2</td><td>3</td></tr>
-    <tr><td>3</td><td>4</td><td>3 &rarr; 2</td><td>3</td><td>4</td></tr>
+    <tr><th>Round</th><th>Save: <code>next_node</code> is the node holding</th><th>Flip: the node holding this number</th><th>now points to</th><th>Step: <code>previous</code>, <code>current</code> now hold</th></tr>
+    <tr><td>1</td><td>2</td><td>1</td><td>nothing</td><td>1, 2</td></tr>
+    <tr><td>2</td><td>3</td><td>2</td><td>the node holding 1</td><td>2, 3</td></tr>
+    <tr><td>3</td><td>4</td><td>3</td><td>the node holding 2</td><td>3, 4</td></tr>
   </table>
-  <p>The arrows after the three flips, before the joins:</p>
-<pre>dummy &rarr; 1                   (dummy still points to first = 1)
-3 &rarr; 2 &rarr; 1 &rarr; None            (the group, turned around; previous = 3)
-4 &rarr; 5 &rarr; 6 &rarr; 7 &rarr; 8 &rarr; None    (not touched yet; current = 4)</pre>
-  <p>The joins <code>dummy.next = 3</code> and <code>1.next = 4</code> fix the two wrong arrows. Each group in turn:</p>
+  <p>After the three flips, before the joins, the arrows look like this:</p>
+<pre>dummy &rarr; 1                         (dummy still points to first, the node holding 1)
+3 &rarr; 2 &rarr; 1 &rarr; None                  (the group, turned around; previous is at 3)
+4 &rarr; 5 &rarr; 6 &rarr; 7 &rarr; 8 &rarr; None          (not touched yet; current is at 4)</pre>
+  <p>The joins fix the two wrong arrows: dummy now points to the node holding 3, and the node holding 1 now points to the node holding 4.</p>
   <table class="mini">
-    <tr><th>Group</th><th><code>first</code></th><th><code>previous</code> after k flips</th><th><code>current</code></th><th>List after the joins</th><th><code>before</code> moves to</th></tr>
-    <tr><td>1</td><td>1</td><td>3</td><td>4</td><td>3 2 1 4 5 6 7 8</td><td>1</td></tr>
-    <tr><td>2</td><td>4</td><td>6</td><td>7</td><td>3 2 1 6 5 4 7 8</td><td>4</td></tr>
+    <tr><th>Group</th><th><code>first</code> holds</th><th><code>previous</code> holds after k flips</th><th><code>current</code> holds</th><th>List after the joins</th><th><code>before</code> moves to the node holding</th></tr>
+    <tr><td>the 1st</td><td>1</td><td>3</td><td>4</td><td>3 2 1 4 5 6 7 8</td><td>1</td></tr>
+    <tr><td>the 2nd</td><td>4</td><td>6</td><td>7</td><td>3 2 1 6 5 4 7 8</td><td>4</td></tr>
   </table>
-  <p>8 // 3 = 2 groups are done, so <code>7 8</code> stays. The answer is <b>3 2 1 6 5 4 7 8</b>.</p>
-  <div class="callout tip"><b>Why keep <code>first</code> in its own variable?</b> Node 1 starts the group but ends up last. After the flips its arrow points to None, and <code>first.next = current</code> must hook it to node 4. By then <code>previous</code> and <code>current</code> have moved on, so only <code>first</code> still knows node 1.</div>
+  <p>8 // 3 = 2 groups are done, so 7 and 8 stay. The answer is <b>3 2 1 6 5 4 7 8</b>.</p>
+  <div class="callout tip"><b>Why keep <code>first</code> in its own variable?</b> The node holding 1 starts the group but ends up last. After the flips, <code>previous</code> and <code>current</code> have moved on. Only <code>first</code> still knows that node, so only it can hook the node to the node holding 4.</div>
   <div class="callout note"><b>In an interview</b> You get only the first node, not n. Walk the list once to count n first.</div>
 </section>
 
@@ -106,14 +161,14 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a stack of k nodes.</b> A stack gives things back in reverse order: the last one put in comes out first. Push a group's k nodes, then pop them one by one, hooking each after <code>before</code>.</p>
-  <p>Finally <code>before.next = current</code> joins the group to the rest.</p>
+  <p><b>Way 2: a stack of k nodes.</b> A stack gives things back in reverse order: the last one put in comes out first, like a pile of plates.</p>
+  <p>Put a group's k nodes on the stack. Then take them off one by one and hook each one after <code>before</code>. Finally, <code>before.next = current</code> joins the group to the rest of the list.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(k)</span></p>
   <table class="mini">
-    <tr><th>Step</th><th><code>stack</code></th><th>What changes</th></tr>
-    <tr><td>push 1, 2, 3</td><td>1 2 3 (top = 3)</td><td><code>current</code> = 4</td></tr>
-    <tr><td>pop 3, 2, 1</td><td>empty</td><td>dummy &rarr; 3 &rarr; 2 &rarr; 1, <code>before</code> = 1</td></tr>
-    <tr><td>join</td><td>empty</td><td><code>before.next = current</code>: 1 &rarr; 4</td></tr>
+    <tr><th>Step</th><th>The stack holds</th><th>What changes</th></tr>
+    <tr><td>put on the nodes holding 1, 2, 3</td><td>1 2 3 (3 on top)</td><td><code>current</code> moves to the node holding 4</td></tr>
+    <tr><td>take off 3, then 2, then 1</td><td>nothing</td><td>the list now reads dummy, 3, 2, 1, and <code>before</code> is the node holding 1</td></tr>
+    <tr><td>join</td><td>nothing</td><td>the node holding 1 points to the node holding 4</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
@@ -121,15 +176,15 @@
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why a <code>dummy</code> node?</b> The first group has no real node in front of it. With <code>dummy</code> there, <code>before.next = previous</code> works the same way for every group.</p>
-  <p><b>Why <code>n // k</code> groups?</b> 8 // 3 = 2 full groups. The remainder, 8 % 3 = 2, is the short group <code>7 8</code>, which is never touched.</p>
-  <p><b>Why print from <code>dummy.next</code>?</b> Node 1 is no longer first. <code>dummy.next</code> now points to node 3.</p>
+  <p><b>Why <code>n // k</code> groups?</b> 8 // 3 = 2 full groups. The remainder, 8 % 3 = 2, is the short group 7 8, which is never touched.</p>
+  <p><b>Why print from <code>dummy.next</code>?</b> The node holding 1 is no longer first. After the first join, <code>dummy.next</code> points to the node holding 3.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Flipping before saving: after <code>1.next = None</code>, nothing remembers node 2, and the rest of the list is lost.</li>
-    <li>Forgetting a join: without <code>first.next = current</code>, node 1 still points to None, so nodes 4 to 8 are cut off after 3 2 1.</li>
-    <li>Reversing the short last group: 8 3 would give 3 2 1 6 5 4 8 7. Reverse only <code>n // k</code> groups.</li>
+    <li>Flipping before saving. Once the node holding 1 points to nothing, no marker remembers the node holding 2, and the rest of the list is lost.</li>
+    <li>Forgetting a join. Without <code>first.next = current</code>, the node holding 1 still points to nothing, so 4 to 8 are cut off after 3 2 1.</li>
+    <li>Reversing the short last group. For the sample that gives 3 2 1 6 5 4 8 7. Reverse only <code>n // k</code> groups.</li>
   </ul>
 </section>

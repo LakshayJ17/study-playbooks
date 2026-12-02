@@ -1,6 +1,6 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers. Print the value that <mark class="clue" data-hint="→ More than half: count values in a map (Hashing), or Boyer-Moore voting.">appears <b>more than n / 2</b> times</mark> (the <b>majority</b>), or &minus;1 if no value does.</p>
+  <p>You get <code>n</code> numbers. A value is the <b>majority</b> if it <mark class="clue" data-hint="→ More than half: count values in a map (Hashing), or Boyer-Moore voting.">appears <b>more than n / 2</b> times</mark>: more than half of all the numbers. Print the majority value, or &minus;1 if no value is a majority.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), in any order.</li>
     <li><b>Output:</b> that value, or &minus;1.</li>
@@ -13,34 +13,62 @@
   </div>
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
-    <tr><td>7</td><td><code>n</code></td><td>7 numbers, so a majority needs more than 3.5 copies</td></tr>
+    <tr><td>7</td><td><code>n</code></td><td>7 numbers, so a majority needs more than 7 / 2 = 3.5 copies: 4 or more</td></tr>
     <tr><td>3 1 3 2 3 3 1</td><td><code>numbers</code></td><td>the 7 numbers</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> 3 appears 4 times out of 7, and 4 is more than 7 / 2 = 3.5. For 1 1 2 2 the answer is &minus;1: exactly half is not more than half.</p>
+  <p class="why"><b>Why 3?</b> Count the copies of each value:</p>
+  <table class="mini">
+    <tr><th>Value</th><th>Where it appears (positions)</th><th>Copies</th><th>More than 3.5?</th></tr>
+    <tr><td>3</td><td>0, 2, 4, 5</td><td>4</td><td><b>yes</b></td></tr>
+    <tr><td>1</td><td>1, 6</td><td>2</td><td>no</td></tr>
+    <tr><td>2</td><td>3</td><td>1</td><td>no</td></tr>
+  </table>
+  <p>Only 3 has more than half of the 7 places, so the answer is 3.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: exactly half is not enough</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+1 1 2 2</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>There are 4 numbers, so a majority needs more than 4 / 2 = 2 copies: at least 3. The value 1 has 2 copies, and so does the value 2.</p>
+    <p class="why"><b>Why &minus;1?</b> Each value fills exactly half of the list, not more than half. So there is no majority.</p>
+
+    <p class="ex-title"><b>Example 3: the majority is 0, and its copies are spread out</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+0 2 0 1 0</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>There are 5 numbers, so a majority needs more than 2.5 copies: at least 3. The value 0 appears at positions 0, 2 and 4.</p>
+    <p class="why"><b>Why 0?</b> 0 has 3 copies, and 3 is more than 2.5. The copies do not need to sit together, and 0 is a real value, not "nothing".</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>A majority needs more than n / 2 copies. With n = 7 that means 4 or more.</p>
+  <p>Before any trick, make sure the "more than half" rule is clear:</p>
   <table class="mini">
-    <tr><th>Value</th><td>3</td><td>1</td><td>2</td></tr>
-    <tr><th>Copies in the sample</th><td>4</td><td>2</td><td>1</td></tr>
-    <tr><th>More than 3.5?</th><td><b>yes</b></td><td>no</td><td>no</td></tr>
+    <tr><th>Numbers</th><th>Needs (more than half)</th><th>Majority?</th></tr>
+    <tr><td>3 1 3 2 3 3 1 (7 numbers)</td><td>4 or more copies</td><td>3, with 4 copies</td></tr>
+    <tr><td>1 1 2 2 (4 numbers)</td><td>3 or more copies</td><td>none: 2 copies is exactly half</td></tr>
+    <tr><td>1 1 2 3 (4 numbers)</td><td>3 or more copies</td><td>none: 1 is the most common, but has only 2</td></tr>
   </table>
-  <p>There can never be two majorities: two values with 4 copies each would need 8 numbers, but there are only 7. A majority may also not exist at all, so we must always check.</p>
+  <p>There can never be two majorities. With 7 numbers, two values with 4 copies each would need 8 numbers.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count every value in a map: <a href="#concept-hashing">Hashing</a></span></li>
-    <li><span class="clue">"O(1) extra space" follow-up</span><span class="tech">Boyer-Moore voting</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">counting copies for every number (n<sup>2</sup>) is too slow</span></li>
+    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count how often every value appears, with a map: <a href="#concept-hashing">Hashing</a></span></li>
+    <li><span class="clue">"O(1) extra space" follow-up</span><span class="tech">Boyer-Moore voting (Way 2 below)</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">counting copies separately for every number (n<sup>2</sup>) is too slow</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: count the copies of a value by looking through the whole list.</p>
   <ol class="steps">
     <li>Take each number in the list as a possible answer.</li>
     <li>Scan the whole list and count its copies in <code>total</code>.</li>
@@ -52,7 +80,6 @@
     <tr><td>sample (n = 7)</td><td>3 (the first number)</td><td>4</td><td>4 &gt; 3, yes: print <b>3</b></td></tr>
     <tr><td>1 1 2 2 (n = 4)</td><td>1, 1, 2, 2</td><td>2 each time</td><td>2 &gt; 2, never: print &minus;1</td></tr>
   </table>
-  <p>Total: on the sample the first number, 3, already passes, so the answer is 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
   <p>Too slow for the limits: with 10<sup>5</sup> numbers and no majority, every number scans the whole list. That is 10<sup>10</sup> steps, around 100 seconds even in Java.</p>
@@ -61,8 +88,22 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how many times does each value appear? The brute force counts the whole list again for every number.</p>
-  <p>Instead, count every value in one pass with a map. Then the check is one look per value.</p>
+  <p>The brute force counts the same value again and again. The smart idea counts every value in one pass. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the work the brute force repeats.</b> On 1 1 2 2, it scans all 4 numbers to count the 1s, then scans all 4 again for the second 1.</p>
+  <p>The same happens for both 2s: 16 steps for a list of only 4 numbers.</p>
+
+  <p><b>Step 2. What we notice.</b> One walk through the list can count every value at the same time, like keeping a tally sheet: each number adds one mark next to its value.</p>
+  <table class="mini">
+    <tr><th>Number read</th><td>3</td><td>1</td><td>3</td><td>2</td><td>3</td><td>3</td><td>1</td></tr>
+    <tr><th>Tally after it</th><td>3: 1</td><td>3: 1, 1: 1</td><td>3: 2, 1: 1</td><td>3: 2, 1: 1, 2: 1</td><td>3: 3, 1: 1, 2: 1</td><td>3: 4, 1: 1, 2: 1</td><td>3: 4, 1: 2, 2: 1</td></tr>
+  </table>
+
+  <p><b>Step 3. The rule.</b> After the tally, check each value once:</p>
+  <div class="formula">value is the majority  exactly when  its count &gt; n // 2</div>
+  <p>Dropping the fraction loses nothing. With n = 7, "more than 3.5" and "more than 3" both mean 4 or more, because counts are whole numbers.</p>
+
+  <p><b>Step 4. The tally is a map.</b> A map (Python <code>dict</code>, Java <code>HashMap</code>) stores pairs of a key and a value, and finds the value for a key in one step.</p>
   <ol class="steps">
     <li>Make an empty map called <code>count</code>. <code>count[value]</code> means: how many times this value has appeared so far. For example, <code>{3: 2, 1: 1}</code> means two 3s and one 1.</li>
     <li>Walk the numbers once. For each number, add 1 to <code>count[number]</code>.</li>
@@ -70,20 +111,15 @@
     <li>If no value passes, print &minus;1.</li>
   </ol>
   <table class="mini">
-    <tr><th>Position</th><th>Number</th><th><code>count</code> after this number</th></tr>
-    <tr><td>0</td><td>3</td><td>{3: 1}</td></tr>
-    <tr><td>1</td><td>1</td><td>{3: 1, 1: 1}</td></tr>
-    <tr><td>2</td><td>3</td><td>{3: 2, 1: 1}</td></tr>
-    <tr><td>3</td><td>2</td><td>{3: 2, 1: 1, 2: 1}</td></tr>
-    <tr><td>4</td><td>3</td><td>{3: 3, 1: 1, 2: 1}</td></tr>
-    <tr><td>5</td><td>3</td><td>{3: 4, 1: 1, 2: 1}</td></tr>
-    <tr><td>6</td><td>1</td><td>{3: 4, 1: 2, 2: 1}</td></tr>
+    <tr><th>Value in the map</th><th>Its count</th><th>More than n // 2 = 3?</th></tr>
+    <tr><td>3</td><td>4</td><td>yes: print 3 and stop</td></tr>
+    <tr><td>1</td><td>2</td><td>(not reached)</td></tr>
+    <tr><td>2</td><td>1</td><td>(not reached)</td></tr>
   </table>
-  <p>Now check: n // 2 = 3, and <code>count[3]</code> = 4 &gt; 3. So print 3, the sample output.</p>
+  <p>The answer is 3, the same as the brute force.</p>
   <div class="cells"><span class="ans">3</span><span>1</span><span class="ans">3</span><span>2</span><span class="ans">3</span><span class="ans">3</span><span>1</span></div>
   <div class="cells-cap">The four 3s fill more than half of the 7 positions.</div>
   <div class="callout tip"><b>Why "&gt;" and not "&ge;"?</b> For 1 1 2 2, n // 2 = 2 and <code>count[1]</code> = 2. Two out of four is exactly half, not more. With &ge; the code would wrongly print 1.</div>
-  <div class="callout note"><b>Does dropping the fraction lose anything?</b> No. With n = 7, "more than 3.5" and "more than 3" both mean 4 or more, because counts are whole numbers.</div>
 </section>
 
 <section class="part">
@@ -98,15 +134,16 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: Boyer-Moore voting.</b> Keep one <code>candidate</code> and its <code>votes</code>. When <code>votes</code> is 0, the current number becomes the candidate. A copy of the candidate adds a vote; any other number takes one away.</p>
-  <p>With no majority, the vote can pick a wrong value. So count the candidate once more (<code>total</code>) and check it passes n // 2.</p>
+  <p><b>Way 2: Boyer-Moore voting.</b> Picture an election where every number votes for itself. Pair up two different votes and cancel both. A majority has more votes than everyone else together, so it cannot be fully cancelled: it survives.</p>
+  <p>In code: keep one <code>candidate</code> and its <code>votes</code>. When <code>votes</code> is 0, the current number becomes the candidate. A copy of the candidate adds a vote; any other number cancels one.</p>
+  <p>With no majority, a wrong value can survive. So count the candidate once more (<code>total</code>) and check that it passes n // 2.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Number</th><td>3</td><td>1</td><td>3</td><td>2</td><td>3</td><td>3</td><td>1</td></tr>
     <tr><th><code>candidate</code></th><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
     <tr><th><code>votes</code></th><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>2</td><td>1</td></tr>
   </table>
-  <p>Total: the candidate 3 appears 4 times, and 4 &gt; 3, so print 3.</p>
+  <p>The candidate 3 appears 4 times, and 4 &gt; 3, so print 3.</p>
   <div data-alt="1"></div>
 
   <p><b>Way 3: sort, then look at the middle.</b> After sorting, equal values sit side by side. A run longer than half the list must cover the middle position, n // 2.</p>
@@ -116,7 +153,7 @@
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>4</td><td>5</td><td>6</td></tr>
     <tr><th>Sorted numbers</th><td>1</td><td>1</td><td>2</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td></tr>
   </table>
-  <p>Total: the middle, position 3, holds 3, which appears 4 times: print 3.</p>
+  <p>The middle, position 3, holds 3, which appears 4 times: print 3.</p>
   <div data-alt="2"></div>
 </section>
 
@@ -131,7 +168,7 @@
   <ul class="traps">
     <li>Exactly half: 4 4 4 1 2 3 has three 4s out of 6. Print &minus;1.</li>
     <li>Trusting the vote without the check: 1 2 3 ends with candidate 3, but there is no majority.</li>
-    <li>Printing the most frequent value: in 1 1 2 3, 1 is the most common but has only 2 of 4 positions, so the answer is &minus;1.</li>
-    <li>Treating 0 as "none": 0 0 0 1 1 gives 0.</li>
+    <li>Printing the most frequent value: in 1 1 2 3, 1 is the most common but has only 2 of 4 places, so the answer is &minus;1.</li>
+    <li>Treating 0 as "none": 0 2 0 1 0 gives 0.</li>
   </ul>
 </section>

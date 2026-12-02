@@ -34,7 +34,7 @@ TRACE.register('string-permutations', {
       };
     };
 
-    frames.push(snap(`First sort the letters: letters = <b>${letters.join(' ')}</b>, so n = ${n}. Each letter is a tile; tile i is letters[i]. We fill the new word one letter at a time. For each letter, i walks the tiles from left to right. A green tile has used[i] = true (it is already in path), so we pass over it.`, null));
+    frames.push(snap(`The word is ${word}. We want every different word that uses all of its letters, each once, in dictionary order. First sort the letters: letters = <b>${letters.join(' ')}</b>, so n = ${n}. Each letter is a tile; tile i is letters[i]. We fill the new word one letter at a time. For each letter, i walks the tiles from left to right. A green tile has used[i] = true (it is already in path), so we pass over it.`, null));
 
     function build() {
       if (path.length === n) {

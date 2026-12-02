@@ -1,7 +1,7 @@
 TRACE.register('gift-boxes', {
   inputs: [
     { id: 'k', label: 'k (how many boxes)', value: '3' },
-    { id: 'gifts', label: 'gifts (type of each gift, in a row)', value: '1 1 2 2 3 3' }
+    { id: 'gifts', label: 'gifts (the type of each gift, in row order)', value: '1 1 2 2 3 3' }
   ],
   run(inp, T) {
     const k = T.int(inp.k, 'k (boxes)');
@@ -20,7 +20,7 @@ TRACE.register('gift-boxes', {
     const frames = [];
 
     frames.push({
-      note: 'most[used][i] = the best total worth when the first i gifts go into <i>used</i> boxes (row = boxes used, column = i). At the start only most[0][0] = 0 is possible: no gifts in no boxes. A dash means -1, impossible.',
+      note: `${n} gifts stand in a row with types ${gifts.join(', ')}. We cut the row into exactly ${k} box${k === 1 ? '' : 'es'} of neighbours; a box is worth its number of different types. most[used][i] = the best total worth when the first i gifts go into <i>used</i> boxes (row = boxes used, column = i). At the start only most[0][0] = 0 is possible: no gifts in no boxes. A dash means -1, impossible.`,
       arrays: [{ label: 'gifts', values: [...gifts] }],
       table: { title: 'most[used][i]', rowLabels, colLabels, cells: show(), cls: { '0,0': 'ok' } },
       vars: { n, k }
@@ -35,7 +35,7 @@ TRACE.register('gift-boxes', {
           seen.add(gifts[j]);
           if (most[used - 1][j] >= 0) {
             const total = most[used - 1][j] + seen.size;
-            tried.push(`j=${j}: ${most[used - 1][j]} + ${seen.size} = ${total}`);
+            tried.push(`start ${j} gives ${most[used - 1][j]} + ${seen.size} = ${total}`);
             if (total > best) { best = total; bestJ = j; bestDistinct = seen.size; }
           }
         }
@@ -49,7 +49,8 @@ TRACE.register('gift-boxes', {
         frames.push({
           note: best < 0
             ? `most[${used}][${i}]: there is no way to fill ${used} boxes with ${i} gifts.`
-            : `most[${used}][${i}]: the best last box is gifts ${bestJ} to ${i - 1} (it starts at j = ${bestJ}, teal) with ${bestDistinct} different type${bestDistinct === 1 ? '' : 's'}. Before it, most[${used - 1}][${bestJ}] = ${most[used - 1][bestJ]}. Total ${best}. Tried most[${used - 1}][j] + distinct for each start j: ${tried.join('; ')}.`,
+            : `most[${used}][${i}]: the first ${i} gift${i === 1 ? '' : 's'} in ${used} box${used === 1 ? '' : 'es'}. The last box ends at position ${i - 1}; we try every start j and add the best for the gifts in front (most[${used - 1}][j]) to the last box's different types: ${tried.join('; ')}. ` +
+              `The best last box is ${bestJ === i - 1 ? 'the gift at position ' + bestJ : 'the gifts at positions ' + bestJ + ' to ' + (i - 1)} (teal), with ${bestDistinct} different type${bestDistinct === 1 ? '' : 's'}, so most[${used}][${i}] = ${most[used - 1][bestJ]} + ${bestDistinct} = <b>${best}</b>.`,
           arrays: [{ label: 'gifts', values: [...gifts], cls: gcls, ptrs: bestJ >= 0 ? (bestJ === i - 1 ? { [bestJ]: 'j' } : { [bestJ]: 'j', [i - 1]: 'i-1' }) : {} }],
           table: { title: 'most[used][i]', rowLabels, colLabels, cells: show(), cls: tcls },
           vars: best < 0 ? { used, i, 'most[used][i]': -1 } : { used, i, j: bestJ, distinct: bestDistinct, 'most[used][i]': best }
@@ -62,7 +63,7 @@ TRACE.register('gift-boxes', {
     let i = n;
     for (let used = k; used >= 1; used--) { const j = from[used][i]; boxes.unshift(`[${gifts.slice(j, i).join(' ')}]`); i = j; }
     frames.push({
-      note: `The answer is most[${k}][${n}] = ${most[k][n]}. One best split is ${boxes.join(' ')}.`,
+      note: `The answer is most[${k}][${n}] = ${most[k][n]}: all ${n} gifts in ${k} box${k === 1 ? '' : 'es'}. Following the best starts back gives one best cut: ${boxes.join(' ')}.`,
       done: true,
       result: String(most[k][n]),
       table: { title: 'most[used][i]', rowLabels, colLabels, cells: show(), cls: { [`${k},${n}`]: 'ans' } },

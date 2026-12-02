@@ -46,7 +46,7 @@ TRACE.register('n-queens', {
     }
 
     frames.push({
-      note: `We fill the ${n} × ${n} board one row at a time, from the top. Each row gets exactly one queen. A square is safe only if its column, its / diagonal and its \\ diagonal are all free. Under the board, three lists show which columns (columnUsed[col]), / diagonals (slashUsed[row + col]) and \\ diagonals (backslashUsed[row &minus; col + ${n - 1}]) are taken.`,
+      note: `We count the ways to put ${n} queens on a ${n} × ${n} board so that no two attack each other (a queen attacks its row, its column and both slanting lines). We fill the board one row at a time, from the top, and each row gets exactly one queen. A square is safe only if its column, its / line and its \\ line are all free. Under the board, three lists show which columns (columnUsed[col]), / lines (slashUsed[row + col]) and \\ lines (backslashUsed[row &minus; col + ${n - 1}]) are taken.`,
       table: board({}, -1),
       vars: taken({ row: 0, 'ways (total so far)': 0 })
     });

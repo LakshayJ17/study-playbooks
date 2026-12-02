@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get many queries. Each query gives two numbers, <code>low</code> and <code>high</code>. For each query, print <mark class="clue" data-hint="→ How many from low to high: a running count of primes (Prefix Sum)."><b>how many primes lie from low to high</b></mark>, both included.</p>
-  <p>A prime is a number above 1 that divides only by 1 and itself: 2, 3, 5, 7, 11, ... 1 is not prime.</p>
+  <p>You get many questions, called <b>queries</b>. Each query gives two numbers, <code>low</code> and <code>high</code>. For each query, print <mark class="clue" data-hint="→ How many from low to high: a running count of primes (Prefix Sum)."><b>how many primes lie from low to high</b></mark>, counting low and high themselves.</p>
+  <p>A prime is a whole number above 1 that only 1 and itself divide exactly: 2, 3, 5, 7, 11, and so on. 1 is not a prime.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>query_count</code> (how many queries). Then <code>query_count</code> lines, one query each, with two numbers: <code>low</code> (where the range starts) and <code>high</code> (where it ends).</li>
     <li><b>Output:</b> one answer per line, in query order.</li>
@@ -26,70 +26,121 @@
     <tr><td>14 16</td><td><code>low high</code></td><td>the 3rd query: from 14 to 16</td></tr>
     <tr><td>13 13</td><td><code>low high</code></td><td>the 4th query: only the number 13</td></tr>
   </table>
-  <p class="why"><b>Why 4, 5, 0, 1?</b> 1 to 10: 2, 3, 5, 7. 6 to 20: 7, 11, 13, 17, 19. 14 to 16: none. 13 to 13: just 13.</p>
+  <p class="why"><b>Why 4, 5, 0, 1?</b> Write out the numbers of each range and pick the primes:</p>
+  <table class="mini">
+    <tr><th>Query</th><th>Numbers in the range</th><th>The primes among them</th><th>Answer</th></tr>
+    <tr><td>the 1st, from 1 to 10</td><td>1, 2, 3, ... 10</td><td>2, 3, 5, 7</td><td>4</td></tr>
+    <tr><td>the 2nd, from 6 to 20</td><td>6, 7, 8, ... 20</td><td>7, 11, 13, 17, 19</td><td>5</td></tr>
+    <tr><td>the 3rd, from 14 to 16</td><td>14, 15, 16</td><td>none: 14 = 2 &times; 7, 15 = 3 &times; 5, 16 = 2 &times; 8</td><td>0</td></tr>
+    <tr><td>the 4th, from 13 to 13</td><td>just 13</td><td>13</td><td>1</td></tr>
+  </table>
+  <p>When low and high are the same, the range holds one number, so the answer is 1 or 0.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: tiny ranges at the very start</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+1 1
+2 2</pre></div>
+      <div><b>Output</b><pre>0
+1</pre></div>
+    </div>
+    <ul>
+      <li>The 1st query is the range from 1 to 1, which holds only the number 1. 1 is not a prime, so the answer is 0.</li>
+      <li>The 2nd query holds only the number 2. Only 1 and 2 divide 2, so 2 is a prime, and the answer is 1.</li>
+    </ul>
+    <p class="why"><b>Why 0, then 1?</b> 1 is never counted as a prime, and 2 is the smallest prime.</p>
+
+    <p class="ex-title"><b>Example 3: ranges that cover the same numbers</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+20 30
+24 28
+1 30</pre></div>
+      <div><b>Output</b><pre>2
+0
+10</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Query</th><th>The primes in it</th><th>Answer</th></tr>
+      <tr><td>the 1st, from 20 to 30</td><td>23, 29</td><td>2</td></tr>
+      <tr><td>the 2nd, from 24 to 28</td><td>none</td><td>0</td></tr>
+      <tr><td>the 3rd, from 1 to 30</td><td>2, 3, 5, 7, 11, 13, 17, 19, 23, 29</td><td>10</td></tr>
+    </table>
+    <p class="why"><b>Why 2, 0, 10?</b> Each query counts its own range. Notice that the number 25 is checked by all three queries. With many queries, that repeated checking is what makes the simple method slow.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>With up to 1 lakh queries, we cannot afford to test numbers again for every query. Work done once must be shared by all of them.</p>
+  <p>Before any trick, make sure "prime" and "from low to high" are clear. One small example of each:</p>
   <table class="mini">
-    <tr><th>Question says</th><th>It really means</th></tr>
-    <tr><td>how many primes from low to high</td><td>(primes from 1 to high) minus (primes from 1 to low &minus; 1)</td></tr>
-    <tr><td>high at most 10<sup>6</sup></td><td>a list with 10<sup>6</sup> + 1 boxes fits easily</td></tr>
+    <tr><th>Number</th><th>Prime?</th><th>Why</th></tr>
+    <tr><td>1</td><td>no</td><td>A prime must be above 1.</td></tr>
+    <tr><td>2</td><td>yes</td><td>Only 1 and 2 divide it.</td></tr>
+    <tr><td>9</td><td>no</td><td>3 divides it: 9 = 3 &times; 3.</td></tr>
+    <tr><td>13</td><td>yes</td><td>No number from 2 to 12 divides it.</td></tr>
   </table>
+  <p>"From 6 to 20" includes both ends. If 7 were the low end, 7 itself would count.</p>
+  <p>The hard part is the number of queries. There can be 1 lakh of them, and each range can be 10 lakh numbers wide.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">many queries, up to 10<sup>5</sup></span><span class="tech">do the heavy work once, answer each query fast</span></li>
-    <li><span class="clue">"how many primes", up to 10<sup>6</sup></span><span class="tech">Sieve of Eratosthenes (<a href="#concept-math">Math</a>)</span></li>
-    <li><span class="clue">"how many from low to high"</span><span class="tech">a running count: <a href="#concept-prefix-sum">Prefix sum</a></span></li>
+    <li><span class="clue">many queries, up to 1 lakh</span><span class="tech">do the heavy work once, then answer each query quickly</span></li>
+    <li><span class="clue">"how many primes", numbers up to 10 lakh</span><span class="tech">find every prime once by crossing out multiples: the Sieve of Eratosthenes (<a href="#concept-math">Math</a>)</span></li>
+    <li><span class="clue">"how many from low to high"</span><span class="tech">a running count, then one subtraction (<a href="#concept-prefix-sum">Prefix Sums</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why" table did by hand: test every number in the range, one by one.</p>
   <ol class="steps">
     <li>For each query, walk <code>number</code> from <code>low</code> to <code>high</code>.</li>
-    <li>Test each <code>number</code>: try every <code>divisor</code> from 2 while <code>divisor &times; divisor &le; number</code>. Why stop there: if a bigger divisor existed, it would pair with a smaller one we already tried.</li>
-    <li>If some divisor divides the number, it is not prime. If none does (and the number is at least 2), it is prime.</li>
-    <li>Count the primes and print the count.</li>
+    <li>To test one number, try every <code>divisor</code> from 2 upward, while <code>divisor &times; divisor &le; number</code>. We can stop there: if a bigger divisor existed, it would pair with a smaller one we already tried.</li>
+    <li>If some divisor divides the number exactly, it is not prime. If none does, and the number is at least 2, it is prime.</li>
+    <li>Count the primes found and print the count.</li>
   </ol>
   <table class="mini">
     <tr><th>Number</th><th>Divisors tried</th><th>Prime?</th></tr>
-    <tr><td>13</td><td>2, 3 (then 4 &times; 4 = 16 &gt; 13, stop)</td><td>yes</td></tr>
+    <tr><td>13</td><td>2, then 3. Next would be 4, but 4 &times; 4 = 16 is more than 13, so stop.</td><td>yes</td></tr>
     <tr><td>14</td><td>2 divides it</td><td>no</td></tr>
-    <tr><td>15</td><td>2, then 3 divides it</td><td>no</td></tr>
+    <tr><td>15</td><td>2 does not, then 3 divides it</td><td>no</td></tr>
     <tr><td>16</td><td>2 divides it</td><td>no</td></tr>
   </table>
-  <p>So the query 14 16 gives 0, and the query 13 13 gives 1.</p>
+  <p>So the query from 14 to 16 gives 0, and the query from 13 to 13 gives 1.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(q &times; n &times; &radic;n)</span><span>Space: O(1)</span></p>
-  <p>Too slow: one query from 1 to 10<sup>6</sup> needs about 5 &times; 10<sup>7</sup> divisions. With 10<sup>5</sup> such queries that is 5 &times; 10<sup>12</sup> steps, many hours even in Java.</p>
+  <p>Here q is the number of queries and n is the biggest high. Testing every number from 1 to 10 lakh this way takes about 5 &times; 10<sup>7</sup> divisions.</p>
+  <p>With 1 lakh such queries, that is 5 &times; 10<sup>12</sup> steps: many hours, even in Java. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> why test the same number again in every query? If many queries cover 1 to 10<sup>6</sup>, the brute force checks 7 again and again.</p>
-  <p>Instead, we find every prime up to the biggest <code>high</code> once (the sieve), count them once, and then answer each query with one subtraction.</p>
-  <ol class="steps">
-    <li>Read all the queries first. Let <code>limit</code> be the biggest <code>high</code>. In the sample, <code>limit</code> = 20.</li>
-    <li>Make a list <code>is_prime</code> (Java: <code>isPrime</code>) with <code>limit + 1</code> boxes. <code>is_prime[number]</code> = 1 means &ldquo;number may be prime&rdquo;, 0 means &ldquo;not prime&rdquo;. Start with all 1, then set boxes 0 and 1 to 0.</li>
-    <li>For <code>i</code> = 2, 3, 4, ... while <code>i &times; i &le; limit</code>: if box <code>i</code> is still 1, then <code>i</code> is prime.</li>
-    <li>Cross out (set to 0) the multiples of that prime: <code>i&times;i</code>, <code>i&times;i + i</code>, <code>i&times;i + 2i</code>, ... up to <code>limit</code>. A multiple of <code>i</code> has <code>i</code> as a factor, so it is not prime.</li>
-    <li>Build <code>count</code>. <code>count[number]</code> means: how many primes there are from 1 to <code>number</code>. Start with <code>count[0] = 0</code>, then <code>count[number] = count[number &minus; 1] + is_prime[number]</code>.</li>
-    <li>For each query, print <code>count[high] &minus; count[low &minus; 1]</code>.</li>
-  </ol>
-  <p>Dry run, part 1: the sieve up to 20.</p>
+  <p>The brute force tests the same numbers again and again. The smart idea is to do the prime-testing once, for every number, and then answer each query with one subtraction. Here is how you can discover it on the sample.</p>
+
+  <p><b>Step 1. Look at which numbers get tested more than once.</b></p>
   <table class="mini">
-    <tr><th><code>i</code></th><th>Is box <code>i</code> still 1?</th><th>Crossed out</th></tr>
-    <tr><td>2</td><td>yes, so 2 is prime</td><td>4, 6, 8, 10, 12, 14, 16, 18, 20</td></tr>
-    <tr><td>3</td><td>yes, so 3 is prime</td><td>9, 12, 15, 18</td></tr>
-    <tr><td>4</td><td>no (crossed out by 2), skip</td><td>nothing</td></tr>
-    <tr><td>5</td><td colspan="2">5 &times; 5 = 25 &gt; 20, so stop. Still standing: 2, 3, 5, 7, 11, 13, 17, 19</td></tr>
+    <tr><th>Numbers</th><th>Tested by</th></tr>
+    <tr><td>6, 7, 8, 9, 10</td><td>the 1st query (1 to 10) and the 2nd query (6 to 20)</td></tr>
+    <tr><td>13</td><td>the 2nd query and the 4th query (13 to 13)</td></tr>
+    <tr><td>14, 15, 16</td><td>the 2nd query and the 3rd query (14 to 16)</td></tr>
   </table>
-  <p>Part 2: the running count. It goes up by 1 at each prime.</p>
+  <p>With 1 lakh queries over 1 to 10 lakh, one number could be tested 1 lakh times. Whether 7 is prime never changes, so we should find it out only once.</p>
+
+  <p><b>Step 2. Find every prime once, by crossing out.</b> Every number that is not prime is a multiple of a smaller prime: 4 = 2 &times; 2, 6 = 2 &times; 3, 9 = 3 &times; 3.</p>
+  <p>So write the numbers from 2 up to the biggest high (20 in the sample). Take each prime in turn and cross out its multiples. Whatever is never crossed out is prime. This is called the <b>sieve</b>.</p>
+  <table class="mini">
+    <tr><th>Next number not crossed out</th><th>So it is prime. Cross out its multiples</th></tr>
+    <tr><td>2</td><td>4, 6, 8, 10, 12, 14, 16, 18, 20</td></tr>
+    <tr><td>3</td><td>9, 12, 15, 18 (6 was already crossed out by 2)</td></tr>
+    <tr><td>4</td><td>skip: 4 is crossed out, and its multiples are multiples of 2</td></tr>
+    <tr><td>5</td><td>stop: its first new multiple would be 5 &times; 5 = 25, which is past 20</td></tr>
+  </table>
+  <p>Still standing: 2, 3, 5, 7, 11, 13, 17, 19. These are all the primes up to 20.</p>
+
+  <p><b>Step 3. Count them once, from the start.</b> Make a list <code>count</code>, where <code>count[number]</code> means: how many primes there are from 1 to <code>number</code>. Walk up from 1, adding 1 each time you pass a prime:</p>
   <table class="mini">
     <tr><th>Number</th><td>0</td><td>1</td><td><b>2</b></td><td><b>3</b></td><td>4</td><td><b>5</b></td><td>6</td><td><b>7</b></td><td>8</td><td>9</td><td>10</td></tr>
     <tr><th><code>count</code></th><td>0</td><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
@@ -98,15 +149,32 @@
     <tr><th>Number</th><td><b>11</b></td><td>12</td><td><b>13</b></td><td>14</td><td>15</td><td>16</td><td><b>17</b></td><td>18</td><td><b>19</b></td><td>20</td></tr>
     <tr><th><code>count</code></th><td>5</td><td>5</td><td>6</td><td>6</td><td>6</td><td>6</td><td>7</td><td>7</td><td>8</td><td>8</td></tr>
   </table>
-  <p>Part 3: one subtraction per query.</p>
+
+  <p><b>Step 4. Notice how one query falls out of this list.</b> Take the 2nd query, from 6 to 20.</p>
+  <ul>
+    <li>The primes from 1 to 20 are 2, 3, 5, 7, 11, 13, 17, 19. That is <code>count[20]</code> = 8.</li>
+    <li>Three of them, 2, 3 and 5, come before 6. Those are the primes from 1 to 5: <code>count[5]</code> = 3.</li>
+    <li>Take those away: 8 &minus; 3 = 5 primes are left, exactly 7, 11, 13, 17, 19.</li>
+  </ul>
+  <div class="formula">primes from low to high  =  count[high]  &minus;  count[low &minus; 1]</div>
+  <p>We subtract up to <code>low &minus; 1</code>, not up to <code>low</code>, so that <code>low</code> itself stays in the answer. For the query from 13 to 13 that keeps 13.</p>
+
+  <p><b>Step 5. The algorithm.</b></p>
+  <ol class="steps">
+    <li>Read all the queries first. Let <code>limit</code> be the biggest <code>high</code>. In the sample, <code>limit</code> = 20.</li>
+    <li>Make a list <code>is_prime</code> (Java: <code>isPrime</code>) with <code>limit + 1</code> boxes, all 1 ("maybe prime"). Set boxes 0 and 1 to 0, because 0 and 1 are not prime.</li>
+    <li>For <code>i</code> = 2, 3, 4, ... while <code>i &times; i &le; limit</code>: if box <code>i</code> is still 1, then <code>i</code> is prime. Set its multiples <code>i &times; i</code>, <code>i &times; i + i</code>, ... up to <code>limit</code> to 0.</li>
+    <li>Build <code>count</code>: <code>count[0] = 0</code>, then <code>count[number] = count[number &minus; 1] + is_prime[number]</code>. Adding the 1 or 0 in the box adds 1 only at primes.</li>
+    <li>For each query, print <code>count[high] &minus; count[low &minus; 1]</code>.</li>
+  </ol>
   <table class="mini">
-    <tr><th>Query</th><th>Primes from 1 to high</th><th>Primes from 1 to low &minus; 1</th><th>Answer</th></tr>
-    <tr><td>1 10</td><td>count[10] = 4</td><td>count[0] = 0</td><td>4</td></tr>
-    <tr><td>6 20</td><td>count[20] = 8</td><td>count[5] = 3</td><td>5</td></tr>
-    <tr><td>14 16</td><td>count[16] = 6</td><td>count[13] = 6</td><td>0</td></tr>
-    <tr><td>13 13</td><td>count[13] = 6</td><td>count[12] = 5</td><td>1</td></tr>
+    <tr><th>Query</th><th>Primes from 1 to high</th><th>Primes from 1 to just before low</th><th>Answer</th></tr>
+    <tr><td>from 1 to 10</td><td><code>count[10]</code> = 4</td><td><code>count[0]</code> = 0</td><td>4 &minus; 0 = 4</td></tr>
+    <tr><td>from 6 to 20</td><td><code>count[20]</code> = 8</td><td><code>count[5]</code> = 3</td><td>8 &minus; 3 = 5</td></tr>
+    <tr><td>from 14 to 16</td><td><code>count[16]</code> = 6</td><td><code>count[13]</code> = 6</td><td>6 &minus; 6 = 0</td></tr>
+    <tr><td>from 13 to 13</td><td><code>count[13]</code> = 6</td><td><code>count[12]</code> = 5</td><td>6 &minus; 5 = 1</td></tr>
   </table>
-  <div class="callout tip"><b>Why subtract <code>count[low &minus; 1]</code>?</b> For the query 6 20, <code>count[20]</code> = 8 counts 2, 3, 5, 7, 11, 13, 17, 19. Three of them (2, 3, 5) come before 6, and <code>count[5]</code> = 3 holds exactly those. Taking them away leaves 8 &minus; 3 = 5.</div>
+  <p>The answers 4, 5, 0, 1 match the sample, and each query took one subtraction.</p>
   <div class="callout note"><b>The one fast Python line</b> <code>is_prime[i * i::i] = bytes(len(range(i * i, limit + 1, i)))</code>. With i = 3 and limit = 20:
   <ul>
     <li><code>is_prime[9::3]</code> means boxes 9, 12, 15, 18.</li>
@@ -128,14 +196,15 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a sorted list of primes and binary search.</b> Sieve, then put the primes in a sorted list <code>primes</code> = 2 3 5 7 11 13 17 19.</p>
-  <p><code>bisect_left(primes, low)</code> tells how many primes are smaller than <code>low</code>. <code>bisect_right(primes, high)</code> tells how many are at most <code>high</code>. The answer is the second minus the first.</p>
+  <p><b>Way 2: a sorted list of primes and binary search.</b> Do the same sieve, then put the primes in order in a list <code>primes</code>. For the sample: 2 3 5 7 11 13 17 19.</p>
+  <p>For each query, count the primes smaller than <code>low</code>, and the primes that are at most <code>high</code>. The answer is the second count minus the first.</p>
+  <p>Python's <code>bisect_left(primes, low)</code> and <code>bisect_right(primes, high)</code> find these two counts by binary search: they halve the list again and again, so they are quick.</p>
   <p class="cx"><span>Time: O(n log log n + q log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Query</th><th>Primes smaller than low</th><th>Primes at most high</th><th>Answer</th></tr>
-    <tr><td>1 10</td><td>0</td><td>4 (2, 3, 5, 7)</td><td>4</td></tr>
-    <tr><td>6 20</td><td>3 (2, 3, 5)</td><td>8</td><td>5</td></tr>
-    <tr><td>13 13</td><td>5</td><td>6</td><td>1</td></tr>
+    <tr><td>from 1 to 10</td><td>0</td><td>4 (2, 3, 5, 7)</td><td>4</td></tr>
+    <tr><td>from 6 to 20</td><td>3 (2, 3, 5)</td><td>8</td><td>5</td></tr>
+    <tr><td>from 13 to 13</td><td>5</td><td>6</td><td>1</td></tr>
   </table>
   <p>Java writes its own binary search, <code>countBelow</code>.</p>
   <div data-alt="1"></div>
@@ -143,16 +212,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why read all the queries before sieving?</b> The sieve must reach the biggest <code>high</code>. In the sample that is 20, so 21 boxes are enough.</p>
-  <p><b>Why start crossing out at <code>i &times; i</code>?</b> Smaller multiples were already crossed out by a smaller prime. For i = 5, the multiples 10, 15 and 20 are already gone.</p>
-  <p><b>Why stop once <code>i &times; i</code> passes <code>limit</code>?</b> Every non-prime has a factor no bigger than its square root. Up to 20, every non-prime has the factor 2 or 3.</p>
+  <p><b>Why read all the queries before the sieve?</b> The sieve must reach the biggest <code>high</code>. In the sample that is 20, so 21 boxes, numbered 0 to 20, are enough.</p>
+  <p><b>Why start crossing out at <code>i &times; i</code>?</b> The smaller multiples were already crossed out by a smaller prime. For i = 5, the multiples 10, 15 and 20 are already gone, crossed out by 2 or 3.</p>
+  <p><b>Why stop once <code>i &times; i</code> is past <code>limit</code>?</b> A number that is not prime always has a factor no bigger than its square root. Up to 20, every such number has the factor 2 or 3.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Subtracting <code>count[low]</code> instead of <code>count[low &minus; 1]</code>: the query 13 13 gives 6 &minus; 6 = 0 instead of 1.</li>
-    <li>Calling 1 a prime: the query 1 1 must print 0, so set box 1 to 0.</li>
-    <li>Sieving inside every query: 10<sup>5</sup> queries &times; 10<sup>6</sup> boxes is 10<sup>11</sup> steps. Sieve once, before the queries.</li>
+    <li>Subtracting <code>count[low]</code> instead of <code>count[low &minus; 1]</code>. The query from 13 to 13 then gives 6 &minus; 6 = 0 instead of 1, because 13 itself was taken away.</li>
+    <li>Calling 1 a prime. The query from 1 to 1 must print 0, so set box 1 to 0.</li>
+    <li>Running the sieve inside every query. 1 lakh queries times 10 lakh boxes is 10<sup>11</sup> steps. Run the sieve once, before the queries.</li>
   </ul>
 </section>

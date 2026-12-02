@@ -14,17 +14,50 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>aaabbcaa</td><td><code>word</code></td><td>8 letters: aaa, then bb, then c, then aa</td></tr>
   </table>
-  <p class="why"><b>Why a3b2c1a2?</b> The runs are aaa, bb, c and aa. The c separates the last two a's from the first three, so they are two different runs.</p>
+  <p class="why"><b>Why a3b2c1a2?</b> Read the word from left to right and cut it wherever the letter changes:</p>
+  <table class="mini">
+    <tr><th>Run</th><th>Its letters</th><th>Length</th><th>Written</th></tr>
+    <tr><td>1st</td><td>aaa</td><td>3</td><td>a3</td></tr>
+    <tr><td>2nd</td><td>bb</td><td>2</td><td>b2</td></tr>
+    <tr><td>3rd</td><td>c</td><td>1</td><td>c1</td></tr>
+    <tr><td>4th</td><td>aa</td><td>2</td><td>a2</td></tr>
+  </table>
+  <p>The word has five a's, but the answer is not a5. The c stands between the first three a's and the last two, so they are two different runs.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a run longer than 9</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>aaaaaaaaaaaab</pre></div>
+      <div><b>Output</b><pre>a12b1</pre></div>
+    </div>
+    <p>The word has 12 a's in a row, then one b.</p>
+    <ul>
+      <li>The first run is the 12 a's. We write the letter a and then the number 12, as two digits: a12.</li>
+      <li>The second run is the single b. Its count is 1, and we still write it: b1.</li>
+    </ul>
+    <p class="why"><b>Why a12b1?</b> A count is written in full, with as many digits as it needs. It is not cut to one digit.</p>
+
+    <p class="ex-title"><b>Example 3: no letter repeats</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>abc</pre></div>
+      <div><b>Output</b><pre>a1b1c1</pre></div>
+    </div>
+    <p>Each letter is different from its neighbours, so each letter is a run of length 1 on its own: a1, then b1, then c1.</p>
+    <p class="why"><b>Why a1b1c1?</b> The count is always written, even when it is 1. So here the answer is longer than the word: 6 characters for 3 letters.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>We number the letters by <b>position</b>, starting from 0. In the sample <code>aaabbcaa</code>, position 0 is the first a, position 3 is the first b, and position 7 is the last a.</p>
   <div class="cells"><span class="win">a</span><span class="win">a</span><span class="win">a</span><span class="ok">b</span><span class="ok">b</span><span class="cur">c</span><span class="win">a</span><span class="win">a</span></div>
   <div class="cells-cap">the four runs of the sample: aaa, bb, c, aa</div>
-  <ul>
-    <li>Only letters <b>next to each other</b> are counted together.</li>
-    <li>Each run turns into two things: its letter, then its length.</li>
-  </ul>
+  <p>Here is one small case of each rule:</p>
+  <table class="mini">
+    <tr><th>Letters</th><th>Rule it shows</th><th>Written</th></tr>
+    <tr><td>aaa</td><td>equal letters side by side make one run</td><td>a3</td></tr>
+    <tr><td>aba</td><td>the same letter with another letter between makes two runs</td><td>a1b1a1</td></tr>
+    <tr><td>c</td><td>a run of one letter still gets its count</td><td>c1</td></tr>
+  </table>
 </section>
 
 <section class="part">
@@ -38,8 +71,9 @@
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why a3b2c1a2?" table did by hand: find the run at the front, write it, cut it off.</p>
   <ol class="steps">
-    <li>Look at the first letter, <code>word[0]</code>. Count how many copies of it stand at the front. Call that <code>count</code>.</li>
+    <li>Look at the first letter, <code>word[0]</code> (the letter at position 0). Count how many copies of it stand at the front. Call that <code>count</code>.</li>
     <li>Write the letter and <code>count</code>. That is the first run, done.</li>
     <li>Cut those <code>count</code> letters off the front of the word, so the next run is now at the front. Repeat until the word is empty.</li>
   </ol>
@@ -59,14 +93,30 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> why cut the word at all? The brute force copies the rest of the word after every run, only to look at its front again.</p>
-  <p>Instead, we leave the word alone and remember where the current run starts. Two positions are enough: <code>start</code> (the first letter of the run) and <code>end</code> (walks right until the letter changes).</p>
+  <p>The brute force copies the rest of the word after every run, only to look at its front again. Here is how to discover a way without any cutting, using the sample.</p>
+
+  <p><b>Step 1. Look at where each run starts and stops.</b> Use the positions of the letters in <code>aaabbcaa</code>:</p>
+  <table class="mini">
+    <tr><th>Run</th><th>Its first letter is at position</th><th>The first different letter after it is at position</th><th>Length</th></tr>
+    <tr><td>aaa</td><td>0</td><td>3 (the b)</td><td>3</td></tr>
+    <tr><td>bb</td><td>3</td><td>5 (the c)</td><td>2</td></tr>
+    <tr><td>c</td><td>5</td><td>6 (the a)</td><td>1</td></tr>
+    <tr><td>aa</td><td>6</td><td>8 (no letter left; 8 is the length of the word)</td><td>2</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> Each run starts exactly where the one before it stopped: 3, then 5, then 6. And each length is the second number minus the first: 3 &minus; 0 = 3, 5 &minus; 3 = 2.</p>
+  <p>So we never need to cut the word. Two positions, moved along the word, tell us everything.</p>
+
+  <p><b>Step 3. The rule.</b> Call the first position <code>start</code> (where the run begins). Call the second <code>end</code> (the first letter that is different, or the length of the word if none is left).</p>
+  <div class="formula">length of the run  =  end &minus; start</div>
+  <p>After a run, the next run begins at <code>end</code>.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Make an empty list <code>compressed</code> for the pieces of the answer. Set <code>start = 0</code>: the first run starts at position 0.</li>
     <li>Set <code>end = start</code>. Move <code>end</code> right while <code>word[end]</code> is the same letter as <code>word[start]</code>.</li>
     <li>Now <code>end</code> is on the first different letter, or just past the last letter. The run covers positions <code>start</code> to <code>end &minus; 1</code>, so it has <code>end &minus; start</code> letters.</li>
     <li>Add the letter <code>word[start]</code> and the count <code>end &minus; start</code> to <code>compressed</code>.</li>
-    <li>Set <code>start = end</code>, because the next run begins exactly where this one stopped. Repeat until <code>start</code> reaches <code>n</code> (the length). Then print the pieces joined together.</li>
+    <li>Set <code>start = end</code>, because the next run begins exactly where this one stopped. Repeat until <code>start</code> reaches <code>n</code> (the length of the word). Then print the pieces joined together.</li>
   </ol>
   <table class="mini">
     <tr><th>Run</th><th><code>start</code></th><th><code>end</code> stops at</th><th>Letter <code>word[start]</code></th><th>Count (<code>end &minus; start</code>)</th><th><code>compressed</code> after</th></tr>

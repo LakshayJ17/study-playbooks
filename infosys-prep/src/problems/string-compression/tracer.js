@@ -25,7 +25,7 @@ TRACE.register('string-compression', {
     }
 
     frames.push({
-      note: '<code>start</code> marks where a run of equal letters starts. <code>end</code> begins at <code>start</code> and moves right while it sees the same letter as <code>word[start]</code>. Teal = the run so far.',
+      note: `The word is ${word}. We want to write each run (a group of the same letter standing side by side) as its letter followed by its length. <code>start</code> marks where a run starts. <code>end</code> begins at <code>start</code> and moves right while it sees the same letter as <code>word[start]</code>. Teal = the run so far.`,
       arrays: [{ label: 'word', values: [...chars] }],
       vars: { n, compressed: '(empty)' }
     });

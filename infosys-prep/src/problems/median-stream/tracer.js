@@ -21,7 +21,7 @@ TRACE.register('median-stream', {
     const put = (half, number, biggestFirst) => { half.push(number); half.sort((p, q) => (biggestFirst ? q - p : p - q)); return half.indexOf(number); };
 
     frames.push({
-      note: 'Two heaps share the numbers. <code>low</code> holds the smaller half and keeps its biggest number on top. <code>high</code> holds the bigger half and keeps its smallest number on top. The two tops sit right at the middle.',
+      note: `The numbers ${numbers.join(', ')} will arrive one at a time, and after each one we print the median (the middle number once sorted). We keep two heaps. <code>low</code> holds the smaller half and shows its biggest number on top. <code>high</code> holds the bigger half and shows its smallest number on top. Both start empty.`,
       arrays: arrays(),
       vars: { count: 0 }
     });
@@ -34,12 +34,12 @@ TRACE.register('median-stream', {
         const p = put(low, number, true);
         hl = [{ [p]: 'cur' }, {}];
         note = lowTop === null
-          ? `The first number is ${number}. It goes into low.`
-          : `The new number ${number} is not bigger than the top of low (${lowTop}), so it belongs to the smaller half: push it into low.`;
+          ? `${number} arrives. low is empty, so it goes into low.`
+          : `${number} arrives. It is at most the top of low (${lowTop}), so it is a small number: push it into low.`;
       } else {
         const p = put(high, number, false);
         hl = [{}, { [p]: 'cur' }];
-        note = `The new number ${number} is bigger than the top of low (${low[0]}), so it belongs to the bigger half: push it into high.`;
+        note = `${number} arrives. It is more than the top of low (${low[0]}), so it is a big number: push it into high.`;
       }
       frames.push({ note, arrays: arrays(hl[0], hl[1]), vars: { number, 'numbers in low': low.length, 'numbers in high': high.length } });
 
@@ -48,15 +48,15 @@ TRACE.register('median-stream', {
         const moved = low.shift();
         const p = put(high, moved, false);
         hl = [{}, { [p]: 'ok' }];
-        fix = `low has ${low.length + 1} numbers and high only ${high.length - 1}, too many on the left: move low's top ${moved} into high. `;
+        fix = `low has ${low.length + 1} numbers and high only ${high.length - 1}, so low has 2 too many. Move the top of low, ${moved}, into high: it is the biggest small number, so the halves stay in order. `;
       } else if (high.length > low.length) {
         const moved = high.shift();
         const p = put(low, moved, true);
         hl = [{ [p]: 'ok' }, {}];
-        fix = `high has more numbers than low: move high's top ${moved} into low. `;
+        fix = `high now has more numbers than low, but low must have the same count or one more. Move the top of high, ${moved}, into low: it is the smallest big number, so the halves stay in order. `;
       } else {
         hl = [{ 0: 'ans' }, high.length && low.length === high.length ? { 0: 'ans' } : {}];
-        fix = 'The sizes are fine (low has the same count as high, or one more). ';
+        fix = `The sizes are fine: low has ${low.length} and high has ${high.length} (low may have the same count or one more). `;
       }
       let median;
       let why;

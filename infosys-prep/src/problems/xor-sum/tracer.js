@@ -22,7 +22,7 @@ TRACE.register('xor-sum', {
 
     const bitRows = numbers.map(number => columns.map(bit => (number >> bit) & 1));
     frames.push({
-      note: 'Write every number in binary. A sum of XORs can be split into separate bit columns, so we study one column at a time. The last row, ones[bit], counts the 1s in each column.',
+      note: `The numbers are ${numbers.join(', ')} and limit = ${limit}. We want the x from 0 to ${limit} that makes XorSum(x), the sum of x ^ number over all the numbers, as large as possible. Write every number in binary. A sum of XORs can be split into separate bit columns, so we study one column at a time. The last row, ones[bit], counts the 1s in each column.`,
       table: {
         title: 'numbers in binary',
         rowLabels: numbers.map(String).concat(['ones[bit] (how many 1s)']),

@@ -27,7 +27,7 @@ TRACE.register('spiral-matrix', {
     const orderArr = () => [{ label: 'order', values: order.length ? [...order] : ['-'] }];
 
     frames.push({
-      note: `The four boundaries mark the part not printed yet (teal): rows <code>top</code> = 0 to <code>bottom</code> = ${bottom}, and columns <code>left</code> = 0 to <code>right</code> = ${right}. Each round prints the four sides of this rectangle and moves each boundary one step in.`,
+      note: `We must print every number of this ${rows} by ${cols} grid once, in spiral order: right along the top, down the right side, left along the bottom, up the left side, then the same inside. The part not printed yet (teal) is always a rectangle, so four numbers describe it: rows <code>top</code> = 0 to <code>bottom</code> = ${bottom}, and columns <code>left</code> = 0 to <code>right</code> = ${right}. Each round prints its four sides and moves each edge one step in.`,
       table: table(null), arrays: orderArr(), vars: bounds()
     });
 
@@ -35,7 +35,7 @@ TRACE.register('spiral-matrix', {
       order.push(grid[i][j]);
       done.add(i + ',' + j);
       frames.push({
-        note: `${side}: <code>grid[${i}][${j}]</code> (row ${i}, column ${j}) shows ${grid[i][j]}. It goes into <code>order</code>.`,
+        note: `${side}: the cell at row ${i}, column ${j} (<code>grid[${i}][${j}]</code>) holds ${grid[i][j]}. It goes into <code>order</code>.`,
         table: table(i + ',' + j), arrays: orderArr(), vars: bounds()
       });
     }
@@ -46,7 +46,7 @@ TRACE.register('spiral-matrix', {
     while (top <= bottom && left <= right) {
       for (let j = left; j <= right; j++) visit(top, j, `Side 1, top row ${top}, left to right`);
       top++;
-      moved(`Row ${top - 1} is finished, so <code>top</code> becomes ${top}.`);
+      moved(`Row ${top - 1} is finished, so the top edge moves in: <code>top</code> becomes ${top}. Side 2 will start below the corner that was just printed.`);
       if (top <= bottom) {
         for (let i = top; i <= bottom; i++) visit(i, right, `Side 2, right column ${right}, top to bottom`);
         right--;

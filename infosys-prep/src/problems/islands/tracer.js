@@ -36,7 +36,7 @@ TRACE.register('islands', {
     }
 
     frames.push({
-      note: 'We scan the grid row by row. A cell is written (row, col), counting from 0. 1 is land, 0 is water. When we find land that no search has reached, a new island starts. The code sinks every visited cell (it writes \'0\'); the player writes the island\'s letter instead, so you can see which island each cell joined.',
+      note: `The grid has ${rows} row${rows === 1 ? '' : 's'} and ${cols} column${cols === 1 ? '' : 's'}. 1 is land and 0 is water. Land cells that touch up, down, left or right form one island, and we want to count the islands. A cell is written (row, column), counting from 0. We scan row by row. When we find land that no search has reached, a new island starts. The code sinks every visited cell (it writes '0'); the player writes the island's letter instead, so you can see which island each cell joined.`,
       table: table(null),
       vars: { islands }
     });
@@ -50,7 +50,7 @@ TRACE.register('islands', {
         show[row][col] = name;
         const queue = [[row, col]];
         frames.push({
-          note: `Cell (${row}, ${col}) is land that no search has reached. New island ${name}: islands = ${islands}. Sink it (shown as ${name}) and put it in the queue (teal = waiting in the queue).`,
+          note: `The scan reaches (${row}, ${col}). It is land that no search has reached, so it starts a new island, ${name}: islands = ${islands}. We sink it (shown as ${name}) and put it in the queue, so that we can spread from it to the rest of its island. Teal cells are waiting in the queue.`,
           table: table(null, queue),
           vars: { row, col, islands, queue: showQueue(queue) }
         });
@@ -67,14 +67,14 @@ TRACE.register('islands', {
             }
           }
           frames.push({
-            note: `Take (${cellRow}, ${cellCol}) out of the front of the queue and look up, down, left and right. ` +
-              (added.length ? `New land at ${added.join(', ')}: sink ${added.length === 1 ? 'it' : 'them'} (shown as ${name}) and add ${added.length === 1 ? 'it' : 'them'} to the back of the queue.` : 'No new land next to it.'),
+            note: `We take (${cellRow}, ${cellCol}) out of the front of the queue and look at its neighbours up, down, left and right. ` +
+              (added.length ? `There is land not yet sunk at ${added.join(', ')}. It belongs to the same island, so we sink ${added.length === 1 ? 'it' : 'them'} now (shown as ${name}) and add ${added.length === 1 ? 'it' : 'them'} to the back of the queue.` : 'Every neighbour is water, off the grid, or already sunk, so nothing is added.'),
             table: table([cellRow, cellCol], queue),
             vars: { row, col, islands, 'taken out': `(${cellRow},${cellCol})`, queue: showQueue(queue) }
           });
         }
         frames.push({
-          note: `The queue is empty, so island ${name} is complete (green). Continue scanning after (${row}, ${col}).`,
+          note: `The queue is empty, so every cell of island ${name} is sunk (green). The scan will skip these cells from now on. We continue scanning after (${row}, ${col}).`,
           table: table(null, [], name),
           vars: { row, col, islands }
         });
@@ -82,7 +82,7 @@ TRACE.register('islands', {
     }
 
     frames.push({
-      note: `The scan reached the last cell. We started ${islands} search${islands === 1 ? '' : 'es'}, so there ${islands === 1 ? 'is' : 'are'} ${islands} island${islands === 1 ? '' : 's'}.`,
+      note: `The scan has passed the last cell. It found unsunk land ${islands} time${islands === 1 ? '' : 's'}, and each time a whole island was sunk, so there ${islands === 1 ? 'is' : 'are'} <b>${islands}</b> island${islands === 1 ? '' : 's'}.`,
       table: table(null),
       vars: { islands },
       done: true,

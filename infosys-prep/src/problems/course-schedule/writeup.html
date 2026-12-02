@@ -1,10 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><code>n</code> courses are numbered 0 to <code>n - 1</code>. A pair <code>before after</code> means "<mark class="clue" data-hint="→ Must come before: arrows of a directed graph.">finish course <code>before</code> first, then take <code>after</code></mark>". <mark class="clue" data-hint="→ Can all be finished, and in what order: topological sort.">Can a student finish <b>all</b> the courses?</mark></p>
+  <p>There are <code>n</code> courses, numbered 0 to <code>n - 1</code>. Some courses need others first. A pair like <code>2 0</code> means: <mark class="clue" data-hint="→ Must come before: arrows of a directed graph.">finish course 2 <b>before</b> you start course 0</mark>.</p>
+  <p><mark class="clue" data-hint="→ Can all be finished, and in what order: topological sort.">Can a student finish <b>all</b> the courses?</mark> If yes, also print an order to take them in.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many courses) and <code>m</code> (how many pairs). Then come <code>m</code> lines, one pair each: <code>before</code> and <code>after</code>. <mark class="clue" data-hint="→ Small graph: handle each course and each pair about once.">n &le; 10<sup>4</sup>, m &le; 5 &times; 10<sup>4</sup></mark>; a pair may repeat.</li>
-    <li><b>Output:</b> <code>Yes</code> if every course can be finished, then an order of courses on the next line. Otherwise just <code>No</code>.</li>
-    <li><mark class="clue" data-hint="→ Round by round: breadth-first search from courses that need nothing.">The order goes in <b>rounds</b></mark>: first every course that needs nothing, then every course whose prerequisites are all done, and so on. Smaller numbers first in a round.</li>
+    <li><b>Output:</b> <code>Yes</code> and, on the next line, the order. Or just <code>No</code>.</li>
+    <li><b>The order goes in rounds.</b> Round 1 takes every course that needs nothing. Each next round takes every course whose needed courses are all done. Inside a round, smaller numbers come first.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 6
@@ -28,17 +29,52 @@
     <tr><td>1 5</td><td><code>before</code>, <code>after</code></td><td>finish course 1 before course 5</td></tr>
     <tr><td>3 5</td><td><code>before</code>, <code>after</code></td><td>finish course 3 before course 5</td></tr>
   </table>
-  <p class="why"><b>Why this order?</b> Round 1: 2 and 4 need nothing. Round 2: 0 and 1 need only 2. Round 3: 3. Round 4: 5.</p>
+  <p class="why"><b>Why this order?</b> Go round by round. In each round, take every course whose needed courses are already done:</p>
+  <table class="mini">
+    <tr><th>Round</th><th>Courses taken</th><th>Why they can start now</th><th>Who still waits</th></tr>
+    <tr><td>1</td><td>2, 4</td><td>No pair puts anything before course 2 or course 4, so they need nothing.</td><td>Courses 0 and 1 wait for 2. Course 3 waits for 0 and 4. Course 5 waits for 1 and 3.</td></tr>
+    <tr><td>2</td><td>0, 1</td><td>Each needs only course 2, which is done.</td><td>Course 3 still waits for 0, which is only being taken now.</td></tr>
+    <tr><td>3</td><td>3</td><td>It needs courses 0 and 4, and both are done.</td><td>Course 5 waits for 3.</td></tr>
+    <tr><td>4</td><td>5</td><td>It needs courses 1 and 3, and both are done.</td><td>nobody</td></tr>
+  </table>
+  <p>All 6 courses got taken, so the answer is <code>Yes</code>. The rounds one after another give 2 4 0 1 3 5.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: courses that wait for each other in a circle</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 3
+0 1
+1 2
+2 0</pre></div>
+      <div><b>Output</b><pre>No</pre></div>
+    </div>
+    <ul>
+      <li>Course 0 must come before course 1, and course 1 before course 2.</li>
+      <li>But course 2 must also come before course 0.</li>
+      <li>So every course waits for another one. In round 1, no course needs nothing, so nobody can ever start.</li>
+    </ul>
+    <p class="why"><b>Why No?</b> The three courses wait for each other in a circle. Not one of them can be taken first, so not all courses can be finished.</p>
+
+    <p class="ex-title"><b>Example 3: smaller numbers first inside a round</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 2
+0 3
+1 2</pre></div>
+      <div><b>Output</b><pre>Yes
+0 1 2 3</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Round</th><th>Courses taken</th><th>Why</th></tr>
+      <tr><td>1</td><td>0, 1</td><td>Nothing has to come before them.</td></tr>
+      <tr><td>2</td><td>2, 3</td><td>Course 3 needed 0 and course 2 needed 1. Both are done now.</td></tr>
+    </table>
+    <p class="why"><b>Why 0 1 2 3?</b> Course 3 was unlocked first (by course 0), but inside a round the smaller number goes first. So round 2 prints 2 before 3.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>course</td><td>a dot (node) in a picture</td></tr>
-    <tr><td>"2 before 0"</td><td>an arrow 2 &rarr; 0</td></tr>
-    <tr><td>cannot finish everything</td><td>the arrows form a cycle, like 0 &rarr; 1 &rarr; 2 &rarr; 0</td></tr>
-  </table>
+  <p>Before any trick, picture each course as a box and each pair as an arrow. The pair <code>2 0</code> is an arrow from box 2 to box 0: course 2 comes first.</p>
+  <p>Here is the sample drawn that way, with the courses placed in their rounds:</p>
   <svg viewBox="0 0 520 180" width="100%" role="img" aria-label="Six courses in four rounds: 2 and 4, then 0 and 1, then 3, then 5, with arrows for each prerequisite">
     <defs><marker id="cs-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="d-arrow"/></marker></defs>
     <text x="60" y="18" class="d-muted" text-anchor="middle">round 1</text>
@@ -58,67 +94,91 @@
     <rect x="300" y="72" width="40" height="34" rx="6" class="d-box"/><text x="320" y="94" class="d-text" text-anchor="middle">3</text>
     <rect x="430" y="72" width="40" height="34" rx="6" class="d-box"/><text x="450" y="94" class="d-text" text-anchor="middle">5</text>
   </svg>
+  <table class="mini">
+    <tr><th>Situation</th><th>A small case</th><th>What it means</th></tr>
+    <tr><td>a course with no arrow coming in</td><td>courses 2 and 4 in the sample</td><td>It needs nothing, so it goes in round 1.</td></tr>
+    <tr><td>a course with two arrows coming in</td><td>course 3 needs both 0 and 4</td><td>It waits until both are done.</td></tr>
+    <tr><td>arrows that go round in a circle</td><td>0 before 1, 1 before 2, 2 before 0</td><td>Each one waits for another, so none can start: <code>No</code>.</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"must be done before"</span><span class="tech">arrows of a directed graph</span></li>
-    <li><span class="clue">"can all be finished? print an order"</span><span class="tech">topological sort (<a href="#concept-graphs">Graphs</a>)</span></li>
-    <li><span class="clue">"in rounds"</span><span class="tech">round by round: breadth-first search</span></li>
+    <li><span class="clue">"must be done before"</span><span class="tech">each pair is an arrow between two courses: a directed graph</span></li>
+    <li><span class="clue">"can all be finished? print an order"</span><span class="tech">an order that follows every arrow is called a topological sort (<a href="#concept-graphs">Graphs</a>)</span></li>
+    <li><span class="clue">"in rounds"</span><span class="tech">take all ready courses together, round by round: breadth-first search</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why this order?" table did by hand.</p>
   <ol class="steps">
-    <li>Keep <code>taken[course]</code>: is this course already in the order?</li>
-    <li>In each round, scan <b>every</b> course. Take it if it is not taken yet and all its prerequisites are taken.</li>
-    <li>Mark this round's courses as taken only after the scan, so they unlock nothing until the next round.</li>
-    <li>If a round takes nothing while courses are left, print <code>No</code>.</li>
+    <li>Keep a list <code>taken</code>: <code>taken[course]</code> is true once the course is in the order.</li>
+    <li>In each round, look at <b>every</b> course. Take it if it is not taken yet and all the courses it needs are taken.</li>
+    <li>Mark this round's courses as taken only after looking at everyone. That way they unlock nothing until the next round.</li>
+    <li>If a round takes nothing while courses are left, print <code>No</code>: the rest are stuck.</li>
   </ol>
   <table class="mini">
     <tr><th>Round</th><th>Courses taken in this round</th><th>Why now</th></tr>
     <tr><td>1</td><td>2, 4</td><td>they need nothing</td></tr>
-    <tr><td>2</td><td>0, 1</td><td>they need only 2</td></tr>
-    <tr><td>3</td><td>3</td><td>it needs 0 and 4</td></tr>
-    <tr><td>4</td><td>5</td><td>it needs 1 and 3</td></tr>
+    <tr><td>2</td><td>0, 1</td><td>they need only course 2</td></tr>
+    <tr><td>3</td><td>3</td><td>it needs courses 0 and 4</td></tr>
+    <tr><td>4</td><td>5</td><td>it needs courses 1 and 3</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n &times; (n + m))</span><span>Space: O(n + m)</span></p>
-  <p>Too slow: a long chain gives 10<sup>4</sup> rounds, each scanning all courses and pairs, about 6 &times; 10<sup>4</sup> items. That is about 6 &times; 10<sup>8</sup> steps.</p>
+  <p>Too slow for the limits. Take a long chain: 0 before 1, 1 before 2, and so on. Each round frees just one course, so there are 10<sup>4</sup> rounds.</p>
+  <p>Each round looks at all 10<sup>4</sup> courses and their 5 &times; 10<sup>4</sup> pairs. That is about 6 &times; 10<sup>8</sup> steps, several seconds even in Java.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> which courses can be taken right now? Those with <b>nothing missing</b>. The brute force rescans every course in every round to find them.</p>
-  <p>Instead, keep a count of missing prerequisites for each course. When a course is finished, lower the count of each course that needs it. A count that hits 0 means that course is ready.</p>
-  <ol class="steps">
-    <li>Build <code>unlocks[course]</code>: the courses that need this course first. For pair <code>2 0</code>, add 0 to <code>unlocks[2]</code>.</li>
-    <li>Build <code>missing[course]</code>: how many of its prerequisites are not finished yet. Pair <code>2 0</code> adds 1 to <code>missing[0]</code>.</li>
-    <li>Round 1: <code>ready</code> = every course with <code>missing</code> 0.</li>
-    <li>Sort <code>ready</code>. Finish each course in it: add it to <code>order</code>.</li>
-    <li>For each course it unlocks, take 1 off <code>missing</code>. If it reaches 0, that course joins <code>next_ready</code> (Java <code>nextReady</code>).</li>
-    <li>Set <code>ready = next_ready</code> and repeat until a round is empty.</li>
-    <li>If <code>order</code> holds all <code>n</code> courses, print <code>Yes</code> and the order. Otherwise print <code>No</code>.</li>
-  </ol>
-  <p>Built from the six pairs of the sample:</p>
+  <p>The brute force asks every course "are you ready?" in every round. The smart idea is to keep a count for each course and update only the counts that change. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Count what each course is still waiting for.</b> For each course, count how many of its needed courses are not finished yet. Call it <code>missing</code>. At the start, nothing is finished:</p>
   <table class="mini">
     <tr><th>Course</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th>Unlocks (needed by)</th><td>3</td><td>5</td><td>0, 1</td><td>5</td><td>3</td><td>none</td></tr>
-    <tr><th>Missing at the start</th><td>1</td><td>1</td><td>0</td><td>2</td><td>0</td><td>2</td></tr>
+    <tr><th>It needs</th><td>2</td><td>2</td><td>nothing</td><td>0 and 4</td><td>nothing</td><td>1 and 3</td></tr>
+    <tr><th><code>missing</code> at the start</th><td>1</td><td>1</td><td>0</td><td>2</td><td>0</td><td>2</td></tr>
+  </table>
+  <p>The courses with <code>missing</code> 0 are exactly round 1: courses 2 and 4.</p>
+
+  <p><b>Step 2. Watch what finishing one course changes.</b> Finish course 2. Which counts change? Only the counts of courses that need course 2: courses 0 and 1. Each drops from 1 to 0, so both become ready.</p>
+  <p>Courses 3, 4 and 5 do not need course 2, so their counts stay the same. Looking at them again would be wasted work.</p>
+
+  <p><b>Step 3. The rule.</b> A course is ready exactly when nothing it needs is still unfinished:</p>
+  <div class="formula">course is ready  &hArr;  missing[course] = 0</div>
+  <p>When a course is finished, take 1 off <code>missing</code> for every course that needs it. A count that reaches 0 means that course joins the next round.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
+  <ol class="steps">
+    <li>Build <code>unlocks[course]</code>: the list of courses that need this course first. For the pair <code>2 0</code>, add 0 to <code>unlocks[2]</code>.</li>
+    <li>Build <code>missing[course]</code>. For the pair <code>2 0</code>, add 1 to <code>missing[0]</code>.</li>
+    <li>Round 1: <code>ready</code> holds every course with <code>missing</code> 0.</li>
+    <li>Sort <code>ready</code>, so smaller numbers come first. Finish each course in it: add it to <code>order</code>.</li>
+    <li>For each course it unlocks, take 1 off that course's <code>missing</code>. If it reaches 0, that course joins <code>next_ready</code> (Java: <code>nextReady</code>), the list for the next round.</li>
+    <li>Set <code>ready = next_ready</code>, and repeat until a round is empty.</li>
+    <li>If <code>order</code> holds all <code>n</code> courses, print <code>Yes</code> and the order. Otherwise print <code>No</code>.</li>
+  </ol>
+  <p>Here are the two lists built from the six pairs of the sample:</p>
+  <table class="mini">
+    <tr><th>Course</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>It unlocks (<code>unlocks</code>)</th><td>3</td><td>5</td><td>0, 1</td><td>5</td><td>3</td><td>nothing</td></tr>
+    <tr><th>Missing at the start (<code>missing</code>)</th><td>1</td><td>1</td><td>0</td><td>2</td><td>0</td><td>2</td></tr>
   </table>
   <p>Each row is one round:</p>
   <table class="mini">
-    <tr><th>Round</th><th>Ready this round</th><th>Missing for courses 0 to 5 after it</th><th>Ready next round</th><th>Order so far</th></tr>
+    <tr><th>Round</th><th>Ready this round</th><th><code>missing</code> for courses 0 to 5 after it</th><th>Ready next round</th><th>Order so far</th></tr>
     <tr><td>1</td><td>2, 4</td><td>0 0 0 1 0 2</td><td>0, 1</td><td>2 4</td></tr>
     <tr><td>2</td><td>0, 1</td><td>0 0 0 0 0 1</td><td>3</td><td>2 4 0 1</td></tr>
     <tr><td>3</td><td>3</td><td>0 0 0 0 0 0</td><td>5</td><td>2 4 0 1 3</td></tr>
     <tr><td>4</td><td>5</td><td>0 0 0 0 0 0</td><td>none</td><td>2 4 0 1 3 5</td></tr>
   </table>
-  <p>All 6 courses came out, so the code prints <code>Yes</code> and <code>2 4 0 1 3 5</code>.</p>
-  <div class="callout tip"><b>How is "No" found?</b> For pairs <code>0 1</code>, <code>1 2</code>, <code>2 0</code>, every course waits for another one in the circle. Every <code>missing</code> is 1, round 1 is empty, and <code>order</code> has 0 of 3 courses. So <code>No</code>.</div>
-  <div class="callout note"><b>Why sort each round?</b> Courses join <code>next_ready</code> in the order they are freed. With pairs <code>0 3</code> and <code>1 2</code>, it becomes [3, 2]. The rule wants smaller numbers first: 2 3.</div>
+  <p>All 6 courses came out, so the code prints <code>Yes</code> and <code>2 4 0 1 3 5</code>, the same as by hand.</p>
+  <div class="callout tip"><b>How is "No" found?</b> For the pairs <code>0 1</code>, <code>1 2</code>, <code>2 0</code>, every course waits for one other course, so every <code>missing</code> is 1. Round 1 is empty, and <code>order</code> holds 0 of the 3 courses. So the code prints <code>No</code>.</div>
+  <div class="callout note"><b>Why sort each round?</b> Courses join <code>next_ready</code> in the order they are freed. With the pairs <code>0 3</code> and <code>1 2</code>, it becomes 3, 2. Sorting turns it into 2, 3, as the question wants.</div>
 </section>
 
 <section class="part">
@@ -133,12 +193,12 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: depth-first search.</b> <code>visit(course)</code> first visits all its prerequisites, then sets <code>level[course]</code> = 1 + their largest level. The level is the round of the course.</p>
-  <p>Reaching a course that is still on the current path means a circle: <code>No</code>. At the end, sort the courses by level, then by number.</p>
+  <p><b>Way 2: depth-first search (advanced, optional).</b> <code>visit(course)</code> first visits every course it needs. Then it sets <code>level[course]</code> to 1 more than the largest level among them. The level is the round of the course.</p>
+  <p>If we reach a course that is still being visited, we walked in a circle: <code>No</code>. At the end, sort the courses by level, then by number.</p>
   <p class="cx"><span>Time: O(n log n + m)</span><span>Space: O(n + m)</span></p>
   <table class="mini">
     <tr><th>Course</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th>Needs</th><td>2</td><td>2</td><td>none</td><td>0, 4</td><td>none</td><td>1, 3</td></tr>
+    <tr><th>It needs</th><td>2</td><td>2</td><td>nothing</td><td>0, 4</td><td>nothing</td><td>1, 3</td></tr>
     <tr><th>Level (round)</th><td>2</td><td>2</td><td>1</td><td>3</td><td>1</td><td>4</td></tr>
   </table>
   <div data-alt="1"></div>
@@ -146,15 +206,15 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What if a pair repeats?</b> <code>0 1</code> twice makes <code>missing[1]</code> = 2. Finishing course 0 walks <code>unlocks[0]</code>, which holds 1 twice, so it goes down twice to 0. It still works.</p>
-  <p><b>What about a course in no pair?</b> Its <code>missing</code> is 0, so it is ready in round 1.</p>
+  <p><b>What if a pair repeats?</b> The pair <code>0 1</code> given twice makes <code>missing[1]</code> = 2. But <code>unlocks[0]</code> then holds 1 twice. So finishing course 0 takes 1 off twice, down to 0. It still works.</p>
+  <p><b>What about a course in no pair at all?</b> Its <code>missing</code> is 0, so it is ready in round 1.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Arrows the wrong way.</b> Pair <code>2 0</code> means 2 first: <code>unlocks[2]</code> gets 0, and <code>missing[0]</code> goes up.</li>
-    <li><b>Forgetting the No case.</b> Always compare the size of <code>order</code> with <code>n</code>.</li>
-    <li><b>Not sorting a round.</b> Pairs <code>0 3</code> and <code>1 2</code> would print 0 1 3 2 instead of 0 1 2 3.</li>
+    <li>Reading a pair the wrong way round. The pair <code>2 0</code> means course 2 first: add 0 to <code>unlocks[2]</code>, and add 1 to <code>missing[0]</code>.</li>
+    <li>Forgetting the <code>No</code> case. Always compare how many courses are in <code>order</code> with <code>n</code>.</li>
+    <li>Not sorting a round. With the pairs <code>0 3</code> and <code>1 2</code>, the code would print 0 1 3 2 instead of 0 1 2 3.</li>
   </ul>
 </section>

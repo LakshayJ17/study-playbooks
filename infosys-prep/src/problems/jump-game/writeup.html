@@ -1,11 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>There are <code>n</code> positions in a row, numbered 0 to n &minus; 1. You stand on position 0. From position <code>i</code> you may jump forward <mark class="clue" data-hint="→ Jump up to a limit: each jump reaches a stretch; track its far edge.">any distance from 1 up to <code>max_jump[i]</code></mark> (Java: <code>maxJump[i]</code>).</p>
-  <p><mark class="clue" data-hint="→ Fewest jumps: grow the reach one jump at a time, like BFS levels.">Print the fewest jumps</mark> to reach the last position, n &minus; 1. Print &minus;1 if you cannot reach it.</p>
+  <p>There are <code>n</code> positions in a row, numbered 0 to n &minus; 1. You stand on position 0. Each position shows a number: the longest jump allowed from there.</p>
+  <p>From a position showing 3, you may jump forward <mark class="clue" data-hint="→ Jump up to a limit: each jump reaches a stretch; track its far edge.">any distance from 1 up to 3</mark>. <mark class="clue" data-hint="→ Fewest jumps: grow the reach one jump at a time, like BFS levels.">Print the fewest jumps</mark> to reach the last position. Print &minus;1 if you cannot reach it.</p>
   <ul>
-    <li><b>Input:</b> line 1 has <code>n</code> (how many positions). Line 2 has the <code>n</code> values of <code>max_jump</code>: the longest jump allowed from each position, starting at position 0.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> (how many positions). Line 2 has the <code>n</code> numbers shown on the positions, starting at position 0. We call this list <code>max_jump</code> (Java: <code>maxJump</code>).</li>
     <li><b>Output:</b> one number. With n = 1 you are already at the end, so print 0.</li>
-    <li><b>Limits:</b> <mark class="clue" data-hint="→ 1 lakh positions: one greedy walk, O(n).">n up to 10<sup>5</sup></mark>; each <code>max_jump[i]</code> from 0 to 10<sup>5</sup>.</li>
+    <li><b>Limits:</b> <mark class="clue" data-hint="→ 1 lakh positions: one greedy walk, O(n).">n up to 10<sup>5</sup></mark>; each number from 0 to 10<sup>5</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
@@ -14,38 +14,75 @@
   </div>
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
-    <tr><td>7</td><td><code>n</code></td><td>7 positions, numbered 0 to 6</td></tr>
+    <tr><td>7</td><td><code>n</code></td><td>7 positions, numbered 0 to 6; position 6 is the last</td></tr>
     <tr><td>2 3 1 1 2 0 1</td><td><code>max_jump</code></td><td>from position 0 you may jump up to 2, from position 1 up to 3, and so on</td></tr>
   </table>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th><code>max_jump</code></th><td>2</td><td>3</td><td>1</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
+    <tr><th>Longest jump from here</th><td>2</td><td>3</td><td>1</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> Jump 0 &rarr; 1 &rarr; 4 &rarr; 6. With two jumps you reach at most position 4, so 3 is the fewest.</p>
+  <p class="why"><b>Why 3?</b> Count how far you can get with 1 jump, then 2, then 3:</p>
+  <table class="mini">
+    <tr><th>Jumps</th><th>Where you can be</th><th>How</th></tr>
+    <tr><td>1</td><td>positions 1 or 2</td><td>position 0 shows 2, so you jump 1 or 2 forward</td></tr>
+    <tr><td>2</td><td>positions 3 or 4 (at most 4)</td><td>from position 1 (shows 3) you land on 2, 3 or 4; from position 2 (shows 1) only on 3</td></tr>
+    <tr><td>3</td><td>positions 5 or 6</td><td>from position 4 (shows 2) you land on 5 or 6, and 6 is the last</td></tr>
+  </table>
+  <p>One way with 3 jumps: position 0 to position 1, then to position 4, then to position 6. Two jumps reach at most position 4, so 3 is the fewest.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: you get stuck</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+3 2 1 0 4</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Start at</th><th>It shows</th><th>Farthest landing</th></tr>
+      <tr><td>position 0</td><td>3</td><td>0 + 3 = position 3</td></tr>
+      <tr><td>position 1</td><td>2</td><td>1 + 2 = position 3</td></tr>
+      <tr><td>position 2</td><td>1</td><td>2 + 1 = position 3</td></tr>
+      <tr><td>position 3</td><td>0</td><td>stays on 3: it cannot move</td></tr>
+    </table>
+    <p class="why"><b>Why &minus;1?</b> Every route ends at position 3 at best, and position 3 shows 0. Nothing ever lands on position 4, so the last position cannot be reached.</p>
+
+    <p class="ex-title"><b>Example 3: zeros you can jump over</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+2 0 2 0 1</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <ul>
+      <li>Position 0 shows 2. Jump 2 forward, past the 0 at position 1, and land on position 2.</li>
+      <li>Position 2 shows 2. Jump 2 forward, past the 0 at position 3, and land on position 4, the last.</li>
+    </ul>
+    <p class="why"><b>Why 2?</b> A 0 only traps you if you land on it. Here both zeros are jumped over. One jump from position 0 reaches at most position 2, so 1 jump is not enough.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>From position <code>i</code> you can land anywhere from i + 1 to i + <code>max_jump[i]</code>. A 0 means you cannot move from there.</p>
-  <p>Group the positions by the fewest jumps needed to reach them. Each group is one unbroken stretch:</p>
+  <p>Before any trick, make sure the jump rule is clear. Here is what three positions of the sample allow:</p>
   <table class="mini">
-    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th>Fewest jumps to reach it</th><td>0</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
+    <tr><th>You stand on</th><th>It shows</th><th>You may land on</th></tr>
+    <tr><td>position 1</td><td>3</td><td>position 2, 3 or 4: any jump from 1 to 3 long</td></tr>
+    <tr><td>position 4</td><td>2</td><td>position 5 or 6</td></tr>
+    <tr><td>position 5</td><td>0</td><td>nowhere: you cannot move from here</td></tr>
   </table>
-  <p>The answer is the group that holds the last position: 3.</p>
+  <p>Shorter jumps are always allowed. That is why position 1 can land on 2 or 3, not only on 4.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"fewest jumps"</span><span class="tech">grow the reach one jump at a time (BFS levels)</span></li>
-    <li><span class="clue">"jump up to <code>max_jump[i]</code>"</span><span class="tech">each group is one stretch: track its far edge</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one <a href="#concept-sorting-greedy">greedy</a> walk, O(n)</span></li>
+    <li><span class="clue">"fewest jumps"</span><span class="tech">find everything 1 jump away, then 2 jumps away, and so on, like BFS levels</span></li>
+    <li><span class="clue">"jump any distance up to a limit"</span><span class="tech">the places one more jump reaches form one unbroken stretch; we only need its far edge</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one <a href="#concept-sorting-greedy">greedy</a> walk from left to right, O(n)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: from every position you can reach, try every jump.</p>
   <ol class="steps">
     <li><code>fewest[i]</code> means the fewest jumps to reach position <code>i</code>. Start with <code>fewest[0]</code> = 0. Every other position starts at &infin;, meaning "not reached yet".</li>
     <li>Go through the positions from left to right. Skip a position that is not reached: we cannot jump from it.</li>
@@ -56,41 +93,55 @@
     <tr><th>Position <code>i</code></th><th><code>fewest[i]</code></th><th>Lands on</th><th><code>fewest</code> for positions 0 to 6 after</th></tr>
     <tr><td>0</td><td>0</td><td>1, 2</td><td>0 1 1 &infin; &infin; &infin; &infin;</td></tr>
     <tr><td>1</td><td>1</td><td>2, 3, 4</td><td>0 1 1 2 2 &infin; &infin;</td></tr>
-    <tr><td>2</td><td>1</td><td>3</td><td>no change (3 already needs 2)</td></tr>
-    <tr><td>3</td><td>2</td><td>4</td><td>no change (4 already needs 2)</td></tr>
+    <tr><td>2</td><td>1</td><td>3</td><td>no change (position 3 already needs only 2)</td></tr>
+    <tr><td>3</td><td>2</td><td>4</td><td>no change (position 4 already needs only 2)</td></tr>
     <tr><td>4</td><td>2</td><td>5, 6</td><td>0 1 1 2 2 3 <b>3</b></td></tr>
   </table>
-  <p>Total: <code>fewest[6]</code> = 3.</p>
+  <p>So <code>fewest[6]</code> = 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n &times; m)</span><span>Space: O(n)</span></p>
-  <p>Too slow for the limits: 10<sup>5</sup> positions, each trying up to 10<sup>5</sup> jump lengths, is about 10<sup>10</sup> tries. That is around 100 seconds even in Java.</p>
+  <p>Here m is the largest number in the list. 10<sup>5</sup> positions, each trying up to 10<sup>5</sup> jump lengths, is about 10<sup>10</sup> tries. That is around 100 seconds even in Java.</p>
   <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> do we need every landing spot? The brute force tries every jump length from every position.</p>
-  <p>No. The positions reachable with one more jump form one unbroken stretch, so we only need its far edge. One walk from left to right finds each edge.</p>
+  <p>The brute force tries every landing spot from every position. The smart idea keeps only one number per jump: how far that jump can get. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the answers the brute force found.</b></p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Fewest jumps to reach it</th><td>0</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
+  </table>
+
+  <p><b>Step 2. What we notice.</b> Positions that need the same number of jumps sit together: position 0, then positions 1 to 2, then 3 to 4, then 5 to 6. Call each group a <b>stretch</b>.</p>
+  <p>This always happens, because shorter jumps are allowed. If a jump can land on position 4, it can also land on 3. So a stretch has no gaps, and we only need to know where it ends.</p>
+
+  <p><b>Step 3. The rule.</b> The next stretch ends at the farthest landing from any position in the current stretch:</p>
+  <div class="formula">end of the next stretch = the largest (position + its number) over the current stretch</div>
+  <p>Check: the stretch for 1 jump is positions 1 to 2. Position 1 lands up to 1 + 3 = 4, and position 2 up to 2 + 1 = 3. The largest is 4, so 2 jumps reach up to position 4.</p>
+
+  <p><b>Step 4. One walk from left to right.</b> Three numbers are enough:</p>
   <ol class="steps">
     <li><code>jumps</code> = the jumps taken so far. Start at 0.</li>
-    <li><code>end</code> = the farthest position reachable with <code>jumps</code> jumps: the edge of the current stretch. Start at 0, since 0 jumps reach only position 0.</li>
+    <li><code>end</code> = the end of the current stretch: the farthest position reachable with <code>jumps</code> jumps. Start at 0, since 0 jumps reach only position 0.</li>
     <li><code>far</code> = the farthest position reachable with one more jump. Start at 0.</li>
-    <li>Walk <code>i</code> from 0 to n &minus; 2. At each position, set <code>far = max(far, i + max_jump[i])</code>, because from here we can land up to i + <code>max_jump[i]</code>.</li>
+    <li>Walk <code>i</code> from position 0 to position n &minus; 2. At each one, set <code>far = max(far, i + max_jump[i])</code>, because from here we can land up to i + <code>max_jump[i]</code>.</li>
     <li>When <code>i == end</code>, we have looked at every position of the current stretch. If <code>far &le; i</code>, nothing gets past <code>i</code>: print &minus;1.</li>
     <li>Otherwise take one more jump: <code>jumps += 1</code> and <code>end = far</code>.</li>
     <li>If <code>end &ge; n &minus; 1</code>, the last position is reached. Stop and print <code>jumps</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Position <code>i</code></th><th>Can land up to (i + <code>max_jump[i]</code>)</th><th><code>far</code></th><th><code>i == end</code>?</th><th><code>jumps</code>, <code>end</code> after</th></tr>
-    <tr><td>0</td><td>0 + 2 = 2</td><td>2</td><td>yes (end = 0): jump</td><td>1, 2</td></tr>
-    <tr><td>1</td><td>1 + 3 = 4</td><td>4</td><td>no</td><td>1, 2</td></tr>
-    <tr><td>2</td><td>2 + 1 = 3</td><td>4</td><td>yes (end = 2): jump</td><td>2, 4</td></tr>
-    <tr><td>3</td><td>3 + 1 = 4</td><td>4</td><td>no</td><td>2, 4</td></tr>
-    <tr><td>4</td><td>4 + 2 = 6</td><td>6</td><td>yes (end = 4): jump</td><td>3, 6: 6 &ge; 6, stop</td></tr>
+    <tr><th>Position <code>i</code></th><th>Can land up to (i + its number)</th><th><code>far</code></th><th>End of the current stretch?</th><th><code>jumps</code> and <code>end</code> after</th></tr>
+    <tr><td>0</td><td>0 + 2 = 2</td><td>2</td><td>yes (end = 0): take a jump</td><td>jumps 1, end 2</td></tr>
+    <tr><td>1</td><td>1 + 3 = 4</td><td>4</td><td>no</td><td>jumps 1, end 2</td></tr>
+    <tr><td>2</td><td>2 + 1 = 3</td><td>4</td><td>yes (end = 2): take a jump</td><td>jumps 2, end 4</td></tr>
+    <tr><td>3</td><td>3 + 1 = 4</td><td>4</td><td>no</td><td>jumps 2, end 4</td></tr>
+    <tr><td>4</td><td>4 + 2 = 6</td><td>6</td><td>yes (end = 4): take a jump</td><td>jumps 3, end 6: 6 is the last, stop</td></tr>
   </table>
   <p>The answer is 3, the same as the brute force.</p>
-  <div class="callout tip"><b>Why set <code>end = far</code> without choosing where to jump from?</b> <code>jumps</code> counts stretches, not a path. At i = 2, far = 4 came from position 1. So the real path is 0 &rarr; 1 &rarr; 4 &rarr; 6, but we never need to write it down.</div>
-  <div class="callout note"><b>Why the loop stops at n &minus; 2</b> From the last position no jump is needed. If the loop also visited it, n = 1 with <code>max_jump = [0]</code> would hit the stuck check and wrongly print &minus;1.</div>
+  <div class="callout tip"><b>Why set <code>end = far</code> without choosing where to jump from?</b> <code>jumps</code> counts stretches, not one exact path. At position 2, far = 4 came from position 1. So a real path exists (0, then 1, then 4, then 6), but we never need to write it down.</div>
+  <div class="callout note"><b>Why the walk stops at position n &minus; 2</b> From the last position no jump is needed. If the walk also visited it, n = 1 with the list <code>[0]</code> would hit the stuck check and wrongly print &minus;1.</div>
 </section>
 
 <section class="part">
@@ -105,25 +156,26 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: BFS with a queue.</b> <code>fewest[j]</code> means the fewest jumps to reach position <code>j</code>. A queue hands out positions in the order they were reached, so fewer jumps come first.</p>
-  <p><code>reach</code> = the farthest position already put in the queue. Only positions after <code>reach</code> are new, so each position joins the queue once.</p>
+  <p><b>Way 2: BFS with a queue.</b> A queue is a waiting line: positions join at the back and leave from the front. Positions leave in the order they were reached, so those needing fewer jumps leave first.</p>
+  <p><code>reach</code> = the farthest position already put in the queue. Only positions after <code>reach</code> are new, so each position joins the queue once. <code>fewest[j]</code> = the fewest jumps to reach position <code>j</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Taken from the queue</th><th>New positions added</th><th>Their <code>fewest</code></th><th><code>reach</code> after</th></tr>
     <tr><td>position 0</td><td>1, 2</td><td>1</td><td>2</td></tr>
     <tr><td>position 1</td><td>3, 4</td><td>2</td><td>4</td></tr>
-    <tr><td>positions 2, 3</td><td>none (they land at most on 4)</td><td>&ndash;</td><td>4</td></tr>
+    <tr><td>positions 2 and 3</td><td>none (they land at most on 4)</td><td>&ndash;</td><td>4</td></tr>
     <tr><td>position 4</td><td>5, 6</td><td><b>3</b></td><td>6</td></tr>
   </table>
-  <p>Total: <code>fewest[6]</code> = 3. Prefer this when jumps can also go backwards; the greedy walk then fails.</p>
+  <p>So <code>fewest[6]</code> = 3. Prefer this way if a variant lets jumps go backwards: the greedy walk then fails.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why not jump as far as possible each time?</b> On the sample, 0 &rarr; 2 &rarr; 3 &rarr; 4 &rarr; 6 takes four jumps, not three. Landing far is not the same as landing on a position that jumps far.</p>
-  <p><b>Is a 0 always a problem?</b> No, only if you cannot jump over it. In <code>2 0 2 0 1</code> you jump 0 &rarr; 2 &rarr; 4, so the answer is 2.</p>
-  <p><b>Why does <code>far &le; i</code> mean stuck?</b> In <code>3 2 1 0 4</code>, at i = end = 3 we have far = 3. Every reachable position lands at most on 3, so position 4 is out of reach.</p>
+  <p><b>Why not jump as far as possible each time?</b> On the sample, that goes from position 0 to 2, then 3, then 4, then 6: four jumps, not three.</p>
+  <p>Landing far is not the same as landing on a position that jumps far.</p>
+  <p><b>Is a 0 always a problem?</b> No, only if you cannot jump over it. Example 3 (<code>2 0 2 0 1</code>) jumps over both zeros, so the answer is 2.</p>
+  <p><b>Why does <code>far &le; i</code> mean stuck?</b> In Example 2 (<code>3 2 1 0 4</code>), at position 3 we have end = 3 and far = 3. Every reachable position lands at most on 3, so position 4 is out of reach.</p>
 </section>
 
 <section class="part">
@@ -132,6 +184,6 @@
     <li>Always jumping to the farthest landing spot: it gives 4 for the sample, not 3.</li>
     <li>Counting a jump when n = 1: you are already at the end, so print 0.</li>
     <li>Leaving out the <code>far &le; i</code> check: for <code>3 2 1 0 4</code> the code prints a number instead of &minus;1.</li>
-    <li>The yes/no version (LeetCode 55): track only <code>far</code>; if <code>i &gt; far</code> at some point, the answer is no.</li>
+    <li>The yes/no version (LeetCode 55): track only <code>far</code>. If a position <code>i</code> is ever past <code>far</code>, the answer is no.</li>
   </ul>
 </section>

@@ -1,6 +1,6 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Numbers arrive one at a time. <mark class="clue" data-hint="→ An answer after each number: keep two halves up to date, never sort again.">After <b>each</b> new number</mark>, print the median of all the numbers so far.</p>
+  <p>Numbers arrive one at a time. <mark class="clue" data-hint="→ An answer after each number: keep two halves up to date, never sort again.">After <b>each</b> new number</mark>, print the median of all the numbers that have arrived so far.</p>
   <p>The median is <mark class="clue" data-hint="→ Middle sits between two halves: two heaps, a max-heap and a min-heap.">the middle number once the numbers are sorted</mark>. With an even count there are two middle numbers, and the median is their average.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers arrive). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), in arrival order.</li>
@@ -17,75 +17,131 @@
     <tr><td>6</td><td><code>n</code></td><td>6 numbers arrive, so 6 medians are printed</td></tr>
     <tr><td>5 10 1 3 8 2</td><td><code>numbers</code></td><td>5 arrives first, then 10, then 1, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 4.0 at the end?</b> All six numbers sorted are 1, 2, 3, 5, 8, 10. The two middle numbers are 3 and 5, so the median is (3 + 5) / 2 = 4.0.</p>
+  <p class="why"><b>Why 5.0 7.5 5.0 4.0 5.0 4.0?</b> After each arrival, sort the numbers that have come so far and look at the middle. Here is every step:</p>
+  <table class="mini">
+    <tr><th>Just arrived</th><th>All numbers so far, sorted</th><th>How many</th><th>The middle</th><th>Median printed</th></tr>
+    <tr><td>5</td><td>5</td><td>1 (odd)</td><td>the only number, 5</td><td>5.0</td></tr>
+    <tr><td>10</td><td>5, 10</td><td>2 (even)</td><td>two middle numbers, 5 and 10</td><td>(5 + 10) / 2 = 7.5</td></tr>
+    <tr><td>1</td><td>1, 5, 10</td><td>3 (odd)</td><td>the 2nd number, 5</td><td>5.0</td></tr>
+    <tr><td>3</td><td>1, 3, 5, 10</td><td>4 (even)</td><td>the 2nd and 3rd, 3 and 5</td><td>(3 + 5) / 2 = 4.0</td></tr>
+    <tr><td>8</td><td>1, 3, 5, 8, 10</td><td>5 (odd)</td><td>the 3rd number, 5</td><td>5.0</td></tr>
+    <tr><td>2</td><td>1, 2, 3, 5, 8, 10</td><td>6 (even)</td><td>the 3rd and 4th, 3 and 5</td><td>(3 + 5) / 2 = 4.0</td></tr>
+  </table>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: negative numbers and a half</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+4 -6 4 1</pre></div>
+      <div><b>Output</b><pre>4.0 -1.0 4.0 2.5</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Just arrived</th><th>All so far, sorted</th><th>Median</th></tr>
+      <tr><td>4</td><td>4</td><td>4.0</td></tr>
+      <tr><td>&minus;6</td><td>&minus;6, 4</td><td>(&minus;6 + 4) / 2 = &minus;1.0</td></tr>
+      <tr><td>4</td><td>&minus;6, 4, 4</td><td>the middle one, 4.0</td></tr>
+      <tr><td>1</td><td>&minus;6, 1, 4, 4</td><td>(1 + 4) / 2 = 2.5</td></tr>
+    </table>
+    <p class="why"><b>Why 2.5 at the end?</b> The two middle numbers are 1 and 4. Their average is 2.5, which is not a whole number, so the division must keep the half.</p>
+
+    <p class="ex-title"><b>Example 3: every new number is the smallest so far</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+9 7 5 3 1</pre></div>
+      <div><b>Output</b><pre>9.0 8.0 7.0 6.0 5.0</pre></div>
+    </div>
+    <p>Each new number is smaller than everything before it, so it always joins the sorted list at the front. The middle keeps sliding down.</p>
+    <table class="mini">
+      <tr><th>Just arrived</th><th>All so far, sorted</th><th>Median</th></tr>
+      <tr><td>9</td><td>9</td><td>9.0</td></tr>
+      <tr><td>7</td><td>7, 9</td><td>(7 + 9) / 2 = 8.0</td></tr>
+      <tr><td>5</td><td>5, 7, 9</td><td>7.0</td></tr>
+      <tr><td>3</td><td>3, 5, 7, 9</td><td>(5 + 7) / 2 = 6.0</td></tr>
+      <tr><td>1</td><td>1, 3, 5, 7, 9</td><td>5.0</td></tr>
+    </table>
+    <p class="why"><b>Why 5.0 at the end?</b> Sorted, the five numbers are 1, 3, 5, 7, 9. The 3rd one, 5, is in the middle. The arrival order (9 first) does not matter, only the sorted order does.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Sort the numbers so far and cut them into a <b>smaller half</b> and a <b>bigger half</b>. The median only needs the numbers next to the cut.</p>
+  <p>The median depends on whether the count is odd or even. One small example of each:</p>
   <table class="mini">
-    <tr><th>Numbers so far, sorted</th><th>Smaller half</th><th>Bigger half</th><th>Median</th></tr>
+    <tr><th>Numbers, sorted</th><th>Count</th><th>Median</th></tr>
+    <tr><td>1, 3, 5, 8, 10</td><td>5 (odd)</td><td>the 3rd number, 5, has two numbers on each side</td></tr>
+    <tr><td>1, 3, 5, 10</td><td>4 (even)</td><td>no single middle, so take the 2nd and 3rd: (3 + 5) / 2 = 4.0</td></tr>
+  </table>
+  <p>Now cut the sorted numbers into a <b>smaller half</b> (the left side) and a <b>bigger half</b> (the right side). With an odd count, the smaller half keeps the extra number:</p>
+  <table class="mini">
+    <tr><th>Sorted</th><th>Smaller half</th><th>Bigger half</th><th>Median</th></tr>
     <tr><td>1, 3, 5, 10</td><td>1, 3</td><td>5, 10</td><td>(3 + 5) / 2 = 4.0</td></tr>
     <tr><td>1, 3, 5, 8, 10</td><td>1, 3, 5</td><td>8, 10</td><td>5.0</td></tr>
   </table>
-  <p>With an odd count, we let the smaller half keep the extra number. So we need, quickly, the <b>biggest</b> number of the smaller half and the <b>smallest</b> number of the bigger half.</p>
+  <p>Look where the median comes from: only the <b>biggest</b> number of the smaller half and the <b>smallest</b> number of the bigger half.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"after each number"</span><span class="tech">keep the two halves up to date; never sort again</span></li>
-    <li><span class="clue">biggest of one half, smallest of the other</span><span class="tech">two heaps (priority queues)</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">about log n work per number</span></li>
+    <li><span class="clue">"after each number"</span><span class="tech">keep the two halves up to date as numbers arrive; never sort everything again</span></li>
+    <li><span class="clue">biggest of one half, smallest of the other</span><span class="tech">a heap: a container that always hands you its biggest (or smallest) number quickly</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">about log n work per number is fine</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why" table did by hand: sort everything again after each number.</p>
   <ol class="steps">
-    <li>Add the new number to a list <code>seen</code>.</li>
+    <li>Add the new number to a list <code>seen</code>, which holds every number so far.</li>
     <li>Sort a copy of <code>seen</code> and call it <code>ordered</code>. Let <code>count</code> be how many numbers it holds.</li>
-    <li>Odd <code>count</code>: the median is the middle one, <code>ordered[count // 2]</code>. With 5 numbers that is position 2.</li>
-    <li>Even <code>count</code>: the median is the average of <code>ordered[count // 2 &minus; 1]</code> and <code>ordered[count // 2]</code>. With 6 numbers those are positions 2 and 3.</li>
+    <li>If <code>count</code> is odd, the median is the middle one, <code>ordered[count // 2]</code>. With 5 numbers that is position 2 (positions start at 0).</li>
+    <li>If <code>count</code> is even, the median is the average of <code>ordered[count // 2 &minus; 1]</code> and <code>ordered[count // 2]</code>. With 6 numbers those are positions 2 and 3.</li>
   </ol>
-  <table class="mini">
-    <tr><th>New number</th><th><code>ordered</code> (all so far, sorted)</th><th>Median</th></tr>
-    <tr><td>5</td><td>5</td><td>5.0</td></tr>
-    <tr><td>10</td><td>5, 10</td><td>(5 + 10) / 2 = 7.5</td></tr>
-    <tr><td>1</td><td>1, 5, 10</td><td>5.0</td></tr>
-    <tr><td>3</td><td>1, 3, 5, 10</td><td>(3 + 5) / 2 = 4.0</td></tr>
-    <tr><td>8</td><td>1, 3, 5, 8, 10</td><td>5.0</td></tr>
-    <tr><td>2</td><td>1, 2, 3, 5, 8, 10</td><td>(3 + 5) / 2 = 4.0</td></tr>
-  </table>
-  <p>The six medians match the sample output.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2; log n)</span><span>Space: O(n)</span></p>
-  <p>Too slow: 10<sup>5</sup> sorts of up to 10<sup>5</sup> numbers each is about 10<sup>11</sup> steps. At 10<sup>8</sup> steps a second, Java needs around 1,000 seconds.</p>
-  <p>It still earns marks on small hidden tests.</p>
+  <p>Too slow for the limits: 1 lakh numbers means 1 lakh sorts, each of up to 1 lakh numbers. That is about 10<sup>11</sup> steps.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 1,000 seconds. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> the brute force sorts everything again for every number, though only one number is new. But the median needs just two numbers: the biggest of the smaller half and the smallest of the bigger half.</p>
-  <p>A <b>heap</b> keeps exactly that kind of number ready. A <b>max-heap</b> always shows its biggest number on top. A <b>min-heap</b> shows its smallest. Adding or removing costs about log n steps. Python has <code>heapq</code>; Java has <code>PriorityQueue</code>.</p>
+  <p>The brute force sorts everything again for every number, though only one number is new. Here is how to avoid that, discovered from the sample.</p>
+
+  <p><b>Step 1. Look at which numbers the median really uses.</b> After 4 numbers (5, 10, 1, 3), the sorted list is 1, 3, 5, 10. Split it into the two halves:</p>
+  <table class="mini">
+    <tr><th>Smaller half</th><th>Bigger half</th><th>Numbers the median uses</th><th>Numbers it ignores</th></tr>
+    <tr><td>1, 3</td><td>5, 10</td><td>3 (biggest on the left) and 5 (smallest on the right)</td><td>1 and 10</td></tr>
+  </table>
+
+  <p><b>Step 2. Watch what one new number does.</b> Next, 8 arrives. It is bigger than 3, so it belongs on the right: the halves become 1, 3 and 5, 8, 10.</p>
+  <p>Now the right side has one too many. Moving just its smallest number, 5, to the left fixes it: 1, 3, 5 and 8, 10. The median is the biggest on the left, 5.</p>
+  <p>So each new number changes the halves by one or two moves. We never need the full sorted order, only the two halves and their edge numbers.</p>
+
+  <p><b>Step 3. The tool: two heaps.</b> A <b>heap</b> is a container that always shows one number on top and lets you add or remove in about log n steps.</p>
+  <ul>
+    <li><code>low</code> holds the smaller half. It is a <b>max-heap</b>: its top is its biggest number.</li>
+    <li><code>high</code> holds the bigger half. It is a <b>min-heap</b>: its top is its smallest number.</li>
+  </ul>
+  <p>Python has <code>heapq</code> and Java has <code>PriorityQueue</code>. We let <code>low</code> hold the same count as <code>high</code>, or exactly one more. Then:</p>
+  <div class="formula">odd count: median = top of low<br>even count: median = (top of low + top of high) / 2</div>
+
+  <p><b>Step 4. The steps for each new number.</b></p>
   <ol class="steps">
-    <li>Keep two heaps. <code>low</code> is a max-heap holding the smaller half, so its top is the biggest small number. <code>high</code> is a min-heap holding the bigger half, so its top is the smallest big number.</li>
-    <li>For a new <code>number</code>: if <code>low</code> is empty, or <code>number</code> &le; the top of <code>low</code>, it belongs to the smaller half. Push it into <code>low</code>. Otherwise push it into <code>high</code>.</li>
-    <li>Rebalance. We want <code>low</code> to hold the same count as <code>high</code>, or exactly one more. If <code>low</code> has 2 more, move its top into <code>high</code>. If <code>high</code> has more, move its top into <code>low</code>.</li>
-    <li>Read the median. Odd count: the top of <code>low</code>. Even count: (top of <code>low</code> + top of <code>high</code>) / 2.</li>
+    <li>Choose its half. If <code>low</code> is empty, or <code>number</code> is at most the top of <code>low</code>, it is a small number: push it into <code>low</code>. Otherwise push it into <code>high</code>.</li>
+    <li>Fix the sizes. If <code>low</code> now has 2 more than <code>high</code>, move the top of <code>low</code> into <code>high</code>. If <code>high</code> has more than <code>low</code>, move the top of <code>high</code> into <code>low</code>.</li>
+    <li>Read the median from the tops, using the formula above.</li>
   </ol>
   <table class="mini">
-    <tr><th>New number</th><th>Goes into</th><th>Rebalance</th><th><code>low</code> (top first)</th><th><code>high</code> (top first)</th><th>Median</th></tr>
-    <tr><td>5</td><td>low (it is empty)</td><td>none</td><td>5</td><td>empty</td><td>5.0</td></tr>
-    <tr><td>10</td><td>high (10 &gt; 5)</td><td>none</td><td>5</td><td>10</td><td>7.5</td></tr>
-    <tr><td>1</td><td>low (1 &le; 5)</td><td>none</td><td>5, 1</td><td>10</td><td>5.0</td></tr>
-    <tr><td>3</td><td>low (3 &le; 5)</td><td>low has 3, high 1: move 5 to high</td><td>3, 1</td><td>5, 10</td><td>4.0</td></tr>
-    <tr><td>8</td><td>high (8 &gt; 3)</td><td>high has 3, low 2: move 5 to low</td><td>5, 3, 1</td><td>8, 10</td><td>5.0</td></tr>
-    <tr><td>2</td><td>low (2 &le; 5)</td><td>low has 4, high 2: move 5 to high</td><td>3, 2, 1</td><td>5, 8, 10</td><td>4.0</td></tr>
+    <tr><th>New number</th><th>Goes into</th><th>Size fix</th><th><code>low</code> (top first)</th><th><code>high</code> (top first)</th><th>Median</th></tr>
+    <tr><td>5</td><td>low, because it is empty</td><td>none needed</td><td>5</td><td>empty</td><td>5.0</td></tr>
+    <tr><td>10</td><td>high, because 10 is more than 5</td><td>none needed</td><td>5</td><td>10</td><td>7.5</td></tr>
+    <tr><td>1</td><td>low, because 1 is at most 5</td><td>none needed</td><td>5, 1</td><td>10</td><td>5.0</td></tr>
+    <tr><td>3</td><td>low, because 3 is at most 5</td><td>low has 3, high has 1: move 5 to high</td><td>3, 1</td><td>5, 10</td><td>4.0</td></tr>
+    <tr><td>8</td><td>high, because 8 is more than 3</td><td>high has 3, low has 2: move 5 to low</td><td>5, 3, 1</td><td>8, 10</td><td>5.0</td></tr>
+    <tr><td>2</td><td>low, because 2 is at most 5</td><td>low has 4, high has 2: move 5 to high</td><td>3, 2, 1</td><td>5, 8, 10</td><td>4.0</td></tr>
   </table>
-  <p>The medians are 5.0 7.5 5.0 4.0 5.0 4.0, the same as the brute force.</p>
-  <div class="callout tip"><b>Why move the top, and not any number?</b> After 3 arrives, <code>low</code> holds 5, 3, 1. Moving its top (5) leaves 3, 1 in <code>low</code> and 5, 10 in <code>high</code>: every small number is still below every big one. Moving 1 instead would mix the halves.</div>
-  <div class="callout note"><b>Why the tops give the median</b> Every number in <code>low</code> is &le; every number in <code>high</code>, and <code>low</code> holds half (or one more). So <code>low</code> is exactly the smaller half of the sorted list, and its top sits at the middle.</div>
+  <p>The medians are 5.0 7.5 5.0 4.0 5.0 4.0, the same as the sample output.</p>
+  <div class="callout tip"><b>Why move the top, and not any number?</b> After 3 arrives, <code>low</code> holds 5, 3, 1. Moving its top (5) leaves 3, 1 on the left and 5, 10 on the right: every left number is still below every right number. Moving 1 instead would put 1 on the right, next to bigger numbers, and mix the halves.</div>
 </section>
 
 <section class="part">
@@ -100,31 +156,32 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: one sorted list.</b> Binary search finds the position where the new number belongs in the sorted list <code>seen</code>, and it is inserted there. The median is read from the middle.</p>
-  <p>Finding the position is fast, but inserting slides every bigger number one step right: up to n steps.</p>
+  <p><b>Way 2: keep one list that is always sorted.</b> When a number arrives, find the place where it belongs, put it there, and read the median from the middle.</p>
+  <p>Finding the place is fast with binary search (keep halving the part of the list where it can go). But putting it in shifts every bigger number one step right: up to n steps per number.</p>
   <p class="cx"><span>Time: O(n&sup2;) in the worst case</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>New number</th><th>Position found</th><th><code>seen</code> after</th><th>Median</th></tr>
-    <tr><td>3</td><td>1</td><td>1, 3, 5, 10</td><td>4.0</td></tr>
-    <tr><td>8</td><td>3</td><td>1, 3, 5, 8, 10</td><td>5.0</td></tr>
-    <tr><td>2</td><td>1</td><td>1, 2, 3, 5, 8, 10</td><td>4.0</td></tr>
+    <tr><th>New number</th><th>Place found</th><th><code>seen</code> after</th><th>Median</th></tr>
+    <tr><td>3</td><td>position 1</td><td>1, 3, 5, 10</td><td>4.0</td></tr>
+    <tr><td>8</td><td>position 3</td><td>1, 3, 5, 8, 10</td><td>5.0</td></tr>
+    <tr><td>2</td><td>position 1</td><td>1, 2, 3, 5, 8, 10</td><td>4.0</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does Python push <code>-number</code> into <code>low</code>?</b> <code>heapq</code> only gives the smallest item. We store 5, 3, 1 as &minus;5, &minus;3, &minus;1. The smallest stored value is &minus;5, so <code>-low[0]</code> = 5, the biggest real number.</p>
-  <p><b>Why does <code>low</code> keep the extra number?</b> It is a fixed choice. With 5 numbers, <code>low</code> holds 3 and <code>high</code> holds 2, so the median is always the top of <code>low</code>.</p>
-  <p><b>Why <code>/ 2.0</code> in Java?</b> <code>(3 + 4) / 2</code> gives 3, because whole numbers divide to a whole number. <code>(3 + 4) / 2.0</code> gives 3.5.</p>
-  <p><b>Why <code>(long)</code>?</b> Two tops near 10<sup>9</sup> add up close to the <code>int</code> limit, so <code>long</code> is the safe habit.</p>
+  <p><b>Why does Python push <code>-number</code> into <code>low</code>?</b> <code>heapq</code> only knows how to keep the smallest item on top. So we store 5, 3, 1 as &minus;5, &minus;3, &minus;1.</p>
+  <p>The smallest stored value is &minus;5. Flipping its sign back gives 5, the biggest real number. That is why the code reads the top as <code>-low[0]</code>.</p>
+  <p><b>Why does <code>low</code> keep the extra number?</b> It is a fixed choice. With 5 numbers, <code>low</code> holds 3 and <code>high</code> holds 2, so for an odd count the median is always the top of <code>low</code>.</p>
+  <p><b>Why <code>/ 2.0</code> in Java?</b> <code>(1 + 4) / 2</code> gives 2, because whole numbers divide to a whole number. <code>(1 + 4) / 2.0</code> gives 2.5.</p>
+  <p><b>Why <code>(long)</code> in Java?</b> Two tops near 10<sup>9</sup> add up to about 2 &times; 10<sup>9</sup>, which is past the <code>int</code> limit of about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Skipping the rebalance: if 5, 1, 3 all go into <code>low</code>, its top is 5, but the median of 1, 3, 5 is 3.</li>
-    <li>Whole-number division: the median of 3 and 4 must print 3.5, not 3.0.</li>
+    <li>Skipping the size fix: if 5, 1 and 3 all go into <code>low</code>, its top is 5, but the median of 1, 3, 5 is 3.</li>
+    <li>Whole-number division: the median of 1 and 4 must print 2.5, not 2.0.</li>
     <li>A comma instead of a dot: on some computers Java prints 7.5 as "7,5". Use <code>String.format(Locale.US, "%.1f", median)</code>.</li>
   </ul>
 </section>

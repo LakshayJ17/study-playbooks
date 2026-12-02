@@ -16,18 +16,55 @@
   </div>
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
-    <tr><td>3</td><td><code>rows</code></td><td>3 rows</td></tr>
-    <tr><td>4</td><td><code>cols</code></td><td>4 columns</td></tr>
-    <tr><td>the next 3 lines</td><td><code>grid</code></td><td>the 3 &times; 4 grid: 1 2 3 4 on top, 9 10 11 12 at the bottom</td></tr>
+    <tr><td>3</td><td><code>rows</code></td><td>3 rows, numbered 0 to 2</td></tr>
+    <tr><td>4</td><td><code>cols</code></td><td>4 columns, numbered 0 to 3</td></tr>
+    <tr><td>the next 3 lines</td><td><code>grid</code></td><td>the top row is 1 2 3 4, the middle row 5 6 7 8, the bottom row 9 10 11 12</td></tr>
   </table>
-  <p class="why"><b>Why this order?</b> The outer ring gives 1 2 3 4 (top row), 8 12 (right column), 11 10 9 (bottom row, backwards) and 5 (left column, upwards). The inner row 6 7 comes last.</p>
+  <p class="why"><b>Why this order?</b> Walk around the outside, then the inside:</p>
+  <table class="mini">
+    <tr><th>Part of the walk</th><th>Direction</th><th>Numbers printed</th></tr>
+    <tr><td>the top row</td><td>right</td><td>1 2 3 4</td></tr>
+    <tr><td>the right column, below the 4</td><td>down</td><td>8 12</td></tr>
+    <tr><td>the bottom row, left of the 12</td><td>left</td><td>11 10 9</td></tr>
+    <tr><td>the left column, above the 9</td><td>up</td><td>5 (the 1 is already printed)</td></tr>
+    <tr><td>what is left inside: the middle of row 1</td><td>right</td><td>6 7</td></tr>
+  </table>
+  <p>Each part starts one step after the last corner, so no number is printed twice.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a single column</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 1
+1
+2
+3
+4</pre></div>
+      <div><b>Output</b><pre>1 2 3 4</pre></div>
+    </div>
+    <ul>
+      <li>The top row has just one number, 1. Going right prints it.</li>
+      <li>The right column is the only column. Going down prints 2, 3 and 4.</li>
+      <li>Nothing is left for going left or going up.</li>
+    </ul>
+    <p class="why"><b>Why 1 2 3 4?</b> A grid that is not square can run out of rows or columns halfway round. The method must stop then, without printing anything twice.</p>
+
+    <p class="ex-title"><b>Example 3: a square grid with a centre</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 3
+1 2 3
+4 5 6
+7 8 9</pre></div>
+      <div><b>Output</b><pre>1 2 3 6 9 8 7 4 5</pre></div>
+    </div>
+    <p>The outside gives 1 2 3 (right), 6 9 (down), 8 7 (left) and 4 (up). Only the centre cell, 5, is left inside.</p>
+    <p class="why"><b>Why does 5 come last?</b> It is the innermost cell, so the spiral reaches it at the very end.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>This table shows when each cell of the sample is printed.</p>
+  <p>This table shows when each cell of the sample is printed:</p>
   <table class="mini">
-    <tr><th>Printed as number ...</th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr>
+    <tr><th>Printed as number ...</th><th>column 0</th><th>column 1</th><th>column 2</th><th>column 3</th></tr>
     <tr><th>row 0</th><td>1st</td><td>2nd</td><td>3rd</td><td>4th</td></tr>
     <tr><th>row 1</th><td>10th</td><td>11th</td><td>12th</td><td>5th</td></tr>
     <tr><th>row 2</th><td>9th</td><td>8th</td><td>7th</td><td>6th</td></tr>
@@ -41,58 +78,79 @@
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"spiral", "clockwise"</span><span class="tech">four boundaries that move inwards</span></li>
-    <li><span class="clue">"rows x cols", not always square</span><span class="tech">sides 3 and 4 need a check for a leftover row or column</span></li>
-    <li><span class="clue">"each number once"</span><span class="tech">move a boundary right after its side</span></li>
+    <li><span class="clue">"spiral", "clockwise"</span><span class="tech">remember the edges of the part not printed yet, and move them inwards</span></li>
+    <li><span class="clue">"rows by cols", not always square</span><span class="tech">before the 3rd and 4th sides, check that a row or column is still left</span></li>
+    <li><span class="clue">"each number once"</span><span class="tech">move an edge inwards right after printing its side</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>A simple trick: the next part of the spiral is always "the top row", if you keep turning the grid.</p>
   <ol class="steps">
-    <li>Print the top row of <code>grid</code>, then throw that row away. The top row is always the next part of the spiral.</li>
+    <li>Print the top row of <code>grid</code>, then throw that row away.</li>
     <li>Turn what is left a quarter turn anticlockwise. The right column becomes the new top row. We do this because the spiral goes down the right column next.</li>
     <li>Repeat until <code>grid</code> is empty.</li>
   </ol>
   <table class="mini">
-    <tr><th>Round</th><th>Grid before</th><th>Printed</th><th>Grid after turning (each [ ] is one row)</th></tr>
-    <tr><td>1</td><td>3 rows, 4 columns</td><td>1 2 3 4</td><td>[8 12] [7 11] [6 10] [5 9]</td></tr>
-    <tr><td>2</td><td>4 rows, 2 columns</td><td>8 12</td><td>[11 10 9] [7 6 5]</td></tr>
-    <tr><td>3</td><td>2 rows, 3 columns</td><td>11 10 9</td><td>[5] [6] [7]</td></tr>
-    <tr><td>4</td><td>3 rows, 1 column</td><td>5</td><td>[6 7]</td></tr>
-    <tr><td>5</td><td>1 row, 2 columns</td><td>6 7</td><td>empty, so stop</td></tr>
+    <tr><th>Round</th><th>Printed (the top row)</th><th>Grid left after turning</th></tr>
+    <tr><td>1</td><td>1 2 3 4</td><td>8 12<br>7 11<br>6 10<br>5 9</td></tr>
+    <tr><td>2</td><td>8 12</td><td>11 10 9<br>7 6 5</td></tr>
+    <tr><td>3</td><td>11 10 9</td><td>5<br>6<br>7</td></tr>
+    <tr><td>4</td><td>5</td><td>6 7</td></tr>
+    <tr><td>5</td><td>6 7</td><td>empty, so stop</td></tr>
   </table>
   <p>Printed in all: 1 2 3 4 8 12 11 10 9 5 6 7, the right answer.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(rows &times; cols &times; (rows + cols))</span><span>Space: O(rows &times; cols)</span></p>
-  <p>Too slow for the limits: every turn copies all the numbers still left. A 500 &times; 500 grid needs about 83 million copies in all. Python does about 10<sup>7</sup> simple steps a second, so this takes around 8 seconds.</p>
+  <p>Too slow for the limits: every turn copies all the numbers still left. A 500 by 500 grid needs about 83 million copies in all.</p>
+  <p>Python does about 10<sup>7</sup> simple steps a second, so this takes around 8 seconds. It still earns marks on small grids.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> why copy the grid at all? The brute force copies everything left after every side, only so that the next side becomes a top row.</p>
-  <p>Instead, we leave the grid alone and remember where the part not printed yet is. It is always a rectangle, so four numbers describe it: its first and last row, and its first and last column.</p>
+  <p>The brute force copies the grid after every side, only so the next side becomes a top row. The smart idea is to leave the grid alone and just remember which part is still to print.</p>
+  <p>Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at what is left after each side.</b></p>
+  <table class="mini">
+    <tr><th>After printing</th><th>Rows still left</th><th>Columns still left</th><th>The numbers left</th></tr>
+    <tr><td>nothing yet</td><td>0 to 2</td><td>0 to 3</td><td>all 12</td></tr>
+    <tr><td>the top row (1 2 3 4)</td><td>1 to 2</td><td>0 to 3</td><td>5 6 7 8, 9 10 11 12</td></tr>
+    <tr><td>the right column (8 12)</td><td>1 to 2</td><td>0 to 2</td><td>5 6 7, 9 10 11</td></tr>
+    <tr><td>the bottom row (11 10 9)</td><td>1 to 1</td><td>0 to 2</td><td>5 6 7</td></tr>
+    <tr><td>the left column (5)</td><td>1 to 1</td><td>1 to 2</td><td>6 7</td></tr>
+  </table>
+
+  <p><b>Step 2. Notice the shape.</b> The part left is always a rectangle. Each side only shaves one edge off it: the top row, then the right column, then the bottom row, then the left column.</p>
+  <p>So four numbers describe it: its first and last row, and its first and last column.</p>
+
+  <p><b>Step 3. The rule.</b> Call the four numbers <code>top</code> (first row left), <code>bottom</code> (last row left), <code>left</code> (first column left) and <code>right</code> (last column left).</p>
+  <div class="formula">print one side along an edge, then move that edge one step inwards</div>
+  <p>Stop when <code>top</code> passes <code>bottom</code> (no rows left) or <code>left</code> passes <code>right</code> (no columns left).</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li>Make the four boundaries: <code>top = 0</code> (first row left), <code>bottom = rows &minus; 1</code> (last row left), <code>left = 0</code> (first column left), <code>right = cols &minus; 1</code> (last column left). In the sample: top = 0, bottom = 2, left = 0, right = 3.</li>
-    <li>Repeat while <code>top &le; bottom</code> and <code>left &le; right</code>. That means at least one row and one column are still left.</li>
+    <li>Start with <code>top = 0</code>, <code>bottom = rows &minus; 1</code>, <code>left = 0</code>, <code>right = cols &minus; 1</code>. In the sample: 0, 2, 0 and 3.</li>
+    <li>Repeat while <code>top &le; bottom</code> and <code>left &le; right</code>: at least one row and one column are still left.</li>
     <li><b>Side 1:</b> print row <code>top</code>, from column <code>left</code> to column <code>right</code>. That row is now used up, so <code>top += 1</code>.</li>
     <li><b>Side 2:</b> print column <code>right</code>, from row <code>top</code> down to row <code>bottom</code>. That column is used up, so <code>right -= 1</code>.</li>
     <li><b>Side 3</b>, only if <code>top &le; bottom</code> (a row is still left): print row <code>bottom</code>, from column <code>right</code> back to column <code>left</code>. Then <code>bottom -= 1</code>.</li>
     <li><b>Side 4</b>, only if <code>left &le; right</code> (a column is still left): print column <code>left</code>, from row <code>bottom</code> up to row <code>top</code>. Then <code>left += 1</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Round, side</th><th>Numbers printed</th><th>Boundary that moves</th></tr>
-    <tr><td>1, side 1 (row 0)</td><td>1 2 3 4</td><td><code>top</code>: 0 &rarr; 1</td></tr>
-    <tr><td>1, side 2 (column 3)</td><td>8 12</td><td><code>right</code>: 3 &rarr; 2</td></tr>
-    <tr><td>1, side 3 (row 2)</td><td>11 10 9</td><td><code>bottom</code>: 2 &rarr; 1</td></tr>
-    <tr><td>1, side 4 (column 0)</td><td>5</td><td><code>left</code>: 0 &rarr; 1</td></tr>
-    <tr><td>2, side 1 (row 1)</td><td>6 7</td><td><code>top</code>: 1 &rarr; 2</td></tr>
-    <tr><td>2, side 2 (column 2)</td><td>nothing: rows 2 down to 1 is empty</td><td><code>right</code>: 2 &rarr; 1</td></tr>
+    <tr><th>Round, side</th><th>Numbers printed</th><th>Edge that moves</th></tr>
+    <tr><td>1, side 1 (row 0)</td><td>1 2 3 4</td><td><code>top</code> goes from 0 to 1</td></tr>
+    <tr><td>1, side 2 (column 3)</td><td>8 12</td><td><code>right</code> goes from 3 to 2</td></tr>
+    <tr><td>1, side 3 (row 2)</td><td>11 10 9</td><td><code>bottom</code> goes from 2 to 1</td></tr>
+    <tr><td>1, side 4 (column 0)</td><td>5</td><td><code>left</code> goes from 0 to 1</td></tr>
+    <tr><td>2, side 1 (row 1)</td><td>6 7</td><td><code>top</code> goes from 1 to 2</td></tr>
+    <tr><td>2, side 2 (column 2)</td><td>nothing: from row 2 down to row 1 is no rows at all</td><td><code>right</code> goes from 2 to 1</td></tr>
     <tr><td>2, side 3</td><td>skipped: <code>top</code> = 2 is past <code>bottom</code> = 1</td><td>none</td></tr>
-    <tr><td>2, side 4 (column 1)</td><td>nothing: rows 1 up to 2 is empty</td><td><code>left</code>: 1 &rarr; 2</td></tr>
+    <tr><td>2, side 4 (column 1)</td><td>nothing: from row 1 up to row 2 is no rows at all</td><td><code>left</code> goes from 1 to 2</td></tr>
   </table>
   <p>Now <code>top</code> (2) is past <code>bottom</code> (1), so the loop stops. All 12 numbers are printed: 1 2 3 4 8 12 11 10 9 5 6 7.</p>
-  <div class="callout tip"><b>Why move a boundary right after its side?</b> Side 1 prints row 0, ending with the corner 4. Then <code>top</code> becomes 1, so side 2 starts at row 1 and prints 8, not 4 again. No cell is printed twice.</div>
+  <div class="callout tip"><b>Why move an edge right after its side?</b> Side 1 prints row 0, ending with the corner 4. Then <code>top</code> becomes 1, so side 2 starts at row 1 and prints 8, not the 4 again.</div>
   <div class="callout note"><b>Why the check before side 3?</b> In round 2, side 1 prints 6 7, the last row left. Without the check, side 3 would walk row 1 again and print 6 a second time.</div>
 </section>
 
@@ -108,12 +166,13 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk and turn right.</b> Walk like a robot from the top-left cell, facing right. Mark each cell you print in <code>printed</code>. When the next cell is outside the grid or already printed, turn right.</p>
+  <p><b>Way 2: walk and turn right.</b> Walk like a robot from the top-left cell, facing right. Mark each cell you print in a grid of yes-or-no marks, <code>printed</code>.</p>
+  <p>When the next cell is outside the grid or already printed, turn right. Stop after printing all <code>rows &times; cols</code> cells.</p>
   <p class="cx"><span>Time: O(rows &times; cols)</span><span>Space: O(rows &times; cols) for <code>printed</code></span></p>
   <table class="mini">
     <tr><th>Facing</th><th>Numbers printed</th><th>Why it turns after</th></tr>
-    <tr><td>right, down, left</td><td>1 2 3 4, then 8 12, then 11 10 9</td><td>the next cell is outside the grid</td></tr>
-    <tr><td>up</td><td>5</td><td>the cell above, 1, is already printed</td></tr>
+    <tr><td>right, then down, then left</td><td>1 2 3 4, then 8 12, then 11 10 9</td><td>the next cell is outside the grid</td></tr>
+    <tr><td>up</td><td>5</td><td>the cell above, holding 1, is already printed</td></tr>
     <tr><td>right</td><td>6 7</td><td>all 12 numbers are printed, so the walk ends</td></tr>
   </table>
   <div data-alt="1"></div>
@@ -128,9 +187,9 @@
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Testing only square grids. The 3 &times; 4 sample ends with a leftover row (6 7). Also try 1 &times; 4 and 4 &times; 1.</li>
-    <li>Forgetting <code>top += 1</code> after side 1: side 2 starts at row 0 and prints the corner 4 twice.</li>
-    <li>Mixing up rows and columns: <code>grid[i][j]</code> is row <code>i</code>, column <code>j</code>. In the sample, <code>grid[1][3]</code> is 8.</li>
-    <li>Writing <code>range(right, left, -1)</code>: it stops before column <code>left</code>, so 9 is never printed.</li>
+    <li>Testing only square grids. The 3 by 4 sample ends with a leftover row (6 7). Also try 1 row of 4 numbers, and 4 rows of 1 number.</li>
+    <li>Forgetting <code>top += 1</code> after side 1. Side 2 then starts at row 0 and prints the corner 4 twice.</li>
+    <li>Mixing up rows and columns. <code>grid[i][j]</code> is row <code>i</code>, column <code>j</code>. In the sample, <code>grid[1][3]</code> is 8.</li>
+    <li>Writing <code>range(right, left, -1)</code>. It stops before column <code>left</code>, so 9 is never printed.</li>
   </ul>
 </section>

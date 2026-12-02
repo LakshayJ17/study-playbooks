@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><mark class="clue" data-hint="→ Count, do not list: a DP table, arrays counted by their last value.">Count the arrays</mark> with <code>length</code> elements where every element is from 1 to <code>n</code> and <mark class="clue" data-hint="→ Next depends only on the last: loop over the multiples of each value.">every element <b>divides the next one</b></mark> (the next one is a multiple of it).</p>
+  <p>An array here is a list of <code>length</code> whole numbers, each from 1 to <code>n</code>. We write it in square brackets: <code>[1, 2]</code> has first element 1 and second element 2.</p>
+  <p><mark class="clue" data-hint="→ Count, do not list: a DP table, arrays counted by their last value.">Count the arrays</mark> in which <mark class="clue" data-hint="→ Next depends only on the last: loop over the multiples of each value.">every element <b>divides the next one</b></mark>. "2 divides 6" means 6 is a multiple of 2: 6 = 2 &times; 3.</p>
   <ul>
     <li><b>Input:</b> two numbers, on one line or two: <code>n</code> (the largest value an element may have) and <code>length</code> (how many elements each array has). This page plans for <mark class="clue" data-hint="→ 1 lakh values, 20 positions: listing every array is far too slow.">n &le; 10<sup>5</sup>, length &le; 20</mark>.</li>
-    <li><b>Output:</b> the count <b>modulo 10000</b> (the remainder after dividing by 10000).</li>
-    <li>Many versions use 10<sup>9</sup> + 7 instead: change the one <code>MOD</code> line.</li>
+    <li><b>Output:</b> the count <b>modulo 10000</b> (the remainder after dividing by 10000). Many versions use 10<sup>9</sup> + 7 instead: change the one <code>MOD</code> line.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>3 2</pre></div>
@@ -15,36 +15,78 @@
     <tr><td>3</td><td><code>n</code></td><td>every element is 1, 2 or 3</td></tr>
     <tr><td>2</td><td><code>length</code></td><td>each array has 2 elements</td></tr>
   </table>
-  <p class="why"><b>Why 5?</b> <code>[1,1] [1,2] [1,3] [2,2] [3,3]</code>. <code>[2,3]</code> fails: 2 does not divide 3.</p>
+  <p class="why"><b>Why 5?</b> With values 1 to 3 and 2 elements, there are 3 &times; 3 = 9 possible arrays. Check each one: is the second element a multiple of the first?</p>
+  <table class="mini">
+    <tr><th>Array</th><th>Does the first divide the second?</th><th>Counts?</th></tr>
+    <tr><td>[1, 1]</td><td>yes: 1 = 1 &times; 1</td><td>yes</td></tr>
+    <tr><td>[1, 2]</td><td>yes: 2 = 1 &times; 2</td><td>yes</td></tr>
+    <tr><td>[1, 3]</td><td>yes: 3 = 1 &times; 3</td><td>yes</td></tr>
+    <tr><td>[2, 1]</td><td>no: 1 is not a multiple of 2</td><td>no</td></tr>
+    <tr><td>[2, 2]</td><td>yes: 2 = 2 &times; 1</td><td>yes</td></tr>
+    <tr><td>[2, 3]</td><td>no: 3 is not a multiple of 2</td><td>no</td></tr>
+    <tr><td>[3, 1]</td><td>no</td><td>no</td></tr>
+    <tr><td>[3, 2]</td><td>no</td><td>no</td></tr>
+    <tr><td>[3, 3]</td><td>yes: 3 = 3 &times; 1</td><td>yes</td></tr>
+  </table>
+  <p>Exactly 5 arrays pass, so the answer is 5.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: arrays with only one element</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 1</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <p>Each array is a single number: [1], [2], [3] or [4]. There is no "next" element, so there is nothing to check.</p>
+    <p class="why"><b>Why 4?</b> All 4 one-element arrays count, so the answer is just <code>n</code>.</p>
+
+    <p class="ex-title"><b>Example 3: longer arrays, three elements</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 3</pre></div>
+      <div><b>Output</b><pre>13</pre></div>
+    </div>
+    <p>Values are 1 to 4. Sort the good arrays by their first element:</p>
+    <table class="mini">
+      <tr><th>First element</th><th>The good arrays</th><th>How many</th></tr>
+      <tr><td>1</td><td>[1, 1, 1] [1, 1, 2] [1, 1, 3] [1, 1, 4] [1, 2, 2] [1, 2, 4] [1, 3, 3] [1, 4, 4]</td><td>8</td></tr>
+      <tr><td>2</td><td>[2, 2, 2] [2, 2, 4] [2, 4, 4]</td><td>3</td></tr>
+      <tr><td>3</td><td>[3, 3, 3]</td><td>1</td></tr>
+      <tr><td>4</td><td>[4, 4, 4]</td><td>1</td></tr>
+    </table>
+    <p class="why"><b>Why 13?</b> 8 + 3 + 1 + 1 = 13. Every step must go to a multiple, so after a 3 only 3 can follow, and after a 4 only 4.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>After a value, the next element must be a multiple of it. After 2 come 2, 4, 6, ...</li>
-    <li>Only the last value matters for what comes next, not the whole array.</li>
-    <li>We only need counts, never the arrays themselves.</li>
-  </ul>
+  <p>Before any trick, make the rule concrete. Here is what may follow a few values when <code>n</code> = 6:</p>
+  <table class="mini">
+    <tr><th>The element</th><th>What may come next (its multiples up to 6)</th></tr>
+    <tr><td>1</td><td>1, 2, 3, 4, 5, 6: every number is a multiple of 1</td></tr>
+    <tr><td>2</td><td>2, 4, 6</td></tr>
+    <tr><td>3</td><td>3, 6</td></tr>
+    <tr><td>4</td><td>only 4, because 8 is bigger than 6</td></tr>
+  </table>
+  <p>Notice that a value may repeat: 2 then 2 is fine, because 2 = 2 &times; 1. Also, what may come next depends only on the <b>last</b> element, not on the ones before it.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"count the arrays"</span><span class="tech">count with a table (<a href="#concept-dp">DP</a>), do not list</span></li>
-    <li><span class="clue">next depends only on the last</span><span class="tech">count arrays by their last value</span></li>
-    <li><span class="clue">"divides"</span><span class="tech">loop over the multiples of each value</span></li>
+    <li><span class="clue">"count the arrays"</span><span class="tech">keep counts in a table instead of listing arrays (<a href="#concept-dp">DP</a>)</span></li>
+    <li><span class="clue">the next element depends only on the last</span><span class="tech">count the arrays by their last value</span></li>
+    <li><span class="clue">"divides"</span><span class="tech">loop over the multiples of each value: value, 2 &times; value, ...</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 5?" table did by hand: build every array and check it.</p>
   <ol class="steps">
     <li>Pick the first element: any value from 1 to <code>n</code>.</li>
-    <li>For the next place, try every value 1 to <code>n</code>. Keep it only if it is a multiple of the last element.</li>
+    <li>For the next place, try every value from 1 to <code>n</code>. Keep it only if it is a multiple of the last element.</li>
     <li>When the array has <code>length</code> elements, count 1.</li>
   </ol>
   <table class="mini">
-    <tr><th>First element</th><th>Next values tried</th><th>Kept (multiples)</th><th>Arrays</th></tr>
+    <tr><th>First element</th><th>Values tried next</th><th>Kept (multiples)</th><th>Arrays</th></tr>
     <tr><td>1</td><td>1, 2, 3</td><td>1, 2, 3</td><td>3</td></tr>
     <tr><td>2</td><td>1, 2, 3</td><td>2</td><td>1</td></tr>
     <tr><td>3</td><td>1, 2, 3</td><td>3</td><td>1</td></tr>
@@ -52,32 +94,49 @@
   <p>Total: 3 + 1 + 1 = 5.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>length</sup>)</span><span>Space: O(length)</span></p>
-  <p>Too slow: n = 1,000 and length 10 means up to 10<sup>30</sup> tries. Fine for tiny inputs (partial marks).</p>
+  <p>Too slow for the limits. Every place tries <code>n</code> values, so the tries multiply: n = 1,000 and length 10 means up to 1,000<sup>10</sup> = 10<sup>30</sup> tries.</p>
+  <p>It still works for tiny inputs, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what do we need to know about an array to grow it? Only its <b>last value</b>. The brute force builds every array one by one, even though many end with the same value.</p>
-  <p>So we keep one count per last value, and grow all the arrays together, one element at a time.</p>
+  <p>The brute force builds every array one by one. The smart idea is to keep only <b>how many</b> arrays end with each value, and grow all of them together. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Group the 5 good arrays by their last element.</b></p>
+  <table class="mini">
+    <tr><th>Last element</th><th>The arrays</th><th>How many</th></tr>
+    <tr><td>1</td><td>[1, 1]</td><td>1</td></tr>
+    <tr><td>2</td><td>[1, 2], [2, 2]</td><td>2</td></tr>
+    <tr><td>3</td><td>[1, 3], [3, 3]</td><td>2</td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> Suppose we add a third element. After [1, 2], it must be a multiple of 2. After [2, 2], it must also be a multiple of 2.</p>
+  <p>Both arrays end with 2, so they grow in exactly the same ways.</p>
+  <p>So we never need the arrays themselves. For each last value, we only need how many arrays end with it.</p>
+
+  <p><b>Step 3. The rule.</b> Let <code>ways[value]</code> be how many good arrays of the current length end with <code>value</code>. To grow every array by one element, each array ending with <code>value</code> may take any multiple of <code>value</code> next:</p>
+  <div class="formula">for each value, and each multiple of value up to n:   new_ways[multiple] += ways[value]</div>
+  <p>Why add: an array of the new length, ending with some number, came from a shorter array ending with one of that number's divisors. Each one is counted exactly once, from its own shorter array.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li>Make a list <code>ways</code>. <code>ways[value]</code> means: how many valid arrays of the current length <b>end</b> with this value.</li>
-    <li>Length 1: each value is one array by itself, so <code>ways[value] = 1</code> for every value from 1 to n. Position 0 stays 0.</li>
-    <li>To grow every array by one element, make a fresh list <code>new_ways</code> (Java <code>newWays</code>) full of 0.</li>
-    <li>For every <code>value</code>, add <code>ways[value]</code> into <code>new_ways[multiple]</code> for each multiple of it up to n (value, 2 &times; value, ...). Take <code>% MOD</code>.</li>
-    <li>Then <code>new_ways</code> becomes <code>ways</code>. Repeat <code>length - 1</code> times.</li>
-    <li>The answer <code>total</code> is the sum of all <code>ways</code>, modulo 10000.</li>
+    <li>Make a list <code>ways</code> with <code>n + 1</code> cells. Position 0 is not a value, so it stays 0.</li>
+    <li>Length 1: each value is one array by itself, so <code>ways[value] = 1</code> for every value from 1 to <code>n</code>.</li>
+    <li>To grow every array by one element, make a fresh list <code>new_ways</code> (Java: <code>newWays</code>), all 0.</li>
+    <li>For every <code>value</code>, add <code>ways[value]</code> into <code>new_ways[multiple]</code> for each multiple: <code>value</code>, 2 &times; <code>value</code>, ... up to <code>n</code>. Keep the remainder <code>% MOD</code>.</li>
+    <li>Then <code>new_ways</code> becomes <code>ways</code>. Repeat <code>length - 1</code> times in all.</li>
+    <li>Every array ends with some value, so the answer <code>total</code> is the sum of all of <code>ways</code>, modulo 10000.</li>
   </ol>
   <p>On the sample (n = 3, length = 2) the growing step runs once:</p>
   <table class="mini">
-    <tr><th>What happens</th><th>Ends with 1</th><th>Ends with 2</th><th>Ends with 3</th></tr>
-    <tr><td><code>ways</code> for length 1</td><td>1</td><td>1</td><td>1</td></tr>
-    <tr><td>value 1 adds 1 into 1, 2, 3</td><td>1</td><td>1</td><td>1</td></tr>
-    <tr><td>value 2 adds 1 into 2</td><td>1</td><td>2</td><td>1</td></tr>
-    <tr><td>value 3 adds 1 into 3</td><td>1</td><td>2</td><td>2</td></tr>
+    <tr><th>What happens</th><th>Arrays ending with 1</th><th>Ending with 2</th><th>Ending with 3</th></tr>
+    <tr><td>start: <code>ways</code> for length 1</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>value 1 has 1 array; it adds 1 into 1, 2 and 3 (all multiples of 1)</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>value 2 has 1 array; it adds 1 into 2 (4 is bigger than 3)</td><td>1</td><td>2</td><td>1</td></tr>
+    <tr><td>value 3 has 1 array; it adds 1 into 3</td><td>1</td><td>2</td><td>2</td></tr>
   </table>
-  <p>The last row is <code>new_ways</code> for length 2. <code>total = 1 + 2 + 2 = 5</code>.</p>
-  <div class="callout tip"><b>What do the 2s count?</b> "Ends with 2" counts <code>[1,2]</code> and <code>[2,2]</code>. "Ends with 3" counts <code>[1,3]</code> and <code>[3,3]</code>. Each longer array is a shorter one plus one multiple, so each is counted once.</div>
-  <div class="callout note"><b>Why a fresh <code>new_ways</code>?</b> If value 1 added into the same list, value 2 would then read 2 instead of 1 and count arrays that are already one element longer.</div>
+  <p>The last row is <code>new_ways</code> for length 2, and it matches the groups in Step 1. <code>total = 1 + 2 + 2 = 5</code>, the same as the brute force.</p>
+  <div class="callout note"><b>Why a fresh <code>new_ways</code>?</b> If value 1 added straight into <code>ways</code>, then <code>ways[2]</code> would already be 2 when value 2 is handled. It would pass on 2 instead of 1, counting arrays that are already one element longer.</div>
 </section>
 
 <section class="part">
@@ -92,29 +151,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: one prime at a time.</b> One number divides the next exactly when no prime's power goes down. <code>climbs[power]</code> counts how one prime's power can climb over the places to end at <code>power</code>.</p>
+  <p><b>Way 2: one prime at a time (advanced, optional).</b> One number divides the next exactly when no prime appears fewer times in it. <code>climbs[power]</code> counts how one prime's power can climb, never going down, to end at <code>power</code>.</p>
   <p>For each last value, multiply the <code>climbs</code> numbers of its prime powers, then add up. It stays fast even for a long array.</p>
   <p class="cx"><span>Time: O(length + n &radic;n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Last value</th><th>Prime powers</th><th>Arrays ending with it</th><th>The arrays</th></tr>
-    <tr><td>1</td><td>none</td><td>1</td><td>[1,1]</td></tr>
-    <tr><td>2</td><td>2<sup>1</sup></td><td><code>climbs[1]</code> = 2</td><td>[1,2] [2,2]</td></tr>
-    <tr><td>3</td><td>3<sup>1</sup></td><td><code>climbs[1]</code> = 2</td><td>[1,3] [3,3]</td></tr>
+    <tr><td>1</td><td>none</td><td>1</td><td>[1, 1]</td></tr>
+    <tr><td>2</td><td>2<sup>1</sup></td><td><code>climbs[1]</code> = 2</td><td>[1, 2] [2, 2]</td></tr>
+    <tr><td>3</td><td>3<sup>1</sup></td><td><code>climbs[1]</code> = 2</td><td>[1, 3] [3, 3]</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop run <code>length - 1</code> times?</b> The start already counts arrays of length 1. For length 1 the loop never runs, and the answer is n % 10000.</p>
-  <p><b>What is <code>if count == 0: continue</code> for?</b> <code>count</code> is <code>ways[value]</code>. Adding 0 changes nothing, so it skips the work. A count of 10000 is stored as 0 after <code>% MOD</code>.</p>
+  <p><b>Why does the loop run <code>length - 1</code> times?</b> The start already counts arrays of length 1. Each turn adds one element. For length 1 the loop never runs, and the answer is n % 10000.</p>
+  <p><b>What is <code>if count == 0: continue</code> for?</b> <code>count</code> is <code>ways[value]</code>. Adding 0 changes nothing, so the code skips that work. A count can be 0 after <code>% MOD</code>, for example when it was exactly 10000.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Modulus only at the end.</b> The counts grow huge. Take <code>% MOD</code> after every addition.</li>
-    <li><b>Starting the multiples at 2 &times; value.</b> <code>[2, 2]</code> is valid, so start at the value itself.</li>
-    <li><b>Updating in place.</b> Use a fresh <code>new_ways</code> each step.</li>
+    <li>Taking the remainder only at the end. The counts grow huge, so take <code>% MOD</code> after every addition.</li>
+    <li>Starting the multiples at 2 &times; value. <code>[2, 2]</code> is a good array, so start at the value itself.</li>
+    <li>Adding into <code>ways</code> itself instead of a fresh <code>new_ways</code>. On the sample that gives more than 5.</li>
   </ul>
 </section>

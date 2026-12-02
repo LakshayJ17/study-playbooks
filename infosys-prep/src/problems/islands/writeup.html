@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><mark class="clue" data-hint="→ A grid of cells: each cell is a node, its neighbours are edges (Graphs).">A grid</mark> of <code>rows</code> rows and <code>cols</code> columns holds <code>1</code> (land) and <code>0</code> (water). Land cells that <mark class="clue" data-hint="→ Connected regions: flood fill with BFS or DFS, using 4 moves.">touch up, down, left or right belong to one island</mark>. Diagonals do not count.</p>
-  <p><mark class="clue" data-hint="→ Count the regions: count how many flood fills you start.">Count the islands</mark>.</p>
+  <p>You get a map drawn as <mark class="clue" data-hint="→ A grid of cells: each cell is a node, its neighbours are edges (Graphs).">a grid</mark> of small squares called cells. Each cell is <code>1</code> (land) or <code>0</code> (water).</p>
+  <p>Land cells that <mark class="clue" data-hint="→ Connected regions: flood fill with BFS or DFS, using 4 moves.">touch up, down, left or right belong to one island</mark>. Cells that touch only at a corner (diagonally) do not join. <mark class="clue" data-hint="→ Count the regions: count how many flood fills you start.">Count the islands</mark>.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>rows</code> (how many rows the grid has) and <code>cols</code> (how many columns). Then come <code>rows</code> lines, one per grid row: <code>cols</code> characters, each 1 or 0, with no spaces.</li>
     <li><b>Output:</b> the number of islands.</li>
@@ -21,81 +21,134 @@
     <tr><td>5</td><td><code>cols</code></td><td>the grid has 5 columns</td></tr>
     <tr><td>the next 4 lines</td><td><code>grid</code></td><td>the 4 &times; 5 grid: row 0 is 11000, row 1 is 11000, row 2 is 00100, row 3 is 00011</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> The 2 &times; 2 block of land at the top left, the single 1 in the middle, and the two 1s at the bottom right.</p>
+  <p>Rows and columns are counted from 0. We write the cell in row 2, column 2 as (2, 2). In the sample it is the lone 1 in the middle.</p>
+  <p class="why"><b>Why 3?</b> The sample has 7 land cells. Group them by who touches whom:</p>
+  <table class="mini">
+    <tr><th>Island</th><th>Its land cells</th><th>Why these cells are together, and apart from the rest</th></tr>
+    <tr><td>1st</td><td>(0, 0), (0, 1), (1, 0), (1, 1)</td><td>the 2 &times; 2 block at the top left: each cell touches another one on a side</td></tr>
+    <tr><td>2nd</td><td>(2, 2)</td><td>the cells above, below, left and right of it are all water. It meets (1, 1) only at a corner.</td></tr>
+    <tr><td>3rd</td><td>(3, 3), (3, 4)</td><td>side by side in the last row. (3, 3) meets (2, 2) only at a corner.</td></tr>
+  </table>
+  <p>So there are 3 islands. If corners counted, all 7 cells would join into 1 island, but the question says they do not.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: land that touches only at corners</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 3
+101
+010
+101</pre></div>
+      <div><b>Output</b><pre>5</pre></div>
+    </div>
+    <p>There are 5 land cells: the four corners and the centre (1, 1). The centre touches each corner only diagonally. Its cells above, below, left and right are all water.</p>
+    <p class="why"><b>Why 5?</b> No two land cells share a side, so every land cell is its own island.</p>
+
+    <p class="ex-title"><b>Example 3: one island shaped like a U</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 3
+101
+101
+111</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>Reading row 0 alone, you see two pieces of land: (0, 0) and (0, 2), with water between them. But follow the land down the left side, along the bottom row, and up the right side.</p>
+    <p class="why"><b>Why 1?</b> Every land cell can be reached from (0, 0) by steps up, down, left or right, so all 7 land cells form a single island.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>We name a cell by its row and column, counting from 0: (2, 3) is row 2, column 3. Its four neighbours are one step up, down, left and right.</p>
+  <p>A cell's <b>neighbours</b> are the cells one step up, down, left and right. Here they are for two cells of the sample:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>an island</td><td>a group of land cells you can walk through, step by step, without touching water</td></tr>
-    <tr><td>count the islands</td><td>count how many separate groups there are</td></tr>
+    <tr><th>Cell</th><th>Up</th><th>Down</th><th>Left</th><th>Right</th><th>Not neighbours</th></tr>
+    <tr><td>(2, 2)</td><td>(1, 2) water</td><td>(3, 2) water</td><td>(2, 1) water</td><td>(2, 3) water</td><td>(1, 1) and (3, 3): corners only</td></tr>
+    <tr><td>(0, 0)</td><td>off the grid</td><td>(1, 0) land</td><td>off the grid</td><td>(0, 1) land</td><td>(1, 1): corner only</td></tr>
   </table>
-  <p>Plan: from a land cell, spread to all the land you can reach (a <b>flood fill</b>). That covers exactly one island.</p>
+  <p>An island is a group of land cells where you can walk from any cell to any other, one neighbour at a time, never stepping on water. Counting islands means counting such separate groups.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"grid", "connected", "regions"</span><span class="tech">a flood fill with BFS or DFS: <a href="#concept-graphs">Graphs</a></span></li>
+    <li><span class="clue">"grid", "connected", "regions"</span><span class="tech">start at one land cell and spread to all land you can reach (a flood fill, done with BFS or DFS): <a href="#concept-graphs">Graphs</a></span></li>
     <li><span class="clue">"up, down, left, right"</span><span class="tech">a list of 4 <code>moves</code>: (&minus;1, 0), (1, 0), (0, &minus;1), (0, 1)</span></li>
-    <li><span class="clue">"count the number of ..."</span><span class="tech">count how many searches you start</span></li>
+    <li><span class="clue">"count the number of ..."</span><span class="tech">count how many flood fills you start</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The "Why 3?" table grouped the cells by eye. A program needs a rule for that. The simplest rule gives each land cell a number tag and lets the smallest tag spread to its neighbours.</p>
   <ol class="steps">
-    <li>Give every land cell its own label: <code>row &times; cols + col</code>, so no two cells share one. Water gets &minus;1.</li>
-    <li>Pass over the whole grid. Each land cell takes the smallest label among its land neighbours. Small labels spread through each island.</li>
-    <li>Repeat passes until a pass changes nothing. Now every island shares one label.</li>
-    <li>Count the different labels.</li>
+    <li>Give every land cell its own tag: <code>row &times; cols + col</code>. For example, (1, 0) gets 1 &times; 5 + 0 = 5. No two cells share a tag. Water gets &minus;1.</li>
+    <li>Pass over the whole grid. Each land cell takes the smallest tag among itself and its land neighbours. Small tags spread through each island.</li>
+    <li>Repeat passes until a pass changes nothing. Now every island shares one tag.</li>
+    <li>Count the different tags.</li>
   </ol>
   <table class="mini">
-    <tr><th>Pass</th><th>Labels of the land cells, row by row</th><th>Changed?</th></tr>
-    <tr><td>start</td><td>0 1 | 5 6 | 12 | 18 19</td><td>&ndash;</td></tr>
-    <tr><td>1</td><td>0 0 | 0 0 | 12 | 18 18</td><td>yes</td></tr>
-    <tr><td>2</td><td>0 0 | 0 0 | 12 | 18 18</td><td>no: stop</td></tr>
+    <tr><th>Pass</th><th>Tags of the land cells, row by row</th><th>Changed?</th></tr>
+    <tr><td>start</td><td>row 0: 0 1, row 1: 5 6, row 2: 12, row 3: 18 19</td><td>&ndash;</td></tr>
+    <tr><td>1</td><td>row 0: 0 0, row 1: 0 0, row 2: 12, row 3: 18 18</td><td>yes</td></tr>
+    <tr><td>2</td><td>row 0: 0 0, row 1: 0 0, row 2: 12, row 3: 18 18</td><td>no: stop</td></tr>
   </table>
-  <p>Total: three different labels (0, 12 and 18), so 3 islands.</p>
+  <p>There are three different tags (0, 12 and 18), so 3 islands.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O((rows &times; cols)&sup2;)</span><span>Space: O(rows &times; cols)</span></p>
-  <p>Too slow for the limits: a long snake-shaped island in a 1000 &times; 1000 grid can need about 10<sup>5</sup> passes over 10<sup>6</sup> cells. That is about 10<sup>11</sup> steps, around 1,000 seconds even in Java.</p>
-  <p>It still earns marks on the small hidden tests.</p>
+  <p>Too slow for the limits: a long snake-shaped island in a 1000 &times; 1000 grid moves a tag only a few cells per pass. It can need about 10<sup>5</sup> passes over 10<sup>6</sup> cells.</p>
+  <p>That is about 10<sup>11</sup> steps, around 1,000 seconds even in Java. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> can we label a whole island in one go? The brute force spreads labels one step per pass, again and again.</p>
-  <p>Yes. When we find new land, we walk through its whole island right away with a queue, and sink every cell we reach. Each cell is then handled once.</p>
+  <p>The brute force spreads tags a little at a time, pass after pass. The smart idea marks a whole island at once, the moment we first see it. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Scan the sample row by row, like reading a page.</b> The first land cell we meet is (0, 0). That must be a new island, so the count becomes 1.</p>
+  <p>The very next cell, (0, 1), is also land. If we counted it too, we would get 2 for the same island. Row 1 has two more cells of that island, which would push the count even higher.</p>
+
+  <p><b>Step 2. What we notice.</b> When the scan meets a new island, we must mark <b>all</b> of its cells right away. Then the scan can skip them later.</p>
+  <p>In the sample, marking from (0, 0) covers (0, 1), (1, 0) and (1, 1). The scan then counts only (2, 2) and (3, 3) as new.</p>
+
+  <p><b>Step 3. The rule.</b></p>
+  <div class="formula">number of islands  =  number of times the scan finds land that is not marked yet</div>
+  <p>It works because marking spreads only through neighbours and never crosses water. So it marks exactly one island, no more and no less.</p>
+
+  <p><b>Step 4. How to mark a whole island: a queue.</b> A <b>queue</b> is a waiting line: cells join at the back and leave from the front.</p>
+  <p>To mark a cell, we <b>sink</b> it: we change its 1 into 0, so it no longer looks like land.</p>
   <ol class="steps">
     <li>Scan the grid row by row, cell by cell.</li>
-    <li>At a <code>1</code> we have not visited, we found a new island: add 1 to <code>islands</code>.</li>
-    <li>Sink that cell (turn it into <code>0</code>), so it counts as visited, and put it in a <code>queue</code>. A queue is a line: cells join at the back and leave from the front.</li>
-    <li>Take the front cell out of the queue. Look at its 4 neighbours using <code>moves</code>.</li>
+    <li>At a <code>1</code>, we found a new island: add 1 to <code>islands</code>.</li>
+    <li>Sink that cell and put it in the <code>queue</code>.</li>
+    <li>Take the front cell out of the queue. Look at its 4 neighbours, using <code>moves</code> to step up, down, left and right.</li>
     <li>Each neighbour that is land: sink it now and add it to the back of the queue.</li>
     <li>Repeat steps 4 and 5 until the queue is empty. The whole island is now sunk.</li>
     <li>Go on scanning from where you stopped. At the end, print <code>islands</code>.</li>
   </ol>
+  <p>Here is the queue at work on the first island, starting from (0, 0):</p>
   <table class="mini">
-    <tr><th>Scan reaches</th><th>What it finds</th><th><code>islands</code></th><th>Cells the queue walk sinks</th></tr>
-    <tr><td>(0, 0)</td><td>new land</td><td>1</td><td>(0, 0), (1, 0), (0, 1), (1, 1)</td></tr>
+    <tr><th>Cell taken out</th><th>Its neighbours</th><th>Land neighbours we sink and add</th><th>Queue after</th></tr>
+    <tr><td>(start)</td><td>&ndash;</td><td>(0, 0) itself</td><td>(0, 0)</td></tr>
+    <tr><td>(0, 0)</td><td>up and left are off the grid; down (1, 0) and right (0, 1) are land</td><td>(1, 0), (0, 1)</td><td>(1, 0), (0, 1)</td></tr>
+    <tr><td>(1, 0)</td><td>up (0, 0) is already sunk; down (2, 0) is water; right (1, 1) is land</td><td>(1, 1)</td><td>(0, 1), (1, 1)</td></tr>
+    <tr><td>(0, 1)</td><td>down (1, 1) is already sunk; left (0, 0) is sunk; right (0, 2) is water</td><td>none</td><td>(1, 1)</td></tr>
+    <tr><td>(1, 1)</td><td>all four are sunk or water</td><td>none</td><td>empty: island done</td></tr>
+  </table>
+  <p>The whole scan on the sample:</p>
+  <table class="mini">
+    <tr><th>Scan reaches</th><th>What it finds there</th><th><code>islands</code></th><th>Cells the queue sinks</th></tr>
+    <tr><td>(0, 0)</td><td>land, not sunk</td><td>1</td><td>(0, 0), (1, 0), (0, 1), (1, 1)</td></tr>
     <tr><td>(0, 1) to (2, 1)</td><td>water, or land already sunk</td><td>1</td><td>none</td></tr>
-    <tr><td>(2, 2)</td><td>new land</td><td>2</td><td>(2, 2)</td></tr>
+    <tr><td>(2, 2)</td><td>land, not sunk</td><td>2</td><td>(2, 2)</td></tr>
     <tr><td>(2, 3) to (3, 2)</td><td>water</td><td>2</td><td>none</td></tr>
-    <tr><td>(3, 3)</td><td>new land</td><td>3</td><td>(3, 3), (3, 4)</td></tr>
+    <tr><td>(3, 3)</td><td>land, not sunk</td><td>3</td><td>(3, 3), (3, 4)</td></tr>
     <tr><td>(3, 4)</td><td>already sunk</td><td><b>3</b></td><td>none</td></tr>
   </table>
-  <p>The answer is 3. The three searches, shown as A, B and C:</p>
+  <p>The answer is 3. The three islands, shown as A, B and C in the order they were found:</p>
   <table class="mini">
     <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
     <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
     <tr><td>0</td><td>0</td><td><b>B</b></td><td>0</td><td>0</td></tr>
     <tr><td>0</td><td>0</td><td>0</td><td><b>C</b></td><td><b>C</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why sink a cell when it joins the queue?</b> In the 2 &times; 2 block, cell (1, 1) is next to both (0, 1) and (1, 0). The queue takes out (1, 0) first, which sinks (1, 1) and adds it. Later (0, 1) sees water there, so (1, 1) is not added a second time.</div>
-  <div class="callout note"><b>Why the count is right</b> A search starts only at land that no earlier search reached. It sinks every land cell joined to its start and never crosses water. So each start is exactly one new island.</div>
+  <div class="callout tip"><b>Why sink a cell when it joins the queue, not when it leaves?</b> (1, 1) is a neighbour of both (1, 0) and (0, 1). It was sunk when (1, 0) added it. So when (0, 1) looked down, it saw water and did not add (1, 1) a second time.</div>
 </section>
 
 <section class="part">
@@ -110,34 +163,36 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: union-find (merge groups).</b> Each land cell first counts as a new island. Then it joins the land above it and on its left. When two <i>different</i> groups join, two islands become one, so <code>islands</code> goes down by 1.</p>
+  <p><b>Way 2: union-find, merging groups (advanced, optional).</b> Each land cell first counts as a new island. Then it joins the land above it and on its left.</p>
+  <p>When two <i>different</i> groups join, two islands become one, so <code>islands</code> goes down by 1.</p>
   <p>Each group has a leader cell. <code>find(cell)</code> follows <code>parent</code> links up to that leader. Two cells are in the same group when their leaders match.</p>
   <p class="cx"><span>Time: O(rows &times; cols &times; log(rows &times; cols))</span><span>Space: O(rows &times; cols)</span></p>
   <table class="mini">
-    <tr><th>Land cell</th><th>Joins with</th><th><code>islands</code> after</th></tr>
-    <tr><td>(0, 0)</td><td>nothing: +1</td><td>1</td></tr>
-    <tr><td>(0, 1)</td><td>+1, then left (0, 0): merge, &minus;1</td><td>1</td></tr>
-    <tr><td>(1, 0)</td><td>+1, then above (0, 0): merge, &minus;1</td><td>1</td></tr>
-    <tr><td>(1, 1)</td><td>+1, then above (0, 1): merge, &minus;1; left (1, 0): same group already</td><td>1</td></tr>
-    <tr><td>(2, 2)</td><td>water above and on the left: +1</td><td>2</td></tr>
-    <tr><td>(3, 3)</td><td>nothing: +1</td><td>3</td></tr>
-    <tr><td>(3, 4)</td><td>+1, then left (3, 3): merge, &minus;1</td><td><b>3</b></td></tr>
+    <tr><th>Land cell</th><th>What happens</th><th><code>islands</code> after</th></tr>
+    <tr><td>(0, 0)</td><td>new: +1</td><td>1</td></tr>
+    <tr><td>(0, 1)</td><td>new: +1; joins (0, 0) on its left: merge, &minus;1</td><td>1</td></tr>
+    <tr><td>(1, 0)</td><td>new: +1; joins (0, 0) above: merge, &minus;1</td><td>1</td></tr>
+    <tr><td>(1, 1)</td><td>new: +1; joins (0, 1) above: merge, &minus;1; (1, 0) on its left is already in the same group</td><td>1</td></tr>
+    <tr><td>(2, 2)</td><td>new: +1; water above and on the left</td><td>2</td></tr>
+    <tr><td>(3, 3)</td><td>new: +1; water above and on the left</td><td>3</td></tr>
+    <tr><td>(3, 4)</td><td>new: +1; joins (3, 3) on its left: merge, &minus;1</td><td><b>3</b></td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why turn land into <code>'0'</code> instead of keeping a visited grid?</b> Sinking marks the cell as done, so the scan skips it later. A visited grid works too, but costs a second rows &times; cols grid.</p>
+  <p><b>Why turn land into <code>'0'</code> instead of keeping a visited grid?</b> Sinking marks the cell as done, so the scan skips it later. A separate visited grid works too, but it costs a second grid of rows &times; cols.</p>
   <p><b>What does <code>moves</code> do?</b> It lists the four steps. Adding (&minus;1, 0) to (2, 2) gives (1, 2), the cell above. Adding (0, 1) gives (2, 3), the cell on the right.</p>
-  <p><b>Why a queue and not recursion?</b> A recursive search on a 1000 &times; 1000 grid of land can go 10<sup>6</sup> calls deep and crash. The queue has no such limit.</p>
+  <p><b>Why a queue and not recursion?</b> A recursive search on a 1000 &times; 1000 grid of all land can go 10<sup>6</sup> calls deep and crash. The queue has no such limit.</p>
+  <p><b>What if there is no land?</b> The scan never finds a 1, so <code>islands</code> stays 0 and we print 0.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Sinking a cell only when it leaves the queue: cell (1, 1) is then added twice, once from (0, 1) and once from (1, 0).</li>
+    <li>Sinking a cell only when it leaves the queue: then (1, 1) is added twice, once from (0, 1) and once from (1, 0).</li>
     <li>Going off the grid: from (0, 0), the move up gives row &minus;1. Check <code>0 &le; next_row &lt; rows</code> (Java: <code>nextRow</code>) and the same for columns first.</li>
-    <li>Counting diagonals: only 4 directions here. The grid 101 / 010 / 101 has 5 islands, not 1.</li>
+    <li>Counting diagonals: only 4 directions count here. The grid 101 / 010 / 101 has 5 islands, not 1.</li>
   </ul>
 </section>

@@ -35,7 +35,7 @@ TRACE.register('prime-queries', {
     }
 
     frames.push({
-      note: `The biggest high is ${limit}, so limit = ${limit}: we only need primes up to ${limit}. Write the numbers 0 to ${limit}. 0 and 1 are not prime, so they start crossed out (grey). Every other number is "maybe prime" for now.`,
+      note: `There ${queries.length === 1 ? 'is 1 query' : 'are ' + queries.length + ' queries'}. Each one asks how many primes lie from low to high. Instead of testing numbers again for every query, we find every prime once, then count them once. The biggest high is ${limit}, so limit = ${limit}: we only need the numbers 0 to ${limit}. 0 and 1 are not prime, so they start crossed out (grey). Every other number is "maybe prime" for now.`,
       table: sieveTable(baseCls(-1)),
       vars: { limit }
     });
@@ -46,7 +46,7 @@ TRACE.register('prime-queries', {
         const cls = baseCls(i - 1);
         cls[key(i)] = 'cur';
         frames.push({
-          note: `i = ${i} is already crossed out (it is a multiple of a smaller prime), so we skip it. Its multiples were crossed out already too.`,
+          note: `i = ${i} is already crossed out: it is a multiple of a smaller prime, so it is not prime. We skip it, because its multiples are multiples of that smaller prime and are crossed out already.`,
           table: sieveTable(cls),
           vars: { i, 'i * i': i * i, limit }
         });
@@ -57,7 +57,7 @@ TRACE.register('prime-queries', {
         crossed.forEach(multiple => { cls[key(multiple)] = 'bad'; });
         cls[key(i)] = 'cur';
         frames.push({
-          note: `i = ${i} is not crossed out, so ${i} is prime. Cross out its multiples, starting at ${i} × ${i} = ${i * i}: <b>${crossed.join(', ')}</b> (red). ` +
+          note: `i = ${i} is not crossed out, so no smaller prime divides it: ${i} is prime. A multiple of ${i} is not prime, so cross out its multiples, starting at ${i} × ${i} = ${i * i}: <b>${crossed.join(', ')}</b> (red). ` +
             (i === 2 ? '2 itself stays, because it is prime.' : `Smaller multiples like ${2 * i} were already crossed out by a smaller prime.`),
           table: sieveTable(cls),
           vars: { i, 'i * i': i * i, limit }
@@ -125,7 +125,7 @@ TRACE.register('prime-queries', {
       extra.push([low - 1, 1, 'cmp'], [high, 1, 'cur']);
       const inside = primes.filter(p => p >= low && p <= high);
       frames.push({
-        note: `Query low = ${low}, high = ${high}. Primes from 1 to ${high}: count[${high}] = ${count[high]}. ` +
+        note: `The query from ${low} to ${high} (low = ${low}, high = ${high}). Primes from 1 to ${high}: count[${high}] = ${count[high]}. ` +
           (low === 1 ? 'Nothing comes before low = 1, so we subtract count[0] = 0. ' : `Primes from 1 to ${low - 1} (just before low): count[${low - 1}] = ${count[low - 1]}. `) +
           `So count[high] − count[low − 1] = ${count[high]} − ${count[low - 1]} = <b>${answer}</b> ${answer === 1 ? 'prime lies' : 'primes lie'} from ${low} to ${high}${inside.length ? ': ' + inside.join(', ') : ''}. One subtraction, no loop.`,
         table: countTable(extra),

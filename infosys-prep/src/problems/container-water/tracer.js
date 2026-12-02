@@ -24,7 +24,7 @@ TRACE.register('container-water', {
       };
     }
 
-    frames.push(snap(`The pointer left starts at the first pole and the pointer right at the last pole. This is the widest tank we can make. best starts at 0.`,
+    frames.push(snap(`There are ${n} poles, 1 metre apart. Two poles make a tank that holds (height of the shorter pole) &times; (distance between them), and we want the largest. The pointer left starts at the first pole and the pointer right at the last pole: the widest tank. best (the most water so far) starts at 0.`,
       { left, right, best }));
 
     while (left < right) {
@@ -33,8 +33,8 @@ TRACE.register('container-water', {
       const water = level * width;
       const isNew = water > best;
       if (isNew) { best = water; bestPair = `${left} & ${right}`; }
-      let note = `Poles at positions ${left} and ${right} have heights ${heights[left]} and ${heights[right]}. width = ${right} &minus; ${left} = ${width}. ` +
-        `The water stops at the shorter pole: level = ${level}. water = level &times; width = ${level} &times; ${width} = ${water}. ` +
+      let note = `The poles at positions ${left} and ${right} have heights ${heights[left]} and ${heights[right]}. They are ${right} &minus; ${left} = ${width} apart (width). ` +
+        `The water stops at the shorter pole, so level = ${level}. water = level &times; width = ${level} &times; ${width} = ${water}. ` +
         (isNew ? `That is a new best.` : `best stays ${best}.`);
       const shorterIsLeft = heights[left] < heights[right];
       const side = shorterIsLeft ? 'left' : 'right';
@@ -44,9 +44,9 @@ TRACE.register('container-water', {
       if (width === 1) {
         note += ` This was the last pair: moving either pointer makes the two pointers meet.`;
       } else if (heights[left] === heights[right]) {
-        note += ` Both poles are ${level} tall. Any narrower tank using either of them ${cap}. So we can drop one. We drop the right pole: the right pointer moves one step left.`;
+        note += ` Both poles are ${level} tall. Any narrower tank using either of them ${cap}. So we can throw one away. The code throws away the right pole: the right pointer moves one step left.`;
       } else {
-        note += ` The ${side} pole (${level}) is shorter. Any narrower tank using it ${cap}. So it has given its best: ` +
+        note += ` The ${side} pole (height ${level}) is the shorter one. Any narrower tank using it ${cap}. So it has given its best, and we throw it away: ` +
           (shorterIsLeft ? `the left pointer moves one step right.` : `the right pointer moves one step left.`);
       }
       frames.push(snap(note, { left, right, width, level, water, best }));
@@ -59,7 +59,7 @@ TRACE.register('container-water', {
     parts.forEach(k => { marks[k] = 'ans'; });
     frames.push({
       note: parts.length
-        ? `The two pointers met, so every pole has been dropped. The best tank uses poles ${parts[0]} and ${parts[1]}: it holds ${best}.`
+        ? `The two pointers met, so every pole has been thrown away after giving its best tank. The best tank uses the poles at positions ${parts[0]} and ${parts[1]}: it holds ${best}.`
         : `The two pointers met. Every tank held 0 water (a pole of height 0 was always the shorter one), so the answer is 0.`,
       arrays: [{ label: 'heights', values: [...heights], cls: marks }],
       vars: { left, right, best },

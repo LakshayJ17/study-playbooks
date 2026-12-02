@@ -28,7 +28,7 @@ TRACE.register('three-sum', {
     const foundTable = () => (found.length ? { title: 'triplets', rowLabels: found.map((_, k) => String(k + 1)), colLabels: ['1st', '2nd', '3rd'], cells: found.map(triplet => [...triplet]) } : null);
 
     frames.push({
-      note: `Sort first: ${raw.join(' ')} becomes ${sorted.join(' ')}. Equal numbers now sit side by side, and the two pointers can tell "too small" from "too big".`,
+      note: `The numbers are ${raw.join(' ')}. We want every different triplet: three numbers at three different positions that add up to 0, each set of values listed once. Sort first: ${raw.join(' ')} becomes ${sorted.join(' ')}. Equal numbers now sit side by side, and the two pointers can tell "too small" from "too big".`,
       arrays: [{ label: 'numbers (sorted)', values: [...sorted] }]
     });
 

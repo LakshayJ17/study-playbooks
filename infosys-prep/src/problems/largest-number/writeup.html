@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> whole numbers, each 0 or more. <mark class="clue" data-hint="→ Arrange to make the best result: sort with your own compare rule.">Put them in some order and glue them together</mark>, with no spaces. Print the <b><mark class="clue" data-hint="→ For two numbers, ask which glued order is bigger: an exchange rule (Greedy).">largest number</mark></b> you can make.</p>
+  <p>You get <code>n</code> whole numbers, each 0 or more. <mark class="clue" data-hint="→ Arrange to make the best result: sort with your own compare rule.">Put them in some order and glue them together</mark>, with no spaces. For example, 3 glued to 30 gives 330.</p>
+  <p>Print the <b><mark class="clue" data-hint="→ For two numbers, ask which glued order is bigger: an exchange rule (Greedy).">largest number</mark></b> you can make this way.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers to glue (the list <code>numbers</code>), separated by spaces.</li>
     <li><b>Output:</b> the largest glued number, <mark class="clue" data-hint="→ The answer is glued digits: treat the numbers as strings.">as text, because it can have thousands of digits</mark>. If it is all zeros, print just <code>0</code>.</li>
@@ -16,36 +17,67 @@
     <tr><td>5</td><td><code>n</code></td><td>5 numbers</td></tr>
     <tr><td>3 30 34 5 9</td><td><code>numbers</code></td><td>the 5 numbers to glue: 3, 30, 34, 5 and 9</td></tr>
   </table>
-  <p class="why"><b>Why 9534330?</b> Use the order 9, 5, 34, 3, 30. Note that 3 comes before 30, because "330" is bigger than "303".</p>
+  <p class="why"><b>Why 9534330?</b> Every order gives a 7-digit result, so a bigger digit early on beats anything after it. Build the answer from the left:</p>
+  <table class="mini">
+    <tr><th>Choice</th><th>Options</th><th>Best pick, and why</th></tr>
+    <tr><td>1st number</td><td>3, 30, 34, 5, 9</td><td>9: its first digit, 9, is the biggest</td></tr>
+    <tr><td>2nd number</td><td>3, 30, 34, 5</td><td>5: its first digit is the biggest left</td></tr>
+    <tr><td>last three</td><td>3, 30, 34 all start with 3</td><td>try all six orders below</td></tr>
+  </table>
+  <table class="mini">
+    <tr><th>Order of 3, 30, 34</th><td>34 3 30</td><td>34 30 3</td><td>3 34 30</td><td>3 30 34</td><td>30 3 34</td><td>30 34 3</td></tr>
+    <tr><th>Glued</th><td><b>34330</b></td><td>34303</td><td>33430</td><td>33034</td><td>30334</td><td>30343</td></tr>
+  </table>
+  <p>The best is 34330, so the full answer is 9, 5, 34, 3, 30 glued: 9534330.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: biggest value first is wrong</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+10 2</pre></div>
+      <div><b>Output</b><pre>210</pre></div>
+    </div>
+    <p>10 is the bigger number, so you might put it first. That glues to 102. The other order, 2 then 10, glues to 210.</p>
+    <p class="why"><b>Why 210?</b> 210 is bigger than 102. What matters is the glued result, not which number is bigger on its own.</p>
+
+    <p class="ex-title"><b>Example 3: all zeros</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+0 0 0</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>Every order glues to the text 000. But 000 is not how we write the number zero.</p>
+    <p class="why"><b>Why 0?</b> The question says that if the result is all zeros, we print just 0.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>The usual sorts give the wrong order:</p>
+  <p>Gluing is not adding. 3 glued to 30 gives 330, but 3 + 30 is 33. The usual sorts give the wrong order on the sample:</p>
   <table class="mini">
     <tr><th>Sort rule</th><th>Order</th><th>Glued</th><th>Right?</th></tr>
-    <tr><td>by value, biggest first</td><td>34 30 9 5 3</td><td>3430953</td><td>no</td></tr>
-    <tr><td>as text, biggest first</td><td>9 5 34 30 3</td><td>9534303</td><td>no</td></tr>
-    <tr><td>the glue rule (below)</td><td>9 5 34 3 30</td><td><b>9534330</b></td><td>yes</td></tr>
+    <tr><td>by value, biggest first</td><td>34 30 9 5 3</td><td>3430953</td><td>no: it starts with 3, not 9</td></tr>
+    <tr><td>as text, biggest first</td><td>9 5 34 30 3</td><td>9534303</td><td>no: ends 303, but 330 is possible</td></tr>
+    <tr><td>the answer</td><td>9 5 34 3 30</td><td><b>9534330</b></td><td>yes</td></tr>
   </table>
-  <p>The fix: for two numbers, glue them both ways and compare. The bigger glue decides which goes first. We keep the numbers as strings, because we glue them, not add them.</p>
+  <p>So we need a new way to decide which number comes first.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"arrange to make the largest"</span><span class="tech">sort with your own compare rule</span></li>
-    <li><span class="clue">"should this one come before that one?"</span><span class="tech">an exchange rule: <a href="#concept-sorting-greedy">Greedy</a></span></li>
-    <li><span class="clue">answer is numbers glued together</span><span class="tech">treat numbers as strings</span></li>
+    <li><span class="clue">"arrange to make the largest"</span><span class="tech">sort, but with your own rule for which of two numbers goes first</span></li>
+    <li><span class="clue">"should this one come before that one?"</span><span class="tech">compare the two possible orders of a pair (an exchange rule): <a href="#concept-sorting-greedy">Greedy</a></span></li>
+    <li><span class="clue">answer is numbers glued together</span><span class="tech">keep the numbers as strings (text), not as integers</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 9534330?" table did for the last three numbers, but for all of them: try every order.</p>
   <ol class="steps">
-    <li>Try every order of the numbers. <code>n</code> numbers have n! orders (5! = 120).</li>
+    <li>Try every order of the numbers. <code>n</code> numbers have n! orders (5! = 5 &times; 4 &times; 3 &times; 2 &times; 1 = 120).</li>
     <li>Glue each order into one string.</li>
-    <li>Keep the biggest. Every order uses the same digits, so all glued strings have the same length, and comparing them as text is the same as comparing them as numbers.</li>
+    <li>Keep the biggest. Every order uses the same digits, so all glued strings have the same length. Comparing them as text is then the same as comparing them as numbers.</li>
     <li>If the best starts with 0, print 0.</li>
   </ol>
   <table class="mini">
@@ -54,22 +86,42 @@
     <tr><td>9 5 34 30 3</td><td>9534303</td></tr>
     <tr><td>9 5 34 3 30</td><td><b>9534330</b> (the biggest)</td></tr>
   </table>
-  <p>Total: the biggest of the 120 glued strings is 9534330.</p>
+  <p>The biggest of the 120 glued strings is 9534330.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n! &times; n &middot; d)</span><span>Space: O(n &middot; d)</span></p>
-  <p>Too slow: 12 numbers already have 479 million orders, and 100 numbers have 100! orders, a 158-digit count. It is fine up to about 8 numbers, for partial marks.</p>
+  <p>Here d is the number of digits in the longest number. 12 numbers already have 479 million orders, and 100 numbers have 100! orders, a 158-digit count.</p>
+  <p>It is fine up to about 8 numbers, for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> for just two numbers, which one should go first? The brute force tries whole orders instead.</p>
-  <p>Glue the two both ways and keep the bigger. If every pair of neighbours follows this rule, the whole order is the best. So we sort with this rule.</p>
+  <p>The brute force tries whole orders. The smart idea looks at just two numbers at a time. Here is how you can discover that, using the sample answer.</p>
+
+  <p><b>Step 1. Look at two neighbours in the answer: 3 and 30.</b> The answer puts 3 before 30. Glue them both ways: 3 then 30 gives 330, and 30 then 3 gives 303. The answer used the bigger one, 330.</p>
+
+  <p><b>Step 2. Check every pair of neighbours in the answer 9, 5, 34, 3, 30.</b></p>
+  <table class="mini">
+    <tr><th>Neighbours</th><th>Glued as in the answer</th><th>Glued the other way</th><th>Answer's way bigger?</th></tr>
+    <tr><td>9, 5</td><td>95</td><td>59</td><td>yes</td></tr>
+    <tr><td>5, 34</td><td>534</td><td>345</td><td>yes</td></tr>
+    <tr><td>34, 3</td><td>343</td><td>334</td><td>yes</td></tr>
+    <tr><td>3, 30</td><td>330</td><td>303</td><td>yes</td></tr>
+  </table>
+  <p>Every pair of neighbours is in the order that glues bigger.</p>
+
+  <p><b>Step 3. The rule.</b> Call the two numbers <code>first</code> and <code>second</code>, and let + mean gluing two strings: "3" + "30" = "330".</p>
+  <div class="formula">first goes before second  when  first + second  &gt;  second + first</div>
+  <p>Why this gives the best order: if two neighbours broke the rule, swapping them would make that part bigger. The digits before and after stay the same, so the whole number gets bigger.</p>
+  <p>The sorted order has no such pair left, so nothing can beat it.</p>
+
+  <p><b>Step 4. Sort with this rule.</b></p>
   <ol class="steps">
     <li>Read the numbers as <b>strings</b> into the list <code>numbers</code>.</li>
-    <li>Sort with this rule: <code>first</code> goes before <code>second</code> when <code>first + second &gt; second + first</code>. Here + glues two strings: "3" + "30" = "330".</li>
+    <li>Sort with the rule: <code>first</code> goes before <code>second</code> when <code>first + second &gt; second + first</code>.</li>
     <li>Glue the sorted strings into <code>result</code>.</li>
     <li>If <code>result</code> starts with "0", every number was 0: print 0. Otherwise print <code>result</code>.</li>
   </ol>
+  <p>Some of the comparisons the sort makes on the sample:</p>
   <table class="mini">
     <tr><th><code>first</code></th><th><code>second</code></th><th><code>first + second</code></th><th><code>second + first</code></th><th>Who goes first</th></tr>
     <tr><td>3</td><td>30</td><td>330</td><td>303</td><td>3</td></tr>
@@ -77,9 +129,8 @@
     <tr><td>34</td><td>3</td><td>343</td><td>334</td><td>34</td></tr>
     <tr><td>5</td><td>34</td><td>534</td><td>345</td><td>5</td></tr>
   </table>
-  <p>After sorting, <code>numbers</code> = [9, 5, 34, 3, 30]. Glued: "9" + "5" + "34" + "3" + "30" = <b>9534330</b>, the sample output.</p>
+  <p>After sorting, <code>numbers</code> = [9, 5, 34, 3, 30]. Glued: <b>9534330</b>, the sample output.</p>
   <div class="callout tip"><b>Why is comparing the glued strings as text safe?</b> <code>first + second</code> and <code>second + first</code> always have the same length: 330 and 303 both have 3 digits. For digit strings of equal length, text order is number order.</div>
-  <div class="callout note"><b>Why the sorted order is the best</b> If two neighbours had <code>second + first</code> bigger, swapping them would make the whole number bigger. The sorted order has no such pair, so nothing can beat it.</div>
 </section>
 
 <section class="part">
@@ -95,14 +146,14 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort by a repeated-digits key.</b> Each number's key is its digits repeated and cut to <code>key_length</code> = 2 &times; the longest length. Sort the keys biggest first as plain text, with no gluing.</p>
-  <p>Here the longest number has 2 digits, so <code>key_length</code> (Java: <code>keyLength</code>) = 4.</p>
+  <p><b>Way 2: sort by a repeated-digits key (advanced, optional).</b> Each number gets a key: its digits repeated, then cut to <code>key_length</code> (Java: <code>keyLength</code>) characters, which is twice the longest length.</p>
+  <p>Here the longest number has 2 digits, so <code>key_length</code> = 4. Sort the keys biggest first as plain text, with no gluing.</p>
   <p class="cx"><span>Time: O(n log n &middot; d)</span><span>Space: O(n &middot; d)</span></p>
   <table class="mini">
     <tr><th>Number</th><td>3</td><td>30</td><td>34</td><td>5</td><td>9</td></tr>
     <tr><th>Key (4 characters)</th><td>3333</td><td>3030</td><td>3434</td><td>5555</td><td>9999</td></tr>
   </table>
-  <p>Total: biggest key first gives 9, 5, 34, 3, 30, which glues to 9534330 again.</p>
+  <p>Biggest key first gives 9, 5, 34, 3, 30, which glues to 9534330 again.</p>
   <div data-alt="1"></div>
 </section>
 
@@ -119,6 +170,6 @@
     <li>All zeros: <code>0 0 0</code> must print 0, not 000.</li>
     <li>Gluing as integers: ten 10-digit numbers make 100 digits, far past a <code>long</code>. Glue strings.</li>
     <li>Java array type: sort a <code>String[]</code>; an <code>int[]</code> cannot take a compare rule.</li>
-    <li>Java direction: <code>(second + first).compareTo(first + second)</code> puts the better one first; swapping the two sides builds the smallest number instead.</li>
+    <li>Java direction: <code>(second + first).compareTo(first + second)</code> puts the better one first. Swapping the two sides builds the smallest number instead.</li>
   </ul>
 </section>

@@ -1,7 +1,7 @@
 TRACE.register('divisible-chain', {
   inputs: [
-    { id: 'n', label: 'n (largest value allowed)', value: '3' },
-    { id: 'length', label: 'length (how many elements)', value: '2' }
+    { id: 'n', label: 'n (the largest value an element may have)', value: '3' },
+    { id: 'length', label: 'length (how many elements each array has)', value: '2' }
   ],
   run(inp, T) {
     const n = T.int(inp.n, 'n');
@@ -23,7 +23,7 @@ TRACE.register('divisible-chain', {
     const start = { 0: 'dim' };
     for (let value = 1; value <= n; value++) start[value] = 'win';
     frames.push({
-      note: `ways[value] counts the arrays of the current length that end with that value. Length 1: each value from 1 to ${n} is one array by itself, so ways[1] to ways[${n}] are all 1. Position 0 is not a value, so ways[0] stays 0.`,
+      note: `We count arrays of ${length} element${length === 1 ? '' : 's'}, each from 1 to ${n}, where every element divides the next one (the next is a multiple of it). ways[value] counts the good arrays of the current length that end with that value. Length 1: each value from 1 to ${n} is one array by itself, so ways[1] to ways[${n}] are all 1. Position 0 is not a value, so ways[0] stays 0.`,
       arrays: [{ label: 'ways (length 1)', values: [...ways], cls: start }],
       vars: { n, length }
     });
@@ -31,7 +31,7 @@ TRACE.register('divisible-chain', {
     for (let step = 1; step < length; step++) {
       const newWays = Array(n + 1).fill(0);
       frames.push({
-        note: `step = ${step}: grow every array from length ${step} to length ${step + 1}. new_ways (Java: newWays) starts as all zeros. Each value will add its count into its multiples.`,
+        note: `Now we grow every array from length ${step} to length ${step + 1} by adding one element at the end. new_ways (Java: newWays) starts as all zeros. Each value will pass its count on to its multiples, because only a multiple may come next.`,
         arrays: [waysRow(step), { label: `new_ways (length ${step + 1})`, values: [...newWays], cls: { 0: 'dim' } }],
         vars: { step }
       });
@@ -39,7 +39,7 @@ TRACE.register('divisible-chain', {
       for (let value = 1; value <= n; value++) {
         if (ways[value] === 0) {
           frames.push({
-            note: `value = ${value}: ways[${value}] is 0 (a multiple of 10000), so it would add nothing. Skip it.`,
+            note: `value = ${value}: ways[${value}] is 0 (the real count was a multiple of 10000), so it would add nothing. Skip it.`,
             arrays: [waysRow(step, { [value]: 'dim' }), { label: `new_ways (length ${step + 1})`, values: [...newWays], cls: { 0: 'dim' } }],
             vars: { step, value, 'ways[value]': 0 }
           });
@@ -54,7 +54,7 @@ TRACE.register('divisible-chain', {
         multiples.forEach(multiple => { hit[multiple] = 'ok'; });
         frames.push({
           note: `value = ${value}: ${ways[value]} ${plural(ways[value])} with ${value}. The next element must be a multiple of ${value} that is at most ${n}: ${multiples.join(', ')}. ` +
-            `Add ways[${value}] = ${ways[value]} into new_ways at each of them (green).`,
+            `${ways[value] === 1 ? 'That array' : 'Each of those ' + ways[value] + ' arrays'} can grow by one element ending with any of them, so add ${ways[value]} into new_ways at each (green).`,
           arrays: [
             Object.assign(waysRow(step, { [value]: 'cur' }), { ptrs: { [value]: 'value' } }),
             { label: `new_ways (length ${step + 1})`, values: [...newWays], cls: hit }
@@ -65,7 +65,7 @@ TRACE.register('divisible-chain', {
 
       ways = newWays;
       frames.push({
-        note: `Every value has added its count. Now ways = new_ways: these are the counts for arrays of length ${step + 1}.`,
+        note: `Every value has passed on its count. Now ways = new_ways: for each value, how many good arrays of length ${step + 1} end with it.`,
         arrays: [waysRow(step + 1)],
         vars: { step }
       });

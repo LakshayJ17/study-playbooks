@@ -10,7 +10,7 @@ TRACE.register('wine', {
     const frames = [];
     const carries = [];
     frames.push({
-      note: 'Positive means the house wants to buy, negative means it sells. We walk left to right, taking each order in turn, and keep a running total called carry. carry = 0 and work = 0 at the start.',
+      note: `The orders are ${a.join(', ')}, one per house, house 0 first. Positive means the house wants to buy that many bottles, negative means it sells that many. Carrying one bottle to the next house costs 1, and we want the least total work. We walk left to right and keep a running total of the orders called carry. carry = 0 and work = 0 at the start.`,
       arrays: [{ label: 'orders', values: [...a] }],
       vars: { carry: 0, work: 0 }
     });

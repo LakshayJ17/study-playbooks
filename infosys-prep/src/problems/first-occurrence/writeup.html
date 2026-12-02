@@ -1,8 +1,9 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A list of <code>n</code> <code>numbers</code> is <mark class="clue" data-hint="→ Sorted list: Binary Search, halve the range each step.">sorted from small to big</mark>. Print the position (counting from 0) of <mark class="clue" data-hint="→ First copy: on a match, save it and keep searching left.">the <b>first</b> copy</mark> of <code>target</code>, or <code>-1</code> if it is not there.</p>
+  <p>You get a list of <code>n</code> <code>numbers</code>, <mark class="clue" data-hint="→ Sorted list: Binary Search, halve the range each step.">sorted from small to big</mark>. A value may appear more than once. Print the position of <mark class="clue" data-hint="→ First copy: on a match, save it and keep searching left.">the <b>first</b> copy</mark> of <code>target</code>, or <code>-1</code> if it is not in the list.</p>
+  <p>Positions count from 0: the first number in the list is at position 0, the next at position 1, and so on.</p>
   <ul>
-    <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many numbers in the list) and <code>target</code> (the value to find). Line 2 has the list <code>numbers</code>, sorted from small to big. A value may repeat.</li>
+    <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many numbers in the list) and <code>target</code> (the value to find). Line 2 has the list <code>numbers</code>, sorted from small to big.</li>
     <li><b>Limits:</b> <mark class="clue" data-hint="→ 10 lakh numbers: binary search needs only about 20 steps.">1 &le; n &le; 10<sup>6</sup></mark>; numbers from &minus;10<sup>9</sup> to 10<sup>9</sup>.</li>
     <li><b>Output:</b> one position, or <code>-1</code>.</li>
   </ul>
@@ -15,36 +16,64 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>7</td><td><code>n</code></td><td>7 numbers in the list</td></tr>
     <tr><td>2</td><td><code>target</code></td><td>find the first 2</td></tr>
-    <tr><td>1 2 2 2 3 4 5</td><td><code>numbers</code></td><td><code>numbers[0]</code> is 1, <code>numbers[1]</code> is 2, and so on</td></tr>
+    <tr><td>1 2 2 2 3 4 5</td><td><code>numbers</code></td><td>position 0 holds 1, position 1 holds 2, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 1?</b> The 2s sit at positions 1, 2 and 3. The first one is at position 1.</p>
+  <p class="why"><b>Why 1?</b> Write each number under its position and look for the 2s:</p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Number</th><td>1</td><td>2</td><td>2</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Is it 2?</th><td>no</td><td><b>yes</b></td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+  </table>
+  <p>There are three 2s, at positions 1, 2 and 3. The first of them is at position 1, so the answer is 1.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the target is not in the list</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5 6
+1 3 5 7 9</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>The list holds 1, 3, 5, 7 and 9. The 5 is smaller than 6 and the 7 right after it is bigger, so there is no room for a 6.</p>
+    <p class="why"><b>Why -1?</b> No number in the list equals 6, so the question asks us to print -1.</p>
+
+    <p class="ex-title"><b>Example 3: every number is the target</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4 7
+7 7 7 7</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>All four numbers are 7. Any of them is "a 7", but only the one at position 0 is the <b>first</b> 7.</p>
+    <p class="why"><b>Why 0?</b> Position 0 is the very start of the list, so no 7 can come before it. Stopping at some other 7, like the one at position 1, would be wrong.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Sorted means one comparison can throw away half of the list.</li>
-    <li>Finding <i>a</i> 2 is not enough: there may be another 2 further left.</li>
-  </ul>
+  <p>Before any trick, make the two words "sorted" and "first" concrete on the sample:</p>
+  <table class="mini">
+    <tr><th>Word</th><th>On the sample</th></tr>
+    <tr><td>sorted</td><td>Each number is at least the one before it: 1, 2, 2, 2, 3, 4, 5. Equal numbers sit side by side.</td></tr>
+    <tr><td>first copy</td><td>The 2 at position 3 is a 2, but not the first one. The 2s at positions 1 and 2 come before it.</td></tr>
+  </table>
   <div class="cells"><span>1</span><span class="ans">2</span><span class="win">2</span><span class="win">2</span><span>3</span><span>4</span><span>5</span></div>
-  <div class="cells-cap">Three 2s. We want the green one, the leftmost.</div>
+  <div class="cells-cap">Three 2s side by side. We want the green one, the leftmost.</div>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"sorted"</span><span class="tech"><a href="#concept-binary-search">Binary Search</a></span></li>
-    <li><span class="clue">"first" / "leftmost"</span><span class="tech">on a match, save it and search left</span></li>
-    <li><span class="clue">"last" / "rightmost"</span><span class="tech">on a match, save it and search right</span></li>
+    <li><span class="clue">"sorted"</span><span class="tech">one look at the middle throws away half the list: <a href="#concept-binary-search">Binary Search</a></span></li>
+    <li><span class="clue">"first" / "leftmost"</span><span class="tech">on a match, save it and keep searching to the left</span></li>
+    <li><span class="clue">"last" / "rightmost"</span><span class="tech">on a match, save it and keep searching to the right</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 1?" table did by hand: read from the left and stop at the first match.</p>
   <ol class="steps">
     <li>Set <code>first = -1</code>: no copy found yet.</li>
-    <li>Walk the positions <code>i</code> from 0 to the right.</li>
-    <li>At the first number equal to <code>target</code>, save <code>first = i</code> and stop.</li>
+    <li>Walk through the positions <code>i</code> from 0 to the right.</li>
+    <li>At the first number equal to <code>target</code>, save <code>first = i</code> and stop. If none matches, <code>first</code> stays -1.</li>
   </ol>
   <table class="mini">
     <tr><th>Position i</th><td>0</td><td>1</td></tr>
@@ -53,16 +82,31 @@
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>Fine for one search, but a list of 10<sup>6</sup> numbers can take a million steps per search. Binary search needs about 20.</p>
+  <p>This is often fine for one search. But if the target is near the end, or missing, it reads all 10 lakh numbers. Binary search needs only about 20 looks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> the list is sorted, so what does one look at the middle tell us? If the middle number is too small, everything to its left is too small as well. One look throws away half the list.</p>
-  <p>This is <b>binary search</b>. The only twist: when the middle <b>is</b> the target, we save it and keep searching to the left, because an earlier copy may exist.</p>
+  <p>The brute force never uses the fact that the list is sorted. The smart idea is to look at the middle and throw away half the list each time. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the middle number.</b> The sample has positions 0 to 6, so the middle is position 3, which holds 2. Here is what a middle number can tell you, for three different targets:</p>
+  <table class="mini">
+    <tr><th>Target</th><th>Middle number (position 3)</th><th>What we learn, because the list is sorted</th></tr>
+    <tr><td>4</td><td>2, smaller than 4</td><td>Positions 0 to 3 all hold 2 or less. The 4 can only be to the right of position 3.</td></tr>
+    <tr><td>1</td><td>2, bigger than 1</td><td>Positions 3 to 6 all hold 2 or more. The 1 can only be to the left of position 3.</td></tr>
+    <tr><td>2</td><td>2, equal</td><td>Position 3 is a 2. The <b>first</b> 2 is at position 3 or further left, never to the right.</td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> One look throws away about half of the list, whatever the middle number is. Only the equal case needs care: we found a 2, but an earlier 2 may still exist.</p>
+
+  <p><b>Step 3. The rule.</b> Keep a <b>search area</b>: the positions from <code>low</code> to <code>high</code> where the first copy could still be. Look at its middle:</p>
+  <div class="formula">mid = (low + high) // 2</div>
+  <p>Here <code>//</code> divides and drops the fraction. Smaller: the area becomes the right half. Bigger: the left half. Equal: remember <code>mid</code>, then keep only the left half.</p>
+
+  <p><b>Step 4. The algorithm.</b> This is called <b>binary search</b>.</p>
   <ol class="steps">
-    <li>The search area is positions <code>low</code> to <code>high</code>. Start with <code>low = 0</code>, <code>high = n - 1</code>. Set <code>first = -1</code>.</li>
-    <li>While <code>low &le; high</code>, look at the middle position <code>mid = (low + high) // 2</code> (<code>//</code> divides and drops the fraction).</li>
+    <li>Start with <code>low = 0</code> and <code>high = n - 1</code>: the whole list. Set <code>first = -1</code>.</li>
+    <li>While <code>low &le; high</code> (the area is not empty), work out <code>mid</code>.</li>
     <li>If <code>numbers[mid]</code> equals the target: save <code>first = mid</code>, then set <code>high = mid - 1</code> to look further left.</li>
     <li>If it is smaller: the target is to the right, so <code>low = mid + 1</code>.</li>
     <li>If it is bigger: the target is to the left, so <code>high = mid - 1</code>.</li>
@@ -70,14 +114,13 @@
   </ol>
   <p>On the sample (numbers <code>1 2 2 2 3 4 5</code>, target 2):</p>
   <table class="mini">
-    <tr><th>Low</th><th>High</th><th>Mid</th><th>Number at mid</th><th>What the code does</th><th>First so far</th></tr>
-    <tr><td>0</td><td>6</td><td>3</td><td>2</td><td>equal: save 3, then high = 2</td><td>3</td></tr>
-    <tr><td>0</td><td>2</td><td>1</td><td>2</td><td>equal: save 1, then high = 0</td><td>1</td></tr>
-    <tr><td>0</td><td>0</td><td>0</td><td>1</td><td>1 &lt; 2: low = 1</td><td>1</td></tr>
+    <tr><th>Search area (low to high)</th><th>Middle position</th><th>Number there</th><th>What the code does</th><th><code>first</code> so far</th></tr>
+    <tr><td>positions 0 to 6</td><td>3</td><td>2</td><td>equal: save 3, then keep the left part (high = 2)</td><td>3</td></tr>
+    <tr><td>positions 0 to 2</td><td>1</td><td>2</td><td>equal: save 1, then keep the left part (high = 0)</td><td>1</td></tr>
+    <tr><td>position 0 only</td><td>0</td><td>1</td><td>1 is smaller than 2: go right (low = 1)</td><td>1</td></tr>
   </table>
-  <p>Now low = 1 is bigger than high = 0, so the code prints <code>first = 1</code>.</p>
-  <div class="callout tip"><b>Why keep going after a match?</b> The first middle is position 3, a 2. But there are 2s at positions 1 and 2 too. Searching left finds them.</div>
-  <div class="callout note"><b>How fast?</b> The search area halves every step: 1,000,000 &rarr; 500,000 &rarr; ... &rarr; 1 takes about 20 steps.</div>
+  <p>Now <code>low</code> = 1 is bigger than <code>high</code> = 0, so the area is empty. The code prints <code>first = 1</code>, the same as the brute force.</p>
+  <div class="callout note"><b>How fast is it?</b> Each look halves the search area. 10 lakh positions become 5 lakh, then 2.5 lakh, and so on. After about 20 looks, only one position is left.</div>
 </section>
 
 <section class="part">
@@ -92,29 +135,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: search for the boundary.</b> Find the first position whose number is at least <code>target</code>, starting with <code>high = n</code>. Then check that the target really sits there.</p>
-  <p>If <code>numbers[mid] &lt; target</code>, set <code>low = mid + 1</code>; otherwise <code>high = mid</code>. Python's <code>bisect_left</code> does the same.</p>
+  <p><b>Way 2: search for the boundary.</b> Find the first position whose number is <b>at least</b> <code>target</code>. Then check that the target really sits there. Python's <code>bisect_left</code> does the same.</p>
+  <p>Start with <code>high = n</code>, which stands for "after the last number". If <code>numbers[mid] &lt; target</code>, set <code>low = mid + 1</code>. Otherwise <code>mid</code> itself may be the boundary, so set <code>high = mid</code>.</p>
   <p class="cx"><span>Time: O(log n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Low</th><th>High</th><th>Mid</th><th>Number at mid</th><th>Move</th></tr>
-    <tr><td>0</td><td>7</td><td>3</td><td>2</td><td>not smaller: high = 3</td></tr>
-    <tr><td>0</td><td>3</td><td>1</td><td>2</td><td>not smaller: high = 1</td></tr>
-    <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1 &lt; 2: low = 1. Position 1 holds 2, so print 1</td></tr>
+    <tr><td>0</td><td>7</td><td>3</td><td>2</td><td>not smaller than 2: high = 3</td></tr>
+    <tr><td>0</td><td>3</td><td>1</td><td>2</td><td>not smaller than 2: high = 1</td></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>smaller than 2: low = 1. Position 1 holds 2, so print 1</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>low &lt;= high</code>, not <code>low &lt; high</code>?</b> When they are equal, one position is still unchecked. For <code>2 2 3</code> and target 2, position 0 would be missed.</p>
+  <p><b>Why <code>low &lt;= high</code>, not <code>low &lt; high</code>?</b> When they are equal, one position is still unchecked. For the list <code>2 2 3</code> and target 2, position 0 would be missed.</p>
   <p><b>Why does Java write <code>low + (high - low) / 2</code>?</b> It gives the same number, but <code>low + high</code> can pass the <code>int</code> limit for huge lists. Python numbers never overflow.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Stopping at the first match.</b> On the sample that prints 3 instead of 1.</li>
-    <li><b>An endless loop.</b> With <code>low &lt;= high</code>, always move to <code>mid + 1</code> or <code>mid - 1</code>, never to <code>mid</code>.</li>
-    <li><b>Unsorted input.</b> Binary search needs sorted data: on <code>3 1 2</code> with target 3 it prints -1.</li>
+    <li>Stopping at the first match you look at. On the sample, the first middle is position 3, so that prints 3 instead of 1.</li>
+    <li>Writing <code>high = mid</code> or <code>low = mid</code> with <code>low &lt;= high</code>. The area may stop shrinking, and the loop never ends.</li>
+    <li>Using it on a list that is not sorted. On <code>3 1 2</code> with target 3, it looks at the 1, goes right, and prints -1.</li>
   </ul>
 </section>

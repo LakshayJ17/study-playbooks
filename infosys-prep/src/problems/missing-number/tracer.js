@@ -24,7 +24,7 @@ TRACE.register('missing-number', {
     const full = n * (n + 1) / 2;
     let total = 0;
     frames.push({
-      note: `If nothing were missing, the numbers 1 to ${n} would add up to <code>full</code> = ${n} &times; ${n + 1} / 2 = <b>${full}</b>. Now we add up the cards we really have into <code>total</code>.`,
+      note: `The cards were numbered 1 to ${n}, one card is lost, and we have the other ${n - 1}. If nothing were lost, the numbers 1 to ${n} would add up to <code>full</code> = ${n} &times; ${n + 1} / 2 = <b>${full}</b>. Now we add up the cards we really have into <code>total</code>, which starts at 0.`,
       arrays: [{ label: 'cards (left)', values: [...cards] }, pic(null)],
       vars: { n, full, total }
     });
@@ -36,7 +36,7 @@ TRACE.register('missing-number', {
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `The card shows ${card}. <code>total</code> becomes ${total - card} + ${card} = <b>${total}</b>. In the lower picture, ${card} is ticked off.`,
+        note: `The next card shows ${card}. Add it: <code>total</code> becomes ${total - card} + ${card} = <b>${total}</b>. In the lower picture, ${card} is ticked off (the code does not keep this picture).`,
         arrays: [{ label: 'cards (left)', values: [...cards], cls, ptrs: { [i]: 'card' } }, pic(card)],
         vars: { n, full, card, total }
       });
@@ -48,7 +48,7 @@ TRACE.register('missing-number', {
     const last = pic(null);
     last.cls[missing - 1] = 'ans';
     frames.push({
-      note: `Every card is added. <code>full</code> &minus; <code>total</code> = ${full} &minus; ${total} = <b>${missing}</b>. The gap between the two totals is exactly the lost card, and the picture agrees: ${missing} is the only one not ticked.`,
+      note: `Every card is added. Each card we have is in both totals, so it cancels: <code>full</code> &minus; <code>total</code> = ${full} &minus; ${total} = <b>${missing}</b> is exactly the lost card. The picture agrees: ${missing} is the only number not ticked.`,
       arrays: [{ label: 'cards (left)', values: [...cards], cls: done }, last],
       vars: { full, total, 'full - total': missing },
       done: true,

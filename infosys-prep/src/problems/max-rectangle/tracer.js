@@ -31,7 +31,7 @@ TRACE.register('max-rectangle', {
     }
 
     frames.push({
-      note: `We stand on each row in turn and look up. heights[col] counts the 1s stacked one above another in column col, ending at that row. These heights form a bar chart, and we find the biggest rectangle under it.`,
+      note: `The grid has ${rows} row${rows === 1 ? '' : 's'} and ${cols} column${cols === 1 ? '' : 's'} of 0s and 1s. We want the biggest solid rectangle of 1s. We stand on each row in turn and look up. heights[col] counts the 1s stacked one above another in column col, ending at that row. These heights form a bar chart, and we find the biggest rectangle under it. Every rectangle of 1s has a bottom row, so trying every row finds it.`,
       table: table(-1, null),
       arrays: [{ label: 'heights', values: [...heights] }],
       vars: { rows, cols, best }
@@ -72,13 +72,13 @@ TRACE.register('max-rectangle', {
       if (rowBest > best) {
         best = rowBest;
         bestAt = [r, left[bestBar] + 1, right[bestBar] - 1, heights[bestBar]];
-        msg = ` That beats the old best, so best = ${best}.`;
+        msg = ` That is bigger than the best so far, so best = ${best}.`;
       } else {
         msg = ` The best stays ${best}.`;
       }
       frames.push({
         note: rowBest
-          ? `Bar chart of row ${r}: for each bar i, left[i] and right[i] are the positions of the nearest shorter bars, and area = heights[i] &times; (right[i] &minus; left[i] &minus; 1). The biggest is bar ${bestBar}: ${heights[bestBar]} &times; (${right[bestBar]} &minus; ${left[bestBar] < 0 ? '(' + left[bestBar] + ')' : left[bestBar]} &minus; 1) = <b>${rowBest}</b>. It covers columns ${left[bestBar] + 1} to ${right[bestBar] - 1} and is ${heights[bestBar]} row${heights[bestBar] === 1 ? '' : 's'} tall.` + msg
+          ? `Bar chart of row ${r}: each bar is the shortest bar of one rectangle, stretched until a shorter bar blocks it. left[i] and right[i] are the columns of the nearest shorter bars, and area = heights[i] &times; (right[i] &minus; left[i] &minus; 1). The biggest comes from the bar in column ${bestBar}: ${heights[bestBar]} &times; (${right[bestBar]} &minus; ${left[bestBar] < 0 ? '(' + left[bestBar] + ')' : left[bestBar]} &minus; 1) = <b>${rowBest}</b>. It covers columns ${left[bestBar] + 1} to ${right[bestBar] - 1} and is ${heights[bestBar]} row${heights[bestBar] === 1 ? '' : 's'} tall.` + msg
           : `Every bar of row ${r} has height 0, so no rectangle stands on this row.` + msg,
         table: table(r, rowBest ? [r, left[bestBar] + 1, right[bestBar] - 1, heights[bestBar]] : null),
         arrays: [
@@ -93,7 +93,7 @@ TRACE.register('max-rectangle', {
 
     frames.push({
       note: best
-        ? `Every row has been the floor once. The largest rectangle of 1s has area <b>${best}</b> (green).`
+        ? `Every row has been the bottom row once. The largest rectangle of 1s has area <b>${best}</b> (green).`
         : 'The grid has no 1 at all, so the answer is 0.',
       table: table(-1, bestAt),
       vars: { best },

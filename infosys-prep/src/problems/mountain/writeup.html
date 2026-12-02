@@ -17,12 +17,44 @@
     <tr><td>5</td><td><code>n</code></td><td>5 numbers in the row</td></tr>
     <tr><td>1 2 3 4 5</td><td><code>numbers</code></td><td>the row itself: 1 on the left, 5 on the right</td></tr>
   </table>
-  <p class="why"><b>Why 2?</b> Keep <code>1 2 3</code> and change the last two numbers (4 becomes 2, 5 becomes 1). The row becomes the mountain <code>1 2 3 2 1</code>.</p>
+  <p class="why"><b>Why 2?</b> The row keeps going up and never comes down. Keep 1 2 3, and change the 4 to 2 and the 5 to 1: the row becomes the mountain 1 2 3 2 1.</p>
+  <p>Could one change be enough? A mountain climbs the same way from both ends, so its two ends are equal, and so are the 2nd and 4th:</p>
+  <table class="mini">
+    <tr><th>Numbers that must be equal in a mountain of 5</th><th>In our row</th><th>Equal?</th></tr>
+    <tr><td>the 1st and the 5th</td><td>1 and 5</td><td>no: one of them must change</td></tr>
+    <tr><td>the 2nd and the 4th</td><td>2 and 4</td><td>no: one of them must change</td></tr>
+  </table>
+  <p>That needs two different changes, so the answer is 2.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: already a mountain, with an even count</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+5 6 6 5</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>With 4 numbers there are two middle numbers. From the left end: 5, then 6 (up by 1). From the right end: 5, then 6 (up by 1). Both climbs meet at the two 6s in the middle.</p>
+    <p class="why"><b>Why 0?</b> The row already goes up by exactly 1 from each end, so it is a mountain and nothing has to change.</p>
+
+    <p class="ex-title"><b>Example 3: the best mountain dips below zero</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>9
+1 1 1 2 3 2 1 1 1</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <p>The middle five numbers, 1 2 3 2 1, already climb by 1 and come back down. To keep all five, the mountain must keep climbing outside them too:</p>
+    <table class="mini">
+      <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+      <tr><th>Our row</th><td>1</td><td>1</td><td>1</td><td>2</td><td>3</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><th>Mountain that keeps the middle five</th><td>&minus;1</td><td>0</td><td>1</td><td>2</td><td>3</td><td>2</td><td>1</td><td>0</td><td>&minus;1</td></tr>
+      <tr><th>Change?</th><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
+    </table>
+    <p class="why"><b>Why 4?</b> Four numbers change (two at each end), and five stay. Values like 0 and &minus;1 are allowed, so this mountain is fine. No other mountain keeps more than five numbers.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Every mountain of <code>n</code> numbers is a <b>start</b> number plus one fixed <b>pattern</b>. Subtract the first number from every number of a mountain, and the same pattern is left:</p>
+  <p>Every mountain of <code>n</code> numbers is a <b>start</b> number plus one fixed <b>pattern</b>. The start is the value at both ends. Subtract it from every number of a mountain, and the same pattern is left:</p>
   <table class="mini">
     <tr><th>Mountain</th><th>Its start (first number)</th><th>Mountain minus start = pattern</th></tr>
     <tr><td>1 2 3 2 1</td><td>1</td><td>0 1 2 1 0</td></tr>
@@ -63,56 +95,55 @@
     <text class="d-text" x="408" y="214" font-size="12" text-anchor="middle">1</text>
     <text class="d-text" x="484" y="214" font-size="12" text-anchor="middle">0</text>
   </svg>
-  <p>The pattern counts up 0, 1, 2 to the middle and back down. It depends only on <code>n</code>: for n = 6 it is 0 1 2 2 1 0.</p>
+  <p>The pattern counts up 0, 1, 2 to the middle and back down. It depends only on <code>n</code>: for n = 6 it is 0 1 2 2 1 0, and for n = 4 it is 0 1 1 0.</p>
+  <p>So choosing a mountain means choosing just one number: its start.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">a fixed shape at an unknown height</span><span class="tech">subtract the pattern: number &minus; pattern</span></li>
-    <li><span class="clue">"fewest changes"</span><span class="tech">keep the most numbers</span></li>
-    <li><span class="clue">the most common value</span><span class="tech">count with a map (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">a fixed shape at an unknown height</span><span class="tech">subtract the pattern from each number to see which start it belongs to</span></li>
+    <li><span class="clue">"fewest changes"</span><span class="tech">the same as: keep the most numbers</span></li>
+    <li><span class="clue">the most common start</span><span class="tech">count how often each start appears, with a map (<a href="#concept-hashing">Hashing</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan: try mountains one by one and count the changes each one needs. A good mountain keeps at least one number, so we try the mountain that keeps each position.</p>
   <ol class="steps">
     <li>Pick a position <code>kept</code> and say its number stays. Then the mountain's start is that number minus the pattern there.</li>
-    <li>Build that whole mountain: position <code>i</code> must hold start + pattern at <code>i</code>.</li>
+    <li>Build that whole mountain: position <code>i</code> must hold the start plus the pattern at <code>i</code>.</li>
     <li>Count the positions where our number is different. Those are the changes.</li>
     <li>Keep the smallest count in <code>fewest</code>.</li>
   </ol>
   <table class="mini">
     <tr><th>Position kept</th><th>Start</th><th>Mountain</th><th>Changes needed</th></tr>
-    <tr><td>0, 1 or 2</td><td>1 &minus; 0 = 1</td><td>1 2 3 2 1</td><td><b>2</b> (positions 3 and 4)</td></tr>
+    <tr><td>0, 1 or 2</td><td>1 &minus; 0 = 1 (also 2 &minus; 1 and 3 &minus; 2)</td><td>1 2 3 2 1</td><td><b>2</b> (positions 3 and 4)</td></tr>
     <tr><td>3</td><td>4 &minus; 1 = 3</td><td>3 4 5 4 3</td><td>4</td></tr>
     <tr><td>4</td><td>5 &minus; 0 = 5</td><td>5 6 7 6 5</td><td>4</td></tr>
   </table>
   <p>The smallest count is 2.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> that is 10<sup>5</sup> mountains &times; 10<sup>5</sup> positions = 10<sup>10</sup> checks, about 100 seconds at 10<sup>8</sup> steps a second.</p>
-  <p>It still earns marks on small hidden tests.</p>
+  <p>Too slow for the limits: for n = 1 lakh, that is 1 lakh mountains &times; 1 lakh positions = 10<sup>10</sup> checks.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is about 100 seconds. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> the brute force builds a whole mountain for every position. But each number fits only one mountain: the one whose start is that number minus the pattern. One subtraction tells us which.</p>
-  <ol class="steps">
-    <li>For each position <code>i</code>, work out <code>pattern = min(i, n &minus; 1 &minus; i)</code>. This formula makes the up-then-down pattern: <code>i</code> counts up from the left end, <code>n &minus; 1 &minus; i</code> counts up from the right end, and <code>min</code> takes the smaller.</li>
-    <li>Work out <code>start = numbers[i] &minus; pattern</code>. That is the start of the only mountain in which this number can stay.</li>
-    <li>Count the starts in a map. <code>count[start]</code> means: how many numbers fit the mountain with this start.</li>
-    <li>The most common start wins. <code>keep = max(count.values())</code> numbers can stay.</li>
-    <li>Print <code>n &minus; keep</code>: every other number must change.</li>
-  </ol>
+  <p>The brute force builds a whole mountain for every position. Here is how one subtraction per number is enough, discovered from the sample.</p>
+
+  <p><b>Step 1. Subtract the pattern from each of our numbers.</b> For n = 5 the pattern is 0 1 2 1 0:</p>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>Number</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Our number</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th>Pattern</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
-    <tr><th>Start = number &minus; pattern</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>3</td><td>5</td></tr>
+    <tr><th>Number &minus; pattern</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>3</td><td>5</td></tr>
   </table>
-  <p><code>count = {1: 3, 3: 1, 5: 1}</code> means start 1 appears 3 times, and starts 3 and 5 once each. So <code>keep</code> = 3, and the answer is 5 &minus; 3 = <b>2</b>.</p>
+
+  <p><b>Step 2. Notice what the results mean.</b> The 4 at position 3 gives 4 &minus; 1 = 3. That is the start of the only mountain in which this 4 can stay: 3 4 5 4 3.</p>
+  <p>The first three numbers all give 1, so they all fit the same mountain, the one with start 1. That mountain keeps three numbers, and only the 4 and the 5 must change:</p>
   <svg viewBox="0 0 560 170" width="100%" role="img" aria-label="The sample 1 2 3 4 5 above the mountain with start 1, which is 1 2 3 2 1. Positions 0, 1 and 2 match and can stay. Positions 3 and 4 must change: 4 becomes 2 and 5 becomes 1.">
     <text class="d-muted" x="16" y="22" font-size="11">position</text>
     <text class="d-muted" x="200" y="22" font-size="11" text-anchor="middle">0</text>
@@ -138,9 +169,31 @@
     <text class="d-muted" x="428" y="158" font-size="11" text-anchor="middle">4 → 2</text>
     <text class="d-muted" x="504" y="158" font-size="11" text-anchor="middle">5 → 1</text>
   </svg>
-  <p>A second example: <code>2 3 9 3 2</code>.</p>
+
+  <p><b>Step 3. The rule.</b> Each number fits exactly one start. Numbers with the same start can stay together. So the most common start keeps the most numbers:</p>
+  <div class="formula">start of a number = number &minus; pattern at its position<br>answer = n &minus; (how many times the most common start appears)</div>
+
+  <p><b>Step 4. Work out the pattern at any position.</b> The code uses <code>min(i, n &minus; 1 &minus; i)</code> (<code>Math.min</code> in Java). In words: count from the left, count from the right, take the smaller. Here it is for n = 5:</p>
   <table class="mini">
-    <tr><th>Number</th><td>2</td><td>3</td><td>9</td><td>3</td><td>2</td></tr>
+    <tr><th>Position <code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Steps from the left end: <code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Steps from the right end: <code>n &minus; 1 &minus; i</code></th><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th>The smaller one = pattern</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
+  </table>
+  <p>A mountain climbs from whichever end is nearer, so the smaller count is the right height. Position 3 is 3 steps from the left but only 1 from the right, so its pattern is 1.</p>
+
+  <p><b>Step 5. The steps.</b></p>
+  <ol class="steps">
+    <li>For each position <code>i</code>, work out <code>pattern = min(i, n &minus; 1 &minus; i)</code>.</li>
+    <li>Work out <code>start = numbers[i] &minus; pattern</code>.</li>
+    <li>Count the starts in a map. <code>count[start]</code> means: how many numbers fit the mountain with this start.</li>
+    <li>The most common start wins: <code>keep = max(count.values())</code> numbers can stay.</li>
+    <li>Print <code>n &minus; keep</code>: every other number must change.</li>
+  </ol>
+  <p>On the sample, <code>count = {1: 3, 3: 1, 5: 1}</code>: start 1 appears 3 times, and starts 3 and 5 once each. So <code>keep</code> = 3, and the answer is 5 &minus; 3 = <b>2</b>.</p>
+  <p>One more row: <code>2 3 9 3 2</code>.</p>
+  <table class="mini">
+    <tr><th>Our number</th><td>2</td><td>3</td><td>9</td><td>3</td><td>2</td></tr>
     <tr><th>Pattern</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
     <tr><th>Start</th><td>2</td><td>2</td><td>7</td><td>2</td><td>2</td></tr>
   </table>
@@ -160,7 +213,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort the starts.</b> Put every start (number &minus; pattern) in a list <code>starts</code> and sort it. Equal starts now sit side by side, so the longest run of equal values is <code>keep</code>. No map is needed.</p>
+  <p><b>Way 2: sort the starts.</b> Put every start (number &minus; pattern) in a list <code>starts</code> and sort it. Equal starts now sit side by side.</p>
+  <p>Walk through the sorted list and measure each run of equal values. The longest run is <code>keep</code>. No map is needed.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th><code>starts</code> (sorted)</th><td>1</td><td>1</td><td>1</td><td>3</td><td>5</td></tr>
@@ -172,16 +226,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How does <code>min(i, n &minus; 1 &minus; i)</code> give the pattern?</b> For n = 5 at position 3: <code>i</code> = 3 and <code>n &minus; 1 &minus; i</code> = 1. The smaller is 1, the pattern value at position 3.</p>
-  <p><b>What does <code>count.merge(start, 1, Integer::sum)</code> do in Java?</b> It stores 1 for a new start, and otherwise adds 1.</p>
-  <p><b>Can a start be negative?</b> Yes. For <code>1 1 1 2 3 2 1 1 1</code> (pattern 0 1 2 3 4 3 2 1 0), start &minus;1 appears 5 times: answer 9 &minus; 5 = 4.</p>
+  <p><b>How does <code>min(i, n &minus; 1 &minus; i)</code> give the pattern?</b> Count from the left, count from the right, take the smaller.</p>
+  <p>For n = 5 at position 3: from the left it is 3, from the right it is 5 &minus; 1 &minus; 3 = 1. The smaller is 1.</p>
+  <p><b>What does <code>count.merge(start, 1, Integer::sum)</code> do in Java?</b> It stores 1 for a start seen for the first time. Otherwise it adds 1 to the count already stored.</p>
+  <p><b>Can a start be negative?</b> Yes. In Example 3, the 1 at position 2 has pattern 2, so its start is 1 &minus; 2 = &minus;1. Start &minus;1 appears 5 times there, so the answer is 9 &minus; 5 = 4.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Counting up from the left end only: for n = 5 that gives 0 1 2 3 4, which never comes back down. Use <code>min(i, n &minus; 1 &minus; i)</code>.</li>
-    <li>Throwing away negative starts: start &minus;1 is a real mountain.</li>
-    <li>Worrying about even length: for n = 4 the pattern is 0 1 1 0. No special case is needed.</li>
+    <li>Counting from the left end only: for n = 5 that gives 0 1 2 3 4, which never comes back down. Use <code>min(i, n &minus; 1 &minus; i)</code>.</li>
+    <li>Throwing away negative starts: start &minus;1 is a real mountain, as Example 3 shows.</li>
+    <li>Worrying about an even count: for n = 4 the pattern is 0 1 1 0. No special case is needed.</li>
   </ul>
 </section>

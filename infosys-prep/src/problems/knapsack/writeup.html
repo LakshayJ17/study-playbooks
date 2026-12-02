@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><mark class="clue" data-hint="→ Capacity plus maximum value: knapsack DP over the room left.">A bag holds at most <code>capacity</code> kg</mark>. There are <code>n</code> items. Item <code>i</code> weighs <code>weights[i]</code> kg and is worth <code>values[i]</code>.</p>
-  <p>Take each item <b><mark class="clue" data-hint="→ Each item at most once: with one row, loop the room downward.">once or not at all</mark></b> (that is the "0/1"). Print the largest total value that fits in the bag.</p>
+  <p><mark class="clue" data-hint="→ Capacity plus maximum value: knapsack DP over the room left.">A bag holds at most <code>capacity</code> kg</mark>. There are <code>n</code> items. Each item has a weight in kg and a value (how much it is worth).</p>
+  <p>Take each item <b><mark class="clue" data-hint="→ Each item at most once: with one row, loop the room downward.">once or not at all</mark></b>: that is why this is called the "0/1" knapsack. Print the largest total value that fits in the bag.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>n</code> (how many items) and <code>capacity</code> (the most kg the bag holds). Line 2 has the list <code>weights</code>: each item&rsquo;s weight in kg. Line 3 has the list <code>values</code>: each item&rsquo;s worth, in the same item order.</li>
     <li><b>Limits:</b> <mark class="clue" data-hint="→ n × capacity up to 10^7: one step per table cell is fast enough.">plan for n &times; capacity up to 10<sup>7</sup></mark>; values up to 10<sup>9</sup>.</li>
@@ -16,42 +16,83 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>3</td><td><code>n</code></td><td>3 items</td></tr>
     <tr><td>4</td><td><code>capacity</code></td><td>the bag holds at most 4 kg</td></tr>
-    <tr><td>4 5 1</td><td><code>weights</code></td><td>item 0 weighs 4 kg, item 1 weighs 5 kg, item 2 weighs 1 kg</td></tr>
-    <tr><td>1 2 3</td><td><code>values</code></td><td>item 0 is worth 1, item 1 is worth 2, item 2 is worth 3</td></tr>
+    <tr><td>4 5 1</td><td><code>weights</code></td><td>the three weights: 4 kg, 5 kg and 1 kg</td></tr>
+    <tr><td>1 2 3</td><td><code>values</code></td><td>the three values, in the same order: 1, 2 and 3</td></tr>
   </table>
+  <p>We number the items 0, 1, 2 in input order, as Python and Java lists do:</p>
   <table class="mini">
     <tr><th>Item</th><td>0</td><td>1</td><td>2</td></tr>
     <tr><th>Weight (kg)</th><td>4</td><td>5</td><td>1</td></tr>
     <tr><th>Value</th><td>1</td><td>2</td><td>3</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> Item 1 (5 kg) never fits in 4 kg. Items 0 and 2 together weigh 4 + 1 = 5 kg, too much. The best single item is item 2, worth 3.</p>
+  <p class="why"><b>Why 3?</b> List the ways to fill the bag and check the weight of each:</p>
+  <table class="mini">
+    <tr><th>Items in the bag</th><th>Total weight</th><th>Fits in 4 kg?</th><th>Total value</th></tr>
+    <tr><td>item 0 (4 kg, value 1)</td><td>4</td><td>yes, exactly</td><td>1</td></tr>
+    <tr><td>item 1 (5 kg, value 2)</td><td>5</td><td>no</td><td>&ndash;</td></tr>
+    <tr><td>item 2 (1 kg, value 3)</td><td>1</td><td>yes</td><td><b>3</b></td></tr>
+    <tr><td>items 0 and 2</td><td>4 + 1 = 5</td><td>no, 1 kg too much</td><td>&ndash;</td></tr>
+  </table>
+  <p>Every other mix includes item 1 (5 kg), which never fits. So the best is item 2 alone, worth 3.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: the best value per kg is a trap</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 4
+3 2 2
+5 3 3</pre></div>
+      <div><b>Output</b><pre>6</pre></div>
+    </div>
+    <p>The 3 kg item (value 5) gives the most value per kg: 5 &divide; 3 is about 1.7, while the 2 kg items give 1.5.</p>
+    <table class="mini">
+      <tr><th>Plan</th><th>Items in the bag</th><th>Weight</th><th>Value</th></tr>
+      <tr><td>best value per kg first</td><td>the 3 kg item; then 1 kg is left and nothing else fits</td><td>3</td><td>5</td></tr>
+      <tr><td>best plan</td><td>both 2 kg items</td><td>4</td><td><b>6</b></td></tr>
+    </table>
+    <p class="why"><b>Why 6?</b> The two 2 kg items fill the bag exactly and are worth 3 + 3 = 6. Grabbing the "best" item first wastes 1 kg of room.</p>
+
+    <p class="ex-title"><b>Example 3: the most valuable item is not in the best bag</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 5
+5 2 3
+10 7 6</pre></div>
+      <div><b>Output</b><pre>13</pre></div>
+    </div>
+    <ul>
+      <li>The 5 kg item is worth the most (10), and it fills the 5 kg bag alone. Value 10.</li>
+      <li>The 2 kg item and the 3 kg item together also weigh 5 kg. Value 7 + 6 = 13.</li>
+    </ul>
+    <p class="why"><b>Why 13?</b> Two smaller items together are worth more than the single most valuable item, and they fit just as well.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>For every item there is one yes/no choice: <b>take it or leave it</b>. Taking it uses up its weight and adds its value.</p>
-  <p>Taking the best value per kg first does not always work. Weights 3, 2, 2 with values 5, 3, 3 and a 4 kg bag:</p>
+  <p>Before any trick, make sure the rules are clear. Here is one small case of each, using the sample's 4 kg bag:</p>
   <table class="mini">
-    <tr><th>Plan</th><th>Items taken</th><th>Value</th></tr>
-    <tr><td>best value per kg first</td><td>the 3 kg item; then nothing else fits</td><td>5</td></tr>
-    <tr><td>best plan</td><td>the two 2 kg items</td><td><b>6</b></td></tr>
+    <tr><th>Rule</th><th>Example</th></tr>
+    <tr><td>Total weight may equal the capacity</td><td>item 0 (4 kg) alone fits a 4 kg bag</td></tr>
+    <tr><td>Total weight may not go over</td><td>items 0 and 2 weigh 5 kg: not allowed</td></tr>
+    <tr><td>Each item at most once</td><td>you cannot take item 2 (1 kg, value 3) four times for value 12</td></tr>
+    <tr><td>No pieces of an item</td><td>you cannot take 4 kg of the 5 kg item</td></tr>
   </table>
-  <p>So we must compare choices, not guess.</p>
+  <p>So for every item there is one yes/no choice: <b>take it or leave it</b>. Taking it uses up its weight and adds its value.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"capacity" + "maximise value"</span><span class="tech">knapsack <a href="#concept-dp">DP</a> over the room left</span></li>
-    <li><span class="clue">"each item at most once"</span><span class="tech">one row: loop the room <b>downward</b></span></li>
-    <li><span class="clue">"unlimited copies"</span><span class="tech">loop upward (<a href="#problem-coin-change">Minimum Coins</a>)</span></li>
+    <li><span class="clue">"capacity" + "largest value"</span><span class="tech">a table of best values for every room size: knapsack <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"each item at most once"</span><span class="tech">with one row of the table, walk the room from big to small</span></li>
+    <li><span class="clue">"unlimited copies" (a different question)</span><span class="tech">walk the room from small to big (<a href="#problem-coin-change">Minimum Coins</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: try every mix of items.</p>
   <ol class="steps">
-    <li>Try every subset (every choice of items). There are 2<sup>n</sup>, numbered 0 to 2<sup>n</sup> &minus; 1. In the number <code>mask</code>, bit <code>i</code> = 1 means "take item <code>i</code>". For example, mask 5 is 101 in binary: take items 0 and 2.</li>
+    <li>Try every subset (every choice of items). With n items there are 2<sup>n</sup>, numbered 0 to 2<sup>n</sup> &minus; 1.</li>
+    <li>Read the number <code>mask</code> in binary: bit <code>i</code> = 1 means "take item <code>i</code>". For example, mask 5 is 101 in binary: take items 0 and 2.</li>
     <li>For each subset, add up <code>total_weight</code> and <code>total_value</code>.</li>
     <li>If <code>total_weight &le; capacity</code>, keep the largest <code>total_value</code> in <code>answer</code>.</li>
   </ol>
@@ -66,7 +107,7 @@
     <tr><td>6</td><td>1, 2</td><td>6</td><td>5</td><td>no</td></tr>
     <tr><td>7</td><td>0, 1, 2</td><td>10</td><td>6</td><td>no</td></tr>
   </table>
-  <p>Total: the best subset that fits is mask 4 (item 2 alone), worth 3.</p>
+  <p>The best subset that fits is mask 4 (item 2 alone), worth 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n)</span><span>Space: O(1)</span></p>
   <p>Too slow for bigger n: 30 items already give about 10<sup>9</sup> subsets, and 100 items give 2<sup>100</sup>. It is fine up to about 20 items, for partial marks.</p>
@@ -74,16 +115,24 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what is the best value from the first few items, in a bag with a given room? The brute force answers these same small questions again and again inside different subsets.</p>
-  <p>A table answers each one once. Adding one more item only needs the answers for the items before it.</p>
-  <p><b>Version 1: the 2D table</b> (easiest to understand).</p>
-  <ol class="steps">
-    <li><code>best[i][room]</code> means: the best value using only the first <code>i</code> items, in a bag with this much room. Row 0 (no items) is all 0.</li>
-    <li>Row <code>i</code> adds item <code>i &minus; 1</code>, because lists start at 0. So row 1 adds item 0 (weight 4).</li>
-    <li><b>Leave</b> the new item: the value stays <code>best[i &minus; 1][room]</code>, the row above.</li>
-    <li><b>Take</b> it, if its weight &le; room: its value + <code>best[i &minus; 1][room &minus; its weight]</code>. The rest of the room is filled as well as the earlier items allow.</li>
-    <li><code>best[i][room]</code> = the bigger of the two. The answer is <code>best[n][capacity]</code>.</li>
-  </ol>
+  <p>The brute force checks every mix of items. The smart idea decides one item at a time, using answers for smaller bags. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Decide only the last item.</b> Item 2 weighs 1 kg and is worth 3. The bag has 4 kg of room. There are two choices:</p>
+  <table class="mini">
+    <tr><th>Choice</th><th>Room left for items 0 and 1</th><th>Best from items 0 and 1 in that room</th><th>Total</th></tr>
+    <tr><td>leave item 2</td><td>4 kg</td><td>1 (item 0 fits exactly)</td><td>1</td></tr>
+    <tr><td>take item 2</td><td>4 &minus; 1 = 3 kg</td><td>0 (neither item fits in 3 kg)</td><td>3 + 0 = <b>3</b></td></tr>
+  </table>
+
+  <p><b>Step 2. What we notice.</b> Both choices ask the same kind of smaller question: "what is the best value from the earlier items, with this much room?"</p>
+  <p>Only the room changes: 4 kg in one case, 3 kg in the other. So if we know the best value from the earlier items for <b>every</b> room from 0 to 4, each new item takes one comparison per room.</p>
+
+  <p><b>Step 3. The rule.</b> Add the items one by one. For each room size, after adding an item:</p>
+  <div class="formula">best with the item = max( leave: best without it, same room ,  take: its value + best without it, room &minus; its weight )</div>
+  <p>"Take" is allowed only when the item's weight is at most the room. The answer is the best value with all items, at room = <code>capacity</code>.</p>
+
+  <p><b>Step 4a. Fill a table, one row per item.</b> <code>best[i][room]</code> means: the best value using only the first <code>i</code> items, in a bag with this much room. Row 0 (no items) is all 0.</p>
+  <p>Row 1 adds item 0, row 2 adds item 1, and so on, because lists start at 0. Each cell uses the formula with the row above.</p>
   <table class="mini">
     <tr><th><code>best[i][room]</code></th><th>room 0</th><th>room 1</th><th>room 2</th><th>room 3</th><th>room 4</th></tr>
     <tr><td>i = 0 (no items)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
@@ -91,28 +140,29 @@
     <tr><td>i = 2 (adds item 1: 5 kg, value 2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
     <tr><td>i = 3 (adds item 2: 1 kg, value 3)</td><td>0</td><td>3</td><td>3</td><td>3</td><td><b>3</b></td></tr>
   </table>
-  <p><b>Version 2: one row</b> (what the code uses).</p>
+  <p>Last row, room 4: leave gives 1 (the row above), take gives 3 + 0 (row above, room 3). That is exactly Step 1.</p>
+
+  <p><b>Step 4b. Keep only one row</b> (what the code does). Each row only needs the row above it, so one list <code>best[0]</code> to <code>best[capacity]</code> is enough. We update it item by item.</p>
   <ol class="steps">
-    <li>Each row only needs the row above it. So keep one list, <code>best[0]</code> to <code>best[capacity]</code>, and update it item by item.</li>
-    <li>For each item <code>i</code>, walk <code>room</code> from <code>capacity</code> <b>down</b> to <code>weights[i]</code>.</li>
+    <li>Start with <code>best</code> all 0: no items yet.</li>
+    <li>For each item <code>i</code>, walk <code>room</code> from <code>capacity</code> <b>down</b> to <code>weights[i]</code>. Smaller rooms cannot hold the item, so they keep their "leave it" value.</li>
     <li><code>take = best[room &minus; weights[i]] + values[i]</code>: the value if we put item <code>i</code> in. If <code>take &gt; best[room]</code>, set <code>best[room] = take</code>.</li>
     <li>After the last item, print <code>best[capacity]</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>After</th><th><code>best</code> (room 0 to 4)</th><th>What changed</th></tr>
+    <tr><th>After</th><th><code>best</code> for rooms 0 to 4</th><th>What changed, and why</th></tr>
     <tr><td>start</td><td>[0, 0, 0, 0, 0]</td><td>no items yet</td></tr>
-    <tr><td>item 0 (4 kg, value 1)</td><td>[0, 0, 0, 0, 1]</td><td>room 4: <code>best[0]</code> + 1 = 1</td></tr>
-    <tr><td>item 1 (5 kg, value 2)</td><td>[0, 0, 0, 0, 1]</td><td>nothing: 5 kg never fits</td></tr>
-    <tr><td>item 2 (1 kg, value 3)</td><td>[0, 3, 3, 3, 3]</td><td>room 4: <code>best[3]</code> + 3 = 3; rooms 3, 2, 1 also become 3</td></tr>
+    <tr><td>item 0 (4 kg, value 1)</td><td>[0, 0, 0, 0, 1]</td><td>room 4: take gives <code>best[0]</code> + 1 = 1, more than 0</td></tr>
+    <tr><td>item 1 (5 kg, value 2)</td><td>[0, 0, 0, 0, 1]</td><td>nothing: 5 kg fits in no room up to 4</td></tr>
+    <tr><td>item 2 (1 kg, value 3)</td><td>[0, 3, 3, 3, 3]</td><td>room 4: take gives <code>best[3]</code> + 3 = 3, more than 1; rooms 3, 2, 1 also become 3</td></tr>
   </table>
   <p>The answer is <code>best[4]</code> = 3, the same as the brute force.</p>
   <div class="callout tip"><b>Why walk the room downward?</b> Going down, <code>best[room &minus; weights[i]]</code> is not yet changed for this item, so it still means "without this item". Going up, item 2 (1 kg, value 3) would set <code>best[1]</code> = 3 and then <code>best[2]</code> = 3 + 3 = 6: the same item twice.</div>
-  <div class="callout note"><b>Why does the room loop stop at <code>weights[i]</code>?</b> With less room than that, the item does not fit. <code>best[room]</code> already holds the "leave it" answer, so there is nothing to do.</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>The player follows the code: one row <code>best</code>, walked from <code>capacity</code> down. The table under it keeps a copy of the row after each item, so the rows of Version 1 appear.</p>
+  <p>The player follows the code: one row <code>best</code>, walked from <code>capacity</code> down. The table under it keeps a copy of the row after each item, so the rows of Step 4a appear.</p>
   <div data-tracer="knapsack"></div>
 </section>
 
@@ -123,7 +173,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: keep the full 2D table.</b> This is Version 1 as real code. Every row is kept, so you can walk back up and list the items taken.</p>
+  <p><b>Way 2: keep the full 2D table.</b> This is Step 4a as real code. Every row is kept, so you can walk back up the table and list the items taken.</p>
+  <p>Where a row differs from the row above at the room we check, that row's item was taken.</p>
   <p class="cx"><span>Time: O(n &times; capacity)</span><span>Space: O(n &times; capacity)</span></p>
   <table class="mini">
     <tr><th>Row</th><th>Value at the room we check</th><th>Same as the row above?</th><th>So</th></tr>
@@ -131,10 +182,10 @@
     <tr><td>2</td><td><code>best[2][3]</code> = 0</td><td>yes</td><td>item 1 left out</td></tr>
     <tr><td>1</td><td><code>best[1][3]</code> = 0</td><td>yes</td><td>item 0 left out</td></tr>
   </table>
-  <p>Total: item 2 alone, value 3. The cost is memory: at 10<sup>7</sup> cells the table needs about 80 MB in Java.</p>
+  <p>So the bag holds item 2 alone, value 3. The cost is memory: at 10<sup>7</sup> cells the table needs about 80 MB in Java.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: recursion with a memo.</b> <code>best_from(i, room)</code> (Java: <code>bestFrom</code>) = the best value from items <code>i</code> to n &minus; 1 with this much room: the larger of leave and take.</p>
+  <p><b>Way 3: recursion with a memo.</b> <code>best_from(i, room)</code> (Java: <code>bestFrom</code>) = the best value from items <code>i</code> to n &minus; 1 with this much room. It returns the larger of leave and take.</p>
   <p><code>memo</code> saves each <code>(i, room)</code> answer, so no question is solved twice.</p>
   <p class="cx"><span>Time: O(n &times; capacity)</span><span>Space: O(n &times; capacity)</span></p>
   <table class="mini">
@@ -150,14 +201,15 @@
   <h3>Questions you might have</h3>
   <p><b>Why does <code>best</code> have <code>capacity + 1</code> boxes?</b> Rooms go from 0 to <code>capacity</code>, both ends included. For capacity 4 that is 5 boxes: 0, 1, 2, 3, 4. The answer is in the last box.</p>
   <p><b>What does <code>(mask &gt;&gt; i) &amp; 1</code> do?</b> It reads bit <code>i</code> of <code>mask</code>. For mask 5 (binary 101), bits 0 and 2 are 1, so items 0 and 2 are taken.</p>
+  <p><b>What if no item fits?</b> Then nothing ever changes <code>best</code>, and we print 0. For a 3 kg bag with items of 5 kg and 4 kg, the answer is 0.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Looping the room upward in the one-row version: an item can then be taken many times.</li>
+    <li>Walking the room upward in the one-row version: an item can then be taken many times.</li>
     <li>Overflow: two values of 10<sup>9</sup> already total 2 &times; 10<sup>9</sup>, past the <code>int</code> limit. Use <code>long</code> in Java.</li>
-    <li>Huge capacity (10<sup>9</sup>): the list of boxes cannot be made. Then the DP is usually over value instead.</li>
+    <li>Huge capacity (10<sup>9</sup>): the list of boxes cannot be made. Then the DP is usually done over value instead.</li>
     <li>Reading order: all weights come first, then all values. In the sample, 4 5 1 are the three weights.</li>
   </ul>
 </section>

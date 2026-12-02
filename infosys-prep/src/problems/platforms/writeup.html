@@ -1,11 +1,12 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A station has <code>n</code> trains. <mark class="clue" data-hint="→ Only counts matter: sort arrivals and departures separately, walk both in time order.">Each train arrives at one time and leaves at a later time</mark>. Print the <mark class="clue" data-hint="→ Fewest platforms: the most trains present at the same time (overlaps)."><b>fewest platforms</b></mark> the station needs so that no train ever has to wait.</p>
+  <p>A station gets <code>n</code> trains a day. <mark class="clue" data-hint="→ Only counts matter: sort arrivals and departures separately, walk both in time order.">Each train arrives at one time and leaves at a later time</mark>. While a train is in, it stands on a platform that no other train can use.</p>
+  <p>Print the <mark class="clue" data-hint="→ Fewest platforms: the most trains present at the same time (overlaps)."><b>fewest platforms</b></mark> the station needs so that no train ever has to wait.</p>
   <ul>
-    <li>Times are <code>HHMM</code> numbers: <code>950</code> is 9:50 and <code>1120</code> is 11:20.</li>
+    <li>Times are <code>HHMM</code> numbers: <code>950</code> means 9:50 and <code>1120</code> means 11:20.</li>
     <li><mark class="clue" data-hint="→ Tie rule: at the same minute, count the arrival before the departure.">A train arriving in the same minute another leaves still needs its own platform</mark>.</li>
-    <li><b>Input:</b> line 1 has <code>n</code> (how many trains). Line 2 has the <code>n</code> arrival times (the list <code>arrivals</code>). Line 3 has the <code>n</code> departure times (the list <code>departures</code>), in the same train order: the 1st arrival and the 1st departure belong to the same train.</li>
-    <li><b>Output:</b> one number: the fewest platforms.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> (how many trains). Line 2 has the <code>n</code> arrival times (the list <code>arrivals</code>). Line 3 has the <code>n</code> departure times (the list <code>departures</code>). The 1st arrival and the 1st departure belong to the 1st train, and so on.</li>
+    <li><b>Output:</b> the fewest platforms.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
@@ -19,80 +20,150 @@
     <tr><td>900 940 950 1100 1500 1800</td><td><code>arrivals</code></td><td>the 1st train arrives at 9:00, the 2nd at 9:40, and so on</td></tr>
     <tr><td>910 1200 1120 1130 1900 2000</td><td><code>departures</code></td><td>the 1st train leaves at 9:10, the 2nd at 12:00, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 3?</b> At 11:00 three trains are in: the one that came at 9:40, the one that came at 9:50, and the one arriving at 11:00. There are never four at once.</p>
+  <p class="why"><b>Why 3?</b> Stop the clock at busy moments and count the trains in the station:</p>
+  <table class="mini">
+    <tr><th>Clock</th><th>Trains standing in the station</th><th>Platforms in use</th></tr>
+    <tr><td>9:05</td><td>the 1st train (in from 9:00 to 9:10)</td><td>1</td></tr>
+    <tr><td>9:45</td><td>the 2nd train (9:40 to 12:00). The 1st train left at 9:10, so its platform is free again.</td><td>1</td></tr>
+    <tr><td>9:55</td><td>the 2nd train and the 3rd train (9:50 to 11:20)</td><td>2</td></tr>
+    <tr><td>11:00</td><td>the 2nd train, the 3rd train, and the 4th train, which arrives right now (11:00 to 11:30)</td><td><b>3</b></td></tr>
+    <tr><td>15:00</td><td>the 5th train (15:00 to 19:00). The 2nd, 3rd and 4th trains all left by 12:00.</td><td>1</td></tr>
+    <tr><td>18:00</td><td>the 5th train and the 6th train (18:00 to 20:00)</td><td>2</td></tr>
+  </table>
+  <p>At 11:00 three trains are in together, so with 2 platforms the 4th train would wait. Four trains are never in at once, so 3 platforms are enough.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a train arrives in the same minute another leaves</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+900 1000
+1000 1100</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <p>The 1st train is in from 9:00 to 10:00. The 2nd train arrives at 10:00.</p>
+    <p>In the minute 10:00 the 1st train is still standing on its platform: it leaves at 10:00, not before. So the 2nd train cannot use that platform yet.</p>
+    <p class="why"><b>Why 2?</b> The question says a train arriving in the same minute another leaves needs its own platform. So at 10:00 both trains count as being in, and the station needs 2 platforms.</p>
+
+    <p class="ex-title"><b>Example 3: three trains, but never three at once</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+1000 900 1100
+1030 1200 1130</pre></div>
+      <div><b>Output</b><pre>2</pre></div>
+    </div>
+    <p>The times are not in clock order here. The input order is only the train order:</p>
+    <table class="mini">
+      <tr><th>Train</th><th>Arrives</th><th>Leaves</th></tr>
+      <tr><td>1st</td><td>10:00</td><td>10:30</td></tr>
+      <tr><td>2nd</td><td>9:00</td><td>12:00</td></tr>
+      <tr><td>3rd</td><td>11:00</td><td>11:30</td></tr>
+    </table>
+    <ul>
+      <li>The 2nd train stays all morning, from 9:00 to 12:00. It holds one platform the whole time.</li>
+      <li>The 1st train shares the station with it from 10:00 to 10:30, so 2 platforms are busy. Then the 1st train leaves.</li>
+      <li>At 11:00 the 3rd train comes and takes the platform the 1st train freed.</li>
+    </ul>
+    <p class="why"><b>Why 2?</b> There are three trains, but the 1st and the 3rd are never in at the same time. The most trains in at one moment is 2.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Each train holds one platform from its arrival time to its departure time. So the answer is the <b>most trains present at the same moment</b>.</p>
+  <p>Before any trick, see how two trains share platforms. These are the three cases you can meet:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a train at the station</td><td>a stretch of time, from arrival to departure</td></tr>
-    <tr><td>fewest platforms</td><td>the most stretches that overlap at one moment</td></tr>
-    <tr><td>arrives when another leaves</td><td>touching stretches count as overlapping</td></tr>
+    <tr><th>The two trains</th><th>Are they in together?</th><th>Platforms needed</th></tr>
+    <tr><td>One from 9:00 to 9:30, another from 10:00 to 10:30</td><td>No: the first leaves before the second comes</td><td>1. The second train reuses the freed platform.</td></tr>
+    <tr><td>One from 9:00 to 10:00, another from 9:30 to 10:30</td><td>Yes, from 9:30 to 10:00</td><td>2</td></tr>
+    <tr><td>One from 9:00 to 10:00, another from 10:00 to 11:00</td><td>Yes, in the minute 10:00 (the tie rule)</td><td>2</td></tr>
   </table>
+  <p>A platform is free again as soon as its train leaves. So the station needs exactly as many platforms as <b>the most trains standing in it at one moment</b>. That number is the answer.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"fewest platforms / rooms" at the same time</span><span class="tech">the most overlaps: walk the events in time order</span></li>
-    <li><span class="clue">only the counts matter</span><span class="tech"><a href="#concept-sorting-greedy">sort</a> arrivals and departures separately</span></li>
-    <li><span class="clue">two sorted lists walked together</span><span class="tech"><a href="#concept-two-pointers">two pointers</a></span></li>
+    <li><span class="clue">"fewest platforms so no train waits"</span><span class="tech">find the busiest moment: the most trains in the station at once</span></li>
+    <li><span class="clue">"arrives at one time, leaves at a later time"</span><span class="tech">a counter goes up by 1 on each arrival and down by 1 on each departure</span></li>
+    <li><span class="clue">only the times matter, not which train</span><span class="tech"><a href="#concept-sorting-greedy">sort</a> the arrivals and the departures as two separate lists, then walk both (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 3?" table did by hand: stop the clock and count the trains.</p>
+  <p>The station only gets busier when a train arrives. So the busiest moment is always the minute some train arrives, and we only need to check those minutes.</p>
   <ol class="steps">
-    <li>The station is busiest just after some train arrives. So we only need to check the arrival moments.</li>
-    <li>For each train <code>i</code>, count the trains <code>j</code> that are at the station when train <code>i</code> arrives: train <code>j</code> has arrived (<code>arrivals[j] &le; arrivals[i]</code>) and not yet left (<code>arrivals[i] &le; departures[j]</code>).</li>
-    <li>The biggest count is the answer.</li>
+    <li>Take one train, call it train <code>i</code>, and stop the clock at its arrival time, <code>arrivals[i]</code>.</li>
+    <li>Go through every train <code>j</code>. Train <code>j</code> is in the station then if it has already arrived (<code>arrivals[j] &le; arrivals[i]</code>) and has not yet left (<code>arrivals[i] &le; departures[j]</code>). Count those trains.</li>
+    <li>Do this for every train and keep the biggest count. That is the answer.</li>
   </ol>
   <table class="mini">
-    <tr><th>Train arrives at</th><th>Trains at the station then (arrival&ndash;departure)</th><th>Count</th></tr>
-    <tr><td>900</td><td>900&ndash;910</td><td>1</td></tr>
-    <tr><td>940</td><td>940&ndash;1200</td><td>1</td></tr>
-    <tr><td>950</td><td>940&ndash;1200, 950&ndash;1120</td><td>2</td></tr>
-    <tr><td>1100</td><td>940&ndash;1200, 950&ndash;1120, 1100&ndash;1130</td><td><b>3</b></td></tr>
-    <tr><td>1500</td><td>1500&ndash;1900</td><td>1</td></tr>
-    <tr><td>1800</td><td>1500&ndash;1900, 1800&ndash;2000</td><td>2</td></tr>
+    <tr><th>Clock stopped when this train arrives</th><th>Trains in the station then</th><th>Count</th></tr>
+    <tr><td>the 1st train, at 9:00</td><td>the 1st train</td><td>1</td></tr>
+    <tr><td>the 2nd train, at 9:40</td><td>the 2nd train (the 1st left at 9:10)</td><td>1</td></tr>
+    <tr><td>the 3rd train, at 9:50</td><td>the 2nd and the 3rd</td><td>2</td></tr>
+    <tr><td>the 4th train, at 11:00</td><td>the 2nd, the 3rd and the 4th</td><td><b>3</b></td></tr>
+    <tr><td>the 5th train, at 15:00</td><td>the 5th</td><td>1</td></tr>
+    <tr><td>the 6th train, at 18:00</td><td>the 5th and the 6th</td><td>2</td></tr>
   </table>
   <p>The biggest count is 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> it makes 10<sup>10</sup> checks. At about 10<sup>8</sup> steps a second that is about 100 seconds. It is fine for partial marks on small tests.</p>
+  <p>Too slow for a big station. With 1 lakh trains, each of the 1 lakh arrival moments checks all 1 lakh trains: 10<sup>10</sup> checks.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 100 seconds. It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how many trains are at the station right now? The brute force recounts every train at every arrival.</p>
-  <p>Instead, think of a counter at the gate. It goes up by 1 when a train arrives and down by 1 when a train leaves. If we feed it the events in time order, it always shows the trains present.</p>
-  <ol class="steps">
-    <li>Sort the arrival times. Sort the departure times separately. Now both lists are in time order.</li>
-    <li><code>i</code> is the position of the next arrival, <code>j</code> the position of the next departure. Start with <code>platforms = 0</code> (trains present now) and <code>best = 0</code> (the most we have needed).</li>
-    <li>Compare the next arrival with the next departure. Whichever is earlier happens first.</li>
-    <li>If <code>arrivals[i] &le; departures[j]</code>, a train arrives: add 1 to <code>platforms</code>, move <code>i</code> on, and update <code>best</code>. On a tie the arrival goes first, because the leaving train still holds its platform in that minute.</li>
-    <li>Otherwise a train leaves: subtract 1 from <code>platforms</code> and move <code>j</code> on.</li>
-    <li>Stop when every train has arrived, then print <code>best</code>.</li>
-  </ol>
-  <p>After sorting, <code>arrivals</code> = 900 940 950 1100 1500 1800 and <code>departures</code> = 910 1120 1130 1200 1900 2000.</p>
+  <p>The brute force counts all the trains again at every arrival. The smart idea is to keep one running count and change it only when something happens. Here is how you can discover it on the sample.</p>
+
+  <p><b>Step 1. Write down every event of the day in clock order.</b> An event is a train arriving or a train leaving. The sample has 12 events. Keep a count of the trains in the station:</p>
   <table class="mini">
-    <tr><th>Next arrival</th><th>Next departure</th><th>What happens first</th><th>Trains present (<code>platforms</code>)</th><th><code>best</code></th></tr>
-    <tr><td>900</td><td>910</td><td>900 &le; 910: arrival</td><td>1</td><td>1</td></tr>
-    <tr><td>940</td><td>910</td><td>910 is earlier: departure</td><td>0</td><td>1</td></tr>
-    <tr><td>940</td><td>1120</td><td>arrival</td><td>1</td><td>1</td></tr>
-    <tr><td>950</td><td>1120</td><td>arrival</td><td>2</td><td>2</td></tr>
-    <tr><td>1100</td><td>1120</td><td>arrival</td><td>3</td><td><b>3</b></td></tr>
-    <tr><td>1500</td><td>1120</td><td>departure</td><td>2</td><td>3</td></tr>
-    <tr><td>1500</td><td>1130</td><td>departure</td><td>1</td><td>3</td></tr>
-    <tr><td>1500</td><td>1200</td><td>departure</td><td>0</td><td>3</td></tr>
-    <tr><td>1500</td><td>1900</td><td>arrival</td><td>1</td><td>3</td></tr>
-    <tr><td>1800</td><td>1900</td><td>arrival (the last one)</td><td>2</td><td>3</td></tr>
+    <tr><th>Clock</th><th>Event</th><th>Trains in the station after it</th></tr>
+    <tr><td>9:00</td><td>a train arrives</td><td>1</td></tr>
+    <tr><td>9:10</td><td>a train leaves</td><td>0</td></tr>
+    <tr><td>9:40</td><td>a train arrives</td><td>1</td></tr>
+    <tr><td>9:50</td><td>a train arrives</td><td>2</td></tr>
+    <tr><td>11:00</td><td>a train arrives</td><td><b>3</b></td></tr>
+    <tr><td>11:20</td><td>a train leaves</td><td>2</td></tr>
+    <tr><td>11:30</td><td>a train leaves</td><td>1</td></tr>
+    <tr><td>12:00</td><td>a train leaves</td><td>0</td></tr>
+    <tr><td>15:00</td><td>a train arrives</td><td>1</td></tr>
+    <tr><td>18:00</td><td>a train arrives</td><td>2</td></tr>
+    <tr><td>19:00</td><td>a train leaves</td><td>1</td></tr>
+    <tr><td>20:00</td><td>a train leaves</td><td>0</td></tr>
   </table>
-  <p>Every train has arrived. The answer is <code>best</code> = 3, the same as the brute force.</p>
-  <div class="callout tip"><b>Why can we sort the two lists separately?</b> The counter only needs <b>when</b> a train leaves, not <b>which</b> train it is. At 11:20 one platform becomes free, whoever leaves. So departures can be sorted on their own.</div>
-  <div class="callout note"><b>Why stop once every train has arrived?</b> After the last arrival, only departures are left. They only lower the count, so <code>best</code> cannot grow any more.</div>
+  <p>The highest the count ever reaches is 3, and that is the answer.</p>
+
+  <p><b>Step 2. Notice what the Event column does not say.</b> It never says <b>which</b> train. The count goes up by 1 on any arrival and down by 1 on any departure. Knowing "some train leaves at 11:20" is enough.</p>
+
+  <p><b>Step 3. The rule.</b> So we can sort all the arrival times into one list and all the departure times into another list, and forget which train each time belongs to.</p>
+  <p>Two markers walk the lists: <code>i</code> points at the next arrival we have not handled yet, and <code>j</code> at the next departure we have not handled yet. The next event of the day is the earlier of the two:</p>
+  <div class="formula">next event = an arrival if arrivals[i] &le; departures[j], otherwise a departure</div>
+  <p>It is "&le;", not "&lt;", because of the tie rule. When an arrival and a departure share a minute, the leaving train still holds its platform, so we count the arrival first.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
+  <ol class="steps">
+    <li>Sort <code>arrivals</code>. Sort <code>departures</code> on its own. On the sample: arrivals 900 940 950 1100 1500 1800 and departures 910 1120 1130 1200 1900 2000.</li>
+    <li>Set <code>i = 0</code> and <code>j = 0</code>. Set <code>platforms = 0</code> (trains in the station now) and <code>best = 0</code> (the most trains we have seen in at once).</li>
+    <li>If <code>arrivals[i] &le; departures[j]</code>, a train arrives: add 1 to <code>platforms</code>, move <code>i</code> on by one, and if <code>platforms</code> is now bigger than <code>best</code>, copy it into <code>best</code>.</li>
+    <li>Otherwise a train leaves: take 1 off <code>platforms</code> and move <code>j</code> on by one.</li>
+    <li>Repeat until every train has arrived (<code>i</code> reaches <code>n</code>). Then print <code>best</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>Next arrival</th><th>Next departure</th><th>Which happens first</th><th>Trains in now (<code>platforms</code>)</th><th>Most so far (<code>best</code>)</th></tr>
+    <tr><td>900</td><td>910</td><td>900 is not later than 910: a train arrives</td><td>1</td><td>1</td></tr>
+    <tr><td>940</td><td>910</td><td>910 is earlier: a train leaves</td><td>0</td><td>1</td></tr>
+    <tr><td>940</td><td>1120</td><td>a train arrives</td><td>1</td><td>1</td></tr>
+    <tr><td>950</td><td>1120</td><td>a train arrives</td><td>2</td><td>2</td></tr>
+    <tr><td>1100</td><td>1120</td><td>a train arrives</td><td>3</td><td><b>3</b></td></tr>
+    <tr><td>1500</td><td>1120</td><td>1120 is earlier: a train leaves</td><td>2</td><td>3</td></tr>
+    <tr><td>1500</td><td>1130</td><td>a train leaves</td><td>1</td><td>3</td></tr>
+    <tr><td>1500</td><td>1200</td><td>a train leaves</td><td>0</td><td>3</td></tr>
+    <tr><td>1500</td><td>1900</td><td>a train arrives</td><td>1</td><td>3</td></tr>
+    <tr><td>1800</td><td>1900</td><td>a train arrives (the last arrival)</td><td>2</td><td>3</td></tr>
+  </table>
+  <p>Every train has arrived, so we stop. The answer is <code>best</code> = 3, the same as the brute force.</p>
+  <div class="callout note"><b>Why stop once every train has arrived?</b> After the last arrival, only departures are left. In the sample those are 1900 and 2000. They can only lower the count, so <code>best</code> cannot grow any more.</div>
 </section>
 
 <section class="part">
@@ -107,45 +178,47 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: trains in arrival order, with a min-heap.</b> A min-heap is a box of numbers that always hands back its smallest number first. The heap <code>busy</code> holds the departure times of the trains at the station.</p>
-  <p>When a train arrives, remove every departure earlier than its arrival, then add its own departure. The answer is the biggest size of <code>busy</code>.</p>
+  <p><b>Way 2: trains in arrival order, with a min-heap.</b> A min-heap is a box of numbers that always hands back its smallest number first. Here the box, called <code>busy</code>, holds the departure times of the trains standing in the station.</p>
+  <p>Sort the trains by arrival time, keeping each train's two times together. When a train arrives, take out every departure time earlier than its arrival: those trains have left. Then put in its own departure time.</p>
+  <p>The size of <code>busy</code> is the number of trains in now. The biggest size is the answer.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>Train (arrive, leave)</th><th>Removed</th><th><code>busy</code> after</th><th>Size</th></tr>
-    <tr><td>(900, 910)</td><td>none</td><td>910</td><td>1</td></tr>
-    <tr><td>(940, 1200)</td><td>910</td><td>1200</td><td>1</td></tr>
-    <tr><td>(950, 1120)</td><td>none</td><td>1120, 1200</td><td>2</td></tr>
-    <tr><td>(1100, 1130)</td><td>none</td><td>1120, 1130, 1200</td><td><b>3</b></td></tr>
-    <tr><td>(1500, 1900)</td><td>1120, 1130, 1200</td><td>1900</td><td>1</td></tr>
-    <tr><td>(1800, 2000)</td><td>none</td><td>1900, 2000</td><td>2</td></tr>
+    <tr><th>Train arriving</th><th>Taken out (those trains left)</th><th><code>busy</code> after</th><th>Trains in</th></tr>
+    <tr><td>arrives 900, leaves 910</td><td>nothing</td><td>910</td><td>1</td></tr>
+    <tr><td>arrives 940, leaves 1200</td><td>910</td><td>1200</td><td>1</td></tr>
+    <tr><td>arrives 950, leaves 1120</td><td>nothing</td><td>1120, 1200</td><td>2</td></tr>
+    <tr><td>arrives 1100, leaves 1130</td><td>nothing</td><td>1120, 1130, 1200</td><td><b>3</b></td></tr>
+    <tr><td>arrives 1500, leaves 1900</td><td>1120, 1130, 1200</td><td>1900</td><td>1</td></tr>
+    <tr><td>arrives 1800, leaves 2000</td><td>nothing</td><td>1900, 2000</td><td>2</td></tr>
   </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: one box per minute (a difference array).</b> Make a list <code>change</code> with 2361 boxes, one per HHMM time. For each train, add 1 at its arrival time and subtract 1 one minute after its departure.</p>
-  <p>Then walk the day from 0 to 2359, keeping a running total. The total at each time is the number of trains present.</p>
+  <p><b>Way 3: one box for every minute of the day (advanced, optional).</b> HHMM times are small numbers, at most 2359. So make a list <code>change</code> with one box per time, all starting at 0.</p>
+  <p>For each train, add 1 in the box of its arrival time. Subtract 1 in the box one minute after its departure, because it still holds the platform in its departure minute.</p>
+  <p>Then walk the day from 0 to 2359 with a running total. The total at each time is the number of trains in. This is called a difference array.</p>
   <p class="cx"><span>Time: O(n + 2360)</span><span>Space: O(2360)</span></p>
   <table class="mini">
     <tr><th>Time</th><td>900</td><td>911</td><td>940</td><td>950</td><td>1100</td><td>1121</td><td>1131</td><td>1201</td></tr>
-    <tr><th><code>change[time]</code></th><td>+1</td><td>&minus;1</td><td>+1</td><td>+1</td><td>+1</td><td>&minus;1</td><td>&minus;1</td><td>&minus;1</td></tr>
+    <tr><th><code>change</code> at that time</th><td>+1</td><td>&minus;1</td><td>+1</td><td>+1</td><td>+1</td><td>&minus;1</td><td>&minus;1</td><td>&minus;1</td></tr>
     <tr><th>Running total</th><td>1</td><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>2</td><td>1</td><td>0</td></tr>
   </table>
-  <p>No sorting needed. It works only because the times are small numbers.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Sorting the two lists separately mixes up the trains. Is the answer still right?</b> Yes. The count only needs the event times, as the callout above shows.</p>
-  <p><b>Why <code>&lt;=</code> and not <code>&lt;</code>?</b> Take trains 900&ndash;1000 and 1000&ndash;1100. Both are in at 10:00, so we need 2.</p>
-  <p>With <code>&lt;=</code> the counts go 1, 2. With <code>&lt;</code> the 10:00 departure goes first, so the counts go 1, 0, 1: a wrong answer of 1.</p>
-  <p><b>Do I need to turn 950 into minutes?</b> No. HHMM numbers already compare in time order: 950 &lt; 1120 just as 9:50 is before 11:20.</p>
+  <p><b>Sorting the two lists separately mixes up the trains. Is the answer still right?</b> Yes. After sorting, 1120 sits 2nd in <code>departures</code>, though it belongs to the 3rd train.</p>
+  <p>That does not matter: at 11:20 one platform becomes free, whichever train leaves. The count only needs the times.</p>
+  <p><b>Why "&le;" and not "&lt;"?</b> Take a train from 9:00 to 10:00 and another from 10:00 to 11:00. Both are in at 10:00, so we need 2 platforms.</p>
+  <p>With "&le;" the count goes 1, then 2. With "&lt;" the 10:00 departure is handled first, so the count goes 1, 0, 1, and the wrong answer 1 comes out.</p>
+  <p><b>Do I need to turn 950 into minutes?</b> No. HHMM numbers already compare in clock order: 950 is less than 1120, just as 9:50 is before 11:20.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Using <code>&lt;</code> on ties: trains 900&ndash;1000 and 1000&ndash;1100 give 1 instead of 2.</li>
-    <li>Not sorting the departures: for 900&ndash;1200, 1000&ndash;1030, 1100&ndash;1130 the walk sees 1200 first, thinks nobody has left by 11:00, and prints 3 instead of 2.</li>
-    <li>Overnight trains: a train from 2300 to 0100 leaves &ldquo;before&rdquo; it arrives. This method assumes one day.</li>
+    <li>Using "&lt;" on ties. A train from 9:00 to 10:00 and another from 10:00 to 11:00 then give 1 platform instead of 2.</li>
+    <li>Forgetting to sort the departures. For trains 9:00 to 12:00, 10:00 to 10:30 and 11:00 to 11:30, the walk sees 1200 first, thinks nobody has left by 11:00, and prints 3 instead of 2.</li>
+    <li>Overnight trains. A train from 23:00 to 1:00 seems to leave before it arrives. This method assumes all trains are within one day.</li>
   </ul>
 </section>

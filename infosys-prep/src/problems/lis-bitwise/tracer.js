@@ -13,7 +13,7 @@ TRACE.register('lis-bitwise', {
     const frames = [];
 
     frames.push({
-      note: 'longest[i] will hold the length of the best valid chain that <b>ends</b> at position i. Every number alone is a chain of length 1, so longest starts as all 1s.',
+      note: `We have ${numbers.length} numbers. We want the longest pick, in order, that strictly increases and where every two neighbours left, right pass (left &amp; right) &times; 2 &lt; (left | right). longest[i] will hold the length of the best valid pick that <b>ends</b> at position i. Every number alone is a pick of length 1, so longest starts as all 1s.`,
       arrays: [
         { label: 'numbers', values: [...numbers] },
         { label: 'binary', values: [...binary] },
@@ -42,11 +42,11 @@ TRACE.register('lis-bitwise', {
       if (pick !== -1) longest[i] = longest[pick] + 1;
       const longestCls = Object.assign({}, cls);
       if (pick !== -1) longestCls[pick] = 'ans';
-      let note = `Now i = ${i}, the number ${numbers[i]}. Green earlier numbers may come right before it; red ones may not.`;
+      let note = `Now position ${i}, the number ${numbers[i]}. Which earlier numbers may come right before it? Green ones pass both rules; red ones fail.`;
       const bitReason = reasons.find(reason => reason.includes('doubled'));
       if (reasons.length) note += ` (For example: ${bitReason || reasons[0]}.)`;
-      if (pick !== -1) note += ` The best green one is longest[${pick}] = ${longest[pick]}, so longest[${i}] = ${longest[pick]} + 1 = ${longest[i]}.`;
-      else note += ` No earlier number works, so longest[${i}] stays 1.`;
+      if (pick !== -1) note += ` The longest pick ending at a green number is longest[${pick}] = ${longest[pick]} (at ${numbers[pick]}). Adding ${numbers[i]} to it gives longest[${i}] = ${longest[pick]} + 1 = ${longest[i]}.`;
+      else note += ` No earlier number works, so ${numbers[i]} can only stand alone: longest[${i}] stays 1.`;
       frames.push({
         note,
         arrays: [
@@ -61,7 +61,7 @@ TRACE.register('lis-bitwise', {
     const best = Math.max(...longest);
     const end = longest.indexOf(best);
     frames.push({
-      note: `The largest value in longest is ${best} (the chain ends at position ${end}, the number ${numbers[end]}). That is the answer: max(longest) = ${best}.`,
+      note: `Every position is done. The largest value in longest is <b>${best}</b>: the best pick ends at position ${end}, the number ${numbers[end]}. That is the answer.`,
       done: true,
       result: String(best),
       arrays: [{ label: 'longest', values: [...longest], cls: { [end]: 'ans' } }],
@@ -91,7 +91,7 @@ TRACE.register('lis-bitwise-code', {
     const table = cls => ({ title: 'best[bits] = longest chain ending with this bit length', rowLabels: ['best'], colLabels, cells: [[...best]], cls: cls || {} });
 
     frames.push({
-      note: `The bit length of a number is how many binary digits it has (12 = 1100 has 4). The code keeps one box best[bits] for every bit length. All boxes start at 0. (The code has 64 boxes; only 0 to ${top} are needed for these numbers.)`,
+      note: `Same question, faster: two numbers can be neighbours in a pick exactly when their bit lengths differ, so a valid pick is one whose bit lengths go up. The bit length of a number is how many binary digits it has (12 = 1100 has 4). The code keeps one box best[bits] for every bit length: the longest pick so far ending with that bit length. All boxes start at 0. (The code has 64 boxes; only 0 to ${top} are needed for these numbers.)`,
       arrays: [
         { label: 'numbers', values: [...numbers] },
         { label: 'bits (bit length)', values: [...allBits] }

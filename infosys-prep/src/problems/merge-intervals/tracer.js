@@ -22,7 +22,7 @@ TRACE.register('merge-intervals', {
     const frames = [];
 
     frames.push({
-      note: 'These are the bookings in the order they were written. Each one is a pair: a start time and an end time. First we sort the pairs by start time, so each start keeps its own end.',
+      note: `These are the ${n} hall bookings in the order they were written. Each booking is a pair: when it starts (top row) and when it ends (bottom row). We want to join bookings that overlap or touch into busy blocks. First we sort the pairs by start time, so each start keeps its own end.`,
       arrays: [
         { label: 'start', values: given.map(booking => booking[0]) },
         { label: 'end', values: given.map(booking => booking[1]) }
@@ -30,7 +30,7 @@ TRACE.register('merge-intervals', {
       vars: {}
     });
     frames.push({
-      note: 'Sorted by start time. Now we walk from left to right with a list merged of blocks, empty at first. Each booking either joins the last block in merged or starts a new one.',
+      note: 'Now the bookings are in order of start time. We walk from left to right and build a list called merged of busy blocks, empty at first. Each booking is compared only with the last block in merged: it either joins that block or starts a new one.',
       arrays: [
         { label: 'start', values: [...starts] },
         { label: 'end', values: [...ends] }

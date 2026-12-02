@@ -1,6 +1,6 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> whole numbers, <mark class="clue" data-hint="→ Negatives allowed: extend the block or restart it (Kadane).">some of them negative</mark>. Pick <mark class="clue" data-hint="→ Contiguous block (subarray): track the best block ending at each position.">a <b>block</b> of numbers that sit next to each other</mark>, with at least one number. Such a block is called a <b>subarray</b>.</p>
+  <p>You get <code>n</code> whole numbers in a row, <mark class="clue" data-hint="→ Negatives allowed: extend the block or restart it (Kadane).">some of them negative</mark>. Pick <mark class="clue" data-hint="→ Contiguous block (subarray): track the best block ending at each position.">a <b>block</b>: one or more numbers that sit next to each other</mark>. Such a block is also called a <b>subarray</b>.</p>
   <p>Print the largest total any block can have.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), in order.</li>
@@ -15,33 +15,73 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>9</td><td><code>n</code></td><td>9 numbers</td></tr>
-    <tr><td>-2 1 -3 4 -1 2 1 -5 4</td><td><code>numbers</code></td><td>the 9 numbers: <code>numbers[0]</code> is &minus;2, <code>numbers[1]</code> is 1, and so on</td></tr>
+    <tr><td>-2 1 -3 4 -1 2 1 -5 4</td><td><code>numbers</code></td><td>the 9 numbers: position 0 holds &minus;2, position 1 holds 1, and so on</td></tr>
   </table>
   <table class="mini">
     <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
     <tr><th>Number</th><td>&minus;2</td><td>1</td><td>&minus;3</td><td>4</td><td>&minus;1</td><td>2</td><td>1</td><td>&minus;5</td><td>4</td></tr>
   </table>
-  <p class="why"><b>Why 6?</b> The block at positions 3 to 6 adds up to 4 &minus; 1 + 2 + 1 = 6. No other block adds up to more.</p>
+  <p class="why"><b>Why 6?</b> Try a few blocks and add them up:</p>
+  <table class="mini">
+    <tr><th>Block (positions)</th><th>Its numbers</th><th>Total</th></tr>
+    <tr><td>all, 0 to 8</td><td>&minus;2 1 &minus;3 4 &minus;1 2 1 &minus;5 4</td><td>1</td></tr>
+    <tr><td>only 3</td><td>4</td><td>4</td></tr>
+    <tr><td>3 to 6</td><td>4 &minus;1 2 1</td><td><b>6</b></td></tr>
+    <tr><td>3 to 8</td><td>4 &minus;1 2 1 &minus;5 4</td><td>5: the &minus;5 costs more than the last 4 gives back</td></tr>
+    <tr><td>1 to 6</td><td>1 &minus;3 4 &minus;1 2 1</td><td>4: the 1 and &minus;3 together lose 2</td></tr>
+  </table>
+  <p>No block beats 6. Note that 4 + 2 + 1 = 7 is not allowed: it skips the &minus;1 in the middle, so it is not a block.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: every number is negative</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+-3 -1 -2</pre></div>
+      <div><b>Output</b><pre>-1</pre></div>
+    </div>
+    <p>A block must hold at least one number, so we cannot pick "nothing" and print 0. Every longer block adds another negative, so it only gets smaller.</p>
+    <p class="why"><b>Why &minus;1?</b> The best we can do is the single least negative number, the &minus;1 at position 1.</p>
+
+    <p class="ex-title"><b>Example 3: a negative worth keeping</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+5 -2 3 -10 4</pre></div>
+      <div><b>Output</b><pre>6</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Block (positions)</th><th>Its numbers</th><th>Total</th></tr>
+      <tr><td>0 to 2</td><td>5 &minus;2 3</td><td><b>6</b></td></tr>
+      <tr><td>only 0</td><td>5</td><td>5</td></tr>
+      <tr><td>only 4</td><td>4</td><td>4</td></tr>
+      <tr><td>0 to 4</td><td>5 &minus;2 3 &minus;10 4</td><td>0</td></tr>
+    </table>
+    <p class="why"><b>Why 6?</b> The &minus;2 is a small price to reach the 3 behind it: 5 &minus; 2 + 3 = 6. The &minus;10 costs more than anything after it gives back, so the block stops before it.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>A block takes neighbours only. You cannot skip a number in the middle, so 4, 2, 1 (skipping the &minus;1) is not a block.</p>
-  <p>With negatives, adding more numbers does not always help. If the block so far has a total below zero, it only drags the next number down.</p>
-  <p>Example: the block 1, &minus;3 totals &minus;2. Carrying it into the 4 gives 2. Starting fresh at the 4 gives 4, which is better.</p>
+  <p>Before any trick, make sure the block rule is clear. Here are four choices from the sample:</p>
+  <table class="mini">
+    <tr><th>Choice</th><th>A block?</th><th>Why</th></tr>
+    <tr><td>4 &minus;1 2 1 (positions 3 to 6)</td><td>yes</td><td>the numbers sit next to each other</td></tr>
+    <tr><td>4 2 1 (positions 3, 5, 6)</td><td>no</td><td>it skips position 4 in the middle</td></tr>
+    <tr><td>4 (position 3 alone)</td><td>yes</td><td>one number is a block too</td></tr>
+    <tr><td>nothing at all</td><td>no</td><td>a block needs at least one number</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"subarray", "contiguous"</span><span class="tech">best block <i>ending at</i> each position</span></li>
-    <li><span class="clue">"maximum sum", negatives allowed</span><span class="tech">extend or restart (Kadane's method)</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one pass, O(n): <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"subarray", "contiguous"</span><span class="tech">think about the best block that <i>ends</i> at each position</span></li>
+    <li><span class="clue">"maximum sum", negatives allowed</span><span class="tech">at each number, either carry the block on or start a new one (Kadane's method)</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one pass, O(n), reusing the answer from one step back: <a href="#concept-dp">DP</a></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 6?" table did by hand, but for every block.</p>
   <ol class="steps">
     <li>Pick every start position <code>i</code>.</li>
     <li>Move the end position <code>j</code> right from <code>i</code>. Add <code>numbers[j]</code> to <code>total</code>, so <code>total</code> is always the sum of the block from <code>i</code> to <code>j</code>. Adding one number per step is faster than adding up the whole block again.</li>
@@ -53,7 +93,7 @@
     <tr><th><code>numbers[j]</code></th><td>4</td><td>&minus;1</td><td>2</td><td>1</td><td>&minus;5</td><td>4</td></tr>
     <tr><th><code>total</code></th><td>4</td><td>3</td><td>5</td><td><b>6</b></td><td>1</td><td>5</td></tr>
   </table>
-  <p>Total: the best block is 6 (start 3, end 6). No other start does better.</p>
+  <p>The best block is 6 (start 3, end 6). No other start does better.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
   <p>Too slow for the limits: 10<sup>5</sup> numbers give about 5 &times; 10<sup>9</sup> blocks. Java does about 10<sup>8</sup> simple steps a second, so this takes around 50 seconds.</p>
@@ -62,18 +102,41 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> what is the best block that <b>ends</b> at the current number? The brute force rebuilds blocks from every start to answer that.</p>
-  <p>The best block ending at a number is either the number alone, or the best block ending one step earlier plus the number. So one value carried forward is enough.</p>
+  <p>The brute force builds every block from every start. The smart idea asks a smaller question at each position and reuses the last answer. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. For each position, find the best block that ends exactly there.</b> Every block ends somewhere, so the answer is the best of these.</p>
+  <table class="mini">
+    <tr><th>Position</th><th>Number</th><th>Best block ending here</th><th>Its total</th></tr>
+    <tr><td>0</td><td>&minus;2</td><td>&minus;2</td><td>&minus;2</td></tr>
+    <tr><td>1</td><td>1</td><td>1 alone (&minus;2, 1 gives only &minus;1)</td><td>1</td></tr>
+    <tr><td>2</td><td>&minus;3</td><td>1 &minus;3</td><td>&minus;2</td></tr>
+    <tr><td>3</td><td>4</td><td>4 alone (1 &minus;3 4 gives only 2)</td><td>4</td></tr>
+    <tr><td>4</td><td>&minus;1</td><td>4 &minus;1</td><td>3</td></tr>
+    <tr><td>5</td><td>2</td><td>4 &minus;1 2</td><td>5</td></tr>
+    <tr><td>6</td><td>1</td><td>4 &minus;1 2 1</td><td><b>6</b></td></tr>
+    <tr><td>7</td><td>&minus;5</td><td>4 &minus;1 2 1 &minus;5</td><td>1</td></tr>
+    <tr><td>8</td><td>4</td><td>4 &minus;1 2 1 &minus;5 4</td><td>5</td></tr>
+  </table>
+
+  <p><b>Step 2. What we notice.</b> Each row's block is one of two things: the number alone, or the row above's block with this number added on.</p>
+  <p>At position 5, the block above (4 &minus;1, total 3) plus 2 gives 5, which beats 2 alone. At position 3, the block above totals &minus;2. Adding 4 gives only 2, so 4 alone (total 4) wins.</p>
+
+  <p><b>Step 3. The rule.</b> Call the best total of a block ending at the current number <code>ending_here</code> (Java: <code>endingHere</code>). Then:</p>
+  <div class="formula">ending_here = max(number alone, ending_here one step back + number)</div>
+  <p>Why: a block ending here with two or more numbers is some block ending one step back, plus this number. The best such block uses the best block one step back.</p>
+  <p>So the old total is worth carrying only when it is positive. A negative total only drags the new number down.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li><code>ending_here</code> (Java: <code>endingHere</code>) means: the best total of a block that ends at the current number.</li>
-    <li><code>best</code> means: the biggest <code>ending_here</code> seen so far. It is the answer at the end.</li>
-    <li>Start both at the first number, <code>numbers[0]</code>, because a block must hold at least one number.</li>
-    <li>For each next <code>number</code>: extend the old block (<code>ending_here + number</code>) or restart with the number alone. Keep the bigger: <code>ending_here = max(number, ending_here + number)</code>.</li>
+    <li><code>ending_here</code> = the best total of a block that ends at the current number.</li>
+    <li><code>best</code> = the biggest <code>ending_here</code> seen so far. It is the answer at the end.</li>
+    <li>Start both at the first number, because a block must hold at least one number.</li>
+    <li>For each next <code>number</code>: carry the old block on (<code>ending_here + number</code>) or restart with the number alone. Keep the bigger: <code>ending_here = max(number, ending_here + number)</code>.</li>
     <li>Then <code>best = max(best, ending_here)</code>. After the last number, print <code>best</code>.</li>
   </ol>
-  <p>On the sample, both start at <code>numbers[0]</code> = &minus;2:</p>
+  <p>On the sample, both start at the first number, &minus;2:</p>
   <table class="mini">
-    <tr><th>Number</th><th>Extend (<code>ending_here</code> + number)</th><th>Restart (number alone)</th><th><code>ending_here</code></th><th><code>best</code></th></tr>
+    <tr><th>Number</th><th>Carry on (<code>ending_here</code> + number)</th><th>Restart (number alone)</th><th><code>ending_here</code> (the bigger)</th><th><code>best</code></th></tr>
     <tr><td>1</td><td>&minus;2 + 1 = &minus;1</td><td>1</td><td>1 (restart)</td><td>1</td></tr>
     <tr><td>&minus;3</td><td>1 + (&minus;3) = &minus;2</td><td>&minus;3</td><td>&minus;2</td><td>1</td></tr>
     <tr><td>4</td><td>&minus;2 + 4 = 2</td><td>4</td><td>4 (restart)</td><td>4</td></tr>
@@ -86,7 +149,6 @@
   <p>The answer is 6, the same as the brute force.</p>
   <div class="cells"><span>-2</span><span>1</span><span>-3</span><span class="ans">4</span><span class="ans">-1</span><span class="ans">2</span><span class="ans">1</span><span>-5</span><span>4</span></div>
   <div class="cells-cap">The best block, 4 + (&minus;1) + 2 + 1 = 6.</div>
-  <div class="callout tip"><b>Why restart at the 4?</b> Just before it, <code>ending_here</code> = &minus;2 (the block 1, &minus;3). Carrying that block would turn 4 into 2. A negative past only drags you down, so we drop it.</div>
   <div class="callout note"><b>Why print <code>best</code>, not <code>ending_here</code>?</b> At the end <code>ending_here</code> = 5: the best block ending at the last number. The answer 6 ended earlier, at position 6, and <code>best</code> remembers it.</div>
 </section>
 
@@ -102,8 +164,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: prefix sums.</b> <code>prefix</code> = the total of all numbers so far. A block's total = <code>prefix</code> now &minus; the <code>prefix</code> just before the block starts.</p>
-  <p>So the best block ending here is <code>prefix</code> minus the smallest earlier prefix, kept in <code>lowest</code>. It starts at 0, for a block that starts at position 0.</p>
+  <p><b>Way 2: running totals.</b> Let <code>prefix</code> be the total of all numbers from the start up to here. A block's total is <code>prefix</code> now minus the <code>prefix</code> just before the block starts.</p>
+  <p>So the best block ending here is <code>prefix</code> minus the smallest earlier prefix, kept in <code>lowest</code>. <code>lowest</code> starts at 0, which stands for a block that starts at position 0.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Number</th><td>&minus;2</td><td>1</td><td>&minus;3</td><td>4</td><td>&minus;1</td><td>2</td><td>1</td><td>&minus;5</td><td>4</td></tr>
@@ -111,11 +173,11 @@
     <tr><th><code>lowest</code> before it</th><td>0</td><td>&minus;2</td><td>&minus;2</td><td>&minus;4</td><td>&minus;4</td><td>&minus;4</td><td>&minus;4</td><td>&minus;4</td><td>&minus;4</td></tr>
     <tr><th><code>prefix &minus; lowest</code></th><td>&minus;2</td><td>1</td><td>&minus;2</td><td>4</td><td>3</td><td>5</td><td><b>6</b></td><td>1</td><td>5</td></tr>
   </table>
-  <p>Total: the largest value in the last row is 6.</p>
+  <p>The largest value in the last row is 6.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: divide and conquer.</b> Split at the middle position <code>mid</code>. The best block lies wholly in the left half, wholly in the right half, or crosses the middle.</p>
-  <p>A crossing block = the best part ending at <code>mid</code> + the best part starting at <code>mid + 1</code>. Each half is solved the same way.</p>
+  <p><b>Way 3: divide and conquer (advanced, optional).</b> Split at the middle position <code>mid</code>. The best block lies wholly in the left half, wholly in the right half, or crosses the middle.</p>
+  <p>A crossing block = the best part ending at <code>mid</code> + the best part starting just after <code>mid</code>. Each half is solved the same way.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(log n)</span></p>
   <table class="mini">
     <tr><th>Piece</th><th>Numbers</th><th>Best</th></tr>
@@ -128,14 +190,14 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop start at the second number?</b> <code>ending_here</code> and <code>best</code> already hold <code>numbers[0]</code> = &minus;2. So Python loops over <code>numbers[1:]</code> (position 1 onwards) and Java starts at <code>i = 1</code>.</p>
+  <p><b>Why does the loop start at the second number?</b> <code>ending_here</code> and <code>best</code> already hold the first number, &minus;2. So Python loops over <code>numbers[1:]</code> (position 1 onwards) and Java starts at <code>i = 1</code>.</p>
   <p><b>Is this DP?</b> Yes. <code>ending_here</code> is "dp[i] = the best total of a block ending at position i". Each value needs only the one before it, so we keep just one number instead of a table.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>All negative: starting <code>best</code> at 0 prints 0 for <code>-3 -1 -2</code>, but the answer is &minus;1. Start at <code>numbers[0]</code>.</li>
+    <li>All negative: starting <code>best</code> at 0 prints 0 for <code>-3 -1 -2</code>, but the answer is &minus;1. Start at the first number.</li>
     <li>Overflow: four numbers of 10<sup>9</sup> total 4 &times; 10<sup>9</sup>, past the <code>int</code> limit. Use <code>long</code> in Java.</li>
     <li>Skipping numbers: 4 + 2 + 1 = 7 (without the &minus;1) is not allowed, because a block takes neighbours only.</li>
   </ul>

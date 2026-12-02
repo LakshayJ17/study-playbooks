@@ -24,7 +24,7 @@ TRACE.register('kth-largest', {
     }
 
     frames.push({
-      note: `k = ${k}: we want the ${k}${k === 1 ? 'st' : k === 2 ? 'nd' : k === 3 ? 'rd' : 'th'} biggest number. <b>heap</b> will hold the ${k} biggest number${k === 1 ? '' : 's'} seen so far. It is a <b>min-heap</b>: its smallest number is always at the front (heap[0]), ready to be thrown away. The player shows it in sorted order to keep it readable.`,
+      note: `We have ${numbers.length} numbers and k = ${k}. We want the ${k}${k === 1 ? 'st' : k === 2 ? 'nd' : k === 3 ? 'rd' : 'th'} biggest: line the numbers up from biggest to smallest and take place ${k}. We read the numbers once, left to right. <b>heap</b> will hold the ${k} biggest number${k === 1 ? '' : 's'} seen so far. It is a <b>min-heap</b>: its smallest number is always at the front (heap[0]), ready to be thrown away. The player shows it in sorted order to keep it readable.`,
       arrays: [look(-1), heapRow(null)],
       vars: { k, 'len(heap)': 0 }
     });
@@ -33,14 +33,14 @@ TRACE.register('kth-largest', {
       heap.push(number);
       heap.sort((first, second) => first - second);
       frames.push({
-        note: `Position ${i} shows ${number}: push it into the heap. It now holds ${heap.length} number${heap.length === 1 ? '' : 's'}${heap.length > k ? `, one more than k = ${k}.` : (heap.length === k ? `, exactly k = ${k}.` : `, fewer than k = ${k}, so nothing is thrown away yet.`)}`,
+        note: `Position ${i} holds ${number}: push it into the heap. It now holds ${heap.length} number${heap.length === 1 ? '' : 's'}${heap.length > k ? `, one more than k = ${k}.` : (heap.length === k ? `, exactly k = ${k}.` : `, fewer than k = ${k}, so nothing is thrown away yet.`)}`,
         arrays: [look(i), heapRow(heap.indexOf(number))],
         vars: { number, k, 'len(heap)': heap.length }
       });
       if (heap.length > k) {
         const popped = heap.shift();
         frames.push({
-          note: `Too many: pop (take out) the smallest, ${popped}. The other ${k} in the heap are all at least as big, so this ${popped} is not one of the ${k} biggest${popped === number ? ' (here it is the number we just pushed)' : ''}. heap[0] is now ${heap[0]}.`,
+          note: `The heap holds more than ${k}, so we pop (take out) its smallest, ${popped}. The other ${k} in the heap are all at least as big, so this ${popped} is not one of the ${k} biggest${popped === number ? ' (here it is the number we just pushed)' : ''}. heap[0] is now ${heap[0]}.`,
           arrays: [look(i), heapRow(0)],
           vars: { number, k, popped, 'heap[0]': heap[0] }
         });

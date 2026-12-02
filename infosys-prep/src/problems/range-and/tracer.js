@@ -37,14 +37,14 @@ TRACE.register('range-and', {
       };
     }
 
-    frames.push(rows(`Write low and high in binary. Red digits are where they still disagree. Grey digits will be the ones we have chopped off.`, 0));
+    frames.push(rows(`We want the AND of every number from ${lowStart} to ${highStart}. A digit of the answer is 1 only if it is 1 in every one of those numbers, and only the left digits that low and high share never change. So we write low and high in binary and chop digits off the right until they match. Red digits are where low and high still disagree. Grey digits are the ones we have chopped off.`, 0));
 
     while (low < high) {
       const oldLow = low, oldHigh = high;
       low >>= 1;
       high >>= 1;
       shift++;
-      frames.push(rows(`${oldLow} is less than ${oldHigh}, so the range holds an even number, and the last digit of the answer is 0. Chop the last digit off both: low = ${low}, high = ${high}, shift = ${shift}.` +
+      frames.push(rows(`${oldLow} is less than ${oldHigh}, so the range (of what is left) holds at least two numbers in a row. Their last digits differ, so the last digit of the answer is 0. Chop the last digit off both: low = ${oldLow} &gt;&gt; 1 = ${low}, high = ${oldHigh} &gt;&gt; 1 = ${high}, and shift = ${shift} digits chopped.` +
         (low < high ? ' low is still less than high, so we keep going.' : ' Now they are equal. The digits left are the part low and high share.'), shift));
     }
 
@@ -54,8 +54,8 @@ TRACE.register('range-and', {
     for (let pos = 0; pos < width; pos++) answerCls[pos] = pos < width - shift ? 'ans' : 'dim';
     frames.push({
       note: shift === 0
-        ? `low already equals high, so nothing changes. The answer is ${answer}.`
-        : `Put the chopped digits back as ${shift} zero${shift === 1 ? '' : 's'}: ${low} &lt;&lt; ${shift} = ${answer}. In binary that is ${answer.toString(2)}.`,
+        ? `low already equals high, so the range holds one number and nothing is chopped. The answer is that number, ${answer}.`
+        : `low and high are now equal: ${low} is their shared left part. Put the ${shift} chopped digit${shift === 1 ? '' : 's'} back as zeros: ${low} &lt;&lt; ${shift} = <b>${answer}</b>. In binary that is ${answer.toString(2)}.`,
       arrays: [{ label: `low << shift = ${answer}`, values: answerBits, cls: answerCls, idx: false }],
       vars: { low, shift, 'low << shift': answer },
       done: true,

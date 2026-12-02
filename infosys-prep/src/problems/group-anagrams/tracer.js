@@ -20,7 +20,7 @@ TRACE.register('group-anagrams', {
         cls[row + ',' + (groups.get(mark).length - 1)] = 'cur';
       }
       return {
-        title: 'groups: key → the words with that key',
+        title: 'groups: for each key, the words with that key',
         rowLabels: keys,
         colLabels: T.range(width).map(String),
         cells: keys.map(key => { const row = [...groups.get(key)]; while (row.length < width) row.push(''); return row; }),
@@ -29,7 +29,7 @@ TRACE.register('group-anagrams', {
     }
 
     frames.push({
-      note: 'For each word we build its <b>key</b>: the same letters in alphabetical order. Anagrams use the same letters, so they get the same key. The map <b>groups</b> holds, for each key, the list of words with that key. It starts empty.',
+      note: `We have ${words.length} word${words.length === 1 ? '' : 's'}: ${words.join(', ')}. We want to put words that use the same letters, the same number of times (anagrams), into one group. For each word we build its <b>key</b>: its letters in alphabetical order. Anagrams always get the same key. The map <b>groups</b> holds, for each key, the list of words with that key. It starts empty.`,
       arrays: [{ label: 'words', values: [...words] }],
       vars: { groups: '(empty)' }
     });
@@ -43,9 +43,9 @@ TRACE.register('group-anagrams', {
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `Position ${i} shows "${word}". Its letters in alphabetical order read <b>${key}</b>, so key = "${key}". ` +
-          (isNew ? `No group has this key yet, so "${word}" starts a new group. New groups go at the end, so groups stay in the order they started.`
-                 : `The group "${key}" already exists, so "${word}" joins it. The group is now: ${groups.get(key).join(', ')}.`),
+        note: `Word ${i + 1} is "${word}". Its letters in alphabetical order read <b>${key}</b>, so its key is "${key}". ` +
+          (isNew ? `No group has this key yet, so "${word}" starts a new group. New groups go at the end of the map, so the groups stay in the order they started.`
+                 : `A group with the key "${key}" already exists, so "${word}" is an anagram of the words in it and joins it. That group is now: ${groups.get(key).join(', ')}.`),
         arrays: [{ label: 'words', values: [...words], cls, ptrs: { [i]: 'word' } }],
         table: table(key),
         vars: { word, key, 'groups so far': groups.size }
@@ -54,7 +54,7 @@ TRACE.register('group-anagrams', {
 
     const lines = [...groups.values()].map(g => g.join(' '));
     frames.push({
-      note: `Every word has been placed. Print one group per line, in the order the groups started: ${lines.map(l => '<b>' + l + '</b>').join(' / ')}.`,
+      note: `Every word now has a group. We print one group per line, in the order the groups started: ${lines.map(l => '<b>' + l + '</b>').join(', then ')}.`,
       arrays: [{ label: 'words', values: [...words], cls: Object.fromEntries(words.map((_, j) => [j, 'dim'])) }],
       table: table(null),
       vars: { groups: groups.size },

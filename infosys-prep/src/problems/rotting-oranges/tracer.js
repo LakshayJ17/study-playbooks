@@ -16,6 +16,7 @@ TRACE.register('rotting-oranges', {
     const steps = [[-1, 0], [1, 0], [0, -1], [0, 1]];   // up, down, left, right
     const frames = [];
     const name = ([row, col]) => `(${row}, ${col})`;
+    const place = ([row, col]) => `row ${row}, column ${col}`;
 
     function table(cur, queue, stuck) {
       const cls = {};
@@ -44,8 +45,9 @@ TRACE.register('rotting-oranges', {
     }
     const startRotten = queue.length;
     frames.push({
-      note: `Scan the grid once. Every rotten orange (2) goes into the queue now (teal): ${queue.length ? queue.map(name).join(', ') : 'there are none'}. ` +
-        `They all start spreading together: many starting points, or "multi-source". Count the fresh oranges (1): fresh = <b>${fresh}</b>.`,
+      note: `The crate has ${rows} row${rows === 1 ? '' : 's'} and ${cols} column${cols === 1 ? '' : 's'}: 0 is an empty spot, 1 a fresh orange, 2 a rotten one. Every minute, each rotten orange rots the fresh oranges up, down, left and right of it, and we want the fewest minutes until none is fresh. ` +
+        `Scan the grid once. Every rotten orange goes into the queue now (teal): ${queue.length ? queue.map(place).join('; ') : 'there are none'}. ` +
+        `They all start spreading together. Count the fresh oranges: fresh = <b>${fresh}</b>.`,
       table: table(null, queue),
       arrays: [queueArr(queue)],
       vars: { rows, cols, minutes: 0, fresh }
@@ -56,7 +58,7 @@ TRACE.register('rotting-oranges', {
       minutes++;
       const size = queue.length;
       frames.push({
-        note: `<b>Minute ${minutes} begins</b> (minutes = ${minutes}). The queue holds len(queue) = ${size} rotten orange${size === 1 ? '' : 's'}. Only ${size === 1 ? 'this one spreads' : `these ${size} spread`} in this minute; oranges that rot now must wait for the next minute.`,
+        note: `<b>Minute ${minutes} begins</b> (minutes = ${minutes}). The queue holds len(queue) = ${size} rotten orange${size === 1 ? '' : 's'}: the one${size === 1 ? '' : 's'} that rotted most recently. Only ${size === 1 ? 'this one spreads' : `these ${size} spread`} in this minute; oranges that rot now must wait for the next minute.`,
         table: table(null, queue),
         arrays: [queueArr(queue)],
         vars: { minutes, fresh, 'len(queue)': size }
@@ -64,7 +66,7 @@ TRACE.register('rotting-oranges', {
       for (let s = 0; s < size; s++) {
         const cell = queue.shift();
         const [row, col] = cell;
-        const rotted = [];
+        const rotted = [], rottedPlaces = [];
         for (const [stepRow, stepCol] of steps) {
           const nearRow = row + stepRow, nearCol = col + stepCol;
           if (nearRow >= 0 && nearRow < rows && nearCol >= 0 && nearCol < cols && grid[nearRow][nearCol] === 1) {
@@ -72,13 +74,14 @@ TRACE.register('rotting-oranges', {
             fresh--;
             queue.push([nearRow, nearCol]);
             rotted.push(name([nearRow, nearCol]));
+            rottedPlaces.push(place([nearRow, nearCol]));
           }
         }
         frames.push({
-          note: `Take (row, col) = ${name(cell)} from the front (amber) and look up, down, left and right. ` +
+          note: `Take the rotten orange at ${place(cell)} from the front of the queue (amber) and look up, down, left and right. ` +
             (rotted.length
-              ? `Fresh orange${rotted.length === 1 ? '' : 's'} at ${rotted.join(', ')}: ${rotted.length === 1 ? 'it rots' : 'they rot'} now (1 becomes 2) and ${rotted.length === 1 ? 'joins' : 'join'} the back of the queue. fresh = ${fresh}.`
-              : 'No fresh orange next to it, so nothing new rots.'),
+              ? `${rotted.length === 1 ? 'A fresh orange touches it' : rotted.length + ' fresh oranges touch it'}, at ${rottedPlaces.join('; ')}. ${rotted.length === 1 ? 'It rots' : 'They rot'} now (1 becomes 2) and ${rotted.length === 1 ? 'joins' : 'join'} the back of the queue. fresh = ${fresh}.`
+              : 'No fresh orange touches it, so nothing new rots.'),
           table: table(cell, queue),
           arrays: [queueArr(queue)],
           vars: { minutes, fresh }

@@ -13,76 +13,119 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>A man, a plan, a canal: Panama</td><td><code>line</code></td><td>the whole line, with its spaces, commas and colon</td></tr>
   </table>
-  <p class="why"><b>Why YES?</b> Keep only the letters, in lower case: <code>amanaplanacanalpanama</code>. It reads the same backwards. By contrast, <code>race a car</code> gives raceacar, which is NO.</p>
+  <p class="why"><b>Why YES?</b> Follow the two rules, then read the result backwards:</p>
+  <table class="mini">
+    <tr><th>What we do</th><th>Result</th></tr>
+    <tr><td>Keep only the letters and digits (drop the spaces, commas and colon)</td><td>AmanaplanacanalPanama</td></tr>
+    <tr><td>Make every letter small, so A and a count as the same</td><td>amanaplanacanalpanama</td></tr>
+    <tr><td>Read it from the last letter to the first</td><td>amanaplanacanalpanama</td></tr>
+  </table>
+  <p>Both readings are exactly the same, so the answer is YES.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: almost, but not quite</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>race a car</pre></div>
+      <div><b>Output</b><pre>NO</pre></div>
+    </div>
+    <p>Keeping only the letters gives raceacar. Read backwards, it is racaecar.</p>
+    <p>Compare from the outside in: the 1st and last letters are r and r, then a and a, then c and c. The 4th letter is e, but the 4th from the end is a.</p>
+    <p class="why"><b>Why NO?</b> One pair differs (e and a), so the line does not read the same both ways.</p>
+
+    <p class="ex-title"><b>Example 3: digits count too</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>0P</pre></div>
+      <div><b>Output</b><pre>NO</pre></div>
+    </div>
+    <p>The digit 0 is kept, just like a letter. So the cleaned text is 0p, and backwards it is p0.</p>
+    <p class="why"><b>Why NO?</b> 0 and p are different characters. If you wrongly dropped the digit, only p would be left, and you would print YES.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>We call a letter or a digit a <b>real character</b>. Everything else (spaces, commas, ! and so on) is ignored. One small example of each rule:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>reads the same both ways</td><td>the 1st real character equals the last, the 2nd equals the second last, and so on</td></tr>
-    <tr><td>ignore case</td><td>lower-case both characters before comparing</td></tr>
-    <tr><td>ignore spaces and signs</td><td>skip any character that is not a letter or a digit</td></tr>
+    <tr><th>Rule</th><th>Line</th><th>Real characters, in small letters</th><th>Answer</th></tr>
+    <tr><td>reads the same both ways</td><td>noon</td><td>noon: 1st and 4th are n, 2nd and 3rd are o</td><td>YES</td></tr>
+    <tr><td>ignore case</td><td>Noon</td><td>noon</td><td>YES</td></tr>
+    <tr><td>ignore spaces and signs</td><td>no, on!</td><td>noon</td><td>YES</td></tr>
+    <tr><td>digits are real characters</td><td>1a2</td><td>1a2: 1 and 2 differ</td><td>NO</td></tr>
   </table>
-  <p>"Real character" here means a letter or a digit.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"reads the same backward"</span><span class="tech">one position at each end (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
-    <li><span class="clue">"ignore spaces and punctuation"</span><span class="tech">skip that character, on one side only</span></li>
+    <li><span class="clue">"reads the same backwards"</span><span class="tech">compare one position at each end, moving inwards (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"ignore spaces and signs"</span><span class="tech">step over that character, on its own side only</span></li>
     <li><span class="clue">"without extra memory"</span><span class="tech">work on the line itself, no cleaned copy</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan follows the "Why YES?" table: clean the line, then compare its ends again and again.</p>
   <ol class="steps">
-    <li>Build <code>cleaned</code>: only the letters and digits, in lower case.</li>
+    <li>Build <code>cleaned</code>: only the letters and digits, in small letters.</li>
     <li>While <code>cleaned</code> has 2 or more characters, compare its first and last.</li>
     <li>If they differ, the answer is <code>NO</code>.</li>
     <li>If they match, cut both off (this makes a new, shorter copy) and repeat on what is left.</li>
     <li>When 0 or 1 characters are left, nothing can break the mirror: <code>YES</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>cleaned</code> (from <code>race a car</code>)</th><th>First, last</th><th>Result</th></tr>
-    <tr><td>raceacar</td><td>r, r</td><td>match: cut both</td></tr>
-    <tr><td>aceaca</td><td>a, a</td><td>match: cut both</td></tr>
-    <tr><td>ceac</td><td>c, c</td><td>match: cut both</td></tr>
-    <tr><td>ea</td><td>e, a</td><td><b>differ: NO</b></td></tr>
+    <tr><th><code>cleaned</code> (from <code>race a car</code>)</th><th>First and last</th><th>Result</th></tr>
+    <tr><td>raceacar</td><td>r and r</td><td>match: cut both</td></tr>
+    <tr><td>aceaca</td><td>a and a</td><td>match: cut both</td></tr>
+    <tr><td>ceac</td><td>c and c</td><td>match: cut both</td></tr>
+    <tr><td>ea</td><td>e and a</td><td><b>they differ: NO</b></td></tr>
   </table>
   <p>On the sample, every cut matches until one character (c) is left, so it prints YES.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(n)</span></p>
-  <p>Wasteful: each cut copies what is left. For 10<sup>5</sup> characters that is about 2.5 &times; 10<sup>9</sup> character copies, around 25 seconds at 10<sup>8</sup> steps a second.</p>
+  <p>Wasteful: each cut copies everything that is left. For 1 lakh characters, that is about 2.5 &times; 10<sup>9</sup> character copies.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 25 seconds.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> we never need a cleaned copy. Two positions, one at each end, can walk towards each other on the line itself, stepping over spaces and signs as they go.</p>
+  <p>The brute force builds a cleaned copy and then copies it again on every cut. Here is how to check the original line directly, discovered from the sample.</p>
+
+  <p><b>Step 1. Look at which characters get compared.</b> In the cleaned text, the 1st real character is compared with the last, the 2nd with the second last, and so on. Where do they sit in the original line?</p>
+  <table class="mini">
+    <tr><th>Pair</th><th>From the left</th><th>From the right</th></tr>
+    <tr><td>1st</td><td>A at position 0</td><td>a at position 29 (the last)</td></tr>
+    <tr><td>2nd</td><td>m at position 2 (position 1 is a space)</td><td>m at position 28</td></tr>
+    <tr><td>3rd</td><td>a at position 3</td><td>a at position 27</td></tr>
+  </table>
+
+  <p><b>Step 2. Notice what the skipping does.</b> To reach the 2nd real character on the left, we just step over the space at position 1.</p>
+  <p>The right side does not move then: its m at position 28 is still waiting for its partner.</p>
+  <p>So we can walk on the line itself, with one position coming in from each end, and never build a copy.</p>
+
+  <p><b>Step 3. The rule.</b> Keep two positions, <code>left</code> and <code>right</code>. If one of them is on a space or sign, move only that one. If both are on real characters, compare them in small letters. Stop when they meet.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Put <code>left</code> on position 0 and <code>right</code> on position <code>len(line) &minus; 1</code> (29 on the sample).</li>
-    <li>While <code>left &lt; right</code>: if the character at <code>left</code> is not a letter or digit, move only <code>left</code> one step right.</li>
+    <li>While <code>left</code> is less than <code>right</code>: if the character at <code>left</code> is not a letter or digit, move only <code>left</code> one step right.</li>
     <li>Else, if the character at <code>right</code> is not a letter or digit, move only <code>right</code> one step left.</li>
-    <li>Else both are real characters. Lower-case them and compare. If they differ, the answer is <code>NO</code>: stop.</li>
-    <li>If they are the same, move both inwards.</li>
+    <li>Else both are real characters. Make them small and compare. If they differ, the answer is <code>NO</code>: stop. If they are the same, move both inwards.</li>
     <li>If the loop ends without a difference, every pair matched: print <code>YES</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Step</th><th><code>left</code></th><th><code>right</code></th><th>What happens</th></tr>
-    <tr><td>1</td><td>0 (A)</td><td>29 (a)</td><td>both letters; 'a' = 'a': match, move both</td></tr>
-    <tr><td>2</td><td>1 (space)</td><td>28 (m)</td><td>a space on the left: only <code>left</code> moves</td></tr>
-    <tr><td>3 to 5</td><td>2 to 4 (m, a, n)</td><td>28 to 26 (m, a, n)</td><td>three matches</td></tr>
-    <tr><td>6 to 18</td><td></td><td></td><td>the same pattern: skip signs, compare letters</td></tr>
-    <tr><td>19</td><td>16 (space)</td><td>17 (c)</td><td><code>left</code> skips to 17 = <code>right</code>: the loop stops</td></tr>
+    <tr><th>Step</th><th><code>left</code> is on</th><th><code>right</code> is on</th><th>What happens</th></tr>
+    <tr><td>1</td><td>position 0 (A)</td><td>position 29 (a)</td><td>both letters; a and a match, so both move in</td></tr>
+    <tr><td>2</td><td>position 1 (a space)</td><td>position 28 (m)</td><td>a space on the left, so only <code>left</code> moves</td></tr>
+    <tr><td>3 to 5</td><td>positions 2 to 4 (m, a, n)</td><td>positions 28 to 26 (m, a, n)</td><td>three matches</td></tr>
+    <tr><td>6 to 18</td><td></td><td></td><td>the same pattern: step over signs, compare letters</td></tr>
+    <tr><td>19</td><td>position 16 (a space)</td><td>position 17 (c)</td><td><code>left</code> steps to 17, where <code>right</code> is, so the loop stops</td></tr>
   </table>
   <p>No pair differed, so it prints YES, the same as the brute force.</p>
   <ul>
-    <li>Python: <code>isalnum()</code> tests "letter or digit"; <code>lower()</code> makes lower case.</li>
+    <li>Python: <code>isalnum()</code> tests "letter or digit"; <code>lower()</code> makes a letter small.</li>
     <li>Java: <code>Character.isLetterOrDigit(...)</code> and <code>Character.toLowerCase(...)</code>.</li>
   </ul>
-  <div class="callout tip"><b>Why skip on one side only?</b> At step 2, position 1 is a space but position 28 is m. Moving both would throw away the m before it meets its partner at position 2.</div>
+  <div class="callout tip"><b>Why step over on one side only?</b> At step 2, position 1 is a space but position 28 is m. Moving both would throw away the m before it meets its partner at position 2.</div>
 </section>
 
 <section class="part">
@@ -97,7 +140,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: clean first, then compare with the reverse.</b> Keep the letters and digits in lower case as <code>forward</code>, reverse it into <code>backward</code>, and compare the two.</p>
+  <p><b>Way 2: clean first, then compare with the reverse.</b> Keep the letters and digits in small letters as <code>forward</code>. Reverse it into <code>backward</code> (last character first), and compare the two.</p>
+  <p>It is short to write, but it needs two extra copies of the line.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Step</th><th>Value on the sample</th></tr>
@@ -110,17 +154,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>left &lt; right</code> and not <code>left &lt;= right</code>?</b> When <code>left</code> = <code>right</code>, both point at the same middle character. It always equals itself, so there is nothing to check.</p>
-  <p><b>What happens with <code>!!</code>?</b> <code>left</code> skips the first ! and reaches 1 = <code>right</code>. The loop ends with no comparison, so it prints YES.</p>
-  <p><b>Why is <code>0P</code> a NO?</b> Digits count too. 0 and p differ, even after lower-casing.</p>
+  <p><b>Why "while <code>left</code> is less than <code>right</code>", and not "at most"?</b> When <code>left</code> equals <code>right</code>, both point at the same middle character. It always matches itself, so there is nothing to check.</p>
+  <p><b>What happens with <code>!!</code>?</b> <code>left</code> steps over the first ! and reaches position 1, where <code>right</code> is. The loop ends with no comparison, so it prints YES.</p>
+  <p><b>Why is <code>0P</code> a NO?</b> Digits count too. 0 and p differ, even after making the P small.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Forgetting case: 'A' and 'a' are different characters. Lower-case both sides.</li>
-    <li>Dropping digits: <code>0P</code> must be NO. Use <code>isalnum()</code> / <code>isLetterOrDigit()</code>.</li>
-    <li>Reading one word: Java's <code>sc.next()</code> reads only <code>A</code>. Read the whole line.</li>
-    <li>Skipping on both sides at once: move only the side that is on a space or sign.</li>
+    <li>Forgetting case: 'A' and 'a' are different characters to the computer. Make both sides small.</li>
+    <li>Dropping digits: <code>0P</code> must be NO. Use <code>isalnum()</code> or <code>isLetterOrDigit()</code>.</li>
+    <li>Reading one word: Java's <code>sc.next()</code> reads only <code>A</code>. Read the whole line with <code>nextLine()</code>.</li>
+    <li>Stepping over on both sides at once: move only the side that is on a space or sign.</li>
   </ul>
 </section>

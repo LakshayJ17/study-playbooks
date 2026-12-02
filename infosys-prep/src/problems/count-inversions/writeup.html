@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a list of <code>numbers</code>. <mark class="clue" data-hint="→ Pairs where the bigger comes first: count them while merge sorting.">Count the pairs of positions <code>i &lt; j</code> where <code>numbers[i] &gt; numbers[j]</code></mark>: a bigger number stands before a smaller one.</p>
-  <p>Such a pair is called an <b>inversion</b>. Equal numbers do not count.</p>
+  <p>You get a list of <code>numbers</code>. <mark class="clue" data-hint="→ Pairs where the bigger comes first: count them while merge sorting.">Count the pairs where a <b>bigger number stands before a smaller one</b></mark>. Such a pair is called an <b>inversion</b>.</p>
+  <p>For example, in 5 3 2 4 1, the 5 (at position 0) and the 3 (at position 1) make an inversion. Two equal numbers never make an inversion.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers (the list <code>numbers</code>), in their given order. <mark class="clue" data-hint="→ 1 lakh numbers: all pairs is too slow; aim for n log n.">1 &le; n &le; 10<sup>5</sup></mark>, each number from 1 to 10<sup>9</sup>.</li>
     <li><b>Output:</b> how many inversions there are.</li>
@@ -14,35 +14,77 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>5</td><td><code>n</code></td><td>5 numbers</td></tr>
-    <tr><td>5 3 2 4 1</td><td><code>numbers</code></td><td><code>numbers[0]</code> is 5, <code>numbers[1]</code> is 3, and so on</td></tr>
+    <tr><td>5 3 2 4 1</td><td><code>numbers</code></td><td>position 0 holds 5, position 1 holds 3, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 8?</b> 5 is bigger than all 4 numbers after it. 3 is bigger than 2 and 1. 2 is bigger than 1, and 4 is bigger than 1. 4 + 2 + 1 + 1 = 8.</p>
+  <p class="why"><b>Why 8?</b> Take each number in turn and look at the numbers <b>after</b> it. Every smaller one makes an inversion with it:</p>
+  <table class="mini">
+    <tr><th>The number</th><th>Numbers after it</th><th>The smaller ones</th><th>Inversions</th></tr>
+    <tr><td>5 (position 0)</td><td>3, 2, 4, 1</td><td>3, 2, 4, 1</td><td>4</td></tr>
+    <tr><td>3 (position 1)</td><td>2, 4, 1</td><td>2, 1</td><td>2</td></tr>
+    <tr><td>2 (position 2)</td><td>4, 1</td><td>1</td><td>1</td></tr>
+    <tr><td>4 (position 3)</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>1 (position 4)</td><td>none</td><td>none</td><td>0</td></tr>
+  </table>
+  <p>Adding them up: 4 + 2 + 1 + 1 + 0 = 8 inversions.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: equal numbers do not count</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+3 1 3 1</pre></div>
+      <div><b>Output</b><pre>3</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>The number</th><th>Numbers after it</th><th>The smaller ones</th><th>Inversions</th></tr>
+      <tr><td>3 (position 0)</td><td>1, 3, 1</td><td>the two 1s (the other 3 is equal, not smaller)</td><td>2</td></tr>
+      <tr><td>1 (position 1)</td><td>3, 1</td><td>none (the other 1 is equal)</td><td>0</td></tr>
+      <tr><td>3 (position 2)</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td>1 (position 3)</td><td>none</td><td>none</td><td>0</td></tr>
+    </table>
+    <p class="why"><b>Why 3?</b> 2 + 0 + 1 + 0 = 3. The 3 at position 0 and the 3 at position 2 are equal, so they are not an inversion. The same goes for the two 1s.</p>
+
+    <p class="ex-title"><b>Example 3: a list sorted backwards</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+4 3 2 1</pre></div>
+      <div><b>Output</b><pre>6</pre></div>
+    </div>
+    <ul>
+      <li>The 4 is bigger than all 3 numbers after it: 3 inversions.</li>
+      <li>The 3 is bigger than the 2 and the 1: 2 inversions. The 2 is bigger than the 1: 1 inversion.</li>
+    </ul>
+    <p class="why"><b>Why 6?</b> 3 + 2 + 1 = 6. Here every pair is an inversion, so this is the most 4 numbers can have.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>An inversion is a "wrong pair": a taller student standing in front of a shorter one.</li>
-    <li>A sorted list like 1 2 3 has 0 inversions. A list sorted backwards like 3 2 1 has the most: 3.</li>
-    <li>The count tells how far the list is from being sorted.</li>
-  </ul>
+  <p>Before any trick, see what the count means on a few tiny lists:</p>
+  <table class="mini">
+    <tr><th>List</th><th>The inversions</th><th>Count</th></tr>
+    <tr><td>1 2 3</td><td>none: it is sorted, so no bigger number stands before a smaller one</td><td>0</td></tr>
+    <tr><td>2 1 3</td><td>the 2 before the 1</td><td>1</td></tr>
+    <tr><td>3 2 1</td><td>the 3 before the 2, the 3 before the 1, the 2 before the 1</td><td>3</td></tr>
+    <tr><td>2 2</td><td>none: equal numbers do not count</td><td>0</td></tr>
+  </table>
+  <p>So the count tells how far a list is from being sorted. Think of a line of students: an inversion is a taller student standing in front of a shorter one.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"pairs i &lt; j with a[i] &gt; a[j]"</span><span class="tech">count while merge sorting</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">all pairs is too slow; aim for n log n (<a href="#concept-recursion">Recursion</a>)</span></li>
-    <li><span class="clue">answer can pass 2 &times; 10<sup>9</sup></span><span class="tech"><code>long</code> in Java</span></li>
+    <li><span class="clue">"pairs where the bigger comes first"</span><span class="tech">cut the list in halves; pairs across two sorted halves are quick to count (merge sort)</span></li>
+    <li><span class="clue">up to 1 lakh numbers</span><span class="tech">checking every pair is too slow; aim for n log n (<a href="#concept-recursion">Recursion</a>)</span></li>
+    <li><span class="clue">the count can pass 2 &times; 10<sup>9</sup></span><span class="tech">use <code>long</code> in Java</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why 8?" table did by hand.</p>
   <ol class="steps">
     <li>Set <code>inversions = 0</code>.</li>
-    <li>For every position <code>i</code>, look at every later position <code>j</code>.</li>
-    <li>If <code>numbers[i] &gt; numbers[j]</code>, add 1 to <code>inversions</code>.</li>
+    <li>Take every position <code>i</code>. Then look at every later position <code>j</code> (so <code>j</code> is after <code>i</code>).</li>
+    <li>If <code>numbers[i] &gt; numbers[j]</code>, a bigger number stands first, so add 1 to <code>inversions</code>.</li>
   </ol>
   <table class="mini">
     <tr><th>Position i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
@@ -52,43 +94,69 @@
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> that is about 5 &times; 10<sup>9</sup> checks, around 50 seconds at 10<sup>8</sup> steps a second. Fine for a few thousand numbers (partial marks).</p>
+  <p>Too slow for the limits: 1 lakh numbers make about 5 &times; 10<sup>9</sup> pairs to check. Java does about 10<sup>8</sup> steps a second, so that is around 50 seconds.</p>
+  <p>It still works for a few thousand numbers, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> can we count many inversions in one step? The brute force counts them one pair at a time.</p>
-  <p>If both halves of the list are sorted, we can. When a right-half number is smaller than a left-half number, it is also smaller than every left number after it.</p>
-  <p>Merge sort gives us sorted halves for free. So we count while merge sort joins the halves.</p>
-  <ol class="steps">
-    <li>The function <code>sort_count(numbers, merged, low, high)</code> (Java <code>sortCount</code>) sorts the positions <code>low</code> to <code>high - 1</code> and returns how many inversions are inside them.</li>
-    <li>A part with 0 or 1 numbers has no inversions: return 0.</li>
-    <li>Split at <code>mid = (low + high) // 2</code>. Call the function on each half. Add both answers into <code>inversions</code>. Both halves now come back sorted.</li>
-    <li>Merge the halves: <code>i</code> walks the left half and <code>j</code> walks the right half. The smaller number goes into the helper list <code>merged</code> at position <code>slot</code>.</li>
-    <li>If <code>numbers[i] &lt;= numbers[j]</code>, take the left number. No new inversion.</li>
-    <li>Otherwise take the right number and add <code>mid - i</code>. That is how many left numbers are still waiting, and all of them are bigger.</li>
-    <li>Copy the leftovers, copy <code>merged</code> back into <code>numbers</code>, and return <code>inversions</code>.</li>
-  </ol>
-  <p>Every merge on the sample:</p>
+  <p>The brute force counts inversions one pair at a time. The smart idea is to count many of them in one step. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Cut the list into two halves.</b> Cut 5 3 2 4 1 into a <b>left half</b> 5 3 and a <b>right half</b> 2 4 1. Now each of the 8 inversions is one of three kinds:</p>
   <table class="mini">
-    <tr><th>Left half</th><th>Right half</th><th>Inversions found across them</th><th>Sorted result</th></tr>
-    <tr><td>[5]</td><td>[3]</td><td>1: (5, 3)</td><td>[3, 5]</td></tr>
-    <tr><td>[4]</td><td>[1]</td><td>1: (4, 1)</td><td>[1, 4]</td></tr>
-    <tr><td>[2]</td><td>[1, 4]</td><td>1: (2, 1)</td><td>[1, 2, 4]</td></tr>
-    <tr><td>[3, 5]</td><td>[1, 2, 4]</td><td>5</td><td>[1, 2, 3, 4, 5]</td></tr>
+    <tr><th>Kind</th><th>The inversions of this kind</th><th>How many</th></tr>
+    <tr><td>both numbers in the left half</td><td>5 before 3</td><td>1</td></tr>
+    <tr><td>both numbers in the right half</td><td>2 before 1, 4 before 1</td><td>2</td></tr>
+    <tr><td>one number in each half (a <b>crossing pair</b>)</td><td>5 before 2, 5 before 4, 5 before 1, 3 before 2, 3 before 1</td><td>5</td></tr>
+  </table>
+  <p>1 + 2 + 5 = 8, the answer.</p>
+
+  <p><b>Step 2. What you notice about the crossing pairs.</b> Every left-half number stands before every right-half number. So a crossing pair is an inversion just when the left number is bigger.</p>
+  <p>The order <b>inside</b> each half does not matter for crossing pairs.</p>
+  <p>So we may sort each half first: 3 5 and 1 2 4. Now crossing pairs are quick to count. Take the right-half numbers from smallest up, and ask how many left-half numbers are bigger:</p>
+  <table class="mini">
+    <tr><th>Right-half number</th><th>Left-half numbers bigger than it</th><th>Crossing pairs</th></tr>
+    <tr><td>1</td><td>3 and 5</td><td>2</td></tr>
+    <tr><td>2</td><td>3 and 5</td><td>2</td></tr>
+    <tr><td>4</td><td>only 5</td><td>1</td></tr>
+  </table>
+  <p>2 + 2 + 1 = 5 crossing pairs, found without checking pairs one by one. Because the left half is sorted, the bigger ones are always the last few, so we only need to count them.</p>
+
+  <p><b>Step 3. The rule.</b> For any list:</p>
+  <div class="formula">inversions = inversions inside the left half + inversions inside the right half + crossing pairs</div>
+  <p>The two "inside" counts are the same question on a shorter list. So we cut each half again, and again, until a part has just one number. One number alone has 0 inversions.</p>
+
+  <p><b>Step 4. Do it with merge sort.</b> <b>Merge sort</b> sorts a list exactly like this: cut it in half, sort each half the same way, then <b>merge</b> the two sorted halves into one sorted list.</p>
+  <p>To merge, keep taking the smaller of the two front numbers. Each time a right-half number is taken first, the left-half numbers still waiting are all bigger than it. So add how many are waiting.</p>
+  <ol class="steps">
+    <li>The function <code>sort_count(numbers, merged, low, high)</code> (Java: <code>sortCount</code>) sorts the part of the list from position <code>low</code> up to position <code>high - 1</code>. It returns how many inversions are inside that part.</li>
+    <li>A part with 0 or 1 numbers has no inversions: return 0.</li>
+    <li>Cut at <code>mid = (low + high) // 2</code>. Call the function on each half, and add both answers into <code>inversions</code>. Both halves now come back sorted.</li>
+    <li>Merge: <code>i</code> walks the left half (positions <code>low</code> to <code>mid - 1</code>) and <code>j</code> walks the right half. The smaller number goes into a helper list <code>merged</code>, at position <code>slot</code>.</li>
+    <li>If <code>numbers[i] &lt;= numbers[j]</code>, take the left number. It makes no new inversion.</li>
+    <li>Otherwise take the right number and add <code>mid - i</code>. That is how many left numbers are still waiting (positions <code>i</code> to <code>mid - 1</code>), and all of them are bigger.</li>
+    <li>Copy any numbers left over, copy <code>merged</code> back into <code>numbers</code>, and return <code>inversions</code>.</li>
+  </ol>
+  <p>The code cuts the sample at position 2: the left half is 5 3 and the right half is 2 4 1. Here is every merge it does:</p>
+  <table class="mini">
+    <tr><th>Left half (sorted)</th><th>Right half (sorted)</th><th>Crossing pairs found</th><th>Merged result</th></tr>
+    <tr><td>5</td><td>3</td><td>1: the 5 before the 3</td><td>3 5</td></tr>
+    <tr><td>4</td><td>1</td><td>1: the 4 before the 1</td><td>1 4</td></tr>
+    <tr><td>2</td><td>1 4</td><td>1: the 2 before the 1</td><td>1 2 4</td></tr>
+    <tr><td>3 5</td><td>1 2 4</td><td>5</td><td>1 2 3 4 5</td></tr>
   </table>
   <p>Inside the last merge (<code>low = 0</code>, <code>mid = 2</code>, <code>high = 5</code>):</p>
   <table class="mini">
-    <tr><th>Number taken</th><th>Left numbers still waiting</th><th>Added (mid &minus; i)</th><th>Added so far</th></tr>
-    <tr><td>1 (from the right)</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>2</td></tr>
-    <tr><td>2 (from the right)</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>4</td></tr>
-    <tr><td>3 (from the left)</td><td>5</td><td>0</td><td>4</td></tr>
-    <tr><td>4 (from the right)</td><td>5</td><td>2 &minus; 1 = 1</td><td>5</td></tr>
-    <tr><td>5 (from the left)</td><td>none</td><td>0</td><td>5</td></tr>
+    <tr><th>Number taken next</th><th>Left numbers still waiting</th><th>Added (<code>mid - i</code>)</th><th>Added so far</th></tr>
+    <tr><td>1, from the right half</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>2</td></tr>
+    <tr><td>2, from the right half</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>4</td></tr>
+    <tr><td>3, from the left half</td><td>5</td><td>nothing: a left number makes no new pair</td><td>4</td></tr>
+    <tr><td>4, from the right half</td><td>5</td><td>2 &minus; 1 = 1</td><td>5</td></tr>
+    <tr><td>5, from the left half</td><td>none</td><td>nothing</td><td>5</td></tr>
   </table>
-  <p>Total: 1 + 1 + 1 + 5 = 8, the sample output.</p>
-  <div class="callout tip"><b>Why add <code>mid - i</code>, not just 1?</b> When 1 jumps ahead of the waiting 3 and 5, both are bigger than 1. Adding only 1 would miss the pair (5, 1).</div>
-  <div class="callout note"><b>Why is each pair counted once?</b> Two numbers start in the same part and are split apart at exactly one merge. That is the only merge where one is on the left and the other on the right.</div>
+  <p>Total: 1 + 1 + 1 + 5 = 8, the same as the brute force.</p>
+  <div class="callout tip"><b>Why add <code>mid - i</code>, not just 1?</b> When the 1 is taken ahead of the waiting 3 and 5, both are bigger than 1. Adding only 1 would miss one of the two pairs.</div>
+  <div class="callout note"><b>Why is each pair counted only once?</b> Two numbers start in the same part and are cut apart exactly once. Only that one merge sees them in different halves, so only it counts their pair.</div>
 </section>
 
 <section class="part">
@@ -103,8 +171,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk left to right with a counting tree.</b> A Fenwick tree is a list that can answer "how many earlier numbers are at most this one?" in about 17 steps.</p>
-  <p>At position <code>i</code> there are <code>i</code> earlier numbers. Those not bigger are <code>not_bigger</code> (Java <code>notBigger</code>). The other <code>i - not_bigger</code> are inversions.</p>
+  <p><b>Way 2: a counting tree (advanced, optional).</b> Walk from left to right. A <b>Fenwick tree</b> is a special list that answers "how many numbers seen so far are at most this one?" in about 17 steps.</p>
+  <p>At position <code>i</code>, <code>i</code> numbers came earlier. Those not bigger are <code>not_bigger</code> (Java: <code>notBigger</code>). The other <code>i - not_bigger</code> are bigger, so they are inversions.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Position i</th><th>Number</th><th>Earlier, not bigger</th><th>Earlier, bigger (i &minus; not_bigger)</th><th>Inversions</th></tr>
@@ -119,16 +187,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>numbers[i] &lt;= numbers[j]</code>, not <code>&lt;</code>?</b> On a tie the left number goes first and nothing is counted. For 2 2, equal numbers are not an inversion, so the answer must be 0.</p>
-  <p><b>Why copy <code>merged</code> back into <code>numbers</code>?</b> The merge one level up needs sorted halves. Without the copy it would see [5, 3] instead of [3, 5] and count wrongly.</p>
+  <p><b>Why <code>numbers[i] &lt;= numbers[j]</code>, not <code>&lt;</code>?</b> On a tie, the left number goes first and nothing is counted. For the list 2 2, equal numbers are not an inversion, so the answer must be 0.</p>
+  <p><b>Why copy <code>merged</code> back into <code>numbers</code>?</b> The merge one level up needs sorted halves. Without the copy, it would see 5 3 instead of 3 5 and count wrongly.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Counting equal numbers.</b> Use <code>&lt;=</code> in the merge, so 7 7 gives 0.</li>
-    <li><b>Overflow.</b> 70,000 falling numbers give 2,449,965,000 inversions: use <code>long</code> in Java.</li>
-    <li><b>Wrong count.</b> The waiting left numbers sit at positions <code>i</code> to <code>mid - 1</code>: <code>mid - i</code> of them, not <code>mid - i + 1</code>.</li>
-    <li><b>A new list at every merge.</b> Slow; one shared <code>merged</code> list of size <code>n</code> is enough.</li>
+    <li>Counting equal numbers. Use <code>&lt;=</code> in the merge, so the list 7 7 gives 0.</li>
+    <li>Using <code>int</code> in Java. 70,000 numbers sorted backwards have 2,449,965,000 inversions, which is above the <code>int</code> limit. Use <code>long</code>.</li>
+    <li>Adding <code>mid - i + 1</code>. The waiting left numbers sit at positions <code>i</code> to <code>mid - 1</code>, which is <code>mid - i</code> numbers.</li>
+    <li>Making a new list at every merge. It is slow; one shared <code>merged</code> list of size <code>n</code> is enough.</li>
   </ul>
 </section>

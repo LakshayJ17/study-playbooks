@@ -1,7 +1,7 @@
 TRACE.register('edit-distance', {
   inputs: [
-    { id: 'source', label: 'source (the word to change, rows)', value: 'kitten' },
-    { id: 'target', label: 'target (the word to reach, columns)', value: 'sitting' }
+    { id: 'source', label: 'source (the word we start from; the rows)', value: 'kitten' },
+    { id: 'target', label: 'target (the word we must make; the columns)', value: 'sitting' }
   ],
   run(inp, T) {
     const source = T.str(inp.source), target = T.str(inp.target);
@@ -29,7 +29,7 @@ TRACE.register('edit-distance', {
     }
 
     frames.push({
-      note: `Rows are the first i letters of "${source}", columns are the first j letters of "${target}". Row 0: making j letters from an empty word needs j inserts. Column 0: turning i letters into an empty word needs i deletes. Now fill the rest row by row.`,
+      note: `We turn "${source}" into "${target}" with the fewest edits: insert, delete or replace one letter. edits[i][j] = the fewest edits to turn the first i letters of "${source}" into the first j letters of "${target}". Row 0: making j letters from the empty word (∅) needs j inserts. Column 0: turning i letters into the empty word needs i deletes. Now we fill the rest row by row.`,
       table: table(),
       vars: { m, n }
     });
@@ -42,7 +42,7 @@ TRACE.register('edit-distance', {
         if (source[i - 1] === target[j - 1]) {
           edits[i][j] = edits[i - 1][j - 1];
           cls[`${i - 1},${j - 1}`] = 'cmp';
-          note = `source[${i - 1}] = '${source[i - 1]}' and target[${j - 1}] = '${target[j - 1]}' are the same letter, so they need no edit. Copy the diagonal: edits[${i}][${j}] = edits[${i - 1}][${j - 1}] = ${edits[i][j]}.`;
+          note = `Row ${i}, column ${j}: "${source.slice(0, i)}" into "${target.slice(0, j)}". The last letters, '${source[i - 1]}' (source[${i - 1}]) and '${target[j - 1]}' (target[${j - 1}]), are the same, so they need no edit. Copy the diagonal cell: edits[${i}][${j}] = edits[${i - 1}][${j - 1}] = ${edits[i][j]}.`;
         } else {
           const replace = edits[i - 1][j - 1], remove = edits[i - 1][j], insert = edits[i][j - 1];
           const best = Math.min(replace, remove, insert);
@@ -51,7 +51,7 @@ TRACE.register('edit-distance', {
           cls[`${i - 1},${j}`] = 'cmp';
           cls[`${i},${j - 1}`] = 'cmp';
           const pick = best === replace ? `replace '${source[i - 1]}' with '${target[j - 1]}'` : best === remove ? `delete '${source[i - 1]}'` : `insert '${target[j - 1]}'`;
-          note = `source[${i - 1}] = '${source[i - 1]}' and target[${j - 1}] = '${target[j - 1]}' differ. replace = diagonal = ${replace}. delete (drop '${source[i - 1]}') = up = ${remove}. insert (add '${target[j - 1]}') = left = ${insert}. The cheapest is to ${pick}, so edits[${i}][${j}] = 1 + ${best} = ${edits[i][j]}.`;
+          note = `Row ${i}, column ${j}: "${source.slice(0, i)}" into "${target.slice(0, j)}". The last letters, '${source[i - 1]}' and '${target[j - 1]}', differ, so we pay 1 edit plus the cheapest of three outlined cells. Replace: the diagonal cell, ${replace}. Delete '${source[i - 1]}': the cell above, ${remove}. Insert '${target[j - 1]}': the cell to the left, ${insert}. The cheapest is to ${pick}, so edits[${i}][${j}] = 1 + ${best} = ${edits[i][j]}.`;
           extra = { replace, delete: remove, insert };
         }
         filled[i][j] = true;
@@ -93,7 +93,7 @@ TRACE.register('edit-distance', {
 
     const answer = edits[m][n];
     frames.push({
-      note: `The bottom-right cell holds the answer: <b>${answer}</b>. Walking back from it (teal path, green = a cell where an edit happens) gives one cheapest plan: ${said.length ? said.join(', then ') : 'no edits at all, the words are already equal'}.`,
+      note: `The bottom-right cell holds the answer for the whole words: <b>${answer}</b>. Walking back from it (teal path; green marks a cell where an edit happens) gives one cheapest plan: ${said.length ? said.join(', then ') : 'no edits at all, because the words are already equal'}.`,
       table: table(cls),
       arrays: [{ label: 'the word after each edit', values: words, cls: { [words.length - 1]: 'ans' }, idx: false }],
       vars: { 'edits[m][n]': answer },

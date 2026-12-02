@@ -32,7 +32,7 @@ TRACE.register('knapsack', {
     }
 
     frames.push({
-      note: `best has capacity + 1 = ${capacity + 1} boxes, best[0] to best[${capacity}]. best[room] = the best total value that fits in a bag with that much room, using the items seen so far. No items yet, so every box is 0.`,
+      note: `There ${n === 1 ? 'is 1 item' : 'are ' + n + ' items'} (weights ${weights.join(', ')} kg; values ${values.join(', ')}) and a bag that holds at most ${capacity} kg. Each item is taken once or not at all, and we want the largest total value that fits. The list best has capacity + 1 = ${capacity + 1} boxes, best[0] to best[${capacity}]. best[room] = the best total value that fits in a bag with that much room, using the items added so far. No items yet, so every box is 0.`,
       arrays: [{ label: LABEL, values: [...best] }],
       table: history(),
       vars: { n, capacity }
@@ -41,14 +41,14 @@ TRACE.register('knapsack', {
     for (let i = 0; i < n; i++) {
       if (weights[i] > capacity) {
         frames.push({
-          note: `Item ${i}: weight ${weights[i]}, value ${values[i]}. The loop runs room from ${capacity} down to ${weights[i]}, but ${capacity} is already below ${weights[i]}, so it does not run at all. This item fits in no bag; best stays the same.`,
+          note: `Now we add item ${i}: weight ${weights[i]} kg, value ${values[i]}. The loop would run room from ${capacity} down to ${weights[i]}, but ${capacity} is already below ${weights[i]}, so it does not run at all. This item fits in no bag, so best stays the same.`,
           arrays: [{ label: LABEL, values: [...best] }],
           table: history(),
           vars: { i, 'weights[i]': weights[i], 'values[i]': values[i] }
         });
       } else {
         frames.push({
-          note: `Item ${i}: weight ${weights[i]}, value ${values[i]}. The loop runs room from ${capacity} down to ${weights[i]}. Every box it reads on its way down still holds the value from before this item.`,
+          note: `Now we add item ${i}: weight ${weights[i]} kg, value ${values[i]}. For each room we choose: leave it (keep best[room]) or take it. The loop runs room from ${capacity} down to ${weights[i]}. Going down means every box it reads still holds the value from before this item, so the item is never taken twice.`,
           arrays: [{ label: LABEL, values: [...best] }],
           table: history(),
           vars: { i, 'weights[i]': weights[i], 'values[i]': values[i] }
@@ -61,12 +61,12 @@ TRACE.register('knapsack', {
           for (let j = room + 1; j <= capacity; j++) cls[j] = 'win';
           cls[rest] = 'cmp';
           cls[room] = 'cur';
-          let note = `room = ${room}: if we take item ${i}, the room left is ${room} &minus; ${weights[i]} = ${rest}. take = best[${rest}] + ${values[i]} = ${best[rest]} + ${values[i]} = ${take}. `;
+          let note = `room = ${room}: if we take item ${i}, the room left for the earlier items is ${room} &minus; ${weights[i]} = ${rest}, and they are worth at most best[${rest}] = ${best[rest]} there. So take = ${best[rest]} + ${values[i]} = ${take}. `;
           if (take > old) {
             best[room] = take;
-            note += `${take} is more than best[${room}] = ${old}, so best[${room}] becomes ${take}.`;
+            note += `${take} is more than leaving it (best[${room}] = ${old}), so best[${room}] becomes ${take}.`;
           } else {
-            note += `${take} is not more than best[${room}] = ${old}, so best[${room}] stays ${old} (leave the item).`;
+            note += `${take} is not more than leaving it (best[${room}] = ${old}), so best[${room}] stays ${old}.`;
           }
           frames.push({
             note,

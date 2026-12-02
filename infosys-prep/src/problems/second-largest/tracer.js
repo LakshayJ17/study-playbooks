@@ -10,7 +10,7 @@ TRACE.register('second-largest', {
     const frames = [];
     let largest = -1, second = -1;
     frames.push({
-      note: 'largest = -1 and second = -1 mean "none yet". Every number is at least 1, so any real number beats -1.',
+      note: `We want the second largest different value: the biggest number that is smaller than the largest. We walk the ${numbers.length} numbers once and keep two boxes: largest, and second (the biggest value below largest). Both start at -1, meaning "none yet". Every number is at least 1, so any real number beats -1.`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { largest, second }
     });
@@ -22,18 +22,18 @@ TRACE.register('second-largest', {
       if (number > largest) {
         note = largest === -1
           ? `Position ${i} shows ${number}. It is the first number, so it is the largest so far: largest = ${number}. second stays ${second}.`
-          : `Position ${i} shows ${number}, bigger than largest = ${largest}. The old largest drops to runner-up: second = ${largest}, and largest = ${number}.`;
+          : `Position ${i} shows ${number}, bigger than largest = ${largest}. The old largest, ${largest}, is now the biggest value below the new one, so it moves down: second = ${largest}. Then largest = ${number}.`;
         second = largest; largest = number;
         cls[i] = 'ok';
       } else if (number < largest && number > second) {
-        note = `Position ${i} shows ${number}: smaller than largest = ${largest} but bigger than second = ${second}. It is a better runner-up: second = ${number}.`;
+        note = `Position ${i} shows ${number}: smaller than largest = ${largest}, but bigger than second = ${second}. So it is the biggest value below the largest seen so far: second = ${number}.`;
         second = number;
         cls[i] = 'ok';
       } else if (number === largest) {
         note = `Position ${i} shows ${number}, equal to largest. It is just another copy of the largest, and we want a <b>different</b> value for second. Nothing changes.`;
         cls[i] = 'cur';
       } else {
-        note = `Position ${i} shows ${number}, not bigger than second = ${second}, so it cannot be the runner-up. Nothing changes.`;
+        note = `Position ${i} shows ${number}, not bigger than second = ${second}, so it cannot be the second largest. Nothing changes.`;
         cls[i] = 'cur';
       }
       frames.push({

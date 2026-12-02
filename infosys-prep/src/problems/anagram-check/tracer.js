@@ -13,7 +13,7 @@ TRACE.register('anagram-check', {
     const firstLetters = first.split(''), secondLetters = second.split('');
     if (first.length !== second.length) {
       frames.push({
-        note: `The first word has ${first.length} letters but the second has ${second.length}. Words of different lengths cannot use the same letters, so we print NO at once.`,
+        note: `We want to know if "${first}" and "${second}" use the same letters, each the same number of times. The first word has ${first.length} letters but the second has ${second.length}. Words of different lengths can never match, so we print NO at once.`,
         arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
         vars: { 'len(first)': first.length, 'len(second)': second.length },
         done: true,
@@ -38,7 +38,7 @@ TRACE.register('anagram-check', {
     }
 
     frames.push({
-      note: `Both words have ${first.length} letters, so they might be anagrams. count has 26 boxes, all 0. Box 0 is for 'a', box 1 for 'b', and so on up to box 25 for 'z'.`,
+      note: `We want to know if "${first}" and "${second}" use the same letters, each the same number of times. Both have ${first.length} letters, so they might. The list count has 26 boxes, all 0: box 0 counts 'a', box 1 counts 'b', and so on up to box 25 for 'z'. The table shows only the boxes these words use.`,
       arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
       table: table(null),
       vars: { 'len(first)': first.length, 'len(second)': second.length }
@@ -50,7 +50,7 @@ TRACE.register('anagram-check', {
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `The first word puts letters in. The letter is '${letter}'. Its box is ord('${letter}') &minus; ord('a') = ${boxOf(letter)}. count[${boxOf(letter)}] goes up to ${count[boxOf(letter)]}.`,
+        note: `The first word adds its letters. Its letter at position ${i} is '${letter}'. The box for '${letter}' is ord('${letter}') &minus; ord('a') = ${letter.charCodeAt(0)} &minus; 97 = ${boxOf(letter)}. We add 1, so count[${boxOf(letter)}] is now ${count[boxOf(letter)]}.`,
         arrays: [{ label: 'first', values: firstLetters, cls, ptrs: { [i]: 'i' } }, { label: 'second', values: secondLetters }],
         table: table(letter),
         vars: { letter, box: boxOf(letter), 'count[box]': count[boxOf(letter)] }
@@ -63,7 +63,7 @@ TRACE.register('anagram-check', {
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `The second word takes letters out. The letter is '${letter}', box ${boxOf(letter)}. count[${boxOf(letter)}] goes down to ${count[boxOf(letter)]}.`,
+        note: `The second word takes its letters away. Its letter at position ${i} is '${letter}', which uses box ${boxOf(letter)}. We take 1 away, so count[${boxOf(letter)}] is now ${count[boxOf(letter)]}.${count[boxOf(letter)] < 0 ? ` Below 0 means the second word has more '${letter}'s than the first.` : ''}`,
         arrays: [{ label: 'first', values: firstLetters, cls: Object.fromEntries(firstLetters.map((_, j) => [j, 'dim'])) }, { label: 'second', values: secondLetters, cls, ptrs: { [i]: 'i' } }],
         table: table(letter, count[boxOf(letter)] < 0 ? 'bad' : 'cur'),
         vars: { letter, box: boxOf(letter), 'count[box]': count[boxOf(letter)] }
@@ -75,8 +75,8 @@ TRACE.register('anagram-check', {
     used.forEach((letter, j) => { last.cls['2,' + j] = count[boxOf(letter)] === 0 ? 'ok' : 'bad'; });
     frames.push({
       note: wrong === undefined
-        ? 'Every box is back to 0: each letter went in as many times as it came out. So the second word uses exactly the letters of the first. Print YES.'
-        : `count[${boxOf(wrong)}] (the box for '${wrong}') is ${count[boxOf(wrong)]}, not 0. '${wrong}' appears ${count[boxOf(wrong)] > 0 ? 'more' : 'fewer'} times in the first word than in the second. Print NO.`,
+        ? 'Every box is back to 0: each letter was added as many times as it was taken away. So both words use each letter the same number of times. Print YES.'
+        : `count[${boxOf(wrong)}], the box for '${wrong}', ends at ${count[boxOf(wrong)]}, not 0. So '${wrong}' appears ${count[boxOf(wrong)] > 0 ? 'more' : 'fewer'} times in the first word than in the second. Print NO.`,
       arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
       table: last,
       done: true,

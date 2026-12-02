@@ -17,11 +17,11 @@ TRACE.register('majority-element', {
       if (!keys.length) return null;
       const cls = {};
       if (mark != null) cls['0,' + keys.indexOf(mark)] = markCls || 'cur';
-      return { title: 'count: value → how many times it appeared', rowLabels: ['count'], colLabels: keys.map(String), cells: [keys.map(value => count.get(value))], cls };
+      return { title: 'count: for each value, how many times it appeared', rowLabels: ['count'], colLabels: keys.map(String), cells: [keys.map(value => count.get(value))], cls };
     }
 
     frames.push({
-      note: `n = ${n}, so a majority must appear more than n // 2 = ${half} times (n // 2 is n / 2 with the fraction dropped), that is at least ${half + 1} times. Step 1: count every value in the map <b>count</b>.`,
+      note: `We have n = ${n} numbers. The majority is a value that fills more than half of them: more than n // 2 = ${half} times (n // 2 is n / 2 with the fraction dropped), so at least ${half + 1} times. If no value does, we print -1. Step 1: count every value, in one walk, in the map <b>count</b>.`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { n, 'n // 2': half }
     });
@@ -32,7 +32,7 @@ TRACE.register('majority-element', {
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `Position ${i} shows ${number}: count[${number}] goes up to ${count.get(number)}.`,
+        note: `Position ${i} holds ${number}, so we add one to its tally: count[${number}] goes up to ${count.get(number)}.`,
         arrays: [{ label: 'numbers', values: [...numbers], cls, ptrs: { [i]: 'i' } }],
         table: table(number),
         vars: { number, 'count[number]': count.get(number) }

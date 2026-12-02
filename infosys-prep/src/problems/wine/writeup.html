@@ -2,6 +2,10 @@
   <h3>The question in simple words</h3>
   <p><code>n</code> houses stand in a line, and each one places an <b>order</b>. A positive order means the house buys that many bottles of wine. A negative order means it sells that many. All the orders add up to 0.</p>
   <p><mark class="clue" data-hint="→ Moves only between neighbours: count the bottles that cross each gap.">Carrying one bottle to the next-door house costs 1 unit of work</mark>. <mark class="clue" data-hint="→ Least work: the running total of orders crosses each gap (Prefix Sums).">Find the least total work</mark>.</p>
+  <p>The space between two neighbouring houses is called a <b>gap</b>. A bottle pays 1 unit of work for every gap it crosses.</p>
+  <div class="formula">house:  0     1     2     3     4
+          gap   gap   gap   gap</div>
+  <p>So a bottle carried from house 3 to house 0 crosses 3 gaps and costs 3 units of work. The total work is the sum over all bottles.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many houses). Line 2 has the <code>n</code> orders (the list <code>orders</code>), house by house from left to right. <mark class="clue" data-hint="→ 1 lakh houses: one left-to-right pass, O(n), is enough.">n &le; 10<sup>5</sup>, each order between &minus;1000 and 1000</mark>.</li>
     <li><b>Output:</b> the minimum work.</li>
@@ -14,20 +18,58 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>5</td><td><code>n</code></td><td>5 houses</td></tr>
-    <tr><td>5 -4 1 -3 1</td><td><code>orders</code></td><td>house 1 buys 5, house 2 sells 4, house 3 buys 1, house 4 sells 3, house 5 buys 1</td></tr>
+    <tr><td>5 -4 1 -3 1</td><td><code>orders</code></td><td>we number the houses from 0: house 0 buys 5, house 1 sells 4, house 2 buys 1, house 3 sells 3, house 4 buys 1</td></tr>
   </table>
-  <p class="why"><b>Why 9?</b> The four gaps between houses are crossed by 5, 1, 2 and 1 bottles: 5 + 1 + 2 + 1 = 9.</p>
+  <p class="why"><b>Why 9?</b> Two houses sell: house 1 has 4 bottles and house 3 has 3. Here is a cheapest plan:</p>
+  <table class="mini">
+    <tr><th>Bottles</th><th>Carried from</th><th>To</th><th>Next-door steps each</th><th>Work</th></tr>
+    <tr><td>4</td><td>house 1</td><td>house 0</td><td>1</td><td>4 &times; 1 = 4</td></tr>
+    <tr><td>1</td><td>house 3</td><td>house 0</td><td>3</td><td>1 &times; 3 = 3</td></tr>
+    <tr><td>1</td><td>house 3</td><td>house 2</td><td>1</td><td>1</td></tr>
+    <tr><td>1</td><td>house 3</td><td>house 4</td><td>1</td><td>1</td></tr>
+  </table>
+  <p>Total: 4 + 3 + 1 + 1 = 9. Can we avoid the long trip of 3 steps? No. House 0 needs 5, but its neighbour house 1 has only 4, so one bottle must come from house 3.</p>
   <p>Only the name of this Infosys question is reported; this is the classic version.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: bottles pass by a house that needs nothing</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3
+-2 0 2</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <p>House 0 sells 2 bottles, house 1 has order 0 (it neither buys nor sells), and house 2 buys 2.</p>
+    <ul>
+      <li>Each bottle goes from house 0 past house 1 to house 2: 2 next-door steps.</li>
+      <li>Two bottles make the trip, so the work is 2 &times; 2 = 4.</li>
+    </ul>
+    <p class="why"><b>Why 4?</b> House 1 needs nothing, but the bottles still have to walk past it. Every step costs 1.</p>
+
+    <p class="ex-title"><b>Example 3: two different plans, same work</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+1 1 -1 -1</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <p>Houses 0 and 1 each buy 1. Houses 2 and 3 each sell 1.</p>
+    <table class="mini">
+      <tr><th>Plan</th><th>Trips</th><th>Work</th></tr>
+      <tr><td>A</td><td>house 2 to house 1 (1 step), house 3 to house 0 (3 steps)</td><td>1 + 3 = 4</td></tr>
+      <tr><td>B</td><td>house 2 to house 0 (2 steps), house 3 to house 1 (2 steps)</td><td>2 + 2 = 4</td></tr>
+    </table>
+    <p class="why"><b>Why 4?</b> Both plans cost 4. Which seller serves which buyer does not change the total, as long as no bottle walks the wrong way.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <div class="cells"><span>5</span><span>-4</span><span>1</span><span>-3</span><span>1</span></div>
-  <div class="cells-cap">The orders of houses 0 to 4. Running totals after each house: 5, 1, 2, &minus;1, 0.</div>
-  <ul>
-    <li>Stand at the gap after house <code>i</code>. Houses 0 to <code>i</code> together need the sum of their orders.</li>
-    <li>Whatever they need must come across this gap. A negative sum means spare bottles that must go out across it.</li>
-  </ul>
+  <p>The <b>gap</b> after house 0 is the space between house 0 and house 1. Every time a bottle crosses one gap, that costs 1 unit of work. Here is one small case of each rule:</p>
+  <table class="mini">
+    <tr><th>Orders</th><th>What happens</th><th>Work</th></tr>
+    <tr><td>2 &minus;2</td><td>house 1 sells 2 to its neighbour, house 0: 2 bottles cross 1 gap</td><td>2</td></tr>
+    <tr><td>&minus;1 1</td><td>bottles may move right too: 1 bottle crosses 1 gap</td><td>1</td></tr>
+    <tr><td>1 0 &minus;1</td><td>the bottle walks past the middle house: 1 bottle crosses 2 gaps</td><td>2</td></tr>
+  </table>
+  <p>The orders always add up to 0, so every bottle sold has a buyer.</p>
 </section>
 
 <section class="part">
@@ -41,6 +83,7 @@
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is close to what the "Why 9?" table did by hand: move bottles one at a time.</p>
   <ol class="steps">
     <li>Find the leftmost house that still wants a bottle: the <code>buyer</code>. If there is none, stop.</li>
     <li>Find the leftmost house that still has a bottle to sell: the <code>seller</code>.</li>
@@ -48,9 +91,9 @@
   </ol>
   <table class="mini">
     <tr><th>Bottles</th><th>From seller to buyer</th><th>Work for each</th><th><code>work</code> after</th></tr>
-    <tr><td>1st to 4th</td><td>house 1 &rarr; house 0</td><td>1</td><td>4</td></tr>
-    <tr><td>5th</td><td>house 3 &rarr; house 0</td><td>3</td><td>7</td></tr>
-    <tr><td>6th, 7th</td><td>house 3 &rarr; house 2, then house 3 &rarr; house 4</td><td>1, 1</td><td><b>9</b></td></tr>
+    <tr><td>1st to 4th</td><td>from house 1 to house 0</td><td>1</td><td>4</td></tr>
+    <tr><td>5th</td><td>from house 3 to house 0</td><td>3</td><td>7</td></tr>
+    <tr><td>6th, 7th</td><td>from house 3 to house 2, then from house 3 to house 4</td><td>1, 1</td><td><b>9</b></td></tr>
   </table>
   <p>Total work: 9.</p>
   <div data-brute></div>
@@ -60,8 +103,31 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how many bottles must cross the gap after house <code>i</code>? Houses 0 to <code>i</code> need the sum of their orders. Exactly that many must come across, whatever plan we choose.</p>
-  <p>So we never plan single trips. We keep a running total and add its size at every gap.</p>
+  <p>The brute force plans every single trip. Here is how to discover a way that plans no trips at all, using the sample.</p>
+
+  <p><b>Step 1. Count the bottles crossing each gap.</b> Use the plan from the "Why 9?" table:</p>
+  <table class="mini">
+    <tr><th>Gap</th><th>Bottles that cross it</th><th>How many</th></tr>
+    <tr><td>between house 0 and house 1</td><td>the 4 from house 1, and the 1 from house 3 going to house 0</td><td>5</td></tr>
+    <tr><td>between house 1 and house 2</td><td>the 1 from house 3 going to house 0</td><td>1</td></tr>
+    <tr><td>between house 2 and house 3</td><td>that same bottle, and the 1 going to house 2</td><td>2</td></tr>
+    <tr><td>between house 3 and house 4</td><td>the 1 going to house 4</td><td>1</td></tr>
+  </table>
+  <p>5 + 1 + 2 + 1 = 9, the answer. So the work is simply the sum of the bottles crossing each gap.</p>
+
+  <p><b>Step 2. What you notice.</b> Add up the orders of all houses to the left of each gap:</p>
+  <table class="mini">
+    <tr><th>Gap after house</th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+    <tr><th>Orders on its left, added</th><td>5</td><td>5 &minus; 4 = 1</td><td>1 + 1 = 2</td><td>2 &minus; 3 = &minus;1</td></tr>
+    <tr><th>Bottles crossing (Step 1)</th><td>5</td><td>1</td><td>2</td><td>1</td></tr>
+  </table>
+  <p>They match, apart from the minus sign. That is no accident. Whatever the left side needs can only come across that gap. A minus means the left side has spare bottles, which must go out across it.</p>
+
+  <p><b>Step 3. The rule.</b> Keep a running total of the orders, called <code>carry</code>.</p>
+  <div class="formula">work  =  sum over every gap of  |carry|  (carry without its minus sign)</div>
+  <p>No plan can do better, because each gap must be crossed at least that many times.</p>
+
+  <p><b>Step 4. The steps.</b></p>
   <ol class="steps">
     <li>Start with <code>carry = 0</code> and <code>work = 0</code>. <code>carry</code> means: bottles the houses so far still need (positive) or have spare (negative).</li>
     <li>Go through the houses from left to right. Add the house's <code>order</code> to <code>carry</code>.</li>
@@ -78,7 +144,6 @@
   </table>
   <p>The answer is 9, the same as the brute force.</p>
   <div class="callout tip"><b>Why <code>abs(carry)</code>?</b> After house 3, carry is &minus;1: houses 0 to 3 have one spare bottle, and it must travel right to house 4. Moving it still costs 1, so we add 1, not &minus;1.</div>
-  <div class="callout note"><b>Why no plan can do better</b> Every bottle that crosses a gap costs 1 there. Each gap must be crossed at least <code>abs(carry)</code> times, and our count uses exactly that.</div>
 </section>
 
 <section class="part">
@@ -99,14 +164,15 @@
     <tr><th>Buyer, seller</th><th>moved &times; distance</th><th><code>work</code></th></tr>
     <tr><td>house 0, house 1</td><td>4 &times; 1</td><td>4</td></tr>
     <tr><td>house 0, house 3</td><td>1 &times; 3</td><td>7</td></tr>
-    <tr><td>house 2, house 3, then house 4, house 3</td><td>1 &times; 1, then 1 &times; 1</td><td><b>9</b></td></tr>
+    <tr><td>buyer house 2 with seller house 3, then buyer house 4 with seller house 3</td><td>1 &times; 1, then 1 &times; 1</td><td><b>9</b></td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why add to <code>work</code> right after updating <code>carry</code>?</b> At that moment <code>carry</code> is the need of houses 0 to <code>i</code>, which is exactly what crosses the gap to the right of house <code>i</code>.</p>
+  <p><b>Does carrying several bottles together cost less?</b> No. Work counts every bottle on its own: bottles × gaps crossed. Carrying 4 bottles across 1 gap together, or one at a time, costs 4 either way.</p>
+  <p><b>Why add to <code>work</code> right after updating <code>carry</code>?</b> At that moment <code>carry</code> is the need of all the houses so far. That is exactly what crosses the gap to the right of the current house.</p>
   <p><b>Does the order of the trips matter?</b> No. Each gap is crossed by the same number of bottles in any good plan, so the total is fixed.</p>
 </section>
 

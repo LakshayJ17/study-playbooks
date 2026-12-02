@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a square <code>grid</code> with <code>n</code> rows and <code>n</code> columns. Turn it <mark class="clue" data-hint="→ Rotate 90 degrees clockwise: transpose, then reverse each row.">a quarter turn (90 degrees) <b>clockwise</b></mark> and print it. The usual extra demand: do it <mark class="clue" data-hint="→ In place: only swaps inside the grid, with one spare variable."><b>in place</b>, without a second grid</mark>.</p>
+  <p>You get a square <code>grid</code> of numbers with <code>n</code> rows and <code>n</code> columns. Turn it <mark class="clue" data-hint="→ Rotate 90 degrees clockwise: transpose, then reverse each row.">a quarter turn (90 degrees) <b>clockwise</b></mark>, the way a clock's hands move, and print it.</p>
+  <p>The usual extra demand: do it <mark class="clue" data-hint="→ In place: only swaps inside the grid, with one spare variable."><b>in place</b>, without a second grid</mark>.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many rows, and also how many columns). Then <code>n</code> lines, one per row of the <code>grid</code>, each with <code>n</code> numbers.</li>
     <li><b>Output:</b> the turned grid: <code>n</code> lines of <code>n</code> numbers, separated by single spaces.</li>
@@ -17,78 +18,133 @@
   </div>
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
-    <tr><td>3</td><td><code>n</code></td><td>a 3 &times; 3 grid</td></tr>
-    <tr><td>the next 3 lines</td><td><code>grid</code></td><td>the 3 &times; 3 grid: row 0 is 1 2 3, row 1 is 4 5 6, row 2 is 7 8 9</td></tr>
+    <tr><td>3</td><td><code>n</code></td><td>a grid with 3 rows and 3 columns</td></tr>
+    <tr><td>the next 3 lines</td><td><code>grid</code></td><td>the top row is 1 2 3, the middle row is 4 5 6, the bottom row is 7 8 9</td></tr>
   </table>
-  <p class="why"><b>Why this output?</b> Turning right, the left column 1 4 7 swings up to become the top row, read from the bottom: 7 4 1.</p>
+  <p class="why"><b>Why this output?</b> Picture the grid on a card and turn the card to the right. Each row of the answer was a column before:</p>
+  <table class="mini">
+    <tr><th>Row of the answer</th><th>It reads</th><th>Where those numbers were</th></tr>
+    <tr><td>top</td><td>7 4 1</td><td>the left column (1, 4, 7), read from the bottom up</td></tr>
+    <tr><td>middle</td><td>8 5 2</td><td>the middle column (2, 5, 8), read from the bottom up</td></tr>
+    <tr><td>bottom</td><td>9 6 3</td><td>the right column (3, 6, 9), read from the bottom up</td></tr>
+  </table>
+  <p>So the left column swings up to the top, and the bottom-left 7 becomes the top-left corner.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a 2 by 2 grid</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2
+1 2
+3 4</pre></div>
+      <div><b>Output</b><pre>3 1
+4 2</pre></div>
+    </div>
+    <ul>
+      <li>The left column is 1, 3. Read from the bottom up, it is 3 1: the new top row.</li>
+      <li>The right column is 2, 4. Read from the bottom up, it is 4 2: the new bottom row.</li>
+    </ul>
+    <p class="why"><b>Why "3 1" and "4 2"?</b> The four corners each move one corner clockwise: 1 goes to the top-right, 2 to the bottom-right, 4 to the bottom-left and 3 to the top-left.</p>
+
+    <p class="ex-title"><b>Example 3: a bigger grid, 4 by 4</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+1 2 3 4
+5 6 7 8
+9 10 11 12
+13 14 15 16</pre></div>
+      <div><b>Output</b><pre>13 9 5 1
+14 10 6 2
+15 11 7 3
+16 12 8 4</pre></div>
+    </div>
+    <p>The same rule works for any size. The left column, read from the bottom up, is 13 9 5 1: the new top row. The next column gives 14 10 6 2, and so on.</p>
+    <p class="why"><b>Why no number stays put?</b> With an even size there is no centre cell. In the 3 by 3 sample, the centre 5 stays where it is.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>We name a cell by (row, column), both counted from 0. In the sample, the 7 sits at (2, 0): row 2, column 0. After the turn it sits at (0, 0).</p>
+  <p>We name a cell by its <b>row</b> and <b>column</b>, both counted from 0. In the sample, the 7 sits in row 2, column 0. Here is where a few numbers go:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>rotate 90 degrees clockwise</td><td>the number at (row, col) moves to (col, n &minus; 1 &minus; row)</td></tr>
-    <tr><td>in place</td><td>only swaps inside <code>grid</code>, no second grid</td></tr>
+    <tr><th>Number</th><th>Before: row, column</th><th>After: row, column</th><th>In words</th></tr>
+    <tr><td>1</td><td>row 0, column 0</td><td>row 0, column 2</td><td>top-left corner to top-right corner</td></tr>
+    <tr><td>3</td><td>row 0, column 2</td><td>row 2, column 2</td><td>top-right to bottom-right</td></tr>
+    <tr><td>7</td><td>row 2, column 0</td><td>row 0, column 0</td><td>bottom-left to top-left</td></tr>
+    <tr><td>5</td><td>row 1, column 1</td><td>row 1, column 1</td><td>the centre stays</td></tr>
   </table>
+  <p>"In place" means we may only swap numbers inside <code>grid</code>, using one spare variable. We may not build a second grid.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"rotate the matrix by 90 degrees"</span><span class="tech">transpose, then reverse each row</span></li>
-    <li><span class="clue">"in place", "without extra space"</span><span class="tech">only swaps, one spare variable</span></li>
-    <li><span class="clue">"anticlockwise" instead</span><span class="tech">transpose, then reverse each <b>column</b></span></li>
+    <li><span class="clue">"rotate the matrix by 90 degrees"</span><span class="tech">split the turn into two simple flips, each made only of swaps</span></li>
+    <li><span class="clue">"in place", "without extra space"</span><span class="tech">use only swaps, with one spare variable</span></li>
+    <li><span class="clue">"anticlockwise" instead</span><span class="tech">the same first flip, then mirror each <b>column</b> instead</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is to copy every number straight into its new place in a second grid. Look again at the "Understand it" table:</p>
+  <ul>
+    <li>The new row of a number is its old column. The 7 was in column 0 and goes to row 0.</li>
+    <li>The new column counts from the right by the old row. Old row 0 goes to the last column, <code>n &minus; 1</code>. Old row 2 goes to column 0.</li>
+  </ul>
+  <div class="formula">the number at (row, col) moves to (col, n &minus; 1 &minus; row)</div>
   <ol class="steps">
     <li>Make a second <code>n &times; n</code> grid called <code>rotated</code>.</li>
-    <li>For every cell (<code>row</code>, <code>col</code>), copy <code>grid[row][col]</code> into <code>rotated[col][n &minus; 1 &minus; row]</code>, its position after the turn.</li>
+    <li>For every cell, copy <code>grid[row][col]</code> into <code>rotated[col][n &minus; 1 &minus; row]</code>.</li>
     <li>Print <code>rotated</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Number</th><th>From (row, col)</th><th>To (col, n &minus; 1 &minus; row)</th></tr>
-    <tr><td>1</td><td>(0, 0)</td><td>(0, 2)</td></tr>
-    <tr><td>3</td><td>(0, 2)</td><td>(2, 2)</td></tr>
-    <tr><td>7</td><td>(2, 0)</td><td>(0, 0)</td></tr>
-    <tr><td>5</td><td>(1, 1)</td><td>(1, 1), the centre stays</td></tr>
+    <tr><th>Number</th><th>From row, column</th><th>To row = old column, column = 2 &minus; old row</th></tr>
+    <tr><td>1</td><td>0, 0</td><td>0, 2</td></tr>
+    <tr><td>3</td><td>0, 2</td><td>2, 2</td></tr>
+    <tr><td>7</td><td>2, 0</td><td>0, 0</td></tr>
+    <tr><td>5</td><td>1, 1</td><td>1, 1 (the centre stays)</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n<sup>2</sup>)</span></p>
-  <p>Not slow: 250,000 moves for n = 500. But it needs a second 500 &times; 500 grid, which &ldquo;in place&rdquo; forbids.</p>
+  <p>This is not slow: about 2.5 lakh moves for n = 500. But it needs a second 500 by 500 grid, which "in place" forbids.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how do we move every number to (col, n &minus; 1 &minus; row) without a second grid? Writing straight into <code>grid</code> would overwrite numbers we still need.</p>
-  <p>The trick is to split the turn into two easy flips, each made only of swaps. Flip 1 swaps row and column. Flip 2 mirrors each row left to right.</p>
+  <p>The brute force needs a second grid. The smart idea is to split the turn into two simple flips, each made only of swaps. Here is how you can discover them, using the sample.</p>
+
+  <p><b>Step 1. See why we cannot just write into <code>grid</code>.</b> The 7 must go to row 0, column 0. But the 1 is sitting there, and it has not moved yet. Writing the 7 there would destroy the 1.</p>
+  <p>A <b>swap</b> is safe: two numbers trade places, and nothing is lost. So we look for moves made only of swaps.</p>
+
+  <p><b>Step 2. Try a flip across the diagonal.</b> The <b>diagonal</b> is the line of cells from the top-left to the bottom-right: 1, 5, 9.</p>
+  <p>Swap each number with its mirror image across that line, for example the 2 (row 0, column 1) with the 4 (row 1, column 0). This flip is called the <b>transpose</b>.</p>
+  <table class="mini">
+    <tr><th>Start</th><th>After the transpose</th><th>The answer we want</th></tr>
+    <tr><td>1 2 3</td><td>1 4 7</td><td>7 4 1</td></tr>
+    <tr><td>4 5 6</td><td>2 5 8</td><td>8 5 2</td></tr>
+    <tr><td>7 8 9</td><td>3 6 9</td><td>9 6 3</td></tr>
+  </table>
+
+  <p><b>Step 3. Notice what is left.</b> Compare the middle and right columns. Each row after the transpose is the answer's row, just backwards: 1 4 7 against 7 4 1. Reversing a row is again only swaps.</p>
+  <div class="formula">a quarter turn clockwise = transpose, then reverse every row</div>
+  <p>Check with the 7. The transpose moves it from row 2, column 0 to row 0, column 2. Reversing row 0 moves column 2 to column 0. It lands at row 0, column 0, exactly where it should.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li><b>Transpose:</b> for each <code>row</code>, for <code>col</code> from <code>row + 1</code> to <code>n &minus; 1</code>, swap <code>grid[row][col]</code> and <code>grid[col][row]</code>. This flips the grid across its main diagonal (top-left to bottom-right).</li>
-    <li>After it, the old row 0 has become column 0, the old row 1 column 1, and so on.</li>
-    <li><b>Reverse every row:</b> in each row, swap <code>grid[row][col]</code> and <code>grid[row][n &minus; 1 &minus; col]</code> for <code>col</code> from 0 to <code>n // 2 &minus; 1</code>.</li>
+    <li><b>Transpose:</b> for each <code>row</code>, for <code>col</code> from <code>row + 1</code> to <code>n &minus; 1</code>, swap <code>grid[row][col]</code> and <code>grid[col][row]</code>. Starting at <code>row + 1</code> means only cells right of the diagonal, so each pair swaps once.</li>
+    <li><b>Reverse every row:</b> in each row, swap <code>grid[row][col]</code> and <code>grid[row][n &minus; 1 &minus; col]</code> for <code>col</code> from 0 to <code>n // 2 &minus; 1</code>. That swaps the left half with the right half.</li>
     <li>Print <code>grid</code>.</li>
   </ol>
-  <p>Dry run on the sample, one swap per line (<code>/</code> separates the rows):</p>
   <table class="mini">
-    <tr><th>Step</th><th>Swap</th><th><code>grid</code> after</th></tr>
-    <tr><td>transpose, row 0, col 1</td><td>2 &harr; 4</td><td>1 4 3 / 2 5 6 / 7 8 9</td></tr>
-    <tr><td>transpose, row 0, col 2</td><td>3 &harr; 7</td><td>1 4 7 / 2 5 6 / 3 8 9</td></tr>
-    <tr><td>transpose, row 1, col 2</td><td>6 &harr; 8</td><td>1 4 7 / 2 5 8 / 3 6 9</td></tr>
-    <tr><td>reverse row 0</td><td>1 &harr; 7</td><td>7 4 1 / 2 5 8 / 3 6 9</td></tr>
-    <tr><td>reverse row 1</td><td>2 &harr; 8</td><td>7 4 1 / 8 5 2 / 3 6 9</td></tr>
-    <tr><td>reverse row 2</td><td>3 &harr; 9</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
+    <tr><th>Step</th><th>Swap these two numbers</th><th><code>grid</code> after</th></tr>
+    <tr><td>transpose, row 0, col 1</td><td>the 2 (row 0, column 1) and the 4 (row 1, column 0)</td><td>1 4 3<br>2 5 6<br>7 8 9</td></tr>
+    <tr><td>transpose, row 0, col 2</td><td>the 3 (row 0, column 2) and the 7 (row 2, column 0)</td><td>1 4 7<br>2 5 6<br>3 8 9</td></tr>
+    <tr><td>transpose, row 1, col 2</td><td>the 6 (row 1, column 2) and the 8 (row 2, column 1)</td><td>1 4 7<br>2 5 8<br>3 6 9</td></tr>
+    <tr><td>reverse row 0</td><td>the 1 and the 7</td><td>7 4 1<br>2 5 8<br>3 6 9</td></tr>
+    <tr><td>reverse row 1</td><td>the 2 and the 8</td><td>7 4 1<br>8 5 2<br>3 6 9</td></tr>
+    <tr><td>reverse row 2</td><td>the 3 and the 9</td><td><b>7 4 1<br>8 5 2<br>9 6 3</b></td></tr>
   </table>
-  <table class="mini">
-    <tr><th>Start</th><th>After the transpose</th><th>After reversing rows</th></tr>
-    <tr><td>1 2 3</td><td>1 4 7</td><td><b>7 4 1</b></td></tr>
-    <tr><td>4 5 6</td><td>2 5 8</td><td><b>8 5 2</b></td></tr>
-    <tr><td>7 8 9</td><td>3 6 9</td><td><b>9 6 3</b></td></tr>
-  </table>
-  <div class="callout tip"><b>Why do two flips make one turn?</b> Follow the 7. The transpose moves it from (2, 0) to (0, 2). Reversing row 0 moves column 2 to column 0, so it lands at (0, 0). That is exactly (col, n &minus; 1 &minus; row) = (0, 3 &minus; 1 &minus; 2) = (0, 0).</div>
-  <div class="callout note"><b>Memory hook</b> "Clockwise: flip on the diagonal, then flip each row."</div>
+  <p>Six swaps, no second grid, and the result matches the sample output.</p>
+  <div class="callout note"><b>Memory hook</b> "Clockwise: flip on the diagonal, then flip each row." For anticlockwise, flip on the diagonal, then flip each column.</div>
 </section>
 
 <section class="part">
@@ -103,31 +159,32 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: four cells at a time, ring by ring.</b> Ring 0 is the outer edge, ring 1 is one step in. In a ring, four cells trade places in a circle.</p>
-  <p>Save the top cell in <code>saved</code>. Then move left &rarr; top, bottom &rarr; left, right &rarr; bottom, and <code>saved</code> &rarr; right.</p>
+  <p><b>Way 2: four cells at a time, ring by ring (advanced, optional).</b> A <b>ring</b> is a square border: ring 0 is the outer edge, ring 1 is one step in.</p>
+  <p>In a ring, groups of four cells trade places in a circle.</p>
+  <p>Save the top cell in <code>saved</code>. The left cell moves up to the top, the bottom cell moves to the left, the right cell moves to the bottom, and <code>saved</code> goes to the right.</p>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>Step</th><th>The four cells</th><th><code>grid</code> after</th></tr>
-    <tr><td>start</td><td></td><td>1 2 3 / 4 5 6 / 7 8 9</td></tr>
-    <tr><td>ring 0, col 0</td><td>corners 1, 3, 9, 7</td><td>7 2 1 / 4 5 6 / 9 8 3</td></tr>
-    <tr><td>ring 0, col 1</td><td>edges 2, 6, 8, 4</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
+    <tr><td>start</td><td></td><td>1 2 3<br>4 5 6<br>7 8 9</td></tr>
+    <tr><td>ring 0, first group</td><td>the corners 1, 3, 9, 7 each move one corner clockwise</td><td>7 2 1<br>4 5 6<br>9 8 3</td></tr>
+    <tr><td>ring 0, second group</td><td>the edge middles 2, 6, 8, 4 each move one side clockwise</td><td><b>7 4 1<br>8 5 2<br>9 6 3</b></td></tr>
   </table>
-  <p>The centre 5 never moves. The four position formulas are easy to mix up.</p>
+  <p>The centre 5 never moves. It works, but the four position formulas are easy to mix up in an exam.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the transpose start at <code>col = row + 1</code>?</b> Each pair must swap once. Starting at 0, the 2 and 4 swap at (0, 1) and swap back at (1, 0).</p>
-  <p><b>Why does the row reversal stop at <code>n // 2</code>?</b> Going further swaps the ends back. In a row of 3, only col 0 swaps with col 2; the middle stays.</p>
-  <p><b>How do I rotate anticlockwise?</b> Transpose, then reverse each <b>column</b>. The sample gives 3 6 9 / 2 5 8 / 1 4 7.</p>
+  <p><b>Why does the transpose start at <code>col = row + 1</code>?</b> Each pair must swap once. If it started at 0, the 2 and the 4 would swap at row 0, column 1, then swap back at row 1, column 0.</p>
+  <p><b>Why does the row reversal stop at <code>n // 2</code>?</b> Going further swaps the ends back. In a row of 3, only column 0 swaps with column 2; the middle stays.</p>
+  <p><b>How do I turn anticlockwise?</b> Transpose, then reverse each <b>column</b>. The sample's rows become 3 6 9, then 2 5 8, then 1 4 7.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Swapping every pair in the transpose: each pair swaps twice and the grid comes back unchanged.</li>
-    <li>Reversing columns instead of rows: you get the anticlockwise turn, with 3 top-left instead of 7.</li>
-    <li>Writing new values straight into <code>grid</code>: putting 7 into (0, 0) first destroys the 1 before it is moved.</li>
+    <li>Swapping every pair in the transpose. Each pair swaps twice, and the grid comes back unchanged.</li>
+    <li>Reversing columns instead of rows. You get the anticlockwise turn, with 3 in the top-left instead of 7.</li>
+    <li>Writing new values straight into <code>grid</code>. Putting the 7 into row 0, column 0 first destroys the 1 before it has moved.</li>
   </ul>
 </section>

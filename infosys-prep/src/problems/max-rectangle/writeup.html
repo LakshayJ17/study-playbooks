@@ -1,7 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
   <p>You get a grid of cells. <mark class="clue" data-hint="→ A 0 breaks a column: height grows on a 1, resets on a 0.">Each cell holds 0 or 1</mark>. Find the <mark class="clue" data-hint="→ Largest rectangle of 1s: a bar chart per row, then the Histogram method."><b>biggest rectangle</b> made only of 1s</mark> and print its area: how many cells it covers.</p>
-  <p>If the grid has no 1 at all, print 0.</p>
+  <p>The rectangle must be solid (every cell inside it is 1), with its sides along the rows and columns. If the grid has no 1 at all, print 0.</p>
   <ul>
     <li><b>Input:</b> line 1 has two numbers: <code>rows</code> (how many rows the grid has) and <code>cols</code> (how many columns). Then come <code>rows</code> lines, one per grid row, each with <code>cols</code> numbers (0 or 1) separated by spaces.</li>
     <li><b>Output:</b> one number: the biggest area.</li>
@@ -28,45 +28,76 @@
     <tr><th>row 2</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>1</td><td>1</td></tr>
     <tr><th>row 3</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>0</td><td>1</td></tr>
   </table>
-  <p class="why"><b>Why 9?</b> The bold block (rows 1 to 3, columns 0 to 2) is all 1s: 3 &times; 3 = 9 cells. The wide block in rows 1 and 2 gives only 2 &times; 4 = 8.</p>
+  <p class="why"><b>Why 9?</b> Try a few solid blocks of 1s:</p>
+  <table class="mini">
+    <tr><th>Rows</th><th>Columns</th><th>All 1s?</th><th>Area</th></tr>
+    <tr><td>2 only</td><td>0 to 4</td><td>yes</td><td>1 &times; 5 = 5</td></tr>
+    <tr><td>1 to 2</td><td>0 to 3</td><td>yes</td><td>2 &times; 4 = 8</td></tr>
+    <tr><td>1 to 3</td><td>0 to 2 (the bold block)</td><td>yes</td><td>3 &times; 3 = <b>9</b></td></tr>
+    <tr><td>1 to 3</td><td>0 to 3</td><td>no: row 3, col 3 is 0</td><td>&ndash;</td></tr>
+    <tr><td>0 to 3</td><td>0 to 2</td><td>no: row 0, col 0 is 0</td><td>&ndash;</td></tr>
+  </table>
+  <p>The bold block cannot grow: one more column or one more row brings in a 0. No other block beats 9.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: no 1 at all</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>2 3
+0 0 0
+0 0 0</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <p>Every cell is 0, so no rectangle of 1s exists, not even a single cell.</p>
+    <p class="why"><b>Why 0?</b> The question says to print 0 when the grid has no 1.</p>
+
+    <p class="ex-title"><b>Example 3: many 1s, but not in a rectangle</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>3 4
+1 0 0 1
+1 0 0 1
+1 1 1 1</pre></div>
+      <div><b>Output</b><pre>4</pre></div>
+    </div>
+    <p>The 1s form a U shape with 8 cells, but a U is not a rectangle: it has 0s inside its outline.</p>
+    <table class="mini">
+      <tr><th>Solid block</th><th>Area</th></tr>
+      <tr><td>column 0, rows 0 to 2</td><td>3 &times; 1 = 3</td></tr>
+      <tr><td>column 3, rows 0 to 2</td><td>3 &times; 1 = 3</td></tr>
+      <tr><td>row 2, columns 0 to 3</td><td>1 &times; 4 = <b>4</b></td></tr>
+    </table>
+    <p class="why"><b>Why 4?</b> The bottom row is the biggest solid block. Any block taller than one row and wider than one column would include a 0.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Stand on one row and look <b>up</b>. In each column, count the 1s stacked one above another, ending at this row. Call that count the column's <b>height</b>.</p>
+  <p>Before any trick, make sure the rectangle rule is clear. Here are four shapes from the sample:</p>
   <table class="mini">
-    <tr><th>Standing on row 3</th><td>col 0</td><td>col 1</td><td>col 2</td><td>col 3</td><td>col 4</td></tr>
-    <tr><th>Cell in row 3</th><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
-    <tr><th>Height (1s stacked up to row 3)</th><td>3</td><td>4</td><td>4</td><td>0</td><td>2</td></tr>
+    <tr><th>Shape</th><th>Counts?</th><th>Why</th></tr>
+    <tr><td>rows 1 to 2, columns 0 to 3</td><td>yes, area 8</td><td>a solid block of 1s</td></tr>
+    <tr><td>rows 1 to 3, columns 0 to 3</td><td>no</td><td>row 3, column 3 is a 0 inside it</td></tr>
+    <tr><td>row 2, plus column 4 going down to row 3</td><td>no</td><td>an L shape is not a rectangle</td></tr>
+    <tr><td>the single cell at row 0, column 4</td><td>yes, area 1</td><td>one cell is a 1 &times; 1 rectangle</td></tr>
   </table>
-  <p>The heights look like a bar chart. Every rectangle of 1s that sits on row 3 fits under these bars. So we ask one smaller question per row: what is the biggest rectangle under this bar chart?</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"largest rectangle of 1s"</span><span class="tech">one bar chart per row, then the Histogram method</span></li>
-    <li><span class="clue">a 0 breaks a column</span><span class="tech">height + 1 for a 1, back to 0 for a 0</span></li>
+    <li><span class="clue">"largest rectangle of 1s"</span><span class="tech">turn each row into a bar chart, then reuse <a href="#problem-histogram-rectangle">Largest Rectangle in a Histogram</a></span></li>
+    <li><span class="clue">a 0 breaks a column</span><span class="tech">a column's bar grows by 1 on a 1 and drops to 0 on a 0</span></li>
     <li><span class="clue">"nearest shorter bar"</span><span class="tech">found with a <a href="#concept-stack">Stack</a></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 9?" table did by hand, but for every possible block.</p>
   <ol class="steps">
     <li>Pick a <code>top</code> row and a <code>bottom</code> row. Every pair (with top &le; bottom) is a possible set of rows.</li>
     <li>Pick a <code>left</code> column and a <code>right</code> column. Now we have one rectangle.</li>
     <li>Check every cell inside it. If all of them are 1, its area is (bottom &minus; top + 1) &times; (right &minus; left + 1).</li>
     <li>Keep the biggest area seen in <code>best</code>.</li>
   </ol>
-  <table class="mini">
-    <tr><th>Rows</th><th>Columns</th><th>All cells 1?</th><th>Area</th></tr>
-    <tr><td>0 to 1</td><td>0 to 1</td><td>no: row 0, col 0 is 0</td><td>skip</td></tr>
-    <tr><td>1 to 2</td><td>0 to 3</td><td>yes</td><td>2 &times; 4 = 8</td></tr>
-    <tr><td>1 to 3</td><td>0 to 3</td><td>no: row 3, col 3 is 0</td><td>skip</td></tr>
-    <tr><td>1 to 3</td><td>0 to 2</td><td>yes</td><td>3 &times; 3 = <b>9</b></td></tr>
-  </table>
-  <p>No other rectangle does better, so <code>best</code> = 9.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(rows&sup3; &times; cols&sup3;)</span><span>Space: O(1)</span></p>
   <p>Too slow: a 500 &times; 500 grid has about 1.6 &times; 10<sup>10</sup> rectangles. At 10<sup>8</sup> steps a second, just listing them takes Java about 160 seconds, before checking a single cell.</p>
@@ -75,16 +106,31 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key insight:</b> every rectangle has a bottom row. Standing on that row, the rectangle fits under the bar chart of heights. So we never list rectangles. For each row we ask: what is the biggest rectangle under its bars?</p>
-  <p>Under a bar chart, every rectangle has a shortest bar. Make it as tall as that bar, then stretch it sideways until a <b>shorter</b> bar blocks it.</p>
+  <p>The brute force lists every rectangle. The smart idea turns the grid into one bar chart per row and solves each chart quickly. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the winning block from its bottom row.</b> It covers rows 1 to 3, so its bottom edge sits on row 3.</p>
+  <p>Stand on row 3 and look <b>up</b>. In each column, count the 1s stacked one above another, ending at row 3.</p>
+  <table class="mini">
+    <tr><th>Standing on row 3</th><td>col 0</td><td>col 1</td><td>col 2</td><td>col 3</td><td>col 4</td></tr>
+    <tr><th>Cell in row 3</th><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+    <tr><th>1s stacked up to row 3</th><td>3</td><td>4</td><td>4</td><td>0</td><td>2</td></tr>
+  </table>
+  <p>Column 1 has 4 because rows 0 to 3 are all 1 there. Column 3 has 0 because the cell in row 3 is 0: the stack of 1s must end exactly on row 3.</p>
+
+  <p><b>Step 2. What we notice.</b> Call each count the column's <b>height</b>. The heights 3, 4, 4, 0, 2 look like a bar chart. The winning block is a rectangle under the first three bars, 3 tall and 3 wide.</p>
+  <p>Every block of 1s has some bottom row, and it always fits under that row's bar chart. So the question becomes: what is the biggest rectangle under a bar chart? That is the Histogram problem.</p>
+
+  <p><b>Step 3. The rule.</b></p>
+  <div class="formula">answer = the biggest, over every row, of (the largest rectangle under that row's bar chart)</div>
+  <p>Moving down one row is cheap. A 1 makes the column's height grow by 1. A 0 sets it to 0, because a block of 1s cannot pass through a 0.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
     <li>Make a list <code>heights</code> of <code>cols</code> zeros. <code>heights[col]</code> means: how many 1s stand one above another in column <code>col</code>, ending at the current row.</li>
-    <li>Read the next row. A 1 makes <code>heights[col]</code> grow by 1 (the column of 1s gets one taller). A 0 sets it to 0, because a rectangle of 1s cannot pass through a 0.</li>
-    <li>For every bar <code>i</code>, find <code>left[i]</code>: the position of the nearest bar to its left that is <b>shorter</b> (&minus;1 if there is none). Find <code>right[i]</code> the same way on the right (<code>cols</code> if there is none). A stack does this, as shown below.</li>
-    <li>Bar <code>i</code>'s rectangle covers the bars strictly between those two shorter bars: <code>width = right[i] &minus; left[i] &minus; 1</code>. Its area is <code>heights[i] &times; width</code>.</li>
-    <li>Keep the biggest area over all bars and all rows in <code>best</code>. Print it at the end.</li>
+    <li>Read the next row. For each column: a 1 adds 1 to <code>heights[col]</code>; a 0 sets it to 0.</li>
+    <li>Find the largest rectangle under these bars with the Histogram method (shown below), and keep the biggest in <code>best</code>.</li>
+    <li>After the last row, print <code>best</code>.</li>
   </ol>
-  <p>Dry run, one row at a time:</p>
   <table class="mini">
     <tr><th>Row</th><th>Cells in this row</th><th><code>heights</code> after the update</th><th>Biggest rectangle under these bars</th><th><code>best</code></th></tr>
     <tr><td>0</td><td>0 1 1 0 1</td><td>0, 1, 1, 0, 1</td><td>height 1, width 2: 2</td><td>2</td></tr>
@@ -92,27 +138,29 @@
     <tr><td>2</td><td>1 1 1 1 1</td><td>2, 3, 3, 2, 1</td><td>height 2, width 4: 8</td><td>8</td></tr>
     <tr><td>3</td><td>1 1 1 0 1</td><td>3, 4, 4, 0, 2</td><td>height 3, width 3: 9</td><td><b>9</b></td></tr>
   </table>
-  <p>Finding <code>left[i]</code> for row 3 (heights 3, 4, 4, 0, 2). The stack holds bar positions. Before pushing bar <code>i</code>, we pop every bar as tall as it or taller. What stays on top is shorter.</p>
+
+  <p><b>The Histogram method, on row 3.</b> Let each bar be the shortest bar of a rectangle. It stretches left and right until a <b>shorter</b> bar blocks it.</p>
+  <p><code>left[i]</code> is the column of the nearest shorter bar on the left of column <code>i</code> (&minus;1 if none). <code>right[i]</code> is the same on the right (<code>cols</code> if none).</p>
+  <p>A stack (a pile where we add and remove only at the top) finds <code>left</code>: before pushing column <code>i</code>, pop every column whose bar is as tall or taller. What stays on top is shorter.</p>
   <table class="mini">
-    <tr><th>Bar <code>i</code> (height)</th><th>What we pop</th><th><code>left[i]</code></th><th>Stack after pushing <code>i</code></th></tr>
+    <tr><th>Column <code>i</code> (height)</th><th>What we pop</th><th><code>left[i]</code></th><th>Stack after pushing <code>i</code></th></tr>
     <tr><td>0 (3)</td><td>nothing, stack is empty</td><td>&minus;1</td><td>0</td></tr>
-    <tr><td>1 (4)</td><td>nothing: bar 0 (3) is shorter</td><td>0</td><td>0, 1</td></tr>
-    <tr><td>2 (4)</td><td>bar 1 (4 is not shorter than 4)</td><td>0</td><td>0, 2</td></tr>
-    <tr><td>3 (0)</td><td>bar 2 (4) and bar 0 (3)</td><td>&minus;1</td><td>3</td></tr>
-    <tr><td>4 (2)</td><td>nothing: bar 3 (0) is shorter</td><td>3</td><td>3, 4</td></tr>
+    <tr><td>1 (4)</td><td>nothing: column 0 (3) is shorter</td><td>0</td><td>0, 1</td></tr>
+    <tr><td>2 (4)</td><td>column 1 (4 is not shorter than 4)</td><td>0</td><td>0, 2</td></tr>
+    <tr><td>3 (0)</td><td>column 2 (4) and column 0 (3)</td><td>&minus;1</td><td>3</td></tr>
+    <tr><td>4 (2)</td><td>nothing: column 3 (0) is shorter</td><td>3</td><td>3, 4</td></tr>
   </table>
-  <p>The same walk from the right end gives <code>right</code>. All of row 3:</p>
+  <p>The same walk from the right end gives <code>right</code>. The bars strictly between the two shorter bars are covered, so the width is <code>right[i] &minus; left[i] &minus; 1</code>.</p>
   <table class="mini">
-    <tr><th>Bar <code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Column <code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
     <tr><th><code>heights[i]</code></th><td>3</td><td>4</td><td>4</td><td>0</td><td>2</td></tr>
     <tr><th>Nearest shorter on the left, <code>left[i]</code></th><td>&minus;1</td><td>0</td><td>0</td><td>&minus;1</td><td>3</td></tr>
     <tr><th>Nearest shorter on the right, <code>right[i]</code></th><td>3</td><td>3</td><td>3</td><td>5</td><td>5</td></tr>
     <tr><th><code>width</code> (right &minus; left &minus; 1)</th><td>3</td><td>2</td><td>2</td><td>5</td><td>1</td></tr>
     <tr><th>Area (height &times; width)</th><td><b>9</b></td><td>8</td><td>8</td><td>0</td><td>2</td></tr>
   </table>
-  <p>The biggest area is 9, the same as the brute force.</p>
-  <div class="callout tip"><b>Why pop bars that are as tall or taller?</b> At bar 2 (height 4), bar 1 also has height 4. It is not shorter, so it cannot block bar 2. Every later bar sees bar 2 first, so bar 1 is never needed again.</div>
-  <div class="callout note"><b>Why this finds the best rectangle</b> The best rectangle (rows 1 to 3, columns 0 to 2) sits on row 3. Its shortest bar is column 0, height 3. Bar 0's stretch is exactly columns 0 to 2, so we meet it there.</div>
+  <p>The biggest area is 9, from the bar in column 0: the same as the brute force.</p>
+  <div class="callout tip"><b>Why pop bars that are as tall or taller?</b> At column 2 (height 4), column 1 also has height 4. It is not shorter, so it cannot block column 2. Every later column sees column 2 first, so column 1 is never needed again.</div>
 </section>
 
 <section class="part">
@@ -127,7 +175,7 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: no stack.</b> Besides <code>heights[col]</code>, keep <code>start[col]</code> and <code>end[col]</code>: the columns a bar of that full height can stretch over (<code>end</code> is one past the last).</p>
+  <p><b>Way 2: no stack (advanced, optional).</b> Besides <code>heights[col]</code>, keep <code>start[col]</code> and <code>end[col]</code>: the columns a bar of that full height can stretch over (<code>end</code> is one past the last).</p>
   <p>Each row updates them from the row above and from its own run of 1s.</p>
   <p class="cx"><span>Time: O(rows &times; cols)</span><span>Space: O(cols)</span></p>
   <table class="mini">
@@ -141,8 +189,8 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does a 0 set the height to 0?</b> A rectangle of 1s cannot pass through a 0. Column 3 reaches height 2 at row 2. Row 3 has a 0 there, so its height drops to 0.</p>
-  <p><b>Why look for a shorter bar, not a taller one?</b> A rectangle 3 tall fits over bars 3, 4, 4: each is at least 3. Only a shorter bar (column 3, height 0) stops it.</p>
+  <p><b>Why does a 0 set the height to 0?</b> A block of 1s cannot pass through a 0. Column 3 reaches height 2 at row 2. Row 3 has a 0 there, so its height drops to 0.</p>
+  <p><b>Why look for a shorter bar, not a taller one?</b> A rectangle 3 tall fits over bars of heights 3, 4, 4: each is at least 3. Only a shorter bar (column 3, height 0) stops it.</p>
   <p><b>Can the area pass the <code>int</code> limit?</b> No. The biggest area is 500 &times; 500 = 250,000.</p>
 </section>
 
@@ -151,7 +199,7 @@
   <ul class="traps">
     <li>Checking only the last row: if the last row is all 0s, the answer still comes from an earlier row. Keep <code>best</code> over every row.</li>
     <li>Popping only taller bars (<code>&gt;</code> instead of <code>&gt;=</code>): heights 2, 2, 2 then give 2, not 6.</li>
-    <li>Width off by one: for bar 0 in row 3 it is 3 &minus; (&minus;1) &minus; 1 = 3, not 4.</li>
+    <li>Width off by one: for column 0 in row 3 it is 3 &minus; (&minus;1) &minus; 1 = 3, not 4.</li>
     <li>Reading characters: cells are separated by spaces, so read numbers.</li>
   </ul>
 </section>

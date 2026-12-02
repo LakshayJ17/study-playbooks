@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A staircase has <code>n</code> steps. Each move <mark class="clue" data-hint="→ 1 or 2 steps: each step looks back at the two below it.">climbs <b>1 step</b> or <b>2 steps</b></mark>. Count the <b><mark class="clue" data-hint="→ Counting ways: DP, build each answer from smaller ones.">number of ways</mark></b> to reach the top (different lists of moves). "1 then 2" and "2 then 1" are different.</p>
+  <p>A staircase has <code>n</code> steps. You start at the bottom. Each move <mark class="clue" data-hint="→ 1 or 2 steps: each step looks back at the two below it.">climbs <b>1 step</b> or <b>2 steps</b></mark>. Count the <b><mark class="clue" data-hint="→ Counting ways: DP, build each answer from smaller ones.">number of ways</mark></b> to land exactly on the top step.</p>
+  <p>A way is the list of moves in order. We write it with plus signs: <code>1+2+1</code> means a 1-step, then a 2-step, then a 1-step. <code>1+2</code> and <code>2+1</code> are different ways.</p>
   <ul>
     <li><b>Input:</b> one line with one whole number, <code>n</code> (how many steps the staircase has), <mark class="clue" data-hint="→ 10 lakh steps: one loop, O(n).">1 &le; n &le; 10<sup>6</sup></mark>.</li>
     <li><b>Output:</b> the number of ways, <b><mark class="clue" data-hint="→ Huge counts: take % after every addition.">modulo 1,000,000,007</mark></b> (the remainder after dividing by it).</li>
@@ -13,12 +14,48 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>4</td><td><code>n</code></td><td>the staircase has 4 steps</td></tr>
   </table>
-  <p class="why"><b>Why 5?</b> The lists are 1+1+1+1, 1+1+2, 1+2+1, 2+1+1 and 2+2.</p>
+  <p class="why"><b>Why 5?</b> List every way to climb exactly 4 steps. It helps to sort them by how many 2-steps they use:</p>
+  <table class="mini">
+    <tr><th>How many 2-steps</th><th>The ways</th><th>How many</th></tr>
+    <tr><td>none</td><td>1+1+1+1</td><td>1</td></tr>
+    <tr><td>one</td><td>2+1+1, 1+2+1, 1+1+2 (the 2-step can come first, second or third)</td><td>3</td></tr>
+    <tr><td>two</td><td>2+2</td><td>1</td></tr>
+  </table>
+  <p>Three 2-steps would climb 6, which goes past the top. So there are 1 + 3 + 1 = 5 ways.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: a staircase with only one step</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>1</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <p>A 2-step would go past the top, so it is not allowed. The only way is one 1-step.</p>
+    <p class="why"><b>Why 1?</b> There is exactly one list of moves that lands on step 1: the list <code>1</code>.</p>
+
+    <p class="ex-title"><b>Example 3: one more step, five steps</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5</pre></div>
+      <div><b>Output</b><pre>8</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>How many 2-steps</th><th>The ways</th><th>How many</th></tr>
+      <tr><td>none</td><td>1+1+1+1+1</td><td>1</td></tr>
+      <tr><td>one</td><td>2+1+1+1, 1+2+1+1, 1+1+2+1, 1+1+1+2</td><td>4</td></tr>
+      <tr><td>two</td><td>2+2+1, 2+1+2, 1+2+2</td><td>3</td></tr>
+    </table>
+    <p class="why"><b>Why 8?</b> 1 + 4 + 3 = 8 ways. Notice that one extra step took the count from 5 to 8, so listing by hand quickly gets long.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Count by hand for small staircases first:</p>
+  <p>Before any trick, make sure the rules are clear. Here is one small case of each rule, on a staircase with 3 steps:</p>
+  <table class="mini">
+    <tr><th>The list of moves</th><th>Is it a way to climb 3 steps?</th></tr>
+    <tr><td>1+2</td><td>Yes: 1 + 2 = 3, it lands exactly on the top.</td></tr>
+    <tr><td>2+1</td><td>Yes, and it is a different way from 1+2, because the order is different.</td></tr>
+    <tr><td>2+2</td><td>No: it climbs 4, which goes past the top.</td></tr>
+  </table>
+  <p>Counting by hand for small staircases gives:</p>
   <table class="mini">
     <tr><th>Steps n</th><th>All the ways</th><th>Count</th></tr>
     <tr><td>1</td><td>1</td><td>1</td></tr>
@@ -31,61 +68,80 @@
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"how many ways"</span><span class="tech">counting with a table (<a href="#concept-dp">DP</a>): add up the choices</span></li>
-    <li><span class="clue">"1 or 2 steps"</span><span class="tech">each step looks back at the two below it</span></li>
-    <li><span class="clue">"modulo 1,000,000,007"</span><span class="tech">huge counts: take % after every addition</span></li>
+    <li><span class="clue">"how many ways"</span><span class="tech">build each answer from smaller answers you already know: <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"1 or 2 steps"</span><span class="tech">each step can only be reached from the two steps just below it</span></li>
+    <li><span class="clue">"modulo 1,000,000,007"</span><span class="tech">the counts get huge, so take the remainder after every addition</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan copies how we could list the ways by hand, but sorted by the <b>last move</b> instead.</p>
   <ol class="steps">
     <li>Write a function <code>ways(n)</code> that returns the number of ways to climb <code>n</code> steps.</li>
-    <li>If <code>n &lt;= 2</code>, return <code>n</code>: 1 way for 1 step, 2 ways for 2 steps.</li>
-    <li>Otherwise return <code>ways(n - 1) + ways(n - 2)</code>. The last move was a 1-step (from step n &minus; 1) or a 2-step (from step n &minus; 2).</li>
+    <li>Every way to reach step <code>n</code> has a last move. It is a 1-step from step n &minus; 1, or a 2-step from step n &minus; 2. So <code>ways(n) = ways(n - 1) + ways(n - 2)</code>.</li>
+    <li>The two smallest answers we know by hand: <code>ways(1) = 1</code> and <code>ways(2) = 2</code>. So if <code>n &lt;= 2</code>, return <code>n</code>.</li>
   </ol>
-  <p>For the sample, <code>ways(4)</code> = <code>ways(3)</code> + <code>ways(2)</code> = (2 + 1) + 2 = 5. But each call makes two more calls, so the number of calls grows very fast:</p>
+  <p>Here are the 5 ways of the sample, sorted by their last move:</p>
+  <table class="mini">
+    <tr><th>Last move</th><th>Step before it</th><th>The ways</th><th>Count</th></tr>
+    <tr><td>a 1-step</td><td>step 3</td><td>1+1+1 <b>+1</b>, 2+1 <b>+1</b>, 1+2 <b>+1</b></td><td>3, the ways to reach step 3</td></tr>
+    <tr><td>a 2-step</td><td>step 2</td><td>1+1 <b>+2</b>, 2 <b>+2</b></td><td>2, the ways to reach step 2</td></tr>
+  </table>
+  <p>So <code>ways(4)</code> = <code>ways(3)</code> + <code>ways(2)</code> = 3 + 2 = 5. But each call makes two more calls, so the number of calls grows very fast:</p>
   <table class="mini">
     <tr><th>n</th><td>10</td><td>20</td><td>30</td><td>40</td><td>50</td></tr>
     <tr><th>Calls made</th><td>109</td><td>13,529</td><td>1,664,079</td><td>204,668,309</td><td>25,172,538,049</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 50 already needs about 25 billion calls, over 4 minutes even at 10<sup>8</sup> calls a second, and n goes up to 10<sup>6</sup>. Fine for n up to about 30 (partial marks).</p>
+  <p>Too slow: n = 50 already needs about 25 billion calls. At 10<sup>8</sup> calls a second that is over 4 minutes, and n can be 10 lakh.</p>
+  <p>It still works for n up to about 30, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> where was I just before my last move? The brute force asks this too, but it works out <code>ways(2)</code>, <code>ways(3)</code> and so on again and again, millions of times.</p>
-  <p>Instead, we work out each step's count once, from the bottom up, and write it in a list. Each new count is just the sum of the two counts below it.</p>
+  <p>The brute force is slow because it works out the same small answers again and again. The smart idea is to work out each answer once and write it down. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at what the brute force works out.</b> For the sample, <code>ways(4)</code> needs <code>ways(3)</code> and <code>ways(2)</code>. Then <code>ways(3)</code> needs <code>ways(2)</code> and <code>ways(1)</code>. Count how often each answer is worked out:</p>
+  <table class="mini">
+    <tr><th>Answer</th><th>Times worked out for n = 4</th><th>Times worked out for n = 5</th></tr>
+    <tr><td><code>ways(4)</code></td><td>1</td><td>1</td></tr>
+    <tr><td><code>ways(3)</code></td><td>1</td><td>2</td></tr>
+    <tr><td><code>ways(2)</code></td><td>2</td><td>3</td></tr>
+    <tr><td><code>ways(1)</code></td><td>1</td><td>2</td></tr>
+  </table>
+  <p>For n = 30, <code>ways(2)</code> alone is worked out 514,229 times.</p>
+
+  <p><b>Step 2. What you notice.</b> The answer for a step never changes: <code>ways(2)</code> is always 2. So working it out a second time is wasted work.</p>
+  <p>Also, each answer needs only the two answers just below it. If we start at the bottom and go up, those two are always ready when we need them.</p>
+
+  <p><b>Step 3. The rule.</b> Keep a list <code>ways</code>, where <code>ways[i]</code> means: the number of ways to reach step <code>i</code>. Fill it from the bottom up:</p>
+  <div class="formula">ways[i] = ways[i &minus; 1] + ways[i &minus; 2],   for i = 3, 4, 5, ... up to n</div>
+  <p>Why add: every way to step <code>i</code> has exactly one last move. The ways ending in a 1-step and the ways ending in a 2-step are two groups that never overlap, as the table in the brute force showed.</p>
+
+  <p><b>Step 4. The algorithm.</b></p>
   <ol class="steps">
-    <li>Make a list <code>ways</code> with <code>n + 2</code> cells. <code>ways[i]</code> means: the number of ways to reach step <code>i</code>.</li>
+    <li>Make a list <code>ways</code> with <code>n + 2</code> cells, all 0. (Why the 2 extra cells is in the note below.)</li>
     <li>Fill the first two by hand: <code>ways[1] = 1</code> (just "1") and <code>ways[2] = 2</code> ("1+1" or "2").</li>
-    <li>For <code>i</code> from 3 up to <code>n</code>: <code>ways[i] = (ways[i - 1] + ways[i - 2]) % 1000000007</code>. The % keeps the numbers small (see the questions below).</li>
+    <li>For <code>i</code> from 3 up to <code>n</code>: <code>ways[i] = (ways[i - 1] + ways[i - 2]) % 1000000007</code>. The <code>%</code> keeps only the remainder, which the question asks for.</li>
     <li>Print <code>ways[n]</code>.</li>
   </ol>
-  <p>Why add the two cells? Every way to reach step 4 ends with a 1-step or a 2-step:</p>
-  <table class="mini">
-    <tr><th>Last move</th><th>Step before it</th><th>The ways</th><th>Count</th></tr>
-    <tr><td>a 1-step</td><td>step 3</td><td>1+1+1 <b>+1</b>, 2+1 <b>+1</b>, 1+2 <b>+1</b></td><td>3 = ways[3]</td></tr>
-    <tr><td>a 2-step</td><td>step 2</td><td>1+1 <b>+2</b>, 2 <b>+2</b></td><td>2 = ways[2]</td></tr>
-  </table>
   <p>For the sample <code>n = 4</code>, the loop runs for <code>i = 3</code> and <code>i = 4</code>:</p>
   <table class="mini">
-    <tr><th>Step i</th><th>ways[i &minus; 1] (one step below)</th><th>ways[i &minus; 2] (two steps below)</th><th>ways[i]</th></tr>
+    <tr><th>Step i</th><th>Ways to the step one below</th><th>Ways to the step two below</th><th><code>ways[i]</code></th></tr>
     <tr><td>1</td><td colspan="2">set by hand</td><td>1</td></tr>
     <tr><td>2</td><td colspan="2">set by hand</td><td>2</td></tr>
-    <tr><td>3</td><td>2</td><td>1</td><td>3</td></tr>
-    <tr><td>4</td><td>3</td><td>2</td><td><b>5</b></td></tr>
+    <tr><td>3</td><td>2 (step 2)</td><td>1 (step 1)</td><td>2 + 1 = 3</td></tr>
+    <tr><td>4</td><td>3 (step 3)</td><td>2 (step 2)</td><td>3 + 2 = <b>5</b></td></tr>
   </table>
-  <p>The list is now <code>[0, 1, 2, 3, 5, 0]</code>. Position 0 is never used, and position 5 is a spare cell. The code prints <code>ways[4] = 5</code>.</p>
-  <div class="callout tip"><b>Why can we just add?</b> Every way has exactly one last move. So the ways to step 4 split into two groups that never overlap: the 3 ending with a 1-step and the 2 ending with a 2-step. 3 + 2 = 5.</div>
-  <div class="callout note"><b>Why n + 2 cells?</b> When n = 1 the code still writes <code>ways[2] = 2</code>. With n + 2 = 3 cells, position 2 exists, so it does not crash.</div>
+  <p>The list is now <code>[0, 1, 2, 3, 5, 0]</code>. Position 0 is never used, and position 5 is a spare cell. The code prints <code>ways[4]</code>, which is 5, the same as listing by hand.</p>
+  <div class="callout note"><b>Why n + 2 cells?</b> When n = 1, the code still writes <code>ways[2] = 2</code>. A list of n + 1 = 2 cells has only positions 0 and 1, so it would crash. With n + 2 = 3 cells, position 2 exists.</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>For small steps the player also writes out every way, so you can see the two groups being joined.</p>
+  <p>For small staircases the player also writes out every way, so you can see the two groups being joined.</p>
   <div data-tracer="climb-stairs"></div>
 </section>
 
@@ -96,8 +152,8 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: count by the number of 2-steps (advanced, optional).</b>  Say a way uses <code>twos</code> 2-steps. Then it has <code>moves = n - twos</code> moves, and choosing which of them are 2-steps gives C(moves, twos) ways.</p>
-  <p>Add these for <code>twos</code> = 0 up to n // 2. The code builds factorials to get each C quickly.</p>
+  <p><b>Way 2: count by the number of 2-steps (advanced, optional).</b> This is how the "Why 5?" table was sorted. A way with <code>twos</code> 2-steps has <code>moves = n - twos</code> moves in total.</p>
+  <p>We only choose which of those moves are the 2-steps. The number of such choices is written C(moves, twos). Add it up for <code>twos</code> = 0 up to n // 2.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>2-steps (<code>twos</code>)</th><th>Moves</th><th>The ways</th><th>C(moves, twos)</th></tr>
@@ -105,23 +161,23 @@
     <tr><td>1</td><td>3</td><td>2+1+1, 1+2+1, 1+1+2</td><td>C(3, 1) = 3</td></tr>
     <tr><td>2</td><td>2</td><td>2+2</td><td>C(2, 2) = 1</td></tr>
   </table>
-  <p>Total: 1 + 3 + 1 = 5.</p>
+  <p>Total: 1 + 3 + 1 = 5. The code builds factorials first, so each C takes only a few steps.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop start at <code>i = 3</code>?</b> <code>ways[1]</code> and <code>ways[2]</code> are set by hand. Starting at 2 would overwrite <code>ways[2]</code> with 1 + 0 = 1, which is wrong.</p>
-  <p><b>What does <code>% 1000000007</code> do?</b> It keeps the remainder after dividing. The counts grow huge, so the question asks for this remainder.</p>
-  <p>It first matters at step 44: 701,408,733 + 433,494,437 = 1,134,903,170, and the code keeps 134,903,163.</p>
+  <p><b>Why does the loop start at <code>i = 3</code>?</b> <code>ways[1]</code> and <code>ways[2]</code> are set by hand. Starting at 2 would overwrite <code>ways[2]</code> with <code>ways[1] + ways[0]</code> = 1 + 0 = 1, which is wrong.</p>
+  <p><b>What does <code>% 1000000007</code> do?</b> It keeps the remainder after dividing by 1,000,000,007. The counts grow huge, so the question asks for this remainder.</p>
+  <p>It first changes a number at step 44. There the sum is 701,408,733 + 433,494,437 = 1,134,903,170, and the code keeps 134,903,163.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Taking % only at the end.</b> The count passes the Java <code>long</code> limit (about 9.2 &times; 10<sup>18</sup>) near step 92.</li>
-    <li><b>n = 1.</b> With only <code>n + 1</code> = 2 cells, <code>ways[2] = 2</code> crashes. Make <code>n + 2</code> cells.</li>
-    <li><b>Recursion for big n.</b> Even if it remembers answers, a million calls inside each other crash the program.</li>
-    <li><b>Order matters here.</b> If 1+2 and 2+1 were the same way, n = 4 would give 3, not 5.</li>
+    <li>Taking <code>%</code> only at the end. Near step 92 the count passes the Java <code>long</code> limit (about 9.2 &times; 10<sup>18</sup>) and becomes garbage.</li>
+    <li>Making only <code>n + 1</code> cells. For n = 1, writing <code>ways[2] = 2</code> crashes.</li>
+    <li>Using recursion for big n. Even if it remembers answers, a chain of 10 lakh calls inside each other crashes the program.</li>
+    <li>Treating 1+2 and 2+1 as the same way. Then n = 4 would give 3, not 5.</li>
   </ul>
 </section>

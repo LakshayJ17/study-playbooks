@@ -1,6 +1,6 @@
 TRACE.register('first-unique-char', {
   inputs: [
-    { id: 'word', label: 'word', value: 'programming' }
+    { id: 'word', label: 'word (one word, no spaces)', value: 'programming' }
   ],
   run(inp, T) {
     const word = T.str(inp.word);
@@ -24,7 +24,7 @@ TRACE.register('first-unique-char', {
     }
 
     frames.push({
-      note: 'Pass 1: we walk the word once and add 1 to <code>count[letter]</code> for every character. count[letter] means: how many times that character appears.',
+      note: `We want the first character of "${word}", reading from the left, that appears exactly once in the whole word. We cannot decide while reading, because a letter may come back later. So pass 1 walks the word once and adds 1 to <code>count[letter]</code> for every character: how many times it appears.`,
       arrays: [{ label: 'word', values: [...chars] }],
       vars: {}
     });
@@ -36,7 +36,7 @@ TRACE.register('first-unique-char', {
       for (let k = 0; k < i; k++) marks[k] = 'dim';
       marks[i] = 'cur';
       frames.push({
-        note: `Pass 1: <code>letter</code> = '${letter}'. <code>count['${letter}']</code> goes up to ${count[letter]}.`,
+        note: `Pass 1, position ${i}: the letter is '${letter}'. <code>count['${letter}']</code> goes up to ${count[letter]}${count[letter] > 1 ? `, so '${letter}' repeats` : ''}.`,
         arrays: [{ label: 'word', values: [...chars], cls: marks, ptrs: { [i]: 'i' } }],
         table: table(letter),
         vars: { letter, 'count[letter]': count[letter] }
@@ -44,7 +44,7 @@ TRACE.register('first-unique-char', {
     });
 
     frames.push({
-      note: 'Pass 1 is done. Now <code>count</code> knows how often every character appears. Pass 2: walk the word again from the left and stop at the first <code>letter</code> with <code>count[letter]</code> = 1.',
+      note: 'Pass 1 is done. Now <code>count</code> knows how often every character appears in the whole word. Pass 2: walk the word again from the left, in word order, and stop at the first letter whose count is 1.',
       arrays: [{ label: 'word', values: [...chars] }],
       table: table(null),
       vars: {}
@@ -57,7 +57,7 @@ TRACE.register('first-unique-char', {
       if (count[letter] === 1) {
         marks[i] = 'ans';
         frames.push({
-          note: `Pass 2: <code>letter</code> = '${letter}' and <code>count['${letter}']</code> is 1. It is the first character that does not repeat, so print ${letter} and stop.`,
+          note: `Pass 2, position ${i}: the letter is '${letter}', and <code>count['${letter}']</code> is 1. It appears exactly once, and every letter before it repeats, so print ${letter} and stop.`,
           arrays: [{ label: 'word', values: [...chars], cls: marks, ptrs: { [i]: 'i' } }],
           table: table(letter),
           vars: { letter, 'count[letter]': count[letter] },
@@ -68,7 +68,7 @@ TRACE.register('first-unique-char', {
       }
       marks[i] = 'cur';
       frames.push({
-        note: `Pass 2: <code>letter</code> = '${letter}' and <code>count['${letter}']</code> is ${count[letter]}, so it repeats. Move on.`,
+        note: `Pass 2, position ${i}: the letter is '${letter}', and <code>count['${letter}']</code> is ${count[letter]}, so it repeats. It cannot be the answer: move on.`,
         arrays: [{ label: 'word', values: [...chars], cls: marks, ptrs: { [i]: 'i' } }],
         table: table(letter),
         vars: { letter, 'count[letter]': count[letter] }
@@ -76,7 +76,7 @@ TRACE.register('first-unique-char', {
     }
 
     frames.push({
-      note: 'Every character repeats, so there is no answer. Print -1.',
+      note: 'Pass 2 reached the end: every character repeats, so no letter fits. Print -1.',
       arrays: [{ label: 'word', values: [...chars], cls: Object.fromEntries(chars.map((_, k) => [k, 'bad'])) }],
       table: table(null),
       done: true,

@@ -12,7 +12,7 @@ TRACE.register('partition-equal-subset', {
     const frames = [];
     if (total % 2 === 1) {
       frames.push({
-        note: `total = ${total} is odd. Two equal groups would each need ${total} / 2, which is not a whole number. So the answer is No straight away.`,
+        note: `Can ${numbers.join(', ')} be split into two groups with the same sum? Their total is ${total}, which is odd. Two equal groups would each need ${total} / 2, which is not a whole number. So the answer is No straight away.`,
         arrays: [{ label: 'numbers', values: [...numbers] }],
         vars: { total },
         done: true,
@@ -32,7 +32,7 @@ TRACE.register('partition-equal-subset', {
     }
 
     frames.push({
-      note: `total = ${total}, so each group must add up to half = ${half}. possible[amount] says whether some of the numbers seen so far add up to exactly amount. We have seen no numbers yet, so only possible[0] = T (pick nothing, sum 0).`,
+      note: `Can ${numbers.join(', ')} be split into two groups with the same sum? Their total is ${total}, so each group must add up to half = ${half}, and we only need to find one such group. possible[amount] says whether some of the numbers seen so far add up to exactly amount. We have seen no numbers yet, so only possible[0] = T (pick nothing, sum 0).`,
       arrays: [{ label: 'numbers', values: [...numbers] }],
       table: table({ '0,0': 'ok' }),
       vars: { total, half }
@@ -53,7 +53,7 @@ TRACE.register('partition-equal-subset', {
       const marks = {};
       for (let j = 0; j < i; j++) marks[j] = 'dim';
       marks[i] = 'cur';
-      let note = `Now add the number <b>${number}</b>. Walk amount from ${half} down to ${number}. Wherever possible[amount &minus; ${number}] is T, set possible[amount] = T. `;
+      let note = `Now the number <b>${number}</b> may be used too. Walk amount from ${half} down to ${number}. Wherever possible[amount &minus; ${number}] is T, that group plus ${number} makes amount, so set possible[amount] = T. `;
       note += fresh.length
         ? `New sums (green): ${fresh.map(amount => `${amount} (= ${how[amount]})`).join(', ')}.`
         : 'No new sums appear.';

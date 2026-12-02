@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><code>n</code> thin poles stand in a line, 1 metre apart. <code>heights[i]</code> is how tall the pole at position <code>i</code> is. <mark class="clue" data-hint="→ Pick two positions: a pair search; start with one pointer at each end.">Pick <b>two</b> poles</mark> and fill water between them.</p>
+  <p><code>n</code> thin poles stand in a line, 1 metre apart. <mark class="clue" data-hint="→ Pick two positions: a pair search; start with one pointer at each end.">Pick <b>two</b> poles</mark> and fill water between them, like a tank with two walls.</p>
+  <p><mark class="clue" data-hint="→ The shorter pole decides: move the shorter side inward (Two Pointers).">The water can rise only as high as the <b>shorter</b> pole</mark>, or it spills over. So the tank holds (height of the shorter pole) &times; (distance between the poles). Find the <b>largest</b> amount of water.</p>
   <ul>
-    <li>Poles <code>i</code> and <code>j</code> hold <mark class="clue" data-hint="→ The shorter pole decides: move the shorter side inward (Two Pointers)."><code>min(heights[i], heights[j]) &times; (j - i)</code></mark> water. Poles in between do not matter.</li>
     <li><b>Input:</b> line 1 has <code>n</code> (how many poles). Line 2 has the <code>n</code> pole heights, from left to right (the list <code>heights</code>). <mark class="clue" data-hint="→ 1 lakh poles: all pairs is too slow; aim for O(n).">2 &le; n &le; 10<sup>5</sup></mark>, each height 0 to 10<sup>9</sup>.</li>
-    <li><b>Output:</b> the <b>largest</b> amount of water.</li>
+    <li><b>Output:</b> the largest amount of water two poles can hold.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>8
@@ -14,10 +14,17 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>8</td><td><code>n</code></td><td>8 poles</td></tr>
-    <tr><td>2 7 3 6 4 8 1 5</td><td><code>heights</code></td><td>pole 0 is 2 tall, pole 1 is 7 tall, and so on</td></tr>
+    <tr><td>2 7 3 6 4 8 1 5</td><td><code>heights</code></td><td>the pole at position 0 is 2 tall, the pole at position 1 is 7 tall, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 30?</b> Take the poles at positions 1 (height 7) and 7 (height 5). The water stops at 5, the width is 7 &minus; 1 = 6, and 5 &times; 6 = 30.</p>
-  <svg viewBox="0 0 400 178" width="100%" role="img" aria-label="Eight poles with heights 2 7 3 6 4 8 1 5. Poles 1 and 7 are chosen; water fills between them up to height 5, width 6, so 30 units.">
+  <p class="why"><b>Why 30?</b> Try a few natural choices and work out the water for each:</p>
+  <table class="mini">
+    <tr><th>The two poles</th><th>Their heights</th><th>Water rises to (the shorter)</th><th>Distance</th><th>Water</th></tr>
+    <tr><td>positions 0 and 7 (the widest tank)</td><td>2 and 5</td><td>2</td><td>7</td><td>2 &times; 7 = 14</td></tr>
+    <tr><td>positions 1 and 5 (the two tallest poles)</td><td>7 and 8</td><td>7</td><td>4</td><td>7 &times; 4 = 28</td></tr>
+    <tr><td>positions 1 and 7</td><td>7 and 5</td><td>5</td><td>6</td><td>5 &times; 6 = <b>30</b></td></tr>
+  </table>
+  <p>Neither the widest tank nor the tallest poles win. The best is a balance of both: the poles at positions 1 and 7 hold 30, and no other pair holds more.</p>
+  <svg viewBox="0 0 400 178" width="100%" role="img" aria-label="Eight poles with heights 2 7 3 6 4 8 1 5. The poles at positions 1 and 7 are chosen; water fills between them up to height 5, width 6, so 30 units.">
     <text class="d-muted" x="230" y="16" font-size="11" text-anchor="middle">poles 1 and 7: height 5 (the shorter pole) &#215; width 6 = 30</text>
     <rect class="d-hl" x="114" y="70" width="232" height="70"/>
     <rect class="d-box" x="66" y="112" width="8" height="28"/>
@@ -48,66 +55,110 @@
     <text class="d-muted" x="310" y="171" font-size="10" text-anchor="middle">6</text>
     <text class="d-muted" x="350" y="171" font-size="10" text-anchor="middle">7</text>
   </svg>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: tall and close beats short and wide</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+1 6 6 1</pre></div>
+      <div><b>Output</b><pre>6</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>The two poles</th><th>Water rises to</th><th>Distance</th><th>Water</th></tr>
+      <tr><td>positions 0 and 3 (the widest)</td><td>1</td><td>3</td><td>1 &times; 3 = 3</td></tr>
+      <tr><td>positions 1 and 3</td><td>1</td><td>2</td><td>1 &times; 2 = 2</td></tr>
+      <tr><td>positions 1 and 2 (the two poles of height 6)</td><td>6</td><td>1</td><td>6 &times; 1 = <b>6</b></td></tr>
+    </table>
+    <p class="why"><b>Why 6?</b> The two tall poles stand only 1 metre apart, but the water rises to 6. Any tank that uses a pole of height 1 holds at most 1 &times; 3 = 3.</p>
+
+    <p class="ex-title"><b>Example 3: all poles the same height</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+5 5 5 5</pre></div>
+      <div><b>Output</b><pre>15</pre></div>
+    </div>
+    <p>Every tank has water up to 5, so only the distance changes. The widest tank uses the first and the last pole, at positions 0 and 3: they are 3 metres apart.</p>
+    <p class="why"><b>Why 15?</b> 5 &times; 3 = 15. Any other pair is closer together, so it holds less.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Wide is good and tall is good, but only the shorter pole counts:</p>
+  <p>Before any trick, make sure the three rules are clear. Here is each one on the sample poles:</p>
   <table class="mini">
-    <tr><th>Poles (positions)</th><th>Heights</th><th>Water level (shorter pole)</th><th>Width</th><th>Water (level &times; width)</th></tr>
-    <tr><td>0 and 7 (widest)</td><td>2, 5</td><td>2</td><td>7</td><td>14</td></tr>
-    <tr><td>1 and 5 (tallest)</td><td>7, 8</td><td>7</td><td>4</td><td>28</td></tr>
-    <tr><td>1 and 7</td><td>7, 5</td><td>5</td><td>6</td><td><b>30</b></td></tr>
+    <tr><th>The rule</th><th>On the sample</th></tr>
+    <tr><td>The water stops at the shorter pole.</td><td>Poles of height 7 and 5: the water rises to 5. Any higher, and it spills over the pole of height 5.</td></tr>
+    <tr><td>The width is the distance between the two positions.</td><td>The poles at positions 1 and 7 are 7 &minus; 1 = 6 metres apart, not 7.</td></tr>
+    <tr><td>Poles in between do not matter.</td><td>Between positions 1 and 7 stands a pole of height 8. The poles are thin, so it does not change the water.</td></tr>
   </table>
+  <p>So wide is good and tall is good, but only the shorter of the two poles counts for the height.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"pick two positions"</span><span class="tech">pair search; brute force tries all pairs</span></li>
-    <li><span class="clue">area = width &times; height</span><span class="tech">start widest: one pointer at each end</span></li>
-    <li><span class="clue">"the shorter one decides"</span><span class="tech">move the shorter side inward (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"pick two positions"</span><span class="tech">a pair search; the brute force tries every pair</span></li>
+    <li><span class="clue">water = width &times; height</span><span class="tech">start with the widest tank: one marker at each end</span></li>
+    <li><span class="clue">"the shorter one decides"</span><span class="tech">move the shorter end inward (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 30?" table did by hand, but for every pair of poles, not just three.</p>
   <ol class="steps">
-    <li>Set <code>best = 0</code>.</li>
-    <li>For every pair of positions <code>i &lt; j</code>, work out the water: <code>min(heights[i], heights[j]) &times; (j - i)</code>.</li>
+    <li>Set <code>best = 0</code>. It holds the most water found so far.</li>
+    <li>Take every pair of positions <code>i</code> and <code>j</code>, with <code>i</code> on the left (<code>i &lt; j</code>). Work out the water: <code>min(heights[i], heights[j]) &times; (j - i)</code>. Here <code>min</code> picks the shorter height.</li>
     <li>If it beats <code>best</code>, save it. Print <code>best</code> at the end.</li>
   </ol>
-  <p>On the sample there are 8 &times; 7 / 2 = 28 pairs. The table in "Understand it" shows three of them. The pair at positions 1 and 7 gives the most, 30.</p>
+  <p>On the sample there are 8 &times; 7 / 2 = 28 pairs. The pair at positions 1 and 7 gives the most, 30.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> there are about 5 &times; 10<sup>9</sup> pairs, around 50 seconds at 10<sup>8</sup> steps a second. Fine for n up to a few thousand (partial marks).</p>
+  <p>Too slow for the limits: 1 lakh poles make about 5 &times; 10<sup>9</sup> pairs. Java does about 10<sup>8</sup> steps a second, so that is around 50 seconds.</p>
+  <p>It still works for a few thousand poles, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> which pole can we throw away without losing the answer? The brute force keeps every pole and tries all 28 pairs.</p>
-  <p>Start with the widest tank: the first and the last pole. The <b>shorter</b> of the two can never do better with a closer partner, so we throw it away. Each step throws away one pole.</p>
+  <p>The brute force tries all 28 pairs. The smart idea is to find, at each step, one pole that cannot be in a better tank, and throw it away. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the widest tank.</b> It uses the first pole (position 0, height 2) and the last pole (position 7, height 5). It holds 2 &times; 7 = 14. Now try every other partner for the pole at position 0:</p>
+  <table class="mini">
+    <tr><th>Partner position</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Partner height</th><td>7</td><td>3</td><td>6</td><td>4</td><td>8</td><td>1</td></tr>
+    <tr><th>Water rises to</th><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>1</td></tr>
+    <tr><th>Distance</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Water</th><td>2</td><td>4</td><td>6</td><td>8</td><td>10</td><td>6</td></tr>
+  </table>
+  <p>Every one of them holds less than 14.</p>
+
+  <p><b>Step 2. What you notice.</b> With the pole of height 2, the water can never rise above 2, whatever the partner. And every other partner is closer than position 7, so the distance only shrinks.</p>
+  <p>So the short pole at position 0 already gave its best tank (14). We can throw it away without losing the answer.</p>
+
+  <p><b>Step 3. The rule.</b> Look at the two end poles. Record their water. Then throw away the <b>shorter</b> one, because any closer partner can only do worse:</p>
+  <div class="formula">water with any closer partner  &le;  (shorter end height) &times; (a smaller distance)  &lt;  the water we just recorded</div>
+  <p>Why not the taller one? It may still pair with a taller pole further in. On the sample, throwing away the pole at position 7 first would lose the answer 30.</p>
+
+  <p><b>Step 4. The algorithm.</b> We use two <b>pointers</b>: variables that hold a position. <code>left</code> marks the left end pole and <code>right</code> marks the right end pole.</p>
   <ol class="steps">
-    <li>Put the pointer <code>left</code> at position 0 and <code>right</code> at position n &minus; 1. Set <code>best = 0</code>.</li>
+    <li>Put <code>left</code> at position 0 and <code>right</code> at position n &minus; 1. Set <code>best = 0</code>.</li>
     <li>Work out <code>width = right - left</code> and <code>level = min(heights[left], heights[right])</code>. The level is how high the water can rise.</li>
     <li>The tank holds <code>water = level * width</code>. If it beats <code>best</code>, save it.</li>
-    <li>If the left pole is shorter, move <code>left</code> one step right. Otherwise (right pole shorter, or equal), move <code>right</code> one step left.</li>
+    <li>If the left pole is shorter, move <code>left</code> one step right. Otherwise (the right pole is shorter, or they are equal), move <code>right</code> one step left.</li>
     <li>Repeat while <code>left &lt; right</code>. Then print <code>best</code>.</li>
   </ol>
   <p>Each row is one turn of the loop on the sample:</p>
   <table class="mini">
-    <tr><th>Left pole (position: height)</th><th>Right pole (position: height)</th><th>Level (shorter)</th><th>Width</th><th>Water</th><th>Best so far</th><th>Which pole is dropped</th></tr>
-    <tr><td>0: 2</td><td>7: 5</td><td>2</td><td>7</td><td>14</td><td>14</td><td>left (2 &lt; 5)</td></tr>
-    <tr><td>1: 7</td><td>7: 5</td><td>5</td><td>6</td><td>30</td><td><b>30</b></td><td>right (5 &lt; 7)</td></tr>
-    <tr><td>1: 7</td><td>6: 1</td><td>1</td><td>5</td><td>5</td><td>30</td><td>right (1 &lt; 7)</td></tr>
-    <tr><td>1: 7</td><td>5: 8</td><td>7</td><td>4</td><td>28</td><td>30</td><td>left (7 &lt; 8)</td></tr>
-    <tr><td>2: 3</td><td>5: 8</td><td>3</td><td>3</td><td>9</td><td>30</td><td>left (3 &lt; 8)</td></tr>
-    <tr><td>3: 6</td><td>5: 8</td><td>6</td><td>2</td><td>12</td><td>30</td><td>left (6 &lt; 8)</td></tr>
-    <tr><td>4: 4</td><td>5: 8</td><td>4</td><td>1</td><td>4</td><td>30</td><td>left (4 &lt; 8)</td></tr>
+    <tr><th>Left pole (position: height)</th><th>Right pole (position: height)</th><th>Water rises to</th><th>Width</th><th>Water</th><th>Best so far</th><th>Which pole is thrown away</th></tr>
+    <tr><td>0: 2</td><td>7: 5</td><td>2</td><td>7</td><td>14</td><td>14</td><td>the left one (2 is shorter than 5)</td></tr>
+    <tr><td>1: 7</td><td>7: 5</td><td>5</td><td>6</td><td>30</td><td><b>30</b></td><td>the right one (5 is shorter than 7)</td></tr>
+    <tr><td>1: 7</td><td>6: 1</td><td>1</td><td>5</td><td>5</td><td>30</td><td>the right one (1 is shorter than 7)</td></tr>
+    <tr><td>1: 7</td><td>5: 8</td><td>7</td><td>4</td><td>28</td><td>30</td><td>the left one (7 is shorter than 8)</td></tr>
+    <tr><td>2: 3</td><td>5: 8</td><td>3</td><td>3</td><td>9</td><td>30</td><td>the left one</td></tr>
+    <tr><td>3: 6</td><td>5: 8</td><td>6</td><td>2</td><td>12</td><td>30</td><td>the left one</td></tr>
+    <tr><td>4: 4</td><td>5: 8</td><td>4</td><td>1</td><td>4</td><td>30</td><td>the left one</td></tr>
   </table>
-  <p>Now both pointers are at position 5, so the loop stops and prints 30. Only 7 of the 28 pairs were checked.</p>
-  <div class="callout tip"><b>Why is dropping the shorter pole safe?</b> In the first row, pole 0 (height 2) with pole 7 holds 2 &times; 7 = 14. Any other partner is closer, and the water still cannot rise above 2. So it holds at most 2 &times; 6 = 12. Pole 0 has given its best.</div>
-  <div class="callout warn"><b>Why not drop the taller pole?</b> Dropping pole 7 (height 5) in the first row would lose the pair at positions 1 and 7, which holds the answer 30.</div>
+  <p>Now both pointers are at position 5, so the loop stops and prints 30, the same as the brute force. Only 7 of the 28 pairs were checked.</p>
+  <div class="callout warn"><b>Watch the second row.</b> The pole at position 7 (height 5) survived the first row because it was the taller end. That is exactly why the pair at positions 1 and 7 was still there to give 30.</div>
 </section>
 
 <section class="part">
@@ -122,14 +173,15 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: tallest pole first.</b> Visit poles from tallest to shortest. Every pole seen earlier is at least as tall, so pole <code>i</code> sets the level. It pairs best with the farthest earlier pole: <code>leftmost</code> or <code>rightmost</code>.</p>
+  <p><b>Way 2: tallest pole first (advanced, optional).</b> Visit the poles from tallest to shortest. Every pole visited earlier is at least as tall, so the pole we visit now sets the water level.</p>
+  <p>Its best partner is the farthest earlier pole: the leftmost or the rightmost one visited so far (<code>leftmost</code>, <code>rightmost</code>).</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>Pole visited (position: height)</th><th>Leftmost, rightmost seen before</th><th>Water</th><th>Best</th></tr>
-    <tr><td>5: 8</td><td>first pole, nothing yet</td><td>&ndash;</td><td>0</td></tr>
-    <tr><td>1: 7</td><td>5, 5</td><td>7 &times; 4 = 28</td><td>28</td></tr>
-    <tr><td>3: 6</td><td>1, 5</td><td>6 &times; 2 = 12</td><td>28</td></tr>
-    <tr><td>7: 5</td><td>1, 5</td><td>5 &times; 6 = 30</td><td><b>30</b></td></tr>
+    <tr><th>Pole visited (position: height)</th><th>Leftmost and rightmost visited before</th><th>Water</th><th>Best</th></tr>
+    <tr><td>5: 8</td><td>none: it is the first</td><td>&ndash;</td><td>0</td></tr>
+    <tr><td>1: 7</td><td>5 and 5</td><td>7 &times; 4 = 28</td><td>28</td></tr>
+    <tr><td>3: 6</td><td>1 and 5</td><td>6 &times; 2 = 12</td><td>28</td></tr>
+    <tr><td>7: 5</td><td>1 and 5</td><td>5 &times; 6 = 30</td><td><b>30</b></td></tr>
   </table>
   <p>The shorter poles after this give less, so the answer stays 30.</p>
   <div data-alt="1"></div>
@@ -137,16 +189,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What if both poles are the same height?</b> The code moves <code>right</code>. Either choice is safe: both poles have already given their best, so one can go.</p>
-  <p><b>Why <code>long</code> in Java?</b> Heights <code>1000000000 3 1000000000 3 1000000000</code> give 10<sup>9</sup> &times; 4 = 4,000,000,000. <code>int</code> stops at 2,147,483,647.</p>
-  <p><b>Is this Trapping Rain Water?</b> No. There every bar holds water. Here only the two chosen poles matter.</p>
+  <p><b>What if both end poles are the same height?</b> The code moves <code>right</code>. Either choice is safe: with either pole, any closer partner holds less, so one of them can go.</p>
+  <p><b>Why <code>long</code> in Java?</b> For heights <code>1000000000 3 1000000000 3 1000000000</code>, the first and last poles hold 10<sup>9</sup> &times; 4 = 4,000,000,000 water. An <code>int</code> stops at 2,147,483,647.</p>
+  <p><b>Is this Trapping Rain Water?</b> No. There, water sits on top of every bar. Here only the two chosen poles matter.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Moving the taller pole.</b> On the sample the code then misses 30 and prints a smaller answer.</li>
-    <li><b>Overflow.</b> 10<sup>9</sup> &times; 10<sup>5</sup> needs <code>long</code> in Java.</li>
-    <li><b>Width off by one.</b> Poles at positions 1 and 7 are 6 apart: use <code>right - left</code>, not <code>right - left + 1</code>.</li>
+    <li>Moving the taller pole. On the sample, throwing away the pole at position 7 first loses the pair that holds 30.</li>
+    <li>Using <code>int</code> in Java. 10<sup>9</sup> &times; 10<sup>5</sup> is far above the <code>int</code> limit, so use <code>long</code>.</li>
+    <li>Getting the width wrong by one. The poles at positions 1 and 7 are 6 apart: use <code>right - left</code>, not <code>right - left + 1</code>.</li>
   </ul>
 </section>

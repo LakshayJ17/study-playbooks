@@ -1,6 +1,7 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>There are <code>n</code> <mark class="clue" data-hint="→ Bars of a histogram: find the nearest shorter bar on each side (Stack).">bars side by side</mark>, each 1 wide. Bar <code>i</code> is <code>heights[i]</code> tall. Find <mark class="clue" data-hint="→ Largest rectangle: let each bar be the shortest and spread out.">the largest rectangle that fits inside the bars</mark> and stands on the ground.</p>
+  <p>There are <code>n</code> <mark class="clue" data-hint="→ Bars of a histogram: find the nearest shorter bar on each side (Stack).">bars standing side by side</mark>, like a bar chart. Each bar is 1 unit wide, and each has its own height.</p>
+  <p>Find <mark class="clue" data-hint="→ Largest rectangle: let each bar be the shortest and spread out.">the largest rectangle that fits inside the bars</mark>. It must stand on the ground and must not stick out above any bar it covers. Print its area.</p>
   <ul>
     <li><b>Input:</b> line 1 has <code>n</code> (how many bars). Line 2 has the <code>n</code> bar heights, from left to right (the list <code>heights</code>).</li>
     <li><b>Output:</b> the largest area. It can reach 10<sup>14</sup>, so Java needs <code>long</code>.</li>
@@ -14,10 +15,17 @@
   <table class="mini">
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>6</td><td><code>n</code></td><td>6 bars</td></tr>
-    <tr><td>2 4 3 5 1 3</td><td><code>heights</code></td><td>bar 0 is 2 tall, bar 1 is 4 tall, and so on</td></tr>
+    <tr><td>2 4 3 5 1 3</td><td><code>heights</code></td><td>the bar at position 0 is 2 tall, the bar at position 1 is 4 tall, and so on</td></tr>
   </table>
-  <p class="why"><b>Why 9?</b> The bars at positions 1, 2 and 3 (heights 4, 3, 5) all reach height 3. So a rectangle 3 tall and 3 wide fits: 3 &times; 3 = 9.</p>
-  <p>Taller is narrower (5 &times; 1 = 5); wider is lower (1 &times; 6 = 6).</p>
+  <p class="why"><b>Why 9?</b> A rectangle over some bars next to each other can only be as tall as the shortest of those bars. Try a few choices:</p>
+  <table class="mini">
+    <tr><th>Bars covered (positions)</th><th>Their heights</th><th>Shortest of them</th><th>Area (shortest &times; how many bars)</th></tr>
+    <tr><td>only 3</td><td>5</td><td>5</td><td>5 &times; 1 = 5: tall but thin</td></tr>
+    <tr><td>all, 0 to 5</td><td>2 4 3 5 1 3</td><td>1</td><td>1 &times; 6 = 6: wide but low</td></tr>
+    <tr><td>1, 2 and 3</td><td>4 3 5</td><td>3</td><td>3 &times; 3 = <b>9</b></td></tr>
+    <tr><td>0, 1, 2 and 3</td><td>2 4 3 5</td><td>2</td><td>2 &times; 4 = 8: one more bar, but lower</td></tr>
+  </table>
+  <p>No other choice beats 9. The brute force below checks every choice to be sure. The picture shows the winning rectangle.</p>
   <svg viewBox="0 0 360 190" width="100%" role="img" aria-label="Bar chart of heights 2 4 3 5 1 3. A teal rectangle 3 tall covers the bars at positions 1, 2 and 3, giving area 9.">
     <rect x="30" y="96" width="48" height="44" class="d-box"/>
     <rect x="78" y="52" width="48" height="88" class="d-box"/>
@@ -44,35 +52,61 @@
     <text x="294" y="156" text-anchor="middle" font-size="11" class="d-muted">5</text>
     <text x="175" y="178" text-anchor="middle" font-size="11" class="d-muted">heights on top, positions below</text>
   </svg>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: all bars the same height</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>4
+3 3 3 3</pre></div>
+      <div><b>Output</b><pre>12</pre></div>
+    </div>
+    <p>Every bar is 3 tall, so covering more bars never makes the rectangle lower. The best is to cover all four bars.</p>
+    <p class="why"><b>Why 12?</b> The rectangle is 3 tall and 4 wide: 3 &times; 4 = 12. One bar alone gives only 3 &times; 1 = 3.</p>
+
+    <p class="ex-title"><b>Example 3: a bar of height 0, and one tall bar</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>5
+2 2 0 7 1</pre></div>
+      <div><b>Output</b><pre>7</pre></div>
+    </div>
+    <table class="mini">
+      <tr><th>Bars covered (positions)</th><th>Their heights</th><th>Area</th></tr>
+      <tr><td>0 and 1</td><td>2 2</td><td>2 &times; 2 = 4</td></tr>
+      <tr><td>0, 1 and 2</td><td>2 2 0</td><td>0 &times; 3 = 0: the bar of height 0 flattens it</td></tr>
+      <tr><td>only 3</td><td>7</td><td>7 &times; 1 = <b>7</b></td></tr>
+      <tr><td>3 and 4</td><td>7 1</td><td>1 &times; 2 = 2</td></tr>
+    </table>
+    <p class="why"><b>Why 7?</b> Any rectangle that covers the bar of height 0 has area 0, so it splits the row in two. On the right side, the single bar of height 7 beats everything wider.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Pick a block of bars that stand next to each other. A rectangle over the block can only be as tall as the <b>shortest</b> bar in it. So its area is the shortest height &times; the number of bars.</p>
+  <p>Pick some bars that stand next to each other. Call them a <b>block</b>. A rectangle over the block cannot stick out above any bar, so it is as tall as the shortest bar in the block.</p>
   <table class="mini">
-    <tr><th>Block (positions)</th><th>Heights</th><th>Shortest</th><th>Area</th></tr>
+    <tr><th>Block (positions)</th><th>Heights</th><th>Shortest</th><th>Area (shortest &times; number of bars)</th></tr>
     <tr><td>1 to 3</td><td>4 3 5</td><td>3</td><td>3 &times; 3 = 9</td></tr>
     <tr><td>0 to 5</td><td>2 4 3 5 1 3</td><td>1</td><td>1 &times; 6 = 6</td></tr>
-    <tr><td>3 to 3</td><td>5</td><td>5</td><td>5 &times; 1 = 5</td></tr>
+    <tr><td>3 to 3 (one bar)</td><td>5</td><td>5</td><td>5 &times; 1 = 5</td></tr>
   </table>
-  <p>The turn that helps: instead of choosing the block, choose which bar is the shortest. Then spread out from that bar.</p>
+  <p>Bars must be next to each other. You cannot cover the bars at positions 1 and 3 but skip position 2: a rectangle has no gaps.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"largest rectangle", "histogram"</span><span class="tech">let each bar be the shortest bar and spread out</span></li>
-    <li><span class="clue">"nearest shorter bar on each side"</span><span class="tech">a <a href="#concept-stack">Stack</a> kept in height order, like <a href="#problem-next-greater">Next Greater</a></span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">every block (n<sup>2</sup>) is too slow</span></li>
+    <li><span class="clue">"largest rectangle" under bars</span><span class="tech">the shortest bar in a block sets the height, so think about each bar being the shortest one</span></li>
+    <li><span class="clue">it stops at a shorter bar</span><span class="tech">we need the nearest shorter bar on each side; a <a href="#concept-stack">Stack</a> finds these, like <a href="#problem-next-greater">Next Greater</a></span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">trying every block (about n<sup>2</sup> blocks) is too slow</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 9?" table did by hand, but for every block, not just a few.</p>
   <ol class="steps">
     <li>Pick the first bar of the block, <code>start</code>, from position 0 to n &minus; 1.</li>
     <li>Move the last bar, <code>end</code>, right one step at a time. Keep <code>shortest</code> = the shortest height from <code>start</code> to <code>end</code>. A new bar can only lower it, so one <code>min</code> per step keeps it right.</li>
-    <li>The block gives area <code>shortest &times; (end &minus; start + 1)</code>. Keep the largest in <code>best</code>.</li>
+    <li>The block gives area <code>shortest &times; (end &minus; start + 1)</code>, because <code>end &minus; start + 1</code> is the number of bars. Keep the largest in <code>best</code>.</li>
   </ol>
   <table class="mini">
     <tr><th colspan="4">The blocks that start at position 1</th></tr>
@@ -83,7 +117,7 @@
     <tr><td>4</td><td>4 3 5 1</td><td>1</td><td>1 &times; 4 = 4</td></tr>
     <tr><td>5</td><td>4 3 5 1 3</td><td>1</td><td>1 &times; 5 = 5</td></tr>
   </table>
-  <p>Total: over all starts, the largest area is 9 (start 1, end 3).</p>
+  <p>Over all starts, the largest area is 9 (start 1, end 3).</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
   <p>Too slow for the limits: 10<sup>5</sup> bars give about 5 &times; 10<sup>9</sup> blocks. Java does about 10<sup>8</sup> simple steps a second, so this takes around 50 seconds.</p>
@@ -92,33 +126,50 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> if bar <code>i</code> is the shortest bar of the rectangle, how wide can it be? The brute force tries every block instead.</p>
-  <p>The rectangle spreads from bar <code>i</code> both ways and stops at the first <b>shorter</b> bar on each side. So for every bar we need its nearest shorter bar on the left and on the right.</p>
-  <p><b>Part 1: one rectangle per bar.</b></p>
+  <p>The brute force tries every block. The smart idea turns it around: for each bar, ask how big a rectangle gets if that bar is the shortest one. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at the winning rectangle.</b> It covers positions 1, 2 and 3 (heights 4, 3, 5) and is 3 tall. Its height comes from the bar at position 2, the shortest bar it covers.</p>
+  <p>Why does it stop at positions 1 and 3? On the left, the next bar (position 0) is only 2 tall. On the right, the next bar (position 4) is only 1 tall.</p>
+  <p>Both are shorter than 3, so a rectangle 3 tall cannot cover them.</p>
+
+  <p><b>Step 2. Do the same for every bar.</b> Let each bar be the shortest bar. Spread left and right while the bars are at least as tall, and stop at the first shorter bar on each side.</p>
+  <table class="mini">
+    <tr><th>Bar (position, height)</th><th>Spreads over positions</th><th>Stopped on the left by</th><th>Stopped on the right by</th><th>Area</th></tr>
+    <tr><td>0, height 2</td><td>0 to 3</td><td>the start of the row</td><td>position 4 (height 1)</td><td>2 &times; 4 = 8</td></tr>
+    <tr><td>1, height 4</td><td>1 only</td><td>position 0 (height 2)</td><td>position 2 (height 3)</td><td>4 &times; 1 = 4</td></tr>
+    <tr><td>2, height 3</td><td>1 to 3</td><td>position 0 (height 2)</td><td>position 4 (height 1)</td><td>3 &times; 3 = <b>9</b></td></tr>
+    <tr><td>3, height 5</td><td>3 only</td><td>position 2 (height 3)</td><td>position 4 (height 1)</td><td>5 &times; 1 = 5</td></tr>
+    <tr><td>4, height 1</td><td>0 to 5</td><td>the start of the row</td><td>the end of the row</td><td>1 &times; 6 = 6</td></tr>
+    <tr><td>5, height 3</td><td>5 only</td><td>position 4 (height 1)</td><td>the end of the row</td><td>3 &times; 1 = 3</td></tr>
+  </table>
+  <p>The largest of these six areas is 9, the right answer. We only needed 6 rectangles, one per bar, instead of every block.</p>
+
+  <p><b>Step 3. The rule.</b> Every rectangle has a shortest bar. Spreading that bar as far as it can go gives a rectangle at least as big. So the answer is the best of the n areas above.</p>
+  <p>To write this in code, give names to the two stopping bars. <code>left[i]</code> is the position of the nearest shorter bar on the left of the bar at position <code>i</code>.</p>
+  <p>If there is no shorter bar on the left, use &minus;1, a pretend wall just before position 0.</p>
+  <p><code>right[i]</code> is the same on the right. If there is none, use <code>n</code>, a pretend wall just after the last bar. The covered bars lie strictly between the two walls:</p>
+  <div class="formula">width = right[i] &minus; left[i] &minus; 1  &nbsp;&nbsp;&nbsp; area = heights[i] &times; width</div>
+  <p>Check with the bar at position 2: <code>left[2]</code> = 0 and <code>right[2]</code> = 4, so the width is 4 &minus; 0 &minus; 1 = 3 and the area is 3 &times; 3 = 9. The &minus;1 is there because neither wall is covered.</p>
+
+  <p><b>Step 4. Find every <code>left[i]</code> fast.</b> Walk from left to right. Look at what happens when we reach the bar at position 2 (height 3): the bar at position 1 (height 4) is taller.</p>
+  <p>Any bar further right that looks left meets position 2 first, and it is shorter than position 1. So position 1 can never be anyone's nearest shorter bar again. We can throw it away.</p>
+  <p>So we keep a <b>stack</b>: a pile where we add (push) and remove (pop) only at the top. It holds the positions that are still useful.</p>
+  <p>Because taller bars get thrown away, the heights on the stack grow from the bottom to the top.</p>
   <ol class="steps">
-    <li>Let bar <code>i</code> be the shortest bar of the rectangle. Then the rectangle is <code>heights[i]</code> tall.</li>
-    <li><code>left[i]</code> means: the position of the nearest shorter bar on the left of bar <code>i</code>. If there is none, use &minus;1, a wall just before position 0.</li>
-    <li><code>right[i]</code> means the same on the right. If there is none, use <code>n</code>, a wall just after the last bar.</li>
-    <li>The bars strictly between the two walls are covered: <code>width = right[i] &minus; left[i] &minus; 1</code> and <code>area = heights[i] &times; width</code>.</li>
-  </ol>
-  <div class="cells"><span class="bad">2</span><span class="win">4</span><span class="cur">3</span><span class="win">5</span><span class="bad">1</span><span>3</span></div>
-  <div class="cells-cap">Bar 2 (amber, height 3) spreads over the teal bars and stops at the shorter red bars: <code>left[2]</code> = 0, <code>right[2]</code> = 4, so width = 4 &minus; 0 &minus; 1 = 3 and area = 3 &times; 3 = 9.</div>
-  <p><b>Part 2: find every <code>left[i]</code> fast with a stack.</b> A stack is a pile: we add (push) and remove (pop) only at the top. Ours holds bar positions, and their heights grow from bottom to top.</p>
-  <ol class="steps">
-    <li>Walk from left to right. When bar <code>i</code> arrives, pop every top bar that is taller than or equal to <code>heights[i]</code>.</li>
+    <li>Walk from left to right. When the bar at position <code>i</code> arrives, pop every top bar that is taller than or equal to <code>heights[i]</code>. They can never be useful again.</li>
     <li>Now the top of the stack is the nearest shorter bar: that is <code>left[i]</code> (<code>stack[-1]</code> in Python, <code>stack.peek()</code> in Java). If the stack is empty, <code>left[i]</code> = &minus;1.</li>
     <li>Push <code>i</code>, so later bars can find it.</li>
     <li>Do the same walk from the right end to get every <code>right[i]</code>.</li>
-    <li>Work out each bar's area and print the largest.</li>
+    <li>Work out each bar's area with the formula and print the largest.</li>
   </ol>
-  <p>The left walk on the sample, <code>heights = [2, 4, 3, 5, 1, 3]</code>:</p>
+  <p>The left walk on the sample, heights 2 4 3 5 1 3:</p>
   <table class="mini">
     <tr><th>Position <code>i</code></th><th>Height</th><th>Popped (height &ge; this bar)</th><th><code>left[i]</code> (the top, or &minus;1)</th><th>Stack after (positions)</th></tr>
     <tr><td>0</td><td>2</td><td>none</td><td>&minus;1 (stack empty)</td><td>[0]</td></tr>
     <tr><td>1</td><td>4</td><td>none</td><td>0</td><td>[0, 1]</td></tr>
-    <tr><td>2</td><td>3</td><td>bar 1 (height 4)</td><td>0</td><td>[0, 2]</td></tr>
+    <tr><td>2</td><td>3</td><td>position 1 (height 4)</td><td>0</td><td>[0, 2]</td></tr>
     <tr><td>3</td><td>5</td><td>none</td><td>2</td><td>[0, 2, 3]</td></tr>
-    <tr><td>4</td><td>1</td><td>bars 3, 2, 0 (heights 5, 3, 2)</td><td>&minus;1 (stack empty)</td><td>[4]</td></tr>
+    <tr><td>4</td><td>1</td><td>positions 3, 2, 0 (heights 5, 3, 2)</td><td>&minus;1 (stack empty)</td><td>[4]</td></tr>
     <tr><td>5</td><td>3</td><td>none</td><td>4</td><td>[4, 5]</td></tr>
   </table>
   <p>After both walks, with <code>n</code> = 6:</p>
@@ -130,9 +181,8 @@
     <tr><th>Width</th><td>4</td><td>1</td><td>3</td><td>1</td><td>6</td><td>1</td></tr>
     <tr><th>Area</th><td>8</td><td>4</td><td><b>9</b></td><td>5</td><td>6</td><td>3</td></tr>
   </table>
-  <p>The largest area is 9, from bar 2: the same as the brute force.</p>
-  <div class="callout tip"><b>Why pop bars that are taller or equal?</b> At position 2 (height 3) we pop bar 1 (height 4). Any later bar looking left meets bar 2 first, and bar 2 is at least as short. So bar 1 can never be anyone's nearest shorter bar again.</div>
-  <div class="callout note"><b>Why one rectangle per bar is enough</b> The best rectangle has some shortest bar. Spreading that bar as far as it can go gives a rectangle at least as big. So the best is one of our n areas.</div>
+  <p>The largest area is 9, from the bar at position 2: the same as the brute force.</p>
+  <div class="callout tip"><b>Why pop equal bars too?</b> Take Example 2, heights 3 3 3 3. If we popped only taller bars, each bar would stop at its equal neighbour, every width would be 1, and we would print 3. Popping equal bars lets the bars spread over all four: 3 &times; 4 = 12.</div>
 </section>
 
 <section class="part">
@@ -148,24 +198,23 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: work out the area at the pop.</b> When bar <code>i</code> pops bar <code>top</code>, bar <code>i</code> is the wall on its right.</p>
-  <p>The new top of the stack is the wall on its left. So <code>top</code>'s area is known right then.</p>
-  <p>A pretend bar of height 0 after the end pops every bar still on the stack.</p>
+  <p><b>Way 2: work out the area at the moment of the pop.</b> When the bar at position <code>i</code> pops a bar <code>top</code>, bar <code>i</code> is the first shorter bar on its right. So it is <code>top</code>'s right wall.</p>
+  <p>The new top of the stack is <code>top</code>'s left wall. So <code>top</code>'s area is known right then, in one walk. A pretend bar of height 0 after the end pops every bar still on the stack.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>Bar <code>i</code> that pops</th><th>Popped bar (height)</th><th>Left wall (new top)</th><th>Width</th><th>Area</th></tr>
-    <tr><td>2</td><td>1 (4)</td><td>0</td><td>2 &minus; 0 &minus; 1 = 1</td><td>4</td></tr>
-    <tr><td>4</td><td>3 (5)</td><td>2</td><td>4 &minus; 2 &minus; 1 = 1</td><td>5</td></tr>
-    <tr><td>4</td><td>2 (3)</td><td>0</td><td>4 &minus; 0 &minus; 1 = 3</td><td><b>9</b></td></tr>
-    <tr><td>4</td><td>0 (2)</td><td>&minus;1</td><td>4 &minus; (&minus;1) &minus; 1 = 4</td><td>8</td></tr>
-    <tr><td>6 (pretend)</td><td>5 (3)</td><td>4</td><td>6 &minus; 4 &minus; 1 = 1</td><td>3</td></tr>
-    <tr><td>6 (pretend)</td><td>4 (1)</td><td>&minus;1</td><td>6 &minus; (&minus;1) &minus; 1 = 6</td><td>6</td></tr>
+    <tr><th>Position that pops</th><th>Popped bar (position, height)</th><th>Left wall (new top)</th><th>Width</th><th>Area</th></tr>
+    <tr><td>2</td><td>1, height 4</td><td>0</td><td>2 &minus; 0 &minus; 1 = 1</td><td>4</td></tr>
+    <tr><td>4</td><td>3, height 5</td><td>2</td><td>4 &minus; 2 &minus; 1 = 1</td><td>5</td></tr>
+    <tr><td>4</td><td>2, height 3</td><td>0</td><td>4 &minus; 0 &minus; 1 = 3</td><td><b>9</b></td></tr>
+    <tr><td>4</td><td>0, height 2</td><td>&minus;1</td><td>4 &minus; (&minus;1) &minus; 1 = 4</td><td>8</td></tr>
+    <tr><td>6 (pretend)</td><td>5, height 3</td><td>4</td><td>6 &minus; 4 &minus; 1 = 1</td><td>3</td></tr>
+    <tr><td>6 (pretend)</td><td>4, height 1</td><td>&minus;1</td><td>6 &minus; (&minus;1) &minus; 1 = 6</td><td>6</td></tr>
   </table>
-  <p>Total: the largest area is 9, in one walk instead of two.</p>
+  <p>The largest area is again 9.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: divide and conquer.</b> The shortest bar of a block gives a rectangle as wide as the whole block.</p>
-  <p>Every other rectangle avoids that bar, so it lies wholly on its left or wholly on its right. Solve both sides the same way.</p>
+  <p><b>Way 3: divide and conquer (advanced, optional).</b> The shortest bar of the whole row gives a rectangle as wide as the row. Every other rectangle avoids that bar, so it lies wholly on its left or wholly on its right.</p>
+  <p>Solve both sides the same way. A lookup table (<code>shortest</code>) finds each block's shortest bar in two steps.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n log n)</span></p>
   <table class="mini">
     <tr><th>Block (positions)</th><th>Shortest bar</th><th>Area</th><th>Blocks it leaves</th></tr>
@@ -174,15 +223,14 @@
     <tr><td>1 to 3</td><td>position 2 (height 3)</td><td>3 &times; 3 = <b>9</b></td><td>1, and 3</td></tr>
     <tr><td>1, 3, 5</td><td>one bar each</td><td>4, 5, 3</td><td>none</td></tr>
   </table>
-  <p>Total: 9. A lookup table (<code>shortest</code>) finds each block's shortest bar in two steps instead of scanning the block.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why does the stack keep positions, not heights?</b> The width needs positions: <code>right[i] &minus; left[i] &minus; 1</code>. From a position we can still read the height as <code>heights[position]</code>.</p>
-  <p><b>Why does the second walk run from n &minus; 1 down to 0?</b> We want the nearest shorter bar to the right of bar <code>i</code>, so those bars must be seen before bar <code>i</code>.</p>
-  <p><b>There is a loop inside a loop. Why is it fast?</b> Each bar is pushed once and popped at most once. So one walk does at most 2n steps in total, not n<sup>2</sup>.</p>
+  <p><b>Why does the second walk run from n &minus; 1 down to 0?</b> We want the nearest shorter bar to the right of each bar. Walking from the right end means those bars are seen first.</p>
+  <p><b>There is a loop inside a loop. Why is it fast?</b> Each position is pushed once and popped at most once. With 6 bars, one walk does at most 6 pushes and 6 pops in total, not 6 &times; 6.</p>
 </section>
 
 <section class="part">
@@ -190,7 +238,7 @@
   <ul class="traps">
     <li>Overflow: 5 bars of height 10<sup>9</sup> give area 5 &times; 10<sup>9</sup>, past the <code>int</code> limit. In Java use <code>long</code>.</li>
     <li>Popping only taller bars (<code>&gt;</code> instead of <code>&ge;</code>): for <code>3 3 3</code> every width becomes 1, so you print 3, not 9.</li>
-    <li>Width off by one: the walls are outside the rectangle. Bar 2 has width 4 &minus; 0 &minus; 1 = 3, not 4.</li>
+    <li>Width off by one: the walls are outside the rectangle. The bar at position 2 has width 4 &minus; 0 &minus; 1 = 3, not 4.</li>
     <li>Guessing: the tallest bar gives 5 and the full width gives 6, but the answer is 9.</li>
   </ul>
 </section>

@@ -19,7 +19,7 @@ TRACE.register('rotate-matrix', {
     }
 
     frames.push({
-      note: `Step 1 is the <b>transpose</b>: for every cell right of the diagonal (<code>col &gt; row</code>), swap <code>grid[row][col]</code> with <code>grid[col][row]</code>. The diagonal cells (0,0), (1,1), ... stay where they are.`,
+      note: `We must turn this ${n} by ${n} grid a quarter turn clockwise, using only swaps inside the grid. Two flips do it. Step 1 is the <b>transpose</b>: a flip across the diagonal (the cells from the top-left to the bottom-right). For every cell right of the diagonal (<code>col &gt; row</code>), swap <code>grid[row][col]</code> with its mirror image <code>grid[col][row]</code>. The diagonal cells stay where they are.`,
       table: table('grid', [], []),
       vars: { n }
     });
@@ -31,7 +31,7 @@ TRACE.register('rotate-matrix', {
         [grid[row][col], grid[col][row]] = [grid[col][row], grid[row][col]];
         swapped.push(row + ',' + col, col + ',' + row);
         frames.push({
-          note: `Transpose, row = ${row}, col = ${col}: swap <code>grid[${row}][${col}]</code> = ${first} with <code>grid[${col}][${row}]</code> = ${second}.`,
+          note: `Transpose, row = ${row}, col = ${col}: swap the ${first} at row ${row}, column ${col} with the ${second} at row ${col}, column ${row}. They are mirror images across the diagonal.`,
           table: table('grid (transposing)', [row + ',' + col, col + ',' + row], swapped),
           vars: { row, col }
         });
@@ -39,7 +39,7 @@ TRACE.register('rotate-matrix', {
     }
 
     frames.push({
-      note: `The transpose is done. Row 0 now reads ${grid[0].join(' ')}: it was column 0 before. Step 2: <b>reverse every row</b> by swapping <code>grid[row][col]</code> with <code>grid[row][n-1-col]</code> for col = 0 up to n // 2 &minus; 1.`,
+      note: `The transpose is done. Row 0 now reads ${grid[0].join(' ')}: it was column 0 before. Each row is now the answer's row, but backwards. Step 2: <b>reverse every row</b> by swapping <code>grid[row][col]</code> with <code>grid[row][n-1-col]</code> for col = 0 up to n // 2 &minus; 1, so the left half trades places with the right half.`,
       table: table('grid (transposed)', [], []),
       vars: { n }
     });
@@ -51,7 +51,7 @@ TRACE.register('rotate-matrix', {
         const first = grid[row][col], second = grid[row][mirror];
         [grid[row][col], grid[row][mirror]] = [grid[row][mirror], grid[row][col]];
         frames.push({
-          note: `Reverse row ${row}, col = ${col}: swap <code>grid[${row}][${col}]</code> = ${first} with <code>grid[${row}][${mirror}]</code> = ${second}.${n % 2 === 1 ? ` The middle cell <code>grid[${row}][${(n - 1) / 2}]</code> stays.` : ''}`,
+          note: `Reverse row ${row}: swap the ${first} at column ${col} with the ${second} at column ${mirror}, its mirror position in the row.${n % 2 === 1 ? ` The middle cell, column ${(n - 1) / 2}, stays.` : ''}`,
           table: table('grid (reversing rows)', [row + ',' + col, row + ',' + mirror], done),
           vars: { row, col, 'n-1-col': mirror }
         });

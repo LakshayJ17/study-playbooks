@@ -3,7 +3,7 @@
   <p>You get a <code>word</code>. Print <mark class="clue" data-hint="→ All arrangements: backtracking, placing one letter at a time (Recursion).">every <b>different</b> word you can make by arranging all its letters</mark>, using each letter once.</p>
   <ul>
     <li><b>Input:</b> one <code>word</code> (the letters to arrange) of lowercase letters, <mark class="clue" data-hint="→ At most 8 letters: 8! = 40,320 words, so listing all is fine.">length 1 to 8</mark>. <mark class="clue" data-hint="→ Repeated letters: sort first, then skip an equal letter at the same step.">Letters may repeat</mark>.</li>
-    <li><b>Output:</b> each different word once, in dictionary order, one per line.</li>
+    <li><b>Output:</b> each different word once, one per line, in dictionary order (the order a dictionary uses: compare the first letters, and if they match, the next ones).</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>aab</pre></div>
@@ -15,17 +15,54 @@ baa</pre></div>
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>aab</td><td><code>word</code></td><td>3 letters: two a&rsquo;s and one b</td></tr>
   </table>
-  <p class="why"><b>Why only 3 lines?</b> Three letters can be ordered in 3! = 3 &times; 2 &times; 1 = 6 ways. But swapping the two a's gives the same word, so only 6 / 2 = 3 words are different.</p>
+  <p class="why"><b>Why only 3 lines?</b> Call the two a's "the first a" and "the second a". Here are all 6 orders of the three letters:</p>
+  <table class="mini">
+    <tr><th>Order of the letters</th><th>Word you read</th></tr>
+    <tr><td>first a, second a, b</td><td>aab</td></tr>
+    <tr><td>second a, first a, b</td><td>aab again</td></tr>
+    <tr><td>first a, b, second a</td><td>aba</td></tr>
+    <tr><td>second a, b, first a</td><td>aba again</td></tr>
+    <tr><td>b, first a, second a</td><td>baa</td></tr>
+    <tr><td>b, second a, first a</td><td>baa again</td></tr>
+  </table>
+  <p>Swapping the two a's gives the same word, so each word shows up twice. Only 3 words are different. In dictionary order, aab comes before aba: the first letters match, and at the second letter a comes before b.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: every letter is different</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>abc</pre></div>
+      <div><b>Output</b><pre>abc
+acb
+bac
+bca
+cab
+cba</pre></div>
+    </div>
+    <ul>
+      <li>The first letter can be a, b or c: 3 choices.</li>
+      <li>For each of them, the second letter can be either of the 2 letters left.</li>
+      <li>The last letter is whatever is left: 1 choice.</li>
+    </ul>
+    <p class="why"><b>Why 6 lines?</b> 3 &times; 2 &times; 1 = 6 orders, and no two of them read the same, because no letter repeats.</p>
+
+    <p class="ex-title"><b>Example 3: every letter is the same</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>aaa</pre></div>
+      <div><b>Output</b><pre>aaa</pre></div>
+    </div>
+    <p>There are still 3 &times; 2 &times; 1 = 6 ways to order the three a tiles. But every one of them reads aaa.</p>
+    <p class="why"><b>Why 1 line?</b> Only one different word can be made, and each word is printed once.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Think of each letter as a tile. We lay the tiles down one at a time to build a new word.</p>
+  <p>Think of each letter as a <b>tile</b>, like a Scrabble tile. We lay the tiles down one at a time to build a new word. Every tile is used exactly once.</p>
+  <p>With 3 different tiles there are 3 choices for the first spot, 2 for the next, 1 for the last: 3 &times; 2 &times; 1 = 6. This product is written 3! and read "3 factorial".</p>
   <table class="mini">
-    <tr><th>Letters</th><th>Different words</th></tr>
-    <tr><td><code>abc</code></td><td>3! = 6</td></tr>
-    <tr><td><code>aab</code></td><td>3! / 2! = 3 (the two a's can swap)</td></tr>
-    <tr><td><code>abcdefgh</code></td><td>8! = 40,320 (the largest output)</td></tr>
+    <tr><th>Letters</th><th>Different words</th><th>Why</th></tr>
+    <tr><td><code>abc</code></td><td>3! = 6</td><td>no letter repeats</td></tr>
+    <tr><td><code>aab</code></td><td>6 / 2 = 3</td><td>the two a's can swap in 2 ways, so each word was counted twice</td></tr>
+    <tr><td><code>abcdefgh</code></td><td>8! = 40,320</td><td>the most any input can give</td></tr>
   </table>
   <p>Two equal tiles must never make the same word twice.</p>
 </section>
@@ -41,8 +78,10 @@ baa</pre></div>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why only 3 lines?" table did by hand: build all 6 orders, then drop the repeats.</p>
+  <p>Number the tiles by their position in the word: tile 0 is the first a, tile 1 the second a, tile 2 the b.</p>
   <ol class="steps">
-    <li>Build every order of the tiles, repeats included. With <code>n</code> tiles there are n! orders.</li>
+    <li>Build every order of the tiles, repeats included. With <code>n</code> tiles (one per letter) there are n! orders.</li>
     <li>Put each word into a set. A set keeps only one copy of each word, so the repeats disappear.</li>
     <li>Sort the set into dictionary order and print it.</li>
   </ol>
@@ -59,10 +98,24 @@ baa</pre></div>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> why does the brute force build aab twice? Once it puts the first a down first, and once the second a. The two a tiles are twins, and swapping them changes nothing.</p>
-  <p>So we make a rule: twins are always used in left-to-right order. The second a may be used only after the first a is already down. Then each word is built exactly once.</p>
+  <p>The brute force builds every word twice here, and 40,320 times for <code>aaaaaaaa</code>. Here is how to discover a rule that builds each word once, using the sample.</p>
+
+  <p><b>Step 1. Put the repeats side by side.</b> Each word from the "Why" table was built in two ways:</p>
+  <table class="mini">
+    <tr><th>Word</th><th>Built with the first a placed before the second a</th><th>Built with the second a placed before the first a</th></tr>
+    <tr><td>aab</td><td>first a, second a, b</td><td>second a, first a, b</td></tr>
+    <tr><td>aba</td><td>first a, b, second a</td><td>second a, b, first a</td></tr>
+    <tr><td>baa</td><td>b, first a, second a</td><td>b, second a, first a</td></tr>
+  </table>
+  <p><b>Step 2. What you notice.</b> The middle column alone already has every word, once. The right column is only the repeats. They are the orders where the second a goes down while the first a is still unused.</p>
+
+  <p><b>Step 3. The rule.</b> Equal tiles are twins. Always use twins from left to right. So we sort the letters first, which puts twins side by side, and then:</p>
+  <div class="formula">skip a tile if it shows the same letter as the tile just before it, and that tile is not used yet</div>
+  <p>With this skip rule, only the middle column is ever built, so each word comes out once.</p>
+
+  <p><b>Step 4. The steps.</b> We build the word one letter at a time. After finishing one choice we undo it and try the next. This "try, then undo" style is called <b>backtracking</b>.</p>
   <ol class="steps">
-    <li>Sort the letters into <code>letters</code>, so twins sit side by side: <code>a a b</code>. Tile <code>i</code> means <code>letters[i]</code>. Sorting also makes the words come out in dictionary order.</li>
+    <li>Sort the letters into a list called <code>letters</code>, so twins sit side by side: <code>a a b</code>. Tile <code>i</code> means <code>letters[i]</code>. Sorting also makes the words come out in dictionary order.</li>
     <li>Keep <code>used[i]</code> (True while tile <code>i</code> is in the word being built) and <code>path</code> (the letters placed so far).</li>
     <li><code>build()</code>: if <code>path</code> has <code>n</code> letters, the word is finished. Add it to <code>words</code> and return.</li>
     <li>Otherwise try each tile <code>i</code> from left to right for the next letter. Pass over it if <code>used[i]</code> is True.</li>
@@ -131,7 +184,7 @@ baa</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: next permutation.</b> Start from the sorted word. To get the next word, find the rightmost position <code>i</code> with <code>letters[i] &lt; letters[i + 1]</code>.</p>
+  <p><b>Way 2: next permutation (advanced, optional).</b> Start from the sorted word. To get the next word, find the rightmost position <code>i</code> with <code>letters[i] &lt; letters[i + 1]</code>.</p>
   <p>Swap it with the rightmost bigger letter (position <code>j</code>), then reverse everything after <code>i</code>. Stop when no such <code>i</code> exists.</p>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n)</span></p>
   <table class="mini">
@@ -142,7 +195,8 @@ baa</pre></div>
   </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: count the letters.</b> Keep <code>count[letter]</code>, the free tiles of each letter. For the next letter of the word, try each letter a to z that still has a free tile, once.</p>
+  <p><b>Way 3: count the letters.</b> Keep <code>count[letter]</code>: how many tiles of that letter are still free. For <code>aab</code> it starts as 2 for a and 1 for b.</p>
+  <p>For the next letter of the word, try each letter a to z that still has a free tile, once.</p>
   <p>Twins are one letter here, so no skip rule is needed.</p>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n) plus 26 counts</span></p>
   <table class="mini">
@@ -158,7 +212,7 @@ baa</pre></div>
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why does <code>used</code> mark tiles, not letters?</b> <code>a a b</code> has two a tiles. The word aab needs both, so we must know which one is already down.</p>
-  <p><b>Why does every letter start <code>i</code> from 0?</b> Any free tile may go next. baa puts tile 2 down first, then tiles 0 and 1.</p>
+  <p><b>Why does the loop for each new letter start <code>i</code> from 0?</b> Any free tile may go next. baa puts tile 2 down first, then tiles 0 and 1.</p>
   <p><b>What does <code>path.pop()</code> do?</b> It takes the last letter off <code>path</code>. After aab is saved, pops remove b and then the second a. <code>path</code> is back to "a", ready to try "a b".</p>
 </section>
 

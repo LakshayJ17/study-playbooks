@@ -1,10 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A message used A = 1, B = 2, ..., Z = 26, and the numbers were joined with no spaces. Count the <mark class="clue" data-hint="→ Number of ways: DP, build on the counts for shorter prefixes.">number of ways to decode</mark> the digit string: the letter messages it could come from.</p>
+  <p>A secret code turns each letter into a number: A = 1, B = 2, and so on up to Z = 26. Then the numbers are joined with no spaces. So "LZ" becomes 12 and 26, written as <code>1226</code>.</p>
+  <p>You get only the digits. Count the <mark class="clue" data-hint="→ Number of ways: DP, build on the counts for shorter pieces.">number of ways to decode</mark> them: how many letter messages could have made these digits.</p>
   <ul>
-    <li><mark class="clue" data-hint="→ One or two digits per letter: look back 1 digit and 2 digits.">A letter is one digit 1..9, or two digits 10..26.</mark> No piece starts with 0.</li>
+    <li><mark class="clue" data-hint="→ One or two digits per letter: look back 1 digit and 2 digits.">A letter is one digit from 1 to 9, or two digits from 10 to 26.</mark> No piece starts with 0.</li>
     <li><b>Input:</b> one line, <code>digits</code> (the coded message: digits only, no spaces), <mark class="clue" data-hint="→ 1 lakh digits: one pass, O(n).">1 to 10<sup>5</sup> of them</mark>.</li>
-    <li><b>Output:</b> the count <mark class="clue" data-hint="→ Huge counts: take the remainder after every addition."><b>modulo 10<sup>9</sup> + 7</b></mark> (the remainder after dividing by it); 0 if it cannot be read, like "0" or "100".</li>
+    <li><b>Output:</b> the count, <mark class="clue" data-hint="→ Huge counts: take the remainder after every addition."><b>modulo 10<sup>9</sup> + 7</b></mark> (the remainder after dividing by it). Print 0 if the digits cannot be read at all.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>1226</pre></div>
@@ -14,33 +15,72 @@
     <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
     <tr><td>1226</td><td><code>digits</code></td><td>the coded message, 4 digits: 1, 2, 2, 6</td></tr>
   </table>
-  <p class="why"><b>Why 5?</b> 1 2 2 6 (ABBF), 12 2 6 (LBF), 1 22 6 (AVF), 1 2 26 (ABZ) and 12 26 (LZ).</p>
+  <p class="why"><b>Why 5?</b> Decoding means cutting the digits into pieces, where every piece is a letter. Here are all the ways to cut 1226:</p>
+  <table class="mini">
+    <tr><th>Pieces</th><th>Letters</th><th>Message</th></tr>
+    <tr><td>1, 2, 2, 6</td><td>A, B, B, F</td><td>ABBF</td></tr>
+    <tr><td>12, 2, 6</td><td>L, B, F</td><td>LBF</td></tr>
+    <tr><td>1, 22, 6</td><td>A, V, F</td><td>AVF</td></tr>
+    <tr><td>1, 2, 26</td><td>A, B, Z</td><td>ABZ</td></tr>
+    <tr><td>12, 26</td><td>L, Z</td><td>LZ</td></tr>
+  </table>
+  <p>No other cut works. For example, the piece 122 has three digits, and no letter is bigger than 26. So there are 5 messages.</p>
+  <div class="examples">
+    <p class="ex-title"><b>Example 2: two digits that are too big together</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>27</pre></div>
+      <div><b>Output</b><pre>1</pre></div>
+    </div>
+    <ul>
+      <li>Cut as 2 and 7: B and G. That works.</li>
+      <li>Keep as one piece, 27: no letter is 27, because Z is 26. That does not work.</li>
+    </ul>
+    <p class="why"><b>Why 1?</b> Only the cut 2, 7 gives letters, so there is exactly one message: BG.</p>
+
+    <p class="ex-title"><b>Example 3: digits that cannot be read</b></p>
+    <div class="sample">
+      <div><b>Input</b><pre>100</pre></div>
+      <div><b>Output</b><pre>0</pre></div>
+    </div>
+    <ul>
+      <li>A 0 on its own is no letter, so each 0 must join the digit in front of it.</li>
+      <li>The first 0 can join the 1 to make 10 (J). But then the last 0 is alone.</li>
+      <li>The last 0 could join the first 0 to make 00, but a piece cannot start with 0.</li>
+    </ul>
+    <p class="why"><b>Why 0?</b> Every cut leaves some 0 that is not part of a letter, so no message can make these digits.</p>
+  </div>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Counting messages means counting the ways to cut the digits into valid pieces.</li>
-    <li>It is <a href="#problem-climb-stairs">Climbing Stairs</a> with rules: a 1-step needs a digit that is not 0, a 2-step needs a pair from 10 to 26.</li>
-    <li>A 0 must be glued to a 1 or 2 in front of it.</li>
-  </ul>
+  <p>Before any trick, make sure the piece rules are clear. Here is one small piece of each kind:</p>
+  <table class="mini">
+    <tr><th>Piece</th><th>Is it a letter?</th><th>Why</th></tr>
+    <tr><td>6</td><td>yes, F</td><td>one digit from 1 to 9</td></tr>
+    <tr><td>0</td><td>no</td><td>no letter has the number 0</td></tr>
+    <tr><td>26</td><td>yes, Z</td><td>two digits from 10 to 26</td></tr>
+    <tr><td>27</td><td>no</td><td>bigger than 26</td></tr>
+    <tr><td>06</td><td>no</td><td>a piece cannot start with 0</td></tr>
+  </table>
+  <p>So counting messages is the same as counting the ways to cut the digits into these good pieces. It is like <a href="#problem-climb-stairs">Climbing Stairs</a>, where each move takes 1 or 2 digits, but some moves are not allowed.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"number of ways to decode"</span><span class="tech">count with a table (<a href="#concept-dp">DP</a>)</span></li>
+    <li><span class="clue">"number of ways to decode"</span><span class="tech">build each count from counts for shorter pieces of the string (<a href="#concept-dp">DP</a>)</span></li>
     <li><span class="clue">a letter is 1 or 2 digits</span><span class="tech">look back 1 digit and 2 digits</span></li>
-    <li><span class="clue">"modulo 10<sup>9</sup> + 7"</span><span class="tech">take the remainder each step</span></li>
+    <li><span class="clue">"modulo 10<sup>9</sup> + 7"</span><span class="tech">the counts get huge, so keep the remainder at each step</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is what the "Why 5?" table did by hand: at each position, try a one-digit piece and a two-digit piece, and keep cutting.</p>
   <ol class="steps">
-    <li><code>count(i)</code> = the number of ways to read the digits from position <code>i</code> to the end. At the end of the string, return 1: one finished message.</li>
-    <li>If <code>digits[i]</code> is not '0', it can be a one-digit letter: add <code>count(i + 1)</code>.</li>
-    <li>If <code>digits[i:i + 2]</code> is 10 to 26, it can be a two-digit letter: add <code>count(i + 2)</code>.</li>
+    <li>Write <code>count(i)</code>: the number of ways to read the digits from position <code>i</code> to the end. If <code>i</code> is the end of the string, return 1: one finished message.</li>
+    <li>If <code>digits[i]</code> is not '0', it can be a one-digit letter. Add <code>count(i + 1)</code> for the rest.</li>
+    <li>If the two digits <code>digits[i:i + 2]</code> make 10 to 26, they can be a two-digit letter. Add <code>count(i + 2)</code> for the rest.</li>
   </ol>
   <table class="mini">
     <tr><th>Call</th><th>Digits it reads</th><th>Returns</th><th>Times called for "1226"</th></tr>
@@ -51,37 +91,52 @@
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: 100 ones already have about 5.7 &times; 10<sup>20</sup> readings, and there can be 10<sup>5</sup> digits. Fine for 15 to 20 digits (partial marks).</p>
+  <p>Too slow for the limits. It visits every message one by one, and the number of messages explodes: 100 ones already have about 5.7 &times; 10<sup>20</sup> readings. There can be 1 lakh digits.</p>
+  <p>It still works for 15 to 20 digits, so it earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> how can the last letter end at digit <code>i</code>? It uses either the last digit alone, or the last two digits together.</p>
-  <p>The brute force answers the same smaller questions again and again: <code>count(3)</code> runs 3 times on "1226". Instead, we fill a list from left to right, so each answer is worked out once.</p>
+  <p>The brute force works out the same answers again and again: on "1226", <code>count(3)</code> runs 3 times. The smart idea is to work out each answer once. Here is how you can discover it, using the sample.</p>
+
+  <p><b>Step 1. Sort the 5 readings by their last piece.</b> Every reading ends with a one-digit piece or a two-digit piece:</p>
+  <table class="mini">
+    <tr><th>Last piece</th><th>The readings</th><th>Take the last piece away, and what is left</th></tr>
+    <tr><td>6 (one digit)</td><td>1, 2, 2, 6 &nbsp;&middot;&nbsp; 12, 2, 6 &nbsp;&middot;&nbsp; 1, 22, 6</td><td>the 3 readings of "122"</td></tr>
+    <tr><td>26 (two digits)</td><td>1, 2, 26 &nbsp;&middot;&nbsp; 12, 26</td><td>the 2 readings of "12"</td></tr>
+  </table>
+
+  <p><b>Step 2. What you notice.</b> The readings of "1226" are the readings of "122" with the piece 6 added, plus the readings of "12" with the piece 26 added. So 3 + 2 = 5.</p>
+  <p>This only works when the last piece is a real letter. If the last digit were 0, the first group would be empty. If the last two digits were 27, the second group would be empty.</p>
+
+  <p><b>Step 3. The rule.</b> Let <code>ways[i]</code> be the number of ways to read the <b>first <code>i</code> digits</b>. For "1226", <code>ways[3]</code> is about "122", and <code>ways[4]</code> is about all of "1226". Then:</p>
+  <div class="formula">ways[i] = (ways[i &minus; 1] if the i-th digit is not 0)  +  (ways[i &minus; 2] if the last two digits make 10 to 26)</div>
+  <p>Why add: a reading ends with a one-digit letter or a two-digit letter, never both. So the two groups never overlap.</p>
+
+  <p><b>Step 4. The algorithm.</b> Fill <code>ways</code> from left to right, so the two cells we need are always ready.</p>
   <ol class="steps">
-    <li>Make a list <code>ways</code> with <code>n + 1</code> zeros. <code>ways[i]</code> means: how many ways the first <code>i</code> digits can be read.</li>
+    <li>Make a list <code>ways</code> with <code>n + 1</code> zeros.</li>
     <li>Set <code>ways[0] = 1</code>: before any digit there is one way, "nothing read yet".</li>
-    <li><b>One digit:</b> if <code>digits[i - 1]</code> is not '0', every reading of the first <code>i - 1</code> digits can end with it. Set <code>ways[i] = ways[i - 1]</code>.</li>
-    <li><b>Two digits:</b> if <code>i &ge; 2</code> and <code>pair = int(digits[i - 2:i])</code> is 10 to 26, every reading of the first <code>i - 2</code> digits can end with it. Add <code>ways[i - 2]</code>, then take <code>% MOD</code>.</li>
+    <li><b>One digit:</b> the <code>i</code>-th digit is <code>digits[i - 1]</code>, because positions start at 0. If it is not '0', every reading of the first <code>i - 1</code> digits can end with it. Set <code>ways[i] = ways[i - 1]</code>.</li>
+    <li><b>Two digits:</b> if <code>i &ge; 2</code> and <code>pair = int(digits[i - 2:i])</code> is 10 to 26, every reading of the first <code>i - 2</code> digits can end with it. Add <code>ways[i - 2]</code>, then keep the remainder <code>% MOD</code>.</li>
     <li>Print <code>ways[n]</code>.</li>
   </ol>
   <p>On the sample <code>1226</code>:</p>
   <table class="mini">
-    <tr><th>i (digits read)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>Last digit</th><td>&ndash;</td><td>1</td><td>2</td><td>2</td><td>6</td></tr>
-    <tr><th>Last two digits (a letter?)</th><td>&ndash;</td><td>&ndash;</td><td>12 (yes)</td><td>22 (yes)</td><td>26 (yes)</td></tr>
-    <tr><th>ways[i] = one-digit part + two-digit part</th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>2 + 1 = 3</td><td>3 + 2 = <b>5</b></td></tr>
+    <tr><th>Digits read (i)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>The last digit</th><td>&ndash;</td><td>1</td><td>2</td><td>2</td><td>6</td></tr>
+    <tr><th>The last two digits (a letter?)</th><td>&ndash;</td><td>&ndash;</td><td>12 (yes)</td><td>22 (yes)</td><td>26 (yes)</td></tr>
+    <tr><th><code>ways[i]</code> = one-digit part + two-digit part</th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>2 + 1 = 3</td><td>3 + 2 = <b>5</b></td></tr>
   </table>
-  <p>With a zero, <code>1201</code>:</p>
+  <p>The answer is 5, the same as by hand. Now one more case, with a zero, <code>1201</code>:</p>
   <table class="mini">
-    <tr><th>i (digits read)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>Last digit</th><td>&ndash;</td><td>1</td><td>2</td><td>0 (not a letter)</td><td>1</td></tr>
-    <tr><th>Last two digits (a letter?)</th><td>&ndash;</td><td>&ndash;</td><td>12 (yes)</td><td>20 (yes)</td><td>01 (no)</td></tr>
-    <tr><th>ways[i]</th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>0 + 1 = 1</td><td>1 + 0 = <b>1</b></td></tr>
+    <tr><th>Digits read (i)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>The last digit</th><td>&ndash;</td><td>1</td><td>2</td><td>0 (not a letter)</td><td>1</td></tr>
+    <tr><th>The last two digits (a letter?)</th><td>&ndash;</td><td>&ndash;</td><td>12 (yes)</td><td>20 (yes)</td><td>01 (no)</td></tr>
+    <tr><th><code>ways[i]</code></th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>0 + 1 = 1</td><td>1 + 0 = <b>1</b></td></tr>
   </table>
-  <p>The only reading is 1 20 1 (ATA): the 0 had to join the 2 in front of it.</p>
-  <div class="callout tip"><b>Why can we add the two parts?</b> A reading ends with a one-digit letter or a two-digit letter, never both. For "1226" the 3 readings ending in F (6) and the 2 ending in Z (26) are different, so 3 + 2 = 5.</div>
-  <div class="callout note"><b>Why is <code>ways[0] = 1</code>?</b> At <code>i = 2</code>, the pair 12 (L) adds <code>ways[0]</code>. "L" alone is one reading, so <code>ways[0]</code> must be 1.</div>
+  <p>The only reading is 1, 20, 1 (ATA): the 0 had to join the 2 in front of it.</p>
+  <div class="callout note"><b>Why is <code>ways[0] = 1</code>?</b> At <code>i = 2</code> on the sample, the pair 12 (L) adds <code>ways[0]</code>. "L" alone is one reading, so <code>ways[0]</code> must be 1, not 0.</div>
 </section>
 
 <section class="part">
@@ -96,8 +151,8 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why check <code>pair &gt;= 10</code>?</b> <code>int("06")</code> is 6, which is &le; 26. But "06" starts with 0, so it is not a letter.</p>
-  <p><b>Can it use less memory?</b> Yes. <code>ways[i]</code> reads only the two cells before it, so two variables are enough:</p>
+  <p><b>Why check <code>pair &gt;= 10</code>?</b> <code>int("06")</code> is 6, which is not more than 26. But "06" starts with 0, so it is not a letter. Checking 10 or more throws it out.</p>
+  <p><b>Can it use less memory?</b> Yes. <code>ways[i]</code> reads only the two cells just before it, so two variables are enough:</p>
   <pre>two_back = 1                                  # ways[0]
 one_back = 1 if digits[0] != '0' else 0       # ways[1]
 for i in range(2, n + 1):
@@ -111,9 +166,9 @@ print(one_back)</pre>
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Treating "0" as a letter.</b> "0" and "100" both have 0 readings.</li>
-    <li><b>Accepting "06" or "27".</b> A pair must be 10 to 26.</li>
-    <li><b>Forgetting the modulo.</b> 100 ones already pass the Java <code>long</code> limit.</li>
-    <li><b>Reading the digits as a number.</b> Read them as text: "06" as a number loses its 0.</li>
+    <li>Treating a lone 0 as a letter. "0" and "100" both have 0 readings.</li>
+    <li>Accepting "06" or "27" as a two-digit letter. A pair must be from 10 to 26.</li>
+    <li>Forgetting the modulo. 100 ones already have more readings than a Java <code>long</code> can hold.</li>
+    <li>Reading the input as a number. Read it as text: as a number, "06" loses its 0.</li>
   </ul>
 </section>

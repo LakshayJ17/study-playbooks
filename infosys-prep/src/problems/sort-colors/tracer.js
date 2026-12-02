@@ -24,7 +24,7 @@ TRACE.register('sort-colors', {
     }
 
     frames.push({
-      note: `low = 0, mid = 0, high = ${n - 1}. Green will be the 0 zone (before low), teal the 1 zone (low to mid &minus; 1), grey the 2 zone (after high). Everything from mid to high is not looked at yet.`,
+      note: `The list holds only 0s, 1s and 2s, and we must sort it in one walk using swaps. Three markers split it into zones: green will be the 0s (before low), teal the 1s (low to mid &minus; 1), grey the 2s (after high). Everything from mid to high is not looked at yet. We start with low = 0, mid = 0, high = ${n - 1}: nothing looked at so far.`,
       arrays: view({ [mid]: 'cur' }),
       vars: { low, mid, high }
     });
@@ -36,18 +36,18 @@ TRACE.register('sort-colors', {
         const was = numbers[low];
         [numbers[low], numbers[mid]] = [numbers[mid], numbers[low]];
         note = low === mid
-          ? `Position mid (${mid}) shows 0. low and mid are the same position, so the swap changes nothing. The 0 joins the 0 zone: low and mid both move right.`
-          : `Position mid (${mid}) shows 0. Swap it with position low (${low}, a ${was}), the first 1 of the teal zone: the 0 joins the 0 zone and the 1 moves to the end of the 1 zone. low and mid both move right.`;
+          ? `The number at mid (position ${mid}) is a 0. low and mid are the same position, so the swap changes nothing. The 0 joins the 0 zone: low and mid both move right.`
+          : `The number at mid (position ${mid}) is a 0. Swap it with the ${was} at low (position ${low}), the first number of the teal 1 zone: the 0 joins the 0 zone and the 1 moves to the end of the 1 zone. That 1 was already looked at, so low and mid both move right.`;
         low++; mid++;
       } else if (value === 1) {
-        note = `Position mid (${mid}) shows 1. It is already in the right zone: just move mid right.`;
+        note = `The number at mid (position ${mid}) is a 1. The 1 zone ends right here, so it is already in place: just move mid right.`;
         mid++;
       } else {
         const was = numbers[high];
         [numbers[mid], numbers[high]] = [numbers[high], numbers[mid]];
         note = mid === high
-          ? `Position mid (${mid}) shows 2, and high is the same position. The 2 joins the 2 zone: high moves left.`
-          : `Position mid (${mid}) shows 2. Swap it with position high (${high}, a ${was}): the 2 joins the 2 zone, so high moves left. mid stays, because the ${was} that came from high has not been checked yet.`;
+          ? `The number at mid (position ${mid}) is a 2, and high is the same position. The 2 joins the 2 zone: high moves left.`
+          : `The number at mid (position ${mid}) is a 2. Swap it with the ${was} at high (position ${high}): the 2 joins the 2 zone, so high moves left. mid stays, because the ${was} that came from high has not been looked at yet.`;
         high--;
       }
       frames.push({ note, arrays: view(mid <= high ? { [mid]: 'cur' } : {}), vars: { low, mid, high } });
