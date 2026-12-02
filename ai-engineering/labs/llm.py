@@ -66,7 +66,7 @@ try:
 except ImportError:
     anthropic = None
     if not USE_CLOUD:
-        sys.exit("The anthropic package is not installed. Activate your virtual environment, then run: "
+        sys.exit("A library the labs need is not installed yet. Activate your virtual environment, then run: "
                  "python -m pip install -r requirements.txt (see the Set up page).")
 
 # Claude prices in US dollars per million tokens: (input, output)
