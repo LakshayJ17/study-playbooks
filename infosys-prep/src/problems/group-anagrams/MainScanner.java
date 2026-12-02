@@ -1,15 +1,18 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
+        String[] words = new String[n];
+        for (int i = 0; i < n; i++) {
+            words[i] = sc.next();
+        }
 
         // key -> the words with exactly those letters; LinkedHashMap keeps keys in the order first added
         LinkedHashMap<String, List<String>> groups = new LinkedHashMap<>();
         for (int i = 0; i < n; i++) {
-            String w = sc.next();
+            String w = words[i];
             char[] letters = w.toCharArray();
             Arrays.sort(letters);
             String key = new String(letters);   // anagrams give the same key: "eat", "tea", "ate" all give "aet"

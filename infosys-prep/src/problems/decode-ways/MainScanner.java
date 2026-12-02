@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static final long MOD = 1_000_000_007L;
 
     public static void main(String[] args) {

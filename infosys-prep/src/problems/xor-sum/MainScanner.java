@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static final int BITS = 31;   // numbers are at most 10^9 < 2^30
     static int n;
     static long[] cnt = new long[BITS];
@@ -20,10 +19,14 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         n = sc.nextInt();
         long k = sc.nextLong();
+        long[] a = new long[n];
+        for (int i = 0; i < n; i++) {
+            a[i] = sc.nextLong();
+        }
 
         // cnt[b] = how many numbers have bit b switched on
         for (int i = 0; i < n; i++) {
-            long v = sc.nextLong();
+            long v = a[i];
             for (int b = 0; b < BITS; b++) if (((v >> b) & 1) == 1) cnt[b]++;
         }
 

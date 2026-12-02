@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static final int MOD = 10000;   // the modulus reported for this problem; check your statement
 
     public static void main(String[] args) {

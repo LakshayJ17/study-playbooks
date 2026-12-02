@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static char[] letters;
     static int n;
     static boolean[] used;                              // used[i] is true while letters[i] is on the path

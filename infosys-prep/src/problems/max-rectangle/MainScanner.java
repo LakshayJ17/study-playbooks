@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
 
     // the largest rectangle in the histogram h: the same method as the Histogram problem
     static int largest(int[] h) {

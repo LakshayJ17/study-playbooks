@@ -20,10 +20,15 @@ public class Main {
         StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
         in.nextToken(); n = (int) in.nval;
         in.nextToken(); long k = (long) in.nval;
+        long[] a = new long[n];
+        for (int i = 0; i < n; i++) {
+            in.nextToken();
+            a[i] = (long) in.nval;
+        }
 
         // cnt[b] = how many numbers have bit b switched on
         for (int i = 0; i < n; i++) {
-            in.nextToken(); long v = (long) in.nval;
+            long v = a[i];
             for (int b = 0; b < BITS; b++) if (((v >> b) & 1) == 1) cnt[b]++;
         }
 

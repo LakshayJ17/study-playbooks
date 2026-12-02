@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static int n;
     static boolean[] cols;   // cols[c]: column c already has a queen
     static boolean[] sums;   // sums[r + c]: that "/" diagonal has a queen

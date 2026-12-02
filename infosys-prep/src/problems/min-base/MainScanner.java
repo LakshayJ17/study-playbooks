@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
 
     // true if every digit of m written in this base is the same
     static boolean allSame(long m, long base) {

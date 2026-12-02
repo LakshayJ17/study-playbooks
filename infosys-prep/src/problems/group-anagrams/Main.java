@@ -12,11 +12,15 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
         int n = Integer.parseInt(next());
+        String[] words = new String[n];
+        for (int i = 0; i < n; i++) {
+            words[i] = next();
+        }
 
         // key -> the words with exactly those letters; LinkedHashMap keeps keys in the order first added
         LinkedHashMap<String, List<String>> groups = new LinkedHashMap<>();
         for (int i = 0; i < n; i++) {
-            String w = next();
+            String w = words[i];
             char[] letters = w.toCharArray();
             Arrays.sort(letters);
             String key = new String(letters);   // anagrams give the same key: "eat", "tea", "ate" all give "aet"

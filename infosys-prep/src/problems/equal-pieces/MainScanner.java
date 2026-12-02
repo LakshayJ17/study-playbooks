@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     static int gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }
 
     public static void main(String[] args) {

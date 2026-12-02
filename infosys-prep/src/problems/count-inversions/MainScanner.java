@@ -1,7 +1,6 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
 
     // sorts a[lo..hi-1] and returns the number of inversions inside it
     static long sortCount(int[] a, int[] temp, int lo, int hi) {

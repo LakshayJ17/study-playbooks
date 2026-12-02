@@ -5,12 +5,16 @@ public class Main {
     public static void main(String[] args) throws IOException {
         StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
         in.nextToken(); int n = (int) in.nval;
+        long[] a = new long[n];
+        for (int i = 0; i < n; i++) {
+            in.nextToken();
+            a[i] = (long) in.nval;
+        }
 
         // value -> how many times it appears
         HashMap<Long, Integer> count = new HashMap<>();
         for (int i = 0; i < n; i++) {
-            in.nextToken();
-            long x = (long) in.nval;
+            long x = a[i];
             count.put(x, count.getOrDefault(x, 0) + 1);
         }
 
