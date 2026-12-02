@@ -49,7 +49,11 @@
     const done = lessons.filter(l => store.done[l.id]).length;
     const pct = lessons.length ? Math.round(done / lessons.length * 100) : 0;
     const link = l => `<a href="#lesson-${l.id}">${esc(l.title)}${store.done[l.id] ? '<span class="tick" aria-label="done"></span>' : ''}</a>`;
+    const SITE_BASE = location.protocol === 'file:' ? 'https://study-playbooks.vercel.app' : '';   // the offline file links to the website
+    const BOOKS = [['infy', 'Infosys coding (SP / DSE)'], ['ai', 'AI engineering'], ['fullstack', 'Full stack']];
+    const otherBooks = `<div class="nav-group"><h4>Other playbooks</h4>${BOOKS.filter(([k]) => k !== 'fullstack').map(([k, n]) => `<a href="${SITE_BASE}/${k}/">${n}</a>`).join('')}<a href="${SITE_BASE}/">All playbooks</a></div>`;
     rail.innerHTML = `
+      ${otherBooks}
       <div class="rail-progress"><div class="nums"><span>Lessons done</span><span><b>${done}</b> / ${lessons.length}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="nav-group"><h4>Begin</h4>

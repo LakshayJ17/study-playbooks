@@ -56,7 +56,11 @@
     const solved = problems.filter(p => store.solved[p.id]).length;
     const pct = problems.length ? Math.round(solved / problems.length * 100) : 0;
     const learn = concepts.filter(c => c.id !== 'complexity');
+    const SITE_BASE = location.protocol === 'file:' ? 'https://study-playbooks.vercel.app' : '';   // the offline file links to the website
+    const BOOKS = [['infy', 'Infosys coding (SP / DSE)'], ['ai', 'AI engineering'], ['fullstack', 'Full stack']];
+    const otherBooks = `<div class="nav-group"><h4>Other playbooks</h4>${BOOKS.filter(([k]) => k !== 'infy').map(([k, n]) => `<a href="${SITE_BASE}/${k}/">${n}</a>`).join('')}<a href="${SITE_BASE}/">All playbooks</a></div>`;
     rail.innerHTML = `
+      ${otherBooks}
       <div class="rail-progress"><div class="nums"><span>Problems solved</span><span><b>${solved}</b> / ${problems.length}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="nav-group"><h4>Start</h4>
