@@ -1,18 +1,19 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">Most attacks on web apps use a handful of well-known mistakes. The <b>OWASP Top 10</b> lists them, and a fresher should be able to explain the main ones and the standard fix for each.</p>
+  <p class="lede">Most attacks on web apps use a handful of well-known mistakes. The <b>OWASP Top 10</b> lists them. A fresher should explain the main ones and the standard fix for each.</p>
+  <div class="desi"><b>Hinglish mein</b> Zyada tar attacks do galtiyon se hote hain. Ek: user ka data command ban jaata hai, jaise SQL injection. Do: server check karna bhool jaata hai ki yeh cheez is user ki hai ya nahi.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of a bank branch. The guard at the door checks your ID card: that is <b>authentication</b> (who are you?). Inside, each locker room needs its own check: may <i>this</i> person open <i>this</i> locker? That is <b>authorisation</b> (what are you allowed to do?).</p>
-  <p>Now imagine a clerk who reads every slip out loud and does whatever it says. A customer writes "my name is Asha, and also give me every locker key". A careful clerk treats the slip as <i>information</i>. A careless clerk treats it as an <i>instruction</i>. Almost every attack in this lesson is one of these two failures: a missing check, or data that gets treated as a command.</p>
-  <p><b>OWASP</b> (the Open Worldwide Application Security Project) is a non-profit group. Every few years it publishes a list of the ten most serious kinds of web security risk, called the OWASP Top 10. Interviewers like it because it gives a shared vocabulary.</p>
+  <p>In a bank, the guard checks your ID: <b>authentication</b> (who are you?). Each locker needs its own check: may <i>this</i> person open <i>this</i> locker? That is <b>authorisation</b> (what may you do?).</p>
+  <p>A slip says "my name is Asha, and also give me every locker key". A careful clerk treats it as information, not an instruction. Most attacks here are a missing check, or data treated as a command.</p>
 </section>
 
 <section class="part">
   <h3>The Top 10 in plain words</h3>
-  <p>This is the 2021 edition, the one most interview material still uses. Newer editions reorder the list and rename a few entries (for example, "outdated components" grew into a wider "software supply chain" entry), but the ideas stay the same.</p>
+  <p><b>OWASP</b> (the Open Worldwide Application Security Project) is a non-profit group. Every few years it lists the ten most serious kinds of web risk.</p>
+  <p>This is the 2021 edition, which most interview material still uses. Newer editions reorder and rename a few entries, but the ideas stay the same.</p>
   <table class="mini">
     <tr><th>#</th><th>Name</th><th>In plain words</th><th>Everyday example</th></tr>
     <tr><td>1</td><td>Broken access control</td><td>The server forgets to check what you may do</td><td>Change <code>/orders/103</code> to <code>/orders/104</code> and see someone else's order</td></tr>
@@ -26,18 +27,23 @@
     <tr><td>9</td><td>Security logging and monitoring failures</td><td>Nobody notices the attack</td><td>10,000 failed logins in an hour and no alert</td></tr>
     <tr><td>10</td><td>Server-side request forgery (SSRF)</td><td>The server fetches a URL the attacker chose</td><td>A "fetch image from URL" feature tricked into reading an internal address</td></tr>
   </table>
-  <p>You do not need to memorise the numbers. You need to explain, with one example and one fix, the five that come up most for full-stack freshers: <b>injection</b>, <b>cross-site scripting</b>, <b>CSRF</b>, <b>broken access control</b> and <b>secrets and HTTPS</b>. The rest of the lesson does exactly that.</p>
+  <p>Skip memorising the numbers. Learn one example and one fix for the five that come up most: <b>injection</b>, <b>XSS</b>, <b>CSRF</b>, <b>broken access control</b>, and <b>secrets and HTTPS</b>.</p>
 </section>
 
 <section class="part">
   <h3>SQL injection: a small example</h3>
-  <p>A shop has a "find my account" box. You type your email, and the backend builds this SQL by gluing strings together (<b>string concatenation</b>):</p>
+  <p>A shop has a "find my account" box. You type your email. The backend builds SQL by gluing strings together (<b>string concatenation</b>):</p>
   <pre data-snip="java" data-name="Unsafe: never do this">String sql = "SELECT id, name, city FROM customers WHERE email = '" + email + "'";</pre>
-  <p>With a normal input, <code>asha@example.com</code>, the database receives <code>WHERE email = 'asha@example.com'</code> and returns one row. Now an attacker types this into the same box:</p>
+  <p>Normal input, <code>asha@example.com</code>, gives <code>WHERE email = 'asha@example.com'</code> and one row. Now an attacker types:</p>
   <div class="formula">' OR '1'='1</div>
-  <p>Glue it in and look carefully at the quotes. The attacker's first quote <i>closes</i> the string early, and the rest becomes part of the SQL command:</p>
+  <p>Watch the quotes. The attacker's first quote <i>closes</i> the string early, and the rest becomes part of the command:</p>
   <div class="formula">WHERE email = ''  OR  '1'='1'</div>
-  <p><code>email = ''</code> looks for an empty email. <code>'1'='1'</code> compares the text 1 with the text 1, which is always true. <code>OR</code> needs only one side to be true, so the condition is true for every customer. This is <b>SQL injection</b>: user input changes the meaning of a query. Press Run to see the strings being built.</p>
+  <ol class="steps">
+    <li><code>email = ''</code> looks for an empty email: false for everyone.</li>
+    <li><code>'1'='1'</code> compares 1 with 1: always true.</li>
+    <li><code>OR</code> needs only one true side, so every customer matches.</li>
+  </ol>
+  <p>This is <b>SQL injection</b>: user input changes the meaning of a query. Press Run to see the strings being built.</p>
   <textarea data-play="js" data-name="Try it: watch the query text change">
 // A "find my account" feature that builds SQL by gluing strings together.
 function buildQueryUnsafe(email) {
@@ -57,19 +63,33 @@ function buildQuerySafe(email) {
 console.log("With a parameter:");
 console.log(buildQuerySafe("' OR '1'='1"));
 </textarea>
-  <p>Now run what the database actually receives from the attacker, on the sample shop data. Then change the last line to <code>WHERE email = '' UNION SELECT id, name, salary FROM employees --'</code> and run again: the same customer box now leaks every staff salary, under a column still headed "city". (<code>--</code> starts a comment, which swallows the leftover quote.)</p>
+  <p>Now run what the database receives, on the sample shop. All 8 customers come back, though the attacker knows nobody's email.</p>
+  <p>Then change the last line to <code>WHERE email = '' UNION SELECT id, name, salary FROM employees --'</code>. The same box now leaks every staff salary. (<code>--</code> starts a comment that swallows the leftover quote.)</p>
   <textarea data-sql data-name="Try it: the injected query">
 -- What the database receives after gluing in:  ' OR '1'='1
 SELECT id, name, city
 FROM customers
 WHERE email = '' OR '1'='1';
 </textarea>
-  <p>All 8 customers come back, although the attacker knows nobody's email.</p>
+  <div class="desi"><b>Hinglish mein</b> Attacker ka pehla quote string ko jaldi band kar deta hai, aur baaki text SQL command ka hissa ban jaata hai. '1'='1' hamesha true hai, toh saare 8 customers aa jaate hain. Data ko kabhi command mat banne do.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you built the registration site for your college fest. A "check my registration" box glues the typed email into SQL.</p>
+  <ol class="steps">
+    <li>1,200 students register, with names and phone numbers.</li>
+    <li>Someone types <code>' OR '1'='1</code> into the box. The page lists all 1,200 registrations.</li>
+    <li>A screenshot reaches the college WhatsApp group within the hour.</li>
+    <li>You switch to a PreparedStatement with <code>?</code>. The same input now finds 0 rows.</li>
+    <li>You search the code for other glued queries and fix them too.</li>
+  </ol>
+  <p><b>The lesson.</b> Never glue user input into SQL. One <code>?</code> placeholder closes the hole.</p>
 </section>
 
 <section class="part">
   <h3>The fix: parameterised queries</h3>
-  <p>A <b>parameterised query</b> (also called a <b>prepared statement</b>) sends the SQL command and the values separately. The command has a placeholder, <code>?</code>, and the database fills it in with the value as plain data. Whatever the user types, it can never become part of the command.</p>
+  <p>A <b>parameterised query</b> (or <b>prepared statement</b>) sends the SQL command and the values separately. The command has a placeholder, <code>?</code>. The value fills it as plain data, so it can never become part of the command.</p>
   <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Two rows. Top row, unsafe: the input ' OR '1'='1 is glued into the query text, which becomes WHERE email = '' OR '1'='1' and returns all 8 customers. Bottom row, safe: the query WHERE email = ? and the value are sent apart, the value is only data, and 0 rows come back.">
     <text class="d-muted" x="10" y="18">Gluing strings together (unsafe)</text>
     <rect class="d-box" x="10" y="28" width="170" height="64" rx="8"/>
@@ -100,7 +120,8 @@ try (PreparedStatement ps = conn.prepareStatement(sql)) {
         }
     }
 }</pre>
-  <p>With a parameter, the database looks for a customer whose email is <i>literally</i> the strange text <code>' OR '1'='1</code>. Nobody has that email, so 0 rows come back. The box below imitates that. Inside SQL text, a quote mark is written as two quote marks; a real parameter needs no such trick, which is exactly why it is safe.</p>
+  <p>Now the database looks for a customer whose email is <i>literally</i> <code>' OR '1'='1</code>. Nobody has it: 0 rows. The box imitates that.</p>
+  <p>Inside SQL text, a quote is written as two quotes. A real parameter needs no such trick, which is why it is safe.</p>
   <textarea data-sql data-name="Try it: the input treated as one plain value">
 SELECT 'typed by Asha' AS input, COUNT(*) AS customers_found
 FROM customers WHERE email = 'asha@example.com'
@@ -109,17 +130,22 @@ SELECT 'typed by the attacker', COUNT(*)
 FROM customers WHERE email = ''' OR ''1''=''1';
 </textarea>
   <ul>
-    <li><b>Spring Data JPA</b> methods such as <code>findByEmail(email)</code> and <code>@Query("... WHERE c.email = :email")</code> with <code>@Param("email")</code> are parameterised for you.</li>
-    <li><b>Node.js</b> drivers take the values as a separate list, for example <code>db.query('SELECT ... WHERE email = ?', [email])</code> in mysql2, or <code>$1</code> placeholders in PostgreSQL's <code>pg</code>.</li>
-    <li><b>Table and column names cannot be parameters.</b> If users choose a sort column, check it against an allow-list such as <code>["name", "price"]</code> before putting it in the SQL.</li>
-    <li>Do not "clean" input by deleting quotes by hand. It is easy to miss a case. Parameters are the fix.</li>
+    <li><b>Spring Data JPA</b>: <code>findByEmail(email)</code> and <code>@Query("... WHERE c.email = :email")</code> with <code>@Param("email")</code> are parameterised for you.</li>
+    <li><b>Node.js</b> drivers take values as a separate list: <code>db.query('SELECT ... WHERE email = ?', [email])</code> in mysql2, or <code>$1</code> in PostgreSQL's <code>pg</code>.</li>
+    <li><b>Table and column names cannot be parameters.</b> Check a user-chosen sort column against an allow-list such as <code>["name", "price"]</code>.</li>
+    <li>Do not "clean" input by deleting quotes by hand. Parameters are the fix.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>XSS: when a comment becomes code</h3>
-  <p><b>Cross-site scripting (XSS)</b> is injection into a web page instead of a database. A visitor writes a product review. Your page shows it to everyone. If the page inserts the review as HTML, any tags inside it become real tags. A harmless <code>&lt;b&gt;</code> makes text bold; an attacker would write a tag that runs JavaScript in every reader's browser, which can read their page, act as them, or show a fake login form.</p>
-  <p>The playground shows the same comment inserted two ways. <code>innerHTML</code> reads the text as HTML. <code>textContent</code> shows it as plain characters. Edit the comment box and press <b>Show it</b>.</p>
+  <p><b>Cross-site scripting (XSS)</b> is injection into a web page instead of a database.</p>
+  <ol class="steps">
+    <li>A visitor writes a product review, and your page shows it to everyone.</li>
+    <li>If the page inserts it as HTML, tags inside it become real tags. A <code>&lt;b&gt;</code> makes text bold.</li>
+    <li>An attacker writes a tag that runs JavaScript in every reader's browser. It can act as them or show a fake login form.</li>
+  </ol>
+  <p>The playground inserts one comment two ways. <code>innerHTML</code> reads it as HTML; <code>textContent</code> shows plain characters. Edit the box and press <b>Show it</b>.</p>
   <textarea data-play="html" data-name="Try it: innerHTML versus textContent">
 <style>
   body { font-family: sans-serif; font-size: 14px; margin: 10px; color: #333; }
@@ -148,20 +174,29 @@ FROM customers WHERE email = ''' OR ''1''=''1';
   show();
 </script>
 </textarea>
-  <p>The fix is <b>output encoding</b> (also called escaping): turn the special characters into harmless codes before they go into HTML, so <code>&lt;</code> becomes <code>&amp;lt;</code> and the browser draws a "less than" sign instead of starting a tag.</p>
+  <p>The fix is <b>output encoding</b> (escaping): turn special characters into harmless codes before they go into HTML. <code>&lt;</code> becomes <code>&amp;lt;</code>, and the browser draws a "less than" sign instead of starting a tag.</p>
   <ul>
-    <li><b>In plain JavaScript</b>, use <code>textContent</code> for anything a user typed.</li>
-    <li><b>React</b> escapes everything you put in <code>{review}</code> automatically. The escape hatch is called <code>dangerouslySetInnerHTML</code> for a reason.</li>
-    <li><b>Server templates</b> such as Thymeleaf escape with <code>th:text</code>; <code>th:utext</code> does not.</li>
-    <li>If you truly must show user HTML (a rich-text editor), pass it through a well-known sanitiser library first.</li>
+    <li><b>Plain JavaScript</b>: use <code>textContent</code> for anything a user typed.</li>
+    <li><b>React</b> escapes <code>{review}</code> automatically. The escape hatch is named <code>dangerouslySetInnerHTML</code> for a reason.</li>
+    <li><b>Server templates</b>: Thymeleaf's <code>th:text</code> escapes; <code>th:utext</code> does not.</li>
+    <li>Must show user HTML (a rich-text editor)? Pass it through a well-known sanitiser library first.</li>
   </ul>
-  <p>There are three kinds, worth one line each in an interview. <b>Stored XSS</b>: the bad comment is saved in the database and shown to everyone. <b>Reflected XSS</b>: the bad text comes from the URL, for example a search page that prints "results for &lt;whatever you typed&gt;". <b>DOM-based XSS</b>: the page's own JavaScript copies something from the URL into <code>innerHTML</code>.</p>
-  <div class="callout note"><b>A first look: Content Security Policy</b> A <b>Content Security Policy (CSP)</b> is a response header that tells the browser which scripts it may run, for example "only scripts from my own site, and no inline scripts". If an XSS bug slips through, a strict CSP often stops the injected script from running. It is a second wall, not a replacement for escaping. Seniors set it up; freshers should know it exists.</div>
+  <table class="mini">
+    <tr><th>Kind of XSS</th><th>Where the bad text comes from</th></tr>
+    <tr><td><b>Stored</b></td><td>saved in the database, shown to everyone</td></tr>
+    <tr><td><b>Reflected</b></td><td>the URL, e.g. a search page printing "results for &lt;what you typed&gt;"</td></tr>
+    <tr><td><b>DOM-based</b></td><td>the page's own JavaScript copies the URL into <code>innerHTML</code></td></tr>
+  </table>
+  <div class="callout note"><b>A first look: Content Security Policy</b> A <b>CSP</b> is a response header telling the browser which scripts may run, like "only my own site's scripts, no inline ones". If an XSS bug slips through, a strict CSP often blocks the injected script. It is a second wall, not a replacement for escaping.</div>
 </section>
 
 <section class="part">
   <h3>CSRF: a request you did not mean to send</h3>
-  <p>You are logged in to your bank in one tab. The bank remembers you with a <b>cookie</b>, a small value the browser sends back with every request to that site. In another tab you open a link to <code>evil.example</code>. That page contains a hidden form that posts to <code>bank.example/transfer</code> and submits itself.</p>
+  <ol class="steps">
+    <li>You are logged in to your bank in one tab. The bank remembers you with a <b>cookie</b>, a small value the browser sends with every request to that site.</li>
+    <li>In another tab you open a link to <code>evil.example</code>.</li>
+    <li>That page has a hidden form that posts to <code>bank.example/transfer</code> and submits itself.</li>
+  </ol>
   <svg viewBox="0 0 640 145" width="100%" role="img" aria-label="Three boxes in a row. 1: a page on evil.example has a hidden form that sends itself. 2: your browser, which is logged in to the bank, adds the bank cookie automatically. 3: bank.example sees a valid cookie and moves the money.">
     <rect class="d-bad" x="10" y="30" width="180" height="70" rx="8"/>
     <text class="d-text" x="100" y="60.5" text-anchor="middle">evil.example</text>
@@ -180,14 +215,18 @@ FROM customers WHERE email = ''' OR ''1''=''1';
     <text class="d-muted" x="320" y="128" text-anchor="middle">2. cookie added automatically</text>
     <text class="d-muted" x="540" y="128" text-anchor="middle">3. money moves</text>
   </svg>
-  <p>The browser attaches the bank's cookie because the request goes to the bank, even though a different site started it. The bank sees a valid cookie and obeys. This is <b>cross-site request forgery (CSRF)</b>: another site makes your browser send a request with your login attached. The attacker never sees your cookie; they only borrow it.</p>
-  <p>The standard fixes, usually used together:</p>
+  <p>The browser attaches the bank's cookie because the request goes to the bank, though another site started it. The bank obeys. This is <b>cross-site request forgery (CSRF)</b>: the attacker never sees your cookie, only borrows it.</p>
+  <div class="desi"><b>Hinglish mein</b> Browser bank ki cookie har bank request ke saath khud jod deta hai, chahe request kisi doosri site ne shuru ki ho. Isliye bank ko lagta hai aap ne hi bheja. SameSite cookie aur CSRF token se yeh rukta hai.</div>
+  <p>The standard fixes, usually together:</p>
   <ul>
-    <li><b>SameSite cookies.</b> <code>Set-Cookie: session=...; SameSite=Lax</code> tells the browser not to send the cookie on most cross-site requests, including a form POST from another site. Chrome and the browsers built on it treat a cookie with no SameSite setting as Lax, but do not rely on that: set it yourself.</li>
-    <li><b>A CSRF token.</b> The server puts a random secret value in each form it serves and rejects any POST that does not send it back. <code>evil.example</code> cannot read your bank's pages, so it cannot know the token. Spring Security turns CSRF protection on by default.</li>
-    <li><b>Never change data with GET.</b> A "delete" link like <code>/delete?id=5</code> can be triggered by a simple image tag on another site.</li>
+    <li><b>SameSite cookies.</b> <code>Set-Cookie: session=...; SameSite=Lax</code> stops the cookie on most cross-site requests, including a form POST from another site. Chromium-based browsers default to Lax, but set it yourself.</li>
+    <li><b>A CSRF token.</b> The server puts a random secret in each form and rejects any POST without it. <code>evil.example</code> cannot read your bank's pages, so it cannot know the token. Spring Security turns this on by default.</li>
+    <li><b>Never change data with GET.</b> A link like <code>/delete?id=5</code> can be fired by an image tag on another site.</li>
   </ul>
-  <p>An API that reads a token from the <code>Authorization</code> header, instead of a cookie, is not exposed to CSRF in the same way, because the browser never adds that header by itself. The trade-off is that the token is then often kept where JavaScript can read it, so an XSS bug can steal it. See <a href="#lesson-auth">Login and Security</a>.</p>
+  <ul>
+    <li>An API that reads a token from the <code>Authorization</code> header, not a cookie, is safer from CSRF: the browser never adds that header itself.</li>
+    <li>But JavaScript can then often read the token, so XSS can steal it. See <a href="#lesson-auth">Login and Security</a>.</li>
+  </ul>
 </section>
 
 <section class="part">
@@ -196,8 +235,8 @@ FROM customers WHERE email = ''' OR ''1''=''1';
   <div class="formula">https://shop.example/api/orders/103     her order: shipped</div>
   <p>Out of curiosity she edits the address bar:</p>
   <div class="formula">https://shop.example/api/orders/104     Sana's order (customer 3)</div>
-  <p>If the server only checks "is someone logged in?" and then returns order 104, Asha now sees another customer's order. This is an <b>IDOR</b> (insecure direct object reference): the URL points straight at a database id, and nobody checks the owner. It is a very common kind of <b>broken access control</b>, which is number 1 on the list.</p>
-  <p>The fix is one extra check on the server, on every request: <i>does this order belong to the person asking?</i> Try both versions:</p>
+  <p>If the server only checks "is someone logged in?", Asha sees another customer's order. This is an <b>IDOR</b> (insecure direct object reference): the URL holds a database id, and nobody checks the owner.</p>
+  <p>The fix is one extra server check on every request: <i>does this order belong to the person asking?</i> Try both versions:</p>
   <textarea data-play="js" data-name="Try it: an order endpoint with and without the owner check">
 const orders = [
   { id: 103, customerId: 1, status: 'shipped' },
@@ -223,18 +262,18 @@ console.log('Safe, order 103:  ', getOrderSafe(asha, 103));
 console.log('Safe, order 104:  ', getOrderSafe(asha, 104));
 </textarea>
   <ul>
-    <li>Take the user's id from the <b>session or token on the server</b>, never from a field the browser sends, such as <code>?customerId=1</code>.</li>
-    <li>In SQL the check is often just one more condition: <code>WHERE id = 104 AND customer_id = 1</code>.</li>
-    <li>Answering 404 ("not found") instead of 403 ("forbidden") avoids telling the attacker that order 104 exists. Both are acceptable; be consistent.</li>
-    <li>Random ids (UUIDs) make guessing harder, but they are not a fix. The owner check is.</li>
-    <li>Hiding the "Admin" button in React is not access control either. Anyone can call the API directly; the server must check the role.</li>
+    <li>Take the user's id from the <b>session or token on the server</b>, never from a browser field like <code>?customerId=1</code>.</li>
+    <li>In SQL it is one more condition: <code>WHERE id = 104 AND customer_id = 1</code>.</li>
+    <li>404 instead of 403 hides that order 104 exists. Either is fine; be consistent.</li>
+    <li>Random ids (UUIDs) make guessing harder but are not a fix. The owner check is.</li>
+    <li>Hiding the "Admin" button in React is not access control. Anyone can call the API; the server must check the role.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Secrets in code</h3>
-  <p>A <b>secret</b> is any value that gives access: a database password, a payment API key, a JWT signing key. A common fresher mistake is writing it straight into the code and pushing to GitHub. Automated bots scan public repositories for keys, often very soon after a push.</p>
-  <p>Keep the code free of secrets and read them from the <b>environment</b> when the app starts:</p>
+  <p>A <b>secret</b> is any value that gives access: a database password, an API key, a JWT signing key. Freshers often push one in code. Bots scan public repositories for keys, often within minutes.</p>
+  <p>Keep secrets out of code and read them from the <b>environment</b> at start-up:</p>
   <pre data-snip="yaml" data-name="application.yml">spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/shop
@@ -243,30 +282,32 @@ console.log('Safe, order 104:  ', getOrderSafe(asha, 104));
   <pre data-snip="javascript" data-name="server.js">const dbPassword = process.env.DB_PASSWORD;
 if (!dbPassword) throw new Error('DB_PASSWORD is not set');</pre>
   <ul>
-    <li>Put local secrets in a <code>.env</code> file and add <code>.env</code> to <code>.gitignore</code> before your first commit. Commit a <code>.env.example</code> with the names but no real values.</li>
-    <li>In production, use the hosting platform's secret settings or a secret manager.</li>
-    <li><b>Anything in frontend code is public.</b> Variables baked into a React build (for example <code>VITE_</code> variables) are readable by anyone who opens the browser's developer tools. A secret key belongs only on the server.</li>
-    <li><b>If a secret was ever pushed, rotate it</b>: create a new key and disable the old one. Deleting it in the next commit is not enough, because Git history keeps every old version.</li>
+    <li>Local secrets go in <code>.env</code>; add it to <code>.gitignore</code> before the first commit. Commit a <code>.env.example</code> with names only.</li>
+    <li>In production, use the platform's secret settings or a secret manager.</li>
+    <li><b>Frontend code is public.</b> Values baked into a React build (like <code>VITE_</code> variables) are visible in developer tools.</li>
+    <li><b>If a secret was ever pushed, rotate it</b>: new key, old one disabled. Git history keeps every old version.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>HTTPS: the padlock</h3>
-  <p><b>HTTPS</b> is HTTP sent through an encrypted connection (<b>TLS</b>). It gives three things:</p>
+  <p><b>HTTPS</b> is HTTP through an encrypted connection (<b>TLS</b>). It gives three things:</p>
   <ol>
     <li><b>Privacy.</b> Someone on the same café Wi-Fi cannot read your password or cookies.</li>
     <li><b>Integrity.</b> Nobody in between can change the page, for example to add their own ads or scripts.</li>
-    <li><b>Identity.</b> The site's <b>certificate</b> proves you are really talking to <code>bank.example</code>. Free certificates are available from Let's Encrypt, and most hosting platforms add one for you.</li>
+    <li><b>Identity.</b> The site's <b>certificate</b> proves you are really talking to <code>bank.example</code>. Let's Encrypt gives free ones, and most hosts add one for you.</li>
   </ol>
-  <p>Three headers and flags that go with it:</p>
   <pre data-snip="bash" data-name="Response headers">Strict-Transport-Security: max-age=31536000; includeSubDomains
 Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax</pre>
-  <ul>
-    <li><b>HSTS</b> (the first line) tells the browser: for the next year, only ever use HTTPS for this site.</li>
-    <li><b>Secure</b>: send this cookie only over HTTPS. <b>HttpOnly</b>: JavaScript cannot read it, so an XSS bug cannot steal it. <b>SameSite</b>: the CSRF protection from above.</li>
-  </ul>
+  <table class="mini">
+    <tr><th>Header or flag</th><th>Meaning</th></tr>
+    <tr><td><b>HSTS</b> (first line)</td><td>for the next year, only use HTTPS for this site</td></tr>
+    <tr><td><b>Secure</b></td><td>send this cookie only over HTTPS</td></tr>
+    <tr><td><b>HttpOnly</b></td><td>JavaScript cannot read it, so XSS cannot steal it</td></tr>
+    <tr><td><b>SameSite</b></td><td>the CSRF protection from above</td></tr>
+  </table>
   <p>HTTPS protects the <i>journey</i>, not your code. It does nothing against SQL injection, XSS or a missing owner check.</p>
-  <div class="callout note"><b>A first look: storing passwords</b> Never store a password, not even encrypted. Store a <b>hash</b> made by a slow, salted password-hashing function such as bcrypt or Argon2. At login, hash what the user typed and compare. A fast hash like plain SHA-256 is the wrong tool, because attackers can try billions of guesses quickly. Spring Security's <code>BCryptPasswordEncoder</code> does this for you; more in <a href="#lesson-auth">Login and Security</a>.</div>
+  <div class="callout note"><b>A first look: storing passwords</b> Never store a password, not even encrypted. Store a <b>hash</b> from a slow, salted function such as bcrypt or Argon2. At login, hash what was typed and compare. Plain SHA-256 is too fast: attackers try billions of guesses. Spring Security's <code>BCryptPasswordEncoder</code> does it; more in <a href="#lesson-auth">Login and Security</a>.</div>
 </section>
 
 <section class="part">
@@ -281,28 +322,53 @@ Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax</pre>
     <li><span class="clue">data on the network</span><span class="tech">HTTPS everywhere, HSTS, Secure cookies</span></li>
     <li><span class="clue">old libraries</span><span class="tech">update them; npm audit, Dependabot</span></li>
   </ul>
-  <p>Deeper topics (token storage trade-offs, CORS, CSP rules, OAuth flows) are in <a href="#lesson-security-deep">Security in Depth</a> on the experienced track.</p>
+  <p>Deeper topics (token storage, CORS, CSP rules, OAuth flows) are in <a href="#lesson-security-deep">Security in Depth</a>.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: name the attack.</b> Five lines from a code review:</p>
+  <table class="mini">
+    <tr><th>Code or behaviour</th><th>Attack</th><th>Fix</th></tr>
+    <tr><td><code>el.innerHTML = comment</code></td><td>XSS</td><td><code>textContent</code></td></tr>
+    <tr><td><code>"... WHERE name = '" + q + "'"</code></td><td>SQL injection</td><td><code>?</code> parameter</td></tr>
+    <tr><td><code>GET /api/results/2301046</code> shows another student's marks</td><td>broken access control (IDOR)</td><td>owner check on the server</td></tr>
+    <tr><td><code>&lt;a href="/account/delete"&gt;</code> deletes with GET</td><td>CSRF</td><td>POST plus a CSRF token</td></tr>
+    <tr><td><code>const PAY_KEY = 'pay_secret_123'</code> in React</td><td>leaked secret</td><td>keep it on the server; rotate it</td></tr>
+  </table>
+  <p><b>Example 2: the owner check in SQL.</b> Asha is customer 1. She asks for orders 103 and 104.</p>
+  <textarea data-sql data-name="Try it: the owner check">SELECT 'order 103' AS asked_for, COUNT(*) AS rows_found
+FROM orders WHERE id = 103 AND customer_id = 1
+UNION ALL
+SELECT 'order 104', COUNT(*)
+FROM orders WHERE id = 104 AND customer_id = 1;</textarea>
+  <p>Answer: 103 finds 1 row (hers). 104 finds 0 rows, because it is Sana's, so the API answers 404.</p>
+  <p><b>Example 3: a 4-digit OTP with no attempt limit (interview style).</b> This is "insecure design" from the list.</p>
+  <div class="formula">possible codes:          10 × 10 × 10 × 10 = 10,000
+script at 10 tries/sec:  10,000 ÷ 10 = 1,000 s ≈ 17 minutes (worst case)
+limit of 5 tries:        5 ÷ 10,000 = 0.05 % chance to guess</div>
+  <p>Answer: without a limit, a script always gets in within about 17 minutes. With 5 tries per OTP and a short expiry, the chance falls to 0.05%.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"What is SQL injection and how do you prevent it?"</b> Define it in one sentence, show the <code>' OR '1'='1</code> example, and say "prepared statements or an ORM, so input is always data". Mention the allow-list for column names for an extra point.</li>
-    <li><b>"Authentication versus authorisation?"</b> Who you are versus what you may do. Then give the IDOR example as proof that authorisation must be checked per object, on the server.</li>
-    <li><b>"XSS versus CSRF?"</b> XSS runs the attacker's script inside your site. CSRF makes your browser send a request to your site from someone else's page. XSS is fixed by escaping output; CSRF by SameSite cookies and tokens.</li>
-    <li><b>"How do you store passwords and secrets?"</b> Passwords: bcrypt hash. Secrets: environment variables or a secret manager, never in Git, rotated if leaked.</li>
+    <li><b>"SQL injection and the fix?"</b> One sentence, the <code>' OR '1'='1</code> example, then "prepared statements or an ORM, so input is always data". Add the allow-list for column names.</li>
+    <li><b>"Authentication vs authorisation?"</b> Who you are vs what you may do. Use IDOR to show authorisation is checked per object, on the server.</li>
+    <li><b>"XSS vs CSRF?"</b> XSS runs the attacker's script inside your site; fix by escaping. CSRF makes your browser send a request from another page; fix with SameSite cookies and tokens.</li>
+    <li><b>"Passwords and secrets?"</b> bcrypt hashes; secrets in environment variables or a secret manager, rotated if leaked.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>"I validated it in the frontend."</b> Browser checks are for user comfort. Anyone can send any request with curl or Postman, so the server must check everything again.</li>
-    <li><b>Escaping quotes by hand.</b> Replacing <code>'</code> with <code>''</code> yourself misses cases. Use parameters.</li>
-    <li><b>Using innerHTML for user text.</b> Use textContent, or let React render it with <code>{}</code>.</li>
-    <li><b>Checking login but not ownership.</b> "Logged in" is not "allowed to see order 104".</li>
-    <li><b>Deleting a leaked key instead of rotating it.</b> Git history and forks keep the old commit.</li>
-    <li><b>Thinking HTTPS makes the app secure.</b> It protects the connection only.</li>
+    <li><b>"I validated it in the frontend."</b> Anyone can send requests with curl or Postman. The server checks again.</li>
+    <li><b>Escaping quotes by hand.</b> It misses cases. Use parameters.</li>
+    <li><b>innerHTML for user text.</b> Use textContent or React's <code>{}</code>.</li>
+    <li><b>Login checked, ownership not.</b> "Logged in" is not "allowed to see order 104".</li>
+    <li><b>Deleting a leaked key.</b> History keeps it. Rotate it.</li>
+    <li><b>"HTTPS makes us secure."</b> It protects the connection only.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Data is never code, and every request is checked on the server: who are you, and is this yours?"</div>
 </section>

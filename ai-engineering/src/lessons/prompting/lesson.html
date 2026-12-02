@@ -1,13 +1,14 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A <b>prompt</b> is the brief you give the model. Write it as you would for a very capable new colleague who knows nothing about your task: what you want, why, in what shape, with an example, and then test it on several inputs.</p>
+  <p class="lede">A <b>prompt</b> is the brief you give the model. Write it for a smart new colleague who knows nothing about your task: what you want, why, in what shape, with an example. Then test it on several inputs.</p>
+  <div class="desi"><b>Hinglish mein</b> Prompt ko naye colleague ka brief samjho. Woh smart hai, par aapke kaam ke baare mein kuch nahi jaanta. Kya chahiye, kyon chahiye, kis format mein, ek example ke saath, sab clearly likho.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>On your first day at a job, your manager says "make a summary of these complaints". You have questions at once. For whom? How long? Which complaints matter most? In what format? You do your best, and it is probably not what they wanted.</p>
-  <p>Now imagine the manager says: "The welfare office reads these on their phones between classes. For each complaint, give the topic, how urgent it is, and one sentence on what the student wants fixed. Here is one done the way I like." You will get it right the first time.</p>
-  <p>The model is in the same position as that new colleague. It is very capable, but it only knows what is in the prompt. A good prompt usually has these parts, in this order:</p>
+  <p>On day one at a job, your manager says "summarise these complaints". For whom? How long? In what format? You guess, and probably guess wrong.</p>
+  <p>Now the manager says: "The welfare office reads these on phones. For each, give the topic, the urgency and one sentence. Here is one done my way." You get it right first time.</p>
+  <p>The model is that new colleague: very capable, but it knows only what is in the prompt. A good prompt has these parts, in this order:</p>
   <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="A good prompt from top to bottom: the system prompt with role, rules and reasons; then the user message holding the long document first, optional examples, the instructions and question, and the output format last.">
     <rect class="d-box" x="20" y="14" width="280" height="40" rx="6"/>
     <text class="d-text" x="34" y="39">system: role, rules, reasons</text>
@@ -31,10 +32,11 @@
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>Take one made-up complaint: "My fee receipt shows 2,000 rupees more than I paid on 3 March. The accounts office told me to email them, but nobody has replied for two weeks." Here are two prompts for it.</p>
+  <p>Take one made-up complaint: "My fee receipt shows 2,000 rupees more than I paid on 3 March. The accounts office told me to email them, but nobody has replied for two weeks."</p>
   <p><b>Version A, vague.</b> System prompt "You are a helpful assistant." and the message:</p>
   <div class="formula">Summarise this: My fee receipt shows 2,000 rupees more than ...</div>
-  <p><b>Version B, specific.</b> The system prompt gives the role and the reason: "You sort student complaints for a college welfare office. The staff read your summaries on their phones between classes, so keep them short and plain." The message puts the complaint first and the ask last:</p>
+  <p><b>Version B, specific.</b> The system prompt gives the role and the reason: "You sort student complaints for a college welfare office. The staff read your summaries on their phones between classes, so keep them short and plain."</p>
+  <p>The message puts the complaint first and the ask last:</p>
   <div class="formula">&lt;complaint&gt;
 My fee receipt shows 2,000 rupees more than ...
 &lt;/complaint&gt;
@@ -44,7 +46,11 @@ Reply in exactly this format, three lines and nothing else:
 Topic: one of hostel, library, fees, transport, other
 Urgency: low, medium or high (high if it stops the student studying or costs them money)
 Summary: one sentence of at most 20 words saying what the student wants fixed</div>
-  <p><b>Count the cost.</b> English text runs at roughly 3 to 4 characters per token. Version A is about 190 characters in all, so about 50 tokens. Version B is about 650 characters, so about 200 tokens. Suppose version A gets a rambling reply of 120 tokens and version B gets its three short lines, 40 tokens:</p>
+  <p><b>Count the cost.</b> English runs at roughly 3 to 4 characters per token.</p>
+  <ul>
+    <li>Version A is about 190 characters, so about 50 tokens. Say it gets a rambling 120-token reply.</li>
+    <li>Version B is about 650 characters, so about 200 tokens. Say it gets three short lines, 40 tokens.</li>
+  </ul>
   <div class="formula">A:  50 × $4/1M + 120 × $20/1M = $0.0002 + $0.0024 = $0.0026
 B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
   <table class="mini">
@@ -55,68 +61,116 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
     <tr><td>For 1 lakh (100,000) complaints</td><td>$260</td><td>$160</td></tr>
     <tr><td>Can code read the result?</td><td>No: free text, a different shape each time</td><td>Yes: three fixed lines</td></tr>
   </table>
-  <p>The longer prompt can be the cheaper one, because an output token costs 5 times an input token on Opus 5.5. The output numbers here are an example; the lab measures real ones on three complaints, free on your laptop, and prints what they would cost on Claude. To keep it simple we left out the hidden thinking tokens.</p>
+  <p>The longer prompt is cheaper here, because an output token costs 5 times an input token on Opus 5.5. The output sizes are an example; the lab measures real ones. We left out the hidden thinking tokens.</p>
+  <div class="desi"><b>Hinglish mein</b> Lamba prompt hamesha mehenga nahi hota. Output token input se 5 guna mehenga hai, isliye clear prompt chhota jawab laata hai aur total bill kam ho jaata hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a food-delivery startup. A model sorts customer complaints so that urgent refund cases reach a person fast. The first prompt just says "Summarise this complaint."</p>
+  <ol class="steps">
+    <li>You run it on 20 saved complaints. Your code looks for a line starting "Urgency:" and finds it in only 4 replies.</li>
+    <li>You rewrite it: role and reason in the system prompt, the complaint in <code>&lt;complaint&gt;</code> tags, the exact 3-line format last.</li>
+    <li>You rerun the same 20 complaints. All 20 replies now have the three lines.</li>
+    <li>Replies shrink from about 120 to 40 tokens, so a call costs $0.0016 instead of $0.0026 on Opus 5.5.</li>
+    <li>For 1 lakh (100,000) complaints, that is $160 instead of $260.</li>
+  </ol>
+  <p><b>The lesson.</b> A clear brief gives replies your code can read, and often a smaller bill.</p>
 </section>
 
 <section class="part">
   <h3>The habits that work</h3>
   <ol class="steps">
-    <li><b>Be clear and specific.</b> Use the new-colleague test: if a smart person with no context read your prompt, would they know exactly what to do and what "done" looks like? Say who the answer is for, how long it should be and what to leave out.</li>
-    <li><b>Give context and the reason.</b> "Spell out numbers in words, because a text-to-speech app reads the answer aloud" works better than "never use digits". With the reason, the model also handles cases you did not list, such as writing ₹ as rupees.</li>
-    <li><b>Show examples.</b> Two or three worked examples (called <b>few-shot</b> prompting) teach format and tone faster than a page of rules. Put each in <code>&lt;example&gt;</code> tags and make them different from each other, because the model copies patterns closely, including ones you did not mean.</li>
-    <li><b>Structure long prompts with XML tags.</b> Tags such as <code>&lt;document&gt;</code>, <code>&lt;instructions&gt;</code> and <code>&lt;example&gt;</code> keep the parts from blurring together. Put long documents <b>first</b> and your question <b>last</b>; answers to long inputs are usually better that way.</li>
-    <li><b>Use the system prompt for role and rules.</b> Who the model is helping, the tone, and the rules that hold for the whole conversation go in <code>system</code>. The task for this turn goes in the user message.</li>
-    <li><b>Say the format you want.</b> "Three lines: Topic, Urgency, Summary" or "plain paragraphs, no bullet points". Say what to do rather than only what not to do. When a program will read the reply, use <a href="#lesson-structured-output">structured outputs</a> for a guaranteed shape on Claude, or check the reply in code on a model without them.</li>
-    <li><b>Split big jobs into steps.</b> Instead of one giant prompt that reads a report, finds problems and writes an email, use three calls, each feeding the next. This is <b>prompt chaining</b>. Each step is simpler, and when something goes wrong you can see which step failed.</li>
+    <li><b>Be clear and specific.</b> Use the new-colleague test: would a smart person with no context know what to do and what "done" looks like? Say who it is for, how long, and what to leave out.</li>
+    <li><b>Give context and the reason.</b> "Spell out numbers in words, because a text-to-speech app reads the answer aloud" beats "never use digits". With the reason, the model also handles cases you did not list, such as writing ₹ as rupees.</li>
+    <li><b>Show examples.</b> Two or three worked examples (<b>few-shot</b> prompting) teach format and tone faster than a page of rules. Put each in <code>&lt;example&gt;</code> tags and make them different, because the model copies patterns closely.</li>
+    <li><b>Structure long prompts with XML tags.</b> Tags such as <code>&lt;document&gt;</code> and <code>&lt;instructions&gt;</code> keep parts apart. Put long documents <b>first</b> and your question <b>last</b>; answers are usually better that way.</li>
+    <li><b>Use the system prompt for role and rules.</b> Who the model helps, the tone and the rules for the whole chat go in <code>system</code>. This turn's task goes in the user message.</li>
+    <li><b>Say the format you want.</b> "Three lines: Topic, Urgency, Summary". Say what to do, not only what not to do. When code reads the reply, use <a href="#lesson-structured-output">structured outputs</a> on Claude, or check the reply in code.</li>
+    <li><b>Split big jobs into steps.</b> Read the report, find problems, write the email: three calls, each feeding the next. This is <b>prompt chaining</b>. Each step is simpler, and you can see which one failed.</li>
   </ol>
+  <div class="desi"><b>Hinglish mein</b> Long document pehle rakho, sawaal aakhir mein. Rule ke saath reason bhi do, taaki model un cases ko bhi sahi handle kare jo aapne list nahi kiye.</div>
 </section>
 
 <section class="part">
   <h3>Thinking and effort</h3>
-  <p>Older advice told you to write "think step by step" so the model would reason before answering. Current Claude models do this by themselves: with <b>adaptive thinking</b>, the model decides how much to think before it writes, and on Opus 5.5 it is always on.</p>
-  <p>You control the depth with <code>output_config={"effort": ...}</code> instead. <code>low</code> suits summaries, sorting and simple extraction; <code>medium</code> or <code>high</code> suit tricky reasoning, maths and code. Higher effort means more thinking tokens, so more time and cost. Try the lowest effort that gives good answers on your test inputs.</p>
-  <p>Effort is a Claude setting, so the labs send it only with <code>--claude</code>. A small local model such as <code>qwen2.5:7b</code> does not think on its own before answering, so on it, asking it to work through a problem step by step can still help.</p>
-  <p class="why">You can still ask the model to check its own work, for example "before you finish, check the summary against the complaint". That is a real instruction about the task, not a trick to switch thinking on.</p>
+  <p>Old advice said: write "think step by step". Current Claude models do this by themselves. With <b>adaptive thinking</b>, the model decides how much to think first; on Opus 5.5 it is always on.</p>
+  <p>You set the depth with <code>output_config={"effort": ...}</code>:</p>
+  <table class="mini">
+    <tr><th>Effort</th><th>Suits</th><th>Cost</th></tr>
+    <tr><td><code>low</code></td><td>Summaries, sorting, simple extraction</td><td>Fewest thinking tokens</td></tr>
+    <tr><td><code>medium</code> or <code>high</code></td><td>Tricky reasoning, maths, code</td><td>More thinking tokens, more time</td></tr>
+  </table>
+  <p>Try the lowest effort that gives good answers on your test inputs. Effort is a Claude setting, so the labs send it only with <code>--claude</code>.</p>
+  <p>A small local model such as <code>qwen2.5:7b</code> does not think before answering. On it, asking for step-by-step working can still help.</p>
+  <p class="why">You can still ask the model to check its work: "before you finish, check the summary against the complaint". That is a real instruction, not a trick.</p>
 </section>
 
 <section class="part">
   <h3>Treat prompts like code</h3>
-  <p>A prompt is part of your program. It has bugs, it changes, and a small edit can break a case that used to work. So handle it like code:</p>
+  <p>A prompt is part of your program. It has bugs, and a small edit can break a case that used to work. So:</p>
   <ul>
-    <li><b>Keep a test set.</b> Save a handful of real inputs, including awkward ones: a very short complaint, a very long one, one in mixed Hindi and English.</li>
-    <li><b>Write checks.</b> Some are simple code: does the reply have exactly three lines, is the topic one of the five allowed words? The lab does this.</li>
-    <li><b>Compare versions.</b> Run the old and new prompt over the whole set and keep the one that wins overall, not the one that looked better once.</li>
-    <li><b>Version it.</b> Keep prompts in files under git, so you know which prompt produced which result.</li>
+    <li><b>Keep a test set.</b> Save real inputs, including awkward ones: very short, very long, mixed Hindi and English.</li>
+    <li><b>Write checks.</b> Some are simple code: exactly three lines? Topic one of the five allowed words? The lab does this.</li>
+    <li><b>Compare versions.</b> Run old and new over the whole set; keep the one that wins overall.</li>
+    <li><b>Version it.</b> Keep prompts in files under git, so you know which prompt gave which result.</li>
   </ul>
   <p>Grown up, this becomes an <a href="#lesson-evals">eval</a>: a scored test suite for your AI feature.</p>
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: the price of few-shot examples.</b> You add three examples of 120 tokens each to a prompt used 50,000 times. What does it add?</p>
+  <div class="formula">extra per call: 3 × 120 = 360 tokens
+extra in all:   360 × 50,000 = 18,000,000 tokens
+Haiku 5.5:      18,000,000 × $0.10 ÷ 1,000,000 = $1.80
+Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
+  <p>Answer: <b>$1.80</b> on Haiku 5.5 or <b>$72</b> on Opus 5.5. Worth it if the examples fix the format.</p>
+  <p><b>Example 2 (interview style): fix this prompt.</b> A results-day helper uses: "YOU MUST ALWAYS BE BRIEF. Explain every step in detail. What is the revaluation last date? [20-page circular pasted here]"</p>
+  <table class="mini">
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td>Shouting in capitals</td><td>Calm words plus a reason: "students read this on phones"</td></tr>
+    <tr><td>"Brief" and "every step" conflict</td><td>Pick one: "Be brief unless the student asks for detail"</td></tr>
+    <tr><td>Question before a long document</td><td>Circular first in <code>&lt;document&gt;</code> tags, question last</td></tr>
+    <tr><td>No format</td><td>"Reply in one line: Last date: DD Month YYYY"</td></tr>
+  </table>
+  <p>Answer: four fixes. Each one removes a guess the model had to make.</p>
+  <p><b>Example 3: which prompt wins?</b> You run two prompts over 8 saved inputs with a format check.</p>
+  <table class="mini">
+    <tr><th>Prompt</th><th>Passed</th><th>Score</th><th>Failed on</th></tr>
+    <tr><td>Old</td><td>5 of 8</td><td>62.5%</td><td>3 long complaints</td></tr>
+    <tr><td>New</td><td>7 of 8</td><td>87.5%</td><td>1 mixed Hindi-English complaint</td></tr>
+  </table>
+  <p>Answer: keep the <b>new</b> prompt, then add an example for the mixed-language case and test again.</p>
+</section>
+
+<section class="part">
   <h3>In code</h3>
-  <p>The lab runs the vague and the specific prompt over the same three complaints, prints the replies side by side with their token counts, and scores both with a format check. It runs free on your laptop; add <code>--claude</code> to compare the same prompts on Claude. A small local model is a good place to practise, because it shows the difference a clear brief makes. When we ran it on <code>qwen2.5:7b</code>, the specific prompt passed the format check on all three complaints and the vague one on none; your run may differ a little.</p>
+  <p>The lab runs the vague and specific prompts over the same three complaints. It prints the replies side by side with token counts, then scores both with a format check.</p>
+  <p>It runs free on your laptop; add <code>--claude</code> to compare on Claude. On <code>qwen2.5:7b</code> we saw the specific prompt pass all three and the vague one none; your run may differ.</p>
   <div data-lab="12_prompt_compare"></div>
-  <p>In real projects, prompts live in their own files or templates under version control, and an eval suite (lesson <a href="#lesson-evals">Evals</a>) runs them over dozens or hundreds of saved inputs before every change.</p>
+  <p>Real projects keep prompts in version-controlled files, and an eval suite (<a href="#lesson-evals">Evals</a>) runs them over many saved inputs before every change.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Every feature.</b> Classification, summaries, extraction and chat all start as a prompt. Getting the brief right is usually the cheapest improvement available.</li>
-    <li><b>RAG.</b> The retrieved chunks go first in tags, the user's question last, with an instruction to answer only from the sources. See <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Tools and agents.</b> A tool description is a prompt too: the model decides when to call a tool from its description alone. See <a href="#lesson-tool-use">Tool use</a> and <a href="#lesson-agents">Agents</a>.</li>
-    <li><b>Judging.</b> In evals, another model call often grades answers against a written rubric, and that rubric is a prompt that needs the same care.</li>
+    <li><b>Every feature.</b> Sorting, summaries, extraction and chat all start as a prompt. A better brief is usually the cheapest fix.</li>
+    <li><b>RAG.</b> Retrieved chunks first in tags, the question last, "answer only from the sources". See <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Tools and agents.</b> The model picks a tool from its description alone, so that is a prompt too. See <a href="#lesson-tool-use">Tool use</a> and <a href="#lesson-agents">Agents</a>.</li>
+    <li><b>Judging.</b> In evals, a grading rubric is a prompt that needs the same care.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Vague asks.</b> "Make it better" or "summarise this" leaves the model guessing the reader, length and format. You get a different guess each time.</li>
-    <li><b>Conflicting rules.</b> "Be very brief" in the system prompt and "explain every step" in the message. Decide which wins and say when: "be brief unless the user asks for detail".</li>
-    <li><b>The question lost in the document.</b> Asking first and then pasting twenty pages, or hiding the ask in the middle. Put the long document first in tags and the question at the end.</li>
-    <li><b>SHOUTING.</b> "YOU MUST ALWAYS" and "CRITICAL" were used to get older models' attention. Current models follow instructions closely, and capitals can make them apply a rule too rigidly. Write calmly and give the reason.</li>
-    <li><b>Tricks instead of settings.</b> Phrases like "think step by step" were tricks for older models. Current Claude models already decide how much to think; if you need more care, raise <code>effort</code>.</li>
-    <li><b>Testing on one input.</b> A prompt that worked once has not been tested. Keep a small test set and run every version over all of it.</li>
+    <li><b>Vague asks.</b> "Summarise this" leaves reader, length and format to guesswork.</li>
+    <li><b>Conflicting rules.</b> "Be brief" and "explain every step". Say which wins, and when.</li>
+    <li><b>Question lost in the document.</b> Document first in tags, question at the end.</li>
+    <li><b>SHOUTING.</b> Capitals make current models apply a rule too rigidly. Write calmly, give the reason.</li>
+    <li><b>Old tricks.</b> "Think step by step" is not needed on Claude; raise <code>effort</code>.</li>
+    <li><b>Testing on one input.</b> Run every version over a small test set.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Brief it like a new colleague: context, reason, example, format. Document first, question last. Then test it like code."</div>
 </section>

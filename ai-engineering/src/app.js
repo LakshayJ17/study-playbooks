@@ -738,6 +738,20 @@
   });
   applySize();
 
+  /* ---------------- Hinglish notes: on (default) or off ---------------- */
+  const hinBtn = $('#hinBtn');
+  function applyHinglish() {
+    const off = store.hinglish === 'off';
+    if (off) document.documentElement.setAttribute('data-hinglish', 'off');
+    else document.documentElement.removeAttribute('data-hinglish');
+    if (hinBtn) {
+      const label = 'Hinglish notes: ' + (off ? 'off' : 'on') + '. Click to ' + (off ? 'show' : 'hide') + ' them.';
+      hinBtn.setAttribute('aria-label', label); hinBtn.title = label;
+    }
+  }
+  if (hinBtn) hinBtn.addEventListener('click', () => { store.hinglish = store.hinglish === 'off' ? 'on' : 'off'; save(); applyHinglish(); });
+  applyHinglish();
+
   renderRail();
   route();
 })();

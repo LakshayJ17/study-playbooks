@@ -4,18 +4,38 @@
   "part": "frontend",
   "order": 90,
   "minutes": 60,
-  "short": "Why JavaScript has one thread, how callbacks, promises and async/await handle waiting, and exactly what order the event loop runs things in.",
-  "labs": ["02_event_loop"],
+  "short": "Why JavaScript has one thread, how callbacks, promises and async/await handle waiting, and the exact order the event loop runs things in.",
+  "labs": [
+    "02_event_loop"
+  ],
   "revise": {
-    "idea": "Your JavaScript runs on one call stack. Waiting (timers, network) happens outside it, and the callbacks queue up. The event loop runs all synchronous code, then every microtask (promise callbacks, code after await), then one task (a timer or event), then the microtasks again.",
-    "remember": "log A, setTimeout B, then C, queueMicrotask D, log E prints A E C D B. Promise.all fails at the first rejection; allSettled always gives every result."
+    "idea": "Your code runs on one call stack. Waiting happens outside it, and callbacks queue up. The event loop runs the current code, then all microtasks (promise callbacks, code after await), then one task (a timer or event).",
+    "remember": "log A, setTimeout B, then C, queueMicrotask D, log E prints A E C D B. Independent requests: Promise.all takes the slowest time, not the sum."
   },
   "quiz": [
-    {"q": "console.log(1); setTimeout(() => console.log(2), 0); Promise.resolve().then(() => console.log(3)); console.log(4); What is the order?", "a": "<b>1 4 3 2.</b> The two plain logs run first. The <code>then</code> callback is a microtask, so it runs as soon as the script ends. The timer is a task, so it runs last."},
-    {"q": "async function f() { console.log('a'); await null; console.log('b'); } f(); console.log('c'); What prints?", "a": "<b>a c b.</b> The async function runs normally until <code>await</code>. The rest of it becomes a microtask, so <code>c</code> prints first."},
-    {"q": "Three requests, one of which fails. What do Promise.all and Promise.allSettled give you?", "a": "<code>Promise.all</code> rejects with the first error, and you lose the other results. <code>Promise.allSettled</code> waits for all three and gives each one's <code>status</code> (<code>'fulfilled'</code> with a <code>value</code>, or <code>'rejected'</code> with a <code>reason</code>)."},
-    {"q": "Why does items.forEach(async item => { await save(item); }) not wait for the saves?", "a": "<code>forEach</code> ignores what its callback returns, so the promises are dropped. Use <code>for (const item of items) await save(item);</code> to go one by one, or <code>await Promise.all(items.map(save))</code> to run them together."},
-    {"q": "Does setTimeout(fn, 0) run fn immediately?", "a": "No. It runs <code>fn</code> as a task: after the current code and after every waiting microtask. 0 ms means \"as soon as possible\", never \"now\"."},
-    {"q": "Is JavaScript single-threaded?", "a": "Your code runs on <b>one</b> thread with one call stack. The browser or Node does the waiting (timers, network, disk) outside your code, using the operating system and helper threads, and then queues your callbacks."}
+    {
+      "q": "console.log(1); setTimeout(() => console.log(2), 0); Promise.resolve().then(() => console.log(3)); console.log(4); What is the order?",
+      "a": "<b>1 4 3 2.</b> The two plain logs run first. The <code>then</code> callback is a microtask, so it runs as soon as the script ends. The timer is a task, so it runs last."
+    },
+    {
+      "q": "async function f() { console.log('a'); await null; console.log('b'); } f(); console.log('c'); What prints?",
+      "a": "<b>a c b.</b> The async function runs normally until <code>await</code>. The rest of it becomes a microtask, so <code>c</code> prints first."
+    },
+    {
+      "q": "Three requests, one of which fails. What do Promise.all and Promise.allSettled give you?",
+      "a": "<code>Promise.all</code> rejects with the first error, and you lose the other results. <code>Promise.allSettled</code> waits for all three and gives each one's <code>status</code> (<code>'fulfilled'</code> with a <code>value</code>, or <code>'rejected'</code> with a <code>reason</code>)."
+    },
+    {
+      "q": "Why does items.forEach(async item => { await save(item); }) not wait for the saves?",
+      "a": "<code>forEach</code> ignores what its callback returns, so the promises are dropped. Use <code>for (const item of items) await save(item);</code> to go one by one, or <code>await Promise.all(items.map(save))</code> to run them together."
+    },
+    {
+      "q": "Does setTimeout(fn, 0) run fn immediately?",
+      "a": "No. It runs <code>fn</code> as a task: after the current code and after every waiting microtask. 0 ms means \"as soon as possible\", never \"now\"."
+    },
+    {
+      "q": "Is JavaScript single-threaded?",
+      "a": "Your code runs on <b>one</b> thread with one call stack. The browser or Node does the waiting (timers, network, disk) outside your code, using the operating system and helper threads, and then queues your callbacks."
+    }
   ]
 }

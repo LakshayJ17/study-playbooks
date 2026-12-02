@@ -1,17 +1,19 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">Docker packs your app together with everything it needs (the right Java or Node version, libraries, settings) into one image, so it runs the same way on your laptop, your friend's laptop and a cloud server.</p>
+  <p class="lede">Docker packs your app with everything it needs (the right Java or Node version, libraries, settings) into one image. It then runs the same way on your laptop, a friend's laptop and a cloud server.</p>
+  <div class="desi"><b>Hinglish mein</b> "Mere laptop pe toh chal raha tha" wali problem ka ilaaj. App ke saath uska Java version, libraries, sab ek dabbe mein pack karo. Jis machine pe Docker hai, wahan woh dabba same tarah chalega.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Before shipping containers, every cargo ship was loaded differently: sacks, barrels, crates of all sizes. Then the world agreed on one steel box. A crane, a truck or a ship does not care what is inside; it only handles the box.</p>
-  <p>Software had the same problem: "it works on my machine" because my machine has Java 21 and the server has Java 11. A <b>container</b> is the steel box for software. Whatever is inside, every machine with Docker runs it the same way.</p>
+  <p>Ships once carried sacks, barrels and crates of every size. Then the world agreed on one steel box. A crane or truck only handles the box, not what is inside.</p>
+  <p>Software had the same problem: my laptop has Java 21, the server has Java 11. A <b>container</b> is the steel box for software. Every machine with Docker runs it the same way.</p>
 </section>
 
 <section class="part">
   <h3>Containers and virtual machines</h3>
-  <p>A <b>virtual machine</b> (VM) pretends to be a whole computer, with its own full operating system. A container is lighter: it is an ordinary process on the host, walled off so that it sees only its own files, network and process list, while sharing the host's operating system <b>kernel</b> (the core of the OS).</p>
+  <p>A <b>virtual machine</b> (VM) pretends to be a whole computer, with its own full operating system.</p>
+  <p>A container is lighter. It is an ordinary process, walled off so it sees only its own files, network and processes. All containers share the host's <b>kernel</b> (the core of the OS).</p>
   <svg viewBox="0 0 600 260" width="100%" role="img" aria-label="Left, virtual machines: hardware, then a hypervisor, then two columns each with a guest operating system, libraries and an app. Right, containers: hardware, one host operating system, the Docker engine, then three columns each with only libraries and an app.">
     <text class="d-text" x="10" y="20">Virtual machines</text>
     <text class="d-muted" x="10" y="40">each VM carries a whole OS</text>
@@ -43,24 +45,42 @@
     <tr><td>Start time</td><td>like booting a computer: often a minute or so</td><td>like starting a program: often a second or two</td></tr>
     <tr><td>Isolation</td><td>stronger: separate kernels</td><td>good, but all share the host kernel</td></tr>
   </table>
-  <p>In practice you often use both: cloud providers give you VMs, and you run containers on them.</p>
+  <p>You often use both: cloud providers give you VMs, and you run containers on them.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose your team shares one server at a small startup. Your new Spring Boot API runs fine on your laptop, which has Java 21.</p>
+  <ol class="steps">
+    <li>On the server, which has Java 11, the jar refuses to start with <code>UnsupportedClassVersionError</code>.</li>
+    <li>Two older apps on the same server need Java 11, so you cannot simply upgrade it.</li>
+    <li>You write a 5-line Dockerfile that starts <code>FROM eclipse-temurin:21-jre</code>.</li>
+    <li>The server only needs Docker. Your API runs with Java 21 inside its container.</li>
+    <li>The two older apps keep Java 11. Nothing else on the server changed.</li>
+  </ol>
+  <p><b>The lesson.</b> An image carries its own runtime. "Works on my machine" becomes "works on every machine with Docker".</p>
 </section>
 
 <section class="part">
   <h3>Images and layers</h3>
-  <p>Two words, and the difference matters in interviews:</p>
   <ul>
-    <li>An <b>image</b> is a read-only package: files plus the command to start. You build it once and can copy it anywhere.</li>
-    <li>A <b>container</b> is a running copy of an image, with a thin writable layer on top for the files it changes.</li>
+    <li>An <b>image</b> is a read-only package: files plus the start command. Build it once, copy it anywhere.</li>
+    <li>A <b>container</b> is a running copy of an image, with a thin writable layer on top for its changes.</li>
+    <li>In Java terms: an image is a class, a container is an object. One image can run as ten containers.</li>
   </ul>
-  <p>If you know Java: an image is like a class, and a container is like an object made from it. One image can run as ten containers at once.</p>
-  <p>An image is built in <b>layers</b>. Each instruction in a <code>Dockerfile</code> that changes files adds one layer, stacked on the ones before. Docker remembers (caches) every layer, and on the next build it reuses each layer until the first instruction whose inputs changed. From there on, everything is rebuilt. That one rule explains how fast your builds are.</p>
+  <p>An image is built in <b>layers</b>. Each <code>Dockerfile</code> instruction that changes files adds one layer on top of the last.</p>
+  <ol class="steps">
+    <li>Docker caches (remembers) every layer.</li>
+    <li>On the next build, it reuses layers up to the first instruction whose inputs changed.</li>
+    <li>From there on, everything rebuilds. This one rule decides how fast your builds are.</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> Dockerfile ki har line ek layer banati hai, aur Docker unhe yaad rakhta hai. Jis line ka input badla, wahan se neeche sab dobara banega. Isliye jo cheez kam badalti hai, jaise dependencies, use upar rakho.</div>
   <p>Images are shared through a <b>registry</b>, such as Docker Hub or your cloud's registry. A name like <code>eclipse-temurin:21-jre</code> is <code>repository:tag</code>; the tag usually names a version.</p>
 </section>
 
 <section class="part">
   <h3>A Dockerfile for a Spring Boot jar</h3>
-  <p>Say <code>mvn package</code> has built <code>target/shop-0.0.1-SNAPSHOT.jar</code>. The simplest Dockerfile copies that jar into an image that already has Java:</p>
+  <p>Say <code>mvn package</code> built <code>target/shop-0.0.1-SNAPSHOT.jar</code>. The simplest Dockerfile copies it into an image that already has Java:</p>
   <pre data-snip="dockerfile" data-name="Dockerfile">FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY target/shop-0.0.1-SNAPSHOT.jar app.jar
@@ -74,7 +94,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]</pre>
     <tr><td><code>EXPOSE 8080</code></td><td>a note that the app listens on 8080 (it does not open the port by itself)</td></tr>
     <tr><td><code>ENTRYPOINT</code></td><td>the command that runs when a container starts</td></tr>
   </table>
-  <p><code>CMD</code> also gives a start command, but anything you type after the image name in <code>docker run</code> replaces it. With <code>ENTRYPOINT</code>, those extra words are added as arguments instead.</p>
+  <p><code>CMD</code> also gives a start command, but words typed after the image name in <code>docker run</code> replace it. With <code>ENTRYPOINT</code>, those words are added as arguments.</p>
 </section>
 
 <section class="part">
@@ -88,13 +108,17 @@ COPY . .
 EXPOSE 3000
 USER node
 CMD ["node", "server.js"]</pre>
-  <p>Pick a current LTS (long-term support) Node version for the tag. <code>alpine</code> means a very small Linux base. <code>USER node</code> runs the app as the ordinary user that the official Node images provide, instead of as the all-powerful <code>root</code>.</p>
-  <p>Notice the order: copy only <code>package.json</code> and the lock file, install, and only <b>then</b> copy the rest of the code. You change <code>server.js</code> far more often than your dependencies, so the slow <code>npm ci</code> layer stays cached. Add a <code>.dockerignore</code> file so your local <code>node_modules</code>, <code>.git</code> folder and <code>.env</code> secrets are never sent into the build:</p>
+  <ul>
+    <li><code>22</code> is the Node version; <code>alpine</code> is a very small Linux base.</li>
+    <li><code>USER node</code> runs the app as an ordinary user, not the all-powerful <code>root</code>.</li>
+    <li><b>The order matters.</b> Copy only the package files, install, and only then copy the code. You change <code>server.js</code> far more often than dependencies, so the slow <code>npm ci</code> layer stays cached.</li>
+  </ul>
+  <p>A <code>.dockerignore</code> file keeps your local <code>node_modules</code>, <code>.git</code> and <code>.env</code> secrets out of the build:</p>
   <pre data-snip="bash" data-name=".dockerignore">node_modules
 .git
 .env
 target</pre>
-  <p>Try the cache rule yourself. The playground "builds" two versions of this Dockerfile. Change <code>changed</code> to <code>['package.json']</code>, then to <code>[]</code>, and watch which steps rebuild.</p>
+  <p>Try the cache rule. The playground "builds" two orders of this Dockerfile. Change <code>changed</code> to <code>['package.json']</code>, then to <code>[]</code>.</p>
   <textarea data-play="js" data-name="Try it: which layers rebuild?">// Each step lists the files it reads. '*' means "the whole project".
 const deps = ['package.json', 'package-lock.json'];
 const good = [
@@ -124,7 +148,7 @@ function build(name, steps) {
 }
 build('good order', good);
 build('bad order', bad);</textarea>
-  <p>With <code>server.js</code> changed, the good order reuses the <code>npm ci</code> layer; the bad order reinstalls every package on every small code change.</p>
+  <p>With <code>server.js</code> changed, the good order reuses the <code>npm ci</code> layer; the bad order reinstalls everything.</p>
 </section>
 
 <section class="part">
@@ -142,7 +166,10 @@ docker logs -f shop
 docker exec -it shop sh
 # stop it, then delete it
 docker stop shop &amp;&amp; docker rm shop</pre>
-  <p><code>-t shop-api:1.0</code> names and tags the image, and the final <code>.</code> is the <b>build context</b>: the folder whose files the Dockerfile may copy. <code>-d</code> runs the container in the background.</p>
+  <ul>
+    <li><code>-t shop-api:1.0</code> names and tags the image.</li>
+    <li>The final <code>.</code> is the <b>build context</b>: the folder whose files the Dockerfile may copy.</li>
+  </ul>
 </section>
 
 <section class="part">
@@ -152,17 +179,21 @@ docker stop shop &amp;&amp; docker rm shop</pre>
               |    |
               |    +-- port inside the container (the app listens here)
               +------- port on your laptop: open http://localhost:9090</div>
-  <p>You can run three copies of the same image with <code>-p 9090:8080</code>, <code>-p 9091:8080</code> and <code>-p 9092:8080</code>: each container has its own 8080, but laptop ports must differ.</p>
-  <p><b>Volumes.</b> Files written inside a container live in its writable layer and disappear when the container is removed. A database in a container would lose all its rows. A <b>volume</b> is storage that Docker keeps outside the container and attaches to it:</p>
+  <p>Three copies of one image can run with <code>-p 9090:8080</code>, <code>-p 9091:8080</code> and <code>-p 9092:8080</code>. Each has its own 8080; laptop ports must differ.</p>
+  <p><b>Volumes.</b> Files written inside a container vanish when it is removed. A database would lose all its rows. A <b>volume</b> is storage Docker keeps outside the container and attaches to it:</p>
   <pre data-snip="bash">docker volume create pgdata
 docker run -d --name db -e POSTGRES_PASSWORD=secret \
   -v pgdata:/var/lib/postgresql/data -p 5432:5432 postgres:16</pre>
-  <p>Remove and recreate the <code>db</code> container with the same <code>-v</code> and the data is still there. A <b>bind mount</b> such as <code>-v "$(pwd)":/app</code> instead shares a folder from your laptop, which is handy during development. <code>-e</code> sets an <b>environment variable</b>, the usual way to pass settings into a container.</p>
+  <ul>
+    <li>Remove and recreate <code>db</code> with the same <code>-v</code>: the data is still there.</li>
+    <li>A <b>bind mount</b>, like <code>-v "$(pwd)":/app</code>, shares a laptop folder instead. Handy during development.</li>
+    <li><code>-e</code> sets an <b>environment variable</b>, the usual way to pass settings in.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Docker Compose: an app and PostgreSQL together</h3>
-  <p>Real apps need several containers. <b>Docker Compose</b> describes them all in one file, <code>compose.yaml</code> (older projects call it <code>docker-compose.yml</code>), and starts them with one command.</p>
+  <p>Real apps need several containers. <b>Docker Compose</b> describes them in one file, <code>compose.yaml</code> (older projects: <code>docker-compose.yml</code>), and starts them with one command.</p>
   <pre data-snip="yaml" data-name="compose.yaml">services:
   db:
     image: postgres:16
@@ -193,11 +224,12 @@ docker run -d --name db -e POSTGRES_PASSWORD=secret \
 volumes:
   pgdata:</pre>
   <ul>
-    <li>Compose puts both containers on one private network where each service's <b>name is its address</b>. The API reaches the database at <code>db:5432</code>, not <code>localhost</code>.</li>
-    <li><code>depends_on</code> with <code>service_healthy</code> waits until <code>pg_isready</code> says the database accepts connections before starting the API.</li>
-    <li><code>${DB_PASSWORD}</code> is read from your shell or from a <code>.env</code> file next to <code>compose.yaml</code>; keep that file out of git.</li>
-    <li>The <code>db</code> service publishes no port, so only the API can reach it. Add <code>ports: ["5432:5432"]</code> if you want to connect from your laptop's SQL tool.</li>
+    <li>Both containers share a private network where each service's <b>name is its address</b>. The API reaches the database at <code>db:5432</code>, not <code>localhost</code>.</li>
+    <li><code>depends_on</code> with <code>service_healthy</code> waits until <code>pg_isready</code> says the database is ready.</li>
+    <li><code>${DB_PASSWORD}</code> comes from your shell or a <code>.env</code> file next to <code>compose.yaml</code>. Keep that file out of git.</li>
+    <li><code>db</code> publishes no port, so only the API can reach it. Add <code>ports: ["5432:5432"]</code> to connect from a laptop SQL tool.</li>
   </ul>
+  <div class="desi"><b>Hinglish mein</b> Container ke andar localhost ka matlab woh container khud hai, aapka laptop nahi. Compose mein har service ka naam hi uska address hai, isliye API database ko db:5432 pe dhoondhti hai.</div>
   <pre data-snip="bash">docker compose up -d --build   # build the api image, start both
 docker compose ps              # what is running
 docker compose logs -f api     # follow the API's logs
@@ -207,7 +239,7 @@ docker compose down -v         # also delete the volume: data gone</pre>
 
 <section class="part">
   <h3>Image size and multi-stage builds</h3>
-  <p>Building a jar needs Maven and a full JDK. Running it needs only a JRE and the jar. If you build inside one image, all the build tools and downloaded files ship to production: a bigger image, slower uploads, and more software that could have security holes.</p>
+  <p>Building a jar needs Maven and a full JDK; running it needs only a JRE. Build in one image, and the build tools ship too: bigger uploads, more possible security holes.</p>
   <p>A <b>multi-stage build</b> uses one stage to build and a second, clean stage that copies in only the result:</p>
   <pre data-snip="dockerfile" data-name="Dockerfile">FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
@@ -222,37 +254,76 @@ COPY --from=build /src/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]</pre>
   <ol class="steps">
-    <li><b>Stage "build"</b> has Maven and the JDK. Copying <code>pom.xml</code> first and downloading dependencies gives a cached layer, so changing only your code skips the downloads.</li>
-    <li><b>The final stage</b> starts fresh from a JRE image. <code>COPY --from=build</code> takes just the jar. Maven, the JDK and the source code are left behind.</li>
+    <li><b>Stage "build"</b> has Maven and the JDK. Copying <code>pom.xml</code> first gives a cached download layer, so code-only changes skip the downloads.</li>
+    <li><b>The final stage</b> starts fresh from a JRE image. <code>COPY --from=build</code> takes just the jar. Maven, the JDK and the source stay behind.</li>
   </ol>
-  <p>Run <code>docker images</code> and compare: the final image is usually several hundred megabytes smaller than one that keeps Maven and the full JDK. Other ways to stay small: a slim or alpine base, a good <code>.dockerignore</code>, and cleaning package caches in the same <code>RUN</code> line that installs them.</p>
-  <p>Tests are skipped here (<code>-DskipTests</code>) because the CI pipeline runs them before the image is built; see <a href="#lesson-cicd-cloud">CI/CD and the Cloud</a>.</p>
+  <ul>
+    <li>Run <code>docker images</code>: the final image is usually several hundred megabytes smaller.</li>
+    <li>Other ways to stay small: a slim or alpine base, a good <code>.dockerignore</code>, and cleaning package caches in the same <code>RUN</code> line.</li>
+    <li>Tests are skipped here because the CI pipeline runs them first; see <a href="#lesson-cicd-cloud">CI/CD and the Cloud</a>.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>A first look: Kubernetes</h3>
-  <div class="callout note"><b>Kubernetes in five sentences</b> Kubernetes (often written K8s) runs containers across a group of machines and keeps them running. You describe what you want in YAML, for example "three copies of shop-api:1.4", and it keeps working to make reality match that description. If a container crashes or a machine dies, it starts a replacement somewhere else. A <b>Service</b> gives the copies one stable address and spreads requests across them, and a rolling update swaps old copies for new ones a few at a time. The smallest unit it runs is a <b>pod</b> (one or more containers that live together), and knowing the words pod, deployment and service is usually enough for a fresher interview.</div>
+  <div class="callout note"><b>Kubernetes in five sentences</b> Kubernetes (K8s) runs containers across a group of machines and keeps them running. You describe what you want in YAML, like "three copies of shop-api:1.4". If a container or machine dies, it starts a replacement elsewhere. A <b>Service</b> gives the copies one stable address and spreads requests. The smallest unit is a <b>pod</b> (one or more containers together); pod, deployment and service are enough for a fresher interview.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: which URL?</b> Two copies of a Node app that listens on 3000 inside the container.</p>
+  <table class="mini">
+    <tr><th>Command</th><th>Open in the browser</th></tr>
+    <tr><td><code>docker run -d -p 8081:3000 fest-web</code></td><td><code>http://localhost:8081</code></td></tr>
+    <tr><td><code>docker run -d -p 8082:3000 fest-web</code></td><td><code>http://localhost:8082</code></td></tr>
+    <tr><td><code>docker run -d -p 8081:3000 fest-web</code> again</td><td>fails: laptop port 8081 is already taken</td></tr>
+  </table>
+  <p>Answer: the left number must be free; the right can repeat.</p>
+  <p><b>Example 2: what rebuilds in the Maven stage?</b> Use the multi-stage Dockerfile above. Set <code>changed</code> to <code>['src']</code> (you edited a Java file), then to <code>['pom.xml']</code> (you added a library).</p>
+  <textarea data-play="js" data-name="Try it: the Maven build stage cache">const steps = [
+  { line: 'FROM maven:3.9-eclipse-temurin-21 AS build', files: [] },
+  { line: 'COPY pom.xml .',                 files: ['pom.xml'] },
+  { line: 'RUN mvn -q dependency:go-offline', files: [] },
+  { line: 'COPY src ./src',                 files: ['src'] },
+  { line: 'RUN mvn -q package -DskipTests', files: [] }
+];
+
+const changed = ['src'];   // then try ['pom.xml']
+
+let rebuilding = false;
+for (const s of steps) {
+  if (s.files.some(f => changed.includes(f))) rebuilding = true;
+  console.log((rebuilding ? 'REBUILD  ' : 'cached   ') + s.line);
+}</textarea>
+  <p>Answer: a Java edit rebuilds only the last 2 steps; the dependency download stays cached. A <code>pom.xml</code> change rebuilds 4 of the 5 steps.</p>
+  <p><b>Example 3: "Connection refused" in Compose (interview style).</b> The API's log says <code>Connection to localhost:5432 refused</code>.</p>
+  <ol class="steps">
+    <li>Inside the API container, <code>localhost</code> is the API container itself. No database runs there.</li>
+    <li>Change the URL to <code>jdbc:postgresql://db:5432/shop</code>, using the service name.</li>
+    <li>If it still fails on the first start, the database was not ready yet. Add the healthcheck and <code>condition: service_healthy</code>.</li>
+  </ol>
+  <p>Answer: use the service name, and wait for a healthy database.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Container or VM?"</b> A VM has its own operating system; containers share the host kernel, so they are smaller and start faster, with somewhat weaker isolation.</li>
-    <li><b>"Image or container?"</b> An image is the read-only template; a container is a running instance with a writable layer. Class and object.</li>
-    <li><b>"How do you make an image smaller or a build faster?"</b> Multi-stage builds, a slim base, <code>.dockerignore</code>, and ordering steps so dependency layers stay cached.</li>
-    <li><b>"How does the API reach the database in Compose, and where does the data live?"</b> By service name on the Compose network; in a named volume so it survives the container.</li>
+    <li><b>"Container or VM?"</b> A VM has its own OS; containers share the host kernel, so they are smaller and faster to start, with weaker isolation.</li>
+    <li><b>"Image or container?"</b> Read-only template vs running instance with a writable layer. Class and object.</li>
+    <li><b>"Smaller image, faster build?"</b> Multi-stage builds, a slim base, <code>.dockerignore</code>, dependency layers before code.</li>
+    <li><b>"How does the API reach the database in Compose?"</b> By service name. Data lives in a named volume.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>localhost inside a container.</b> It means the container itself. Use the service name (<code>db</code>) in Compose.</li>
-    <li><b>Listening on 127.0.0.1 inside the container.</b> Then even a published port cannot reach the app. Listen on all interfaces (<code>0.0.0.0</code>), which is the default for Spring Boot and for Node's <code>listen(3000)</code>.</li>
-    <li><b>Database without a volume.</b> Remove the container and the data is gone.</li>
-    <li><b>Secrets in the image.</b> <code>ENV DB_PASSWORD=...</code> or a copied <code>.env</code> file can be read by anyone who pulls the image. Pass secrets at run time.</li>
-    <li><b>Using :latest everywhere.</b> You cannot tell which version is running or roll back. Tag images with a version or the git commit.</li>
-    <li><b>Copying all the code before installing dependencies.</b> Every small change reinstalls everything. Copy the dependency files first.</li>
+    <li><b>localhost inside a container.</b> It is the container itself. Use the service name.</li>
+    <li><b>Listening on 127.0.0.1 inside.</b> Even a published port cannot reach it. Listen on <code>0.0.0.0</code> (the default for Spring Boot and Node).</li>
+    <li><b>Database without a volume.</b> Remove the container, lose the data.</li>
+    <li><b>Secrets in the image.</b> Anyone who pulls it can read them. Pass them at run time.</li>
+    <li><b>:latest everywhere.</b> You cannot tell versions apart or roll back. Tag a version.</li>
+    <li><b>Code before dependencies.</b> Every change reinstalls everything.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Image is the class, container is the object; ports go -p outside:inside; data lives in volumes."</div>
 </section>

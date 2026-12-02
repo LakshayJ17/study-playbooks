@@ -1,13 +1,14 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>Node.js</b> runs JavaScript outside the browser, so you can write servers in the same language as your frontend. <b>Express</b> is a small library on top of Node that turns "a request arrived" into clean routes and a chain of <b>middleware</b>.</p>
+  <p class="lede"><b>Node.js</b> runs JavaScript outside the browser, so you can write servers in your frontend's language. <b>Express</b> is a small library on Node that turns requests into clean routes and a chain of <b>middleware</b>.</p>
+  <div class="desi"><b>Hinglish mein</b> Node se aap JavaScript mein hi server likh sakte ho. Express uske upar ek chhoti library hai: har request ek line mein lagi chhoti functions (middleware) se guzarti hai, aur aakhir mein sahi route jawab deta hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Picture a busy dhaba with just <b>one waiter</b>. He takes an order from table 1, passes the slip to the kitchen and, instead of standing there waiting, goes straight to table 2, then table 3. When a dish is ready, the kitchen rings a bell and he carries it out. One waiter serves twenty tables because he never stands still waiting.</p>
-  <p>That is Node. Your JavaScript runs on one thread (the waiter). Slow waiting jobs, such as reading a file, querying a database or calling another API, are handed to the operating system (the kitchen). When one finishes, its callback joins a queue, and the <b>event loop</b> runs it when the thread is free. You met the event loop in <a href="#lesson-js-async">Async JavaScript</a>; on a server it works the same way.</p>
-  <p>The weak spot is also clear: if the waiter sits down to peel a sack of onions himself, every table waits. In Node, a long calculation on the main thread blocks every other request.</p>
+  <p>A busy dhaba has <b>one waiter</b>. He passes table 1's order to the kitchen and goes straight to table 2, not waiting. When a dish is ready, a bell rings and he carries it out.</p>
+  <p>That is Node. Your JavaScript runs on one thread (the waiter). Slow jobs like database calls go to the operating system (the kitchen). The <b>event loop</b> runs each callback when the thread is free (see <a href="#lesson-js-async">Async JavaScript</a>).</p>
+  <p>If the waiter sits down to peel onions, every table waits.</p>
 </section>
 
 <section class="part">
@@ -17,8 +18,11 @@
     <li>An <b>event loop</b> (from a library called libuv) waits for network, disk and timers without blocking, and runs your callbacks when they are ready.</li>
     <li><b>Built-in modules</b> do server jobs: <code>node:http</code> for servers, <code>node:fs</code> for files, <code>node:crypto</code> for hashing, <code>node:test</code> for tests.</li>
   </ul>
-  <p>Node is a good fit for APIs, chat and real-time apps, and backends for React apps: work that is mostly waiting on input and output. It is a poor fit for heavy CPU work such as video encoding, unless that work is moved off the main thread.</p>
-  <p>The playground shows the blocking problem. A timer wants to run after 50 ms, but the single thread is busy for 300 ms first. Change <code>300</code> to <code>30</code> and run it again.</p>
+  <table class="mini">
+    <tr><th>Good fit</th><th>Poor fit</th></tr>
+    <tr><td>APIs, chat, real-time apps, backends for React: mostly waiting</td><td>heavy CPU work such as video encoding, unless moved off the main thread</td></tr>
+  </table>
+  <p>The playground shows the problem. A timer wants to run after 50 ms, but the one thread is busy for 300 ms first. Change <code>300</code> to <code>30</code> and run again.</p>
   <textarea data-play="js" data-name="Try it: one busy thread blocks everything">
 const start = Date.now();
 setTimeout(() => {
@@ -32,11 +36,25 @@ while (Date.now() - start < 300) {
 console.log(`request A: done after ${Date.now() - start} ms`);
 console.log("only now can the timer, or request B, get a turn");
   </textarea>
+  <div class="desi"><b>Hinglish mein</b> Node mein JavaScript ek hi thread pe chalta hai. Database ka wait free hai, kyunki thread tab tak doosri request sambhal leta hai. Par agar thread khud 300 ms ka bhaari calculation kare, toh baaki sab requests line mein khadi rehti hain.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You run the Node API for a university's exam results site. On results day, thousands of students check their marks.</p>
+  <ol class="steps">
+    <li>Each result page takes about 20 ms; the server mostly waits on the database.</li>
+    <li>An admin clicks a new "Export all" button. It builds a 2 lakh-row CSV in a plain loop: 4 seconds of CPU work.</li>
+    <li>For those 4 seconds the one thread is busy. Every student's page now takes over 4 seconds.</li>
+    <li>You move the export to a <code>worker_threads</code> worker, off the main thread.</li>
+    <li>Student pages stay near 20 ms, even during an export.</li>
+  </ol>
+  <p><b>The lesson.</b> In Node, waiting is cheap, but heavy CPU work on the main thread makes everyone wait.</p>
 </section>
 
 <section class="part">
   <h3>npm and package.json</h3>
-  <p><b>npm</b> is Node's package manager. It downloads libraries (called <b>packages</b>) from the public npm registry and records them in <b>package.json</b>, the file that describes your project. Starting a project looks like this:</p>
+  <p><b>npm</b> is Node's package manager. It downloads libraries (<b>packages</b>) and records them in <b>package.json</b>, the file that describes your project:</p>
   <pre data-snip="bash">mkdir shop-api
 cd shop-api
 npm init -y                      # creates package.json
@@ -60,12 +78,12 @@ npm run dev                      # runs the "dev" script below</pre>
   }
 }</pre>
   <ul>
-    <li><b>scripts</b> are shortcuts: <code>npm start</code>, <code>npm run dev</code>, <code>npm test</code>. <code>node --watch</code> restarts the server whenever you save a file.</li>
-    <li><b>dependencies</b> are needed to run the app; <b>devDependencies</b> only while developing or testing.</li>
-    <li><b>package-lock.json</b> records the exact version of every package, including the packages your packages need. Commit it, so everyone and every server installs the same versions. <code>npm ci</code> installs exactly what the lock file says, which is what build servers use.</li>
-    <li><b>node_modules/</b> is where the packages are downloaded. Never commit it; put it in <code>.gitignore</code>. Anyone can recreate it with <code>npm install</code>.</li>
+    <li><b>scripts</b> are shortcuts: <code>npm start</code>, <code>npm run dev</code>, <code>npm test</code>. <code>node --watch</code> restarts on every save.</li>
+    <li><b>dependencies</b> run the app; <b>devDependencies</b> are only for developing and testing.</li>
+    <li><b>package-lock.json</b> records the exact version of every package. Commit it. <code>npm ci</code> installs exactly those versions.</li>
+    <li><b>node_modules/</b> holds the downloads. Never commit it; <code>npm install</code> recreates it.</li>
   </ul>
-  <p>Versions follow <b>semantic versioning</b>, written MAJOR.MINOR.PATCH: a major change may break your code, a minor one adds features, a patch fixes bugs. The symbol in front says which updates npm may install:</p>
+  <p>Versions follow <b>semantic versioning</b>, MAJOR.MINOR.PATCH: major may break your code, minor adds features, patch fixes bugs. The symbol in front says what npm may install:</p>
   <table class="mini">
     <tr><th>You write</th><th>Means</th><th>Accepts</th></tr>
     <tr><td><code>"5.1.0"</code></td><td>exactly this version</td><td>5.1.0 only</td></tr>
@@ -107,7 +125,7 @@ app.post("/api/books", (req, res) =&gt; {
 });
 
 app.listen(3000, () =&gt; console.log("Listening on http://localhost:3000"));</pre>
-  <p>Each handler gets <code>req</code> (the request) and <code>res</code> (the response you are building). The <code>return</code> before <code>res.status(404)</code> matters: without it, the function would carry on and try to send a second response.</p>
+  <p>Each handler gets <code>req</code> (the request) and <code>res</code> (the response you build). The <code>return</code> before <code>res.status(404)</code> matters: without it, the function tries to send a second response.</p>
   <table class="mini">
     <tr><th>You want</th><th>Read it from</th><th>Example</th></tr>
     <tr><td>a path parameter</td><td><code>req.params.id</code></td><td><code>/api/books/7</code> gives <code>"7"</code>, a string</td></tr>
@@ -115,12 +133,21 @@ app.listen(3000, () =&gt; console.log("Listening on http://localhost:3000"));</p
     <tr><td>the JSON body</td><td><code>req.body.title</code></td><td>only after <code>express.json()</code> has run</td></tr>
     <tr><td>a header</td><td><code>req.get("x-api-key")</code></td><td>header names are not case-sensitive</td></tr>
   </table>
-  <p>To answer, use <code>res.status(code)</code> to set the status, then <code>res.json(object)</code>, <code>res.send(text)</code> or <code>res.sendStatus(204)</code> to send. The status codes are the ones from <a href="#lesson-http-rest">HTTP and REST</a>. As an app grows, group related routes with <code>express.Router()</code> in their own files and mount them with <code>app.use("/api/books", booksRouter)</code>.</p>
+  <ul>
+    <li>To answer: <code>res.status(code)</code>, then <code>res.json(object)</code>, <code>res.send(text)</code> or <code>res.sendStatus(204)</code>. Codes are from <a href="#lesson-http-rest">HTTP and REST</a>.</li>
+    <li>As the app grows, put related routes in an <code>express.Router()</code> file and mount it: <code>app.use("/api/books", booksRouter)</code>.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Middleware: a chain of small functions</h3>
-  <p>A <b>middleware</b> is a function <code>(req, res, next)</code> that runs for a request on its way to the route. It can do one of three things: change <code>req</code> or <code>res</code> and call <code>next()</code> to pass the request on; answer the request itself, which ends the chain; or call <code>next(err)</code> to report an error. Think of airport security: ticket check, bag scan, passport, gate. Any desk can stop you; otherwise it waves you to the next one.</p>
+  <p>A <b>middleware</b> is a function <code>(req, res, next)</code> that runs on a request's way to the route. It does one of three things:</p>
+  <ol class="steps">
+    <li>Change <code>req</code> or <code>res</code>, then call <code>next()</code> to pass it on.</li>
+    <li>Answer the request itself, which ends the chain.</li>
+    <li>Call <code>next(err)</code> to report an error.</li>
+  </ol>
+  <p>Think of airport security: ticket, bag scan, passport, gate. Any desk can stop you; otherwise it waves you on.</p>
   <pre data-snip="javascript" data-name="server.js">// 1. A logger: runs for every request, then passes it on
 function logger(req, res, next) {
   const start = Date.now();
@@ -156,10 +183,18 @@ app.use((err, req, res, next) =&gt; {
   if (status &gt;= 500) console.error(err);
   res.status(status).json({ error: status &gt;= 500 ? "Something went wrong" : err.message });
 });</pre>
-  <p>Express runs middleware in exactly the order you register it. A broken JSON body makes <code>express.json()</code> call <code>next(err)</code> with <code>err.status = 400</code>; Express then skips every normal middleware and route, and jumps to the first function with four parameters. Express 5 also sends errors thrown inside <code>async</code> handlers to that error handler for you; in Express 4 you had to catch them and call <code>next(err)</code> yourself.</p>
-  <p>The player walks one request down the chain. The first box lists the middleware, one per line, using the names <code>logger</code>, <code>json</code>, <code>auth</code>, <code>routes</code>, <code>notFound</code> and <code>errors</code>. Try a broken body (type <b>no</b> in the JSON box), a missing key, or move <code>json</code> below <code>routes</code> and see what breaks.</p>
+  <p>Express runs middleware in exactly the order you register it. Follow a broken JSON body:</p>
+  <ol class="steps">
+    <li><code>express.json()</code> calls <code>next(err)</code> with <code>err.status = 400</code>.</li>
+    <li>Express skips every normal middleware and route.</li>
+    <li>It jumps to the first function with four parameters, the error handler.</li>
+  </ol>
+  <p>Express 5 also sends errors thrown in <code>async</code> handlers there. In Express 4 you had to call <code>next(err)</code> yourself.</p>
+  <div class="desi"><b>Hinglish mein</b> Middleware ek line mein khade checkers jaise hain. Har ek ya toh <code>next()</code> bolke aage bhejta hai, ya khud jawab de deta hai. Error aaya toh Express seedha chaar parameter wale error handler pe kood jaata hai. Isliye order bahut matter karta hai.</div>
+  <p>The player walks one request down the chain: <code>logger</code>, <code>json</code>, <code>auth</code>, <code>routes</code>, <code>notFound</code>, <code>errors</code>.</p>
+  <p>Try a broken body (type <b>no</b> in the JSON box), a missing key, or move <code>json</code> below <code>routes</code>.</p>
   <div data-tracer="node-express"></div>
-  <p>Here is the same mechanism in about 25 lines of plain JavaScript. It is a simplified copy of what Express does inside, including the trick of counting parameters to find the error handler. Run it, then add a fifth request or a new middleware.</p>
+  <p>Here is the same mechanism in plain JavaScript, a simple copy of Express's inside, including counting parameters to find the error handler. Run it, then add a request.</p>
   <textarea data-play="js" data-name="Try it: build a middleware chain">
 // A tiny imitation of how Express runs middleware.
 const stack = [];
@@ -216,7 +251,12 @@ handle({ method: "GET", path: "/api/nothing", user: "asha" });
 
 <section class="part">
   <h3>The MERN stack in one paragraph</h3>
-  <p><b>MERN</b> stands for MongoDB, Express, React and Node. The React app runs in the browser and calls your Express API with <code>fetch</code>, sending and receiving JSON. Express runs on Node and reads and writes data in MongoDB, a document database that also stores JSON-like documents (see <a href="#lesson-nosql">NoSQL</a>), through the official driver or the Mongoose library. One language, JavaScript, from the button to the database is the main attraction. Close cousins swap one letter: MEAN uses Angular, and many teams use PostgreSQL instead of MongoDB.</p>
+  <p><b>MERN</b> is MongoDB, Express, React and Node:</p>
+  <ol class="steps">
+    <li>React runs in the browser and calls your Express API with <code>fetch</code>, using JSON.</li>
+    <li>Express runs on Node and reads and writes MongoDB, a database of JSON-like documents (see <a href="#lesson-nosql">NoSQL</a>), via the official driver or Mongoose.</li>
+  </ol>
+  <p>The attraction is one language, JavaScript, from button to database. MEAN swaps in Angular; many teams use PostgreSQL instead of MongoDB.</p>
 </section>
 
 <section class="part">
@@ -234,29 +274,60 @@ handle({ method: "GET", path: "/api/nothing", user: "asha" });
     <tr><td>Startup</td><td>very fast</td><td>usually slower</td></tr>
     <tr><td>Often found in</td><td>startups, MERN products, backends for React apps</td><td>banks, large enterprises, IT service companies</td></tr>
   </table>
-  <p>If you know one, the other is mostly new names for the same ideas: a route handler is a controller method, middleware is a filter or interceptor, and the error middleware is <code>@ControllerAdvice</code>. See <a href="#lesson-spring-boot">Spring Boot</a>.</p>
-  <div class="callout note"><b>A first look: using every CPU core</b> One Node process runs your JavaScript on one thread, so it uses about one CPU core for it. To use a machine with 8 cores, run several copies of the app: Node's built-in <code>cluster</code> module or a process manager such as PM2 can do this, or you run several containers behind a load balancer. For one heavy calculation, <code>worker_threads</code> moves it to another thread so the event loop stays free. You will meet these again in system design.</div>
+  <p>Know one, and the other is mostly new names: a route handler is a controller method, middleware is a filter, the error middleware is <code>@ControllerAdvice</code>. See <a href="#lesson-spring-boot">Spring Boot</a>.</p>
+  <div class="callout note"><b>A first look: using every CPU core</b> One Node process uses about one CPU core for your JavaScript. On an 8-core machine, run several copies: the built-in <code>cluster</code> module, PM2, or several containers behind a load balancer. For one heavy job, <code>worker_threads</code> keeps the event loop free.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: what may npm install?</b> Read each range.</p>
+  <table class="mini">
+    <tr><th>package.json says</th><th>4.18.9</th><th>4.19.0</th><th>5.0.0</th></tr>
+    <tr><td><code>"~4.18.2"</code></td><td>yes</td><td>no</td><td>no</td></tr>
+    <tr><td><code>"^4.18.2"</code></td><td>yes</td><td>yes</td><td>no</td></tr>
+    <tr><td><code>"4.18.2"</code></td><td>no</td><td>no</td><td>no</td></tr>
+  </table>
+  <p>Answer: tilde allows patches, caret allows minor updates too, and neither crosses a major version.</p>
+  <p><b>Example 2: middleware in the wrong order.</b> A new developer registers <code>logger, json, routes, auth, notFound, errors</code>. A request comes with no API key.</p>
+  <ol class="steps">
+    <li><code>logger</code> notes the request and calls <code>next()</code>.</li>
+    <li><code>json</code> reads the body and calls <code>next()</code>.</li>
+    <li><code>routes</code> matches <code>GET /api/books</code> and answers 200. The chain ends.</li>
+    <li><code>auth</code> never runs.</li>
+  </ol>
+  <p>Answer: 200, so the API is open to everyone. Move <code>auth</code> above <code>routes</code>, and the same request gets 401.</p>
+  <p><b>Example 3 (interview): why does this check fail?</b> The route is <code>/api/orders/:id</code> and the request is <code>GET /api/orders/7?limit=5</code>.</p>
+  <textarea data-play="js" data-name="Try it: params and query are strings">
+// What Express hands you for GET /api/orders/7?limit=5
+const req = { params: { id: "7" }, query: { limit: "5" } };
+
+console.log("req.params.id === 7      ->", req.params.id === 7);
+console.log("Number(req.params.id) === 7 ->", Number(req.params.id) === 7);
+console.log("req.query.limit + 1      ->", req.query.limit + 1);
+console.log("Number(req.query.limit) + 1 ->", Number(req.query.limit) + 1);
+</textarea>
+  <p>Answer: path and query values are always strings. <code>"7" === 7</code> is false, and <code>"5" + 1</code> is <code>"51"</code>. Convert with <code>Number()</code> first.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Is Node single-threaded? Then how does it serve many users?"</b> One thread runs your JavaScript; waiting on input and output happens outside it, and the event loop runs callbacks when results are ready. Add the caveat: CPU-heavy work blocks everyone.</li>
-    <li><b>"What is middleware, and what does next() do?"</b> A function in a chain; <code>next()</code> passes control on, <code>next(err)</code> jumps to the error handler, and sending a response ends the chain. Say that order matters and give one example (json before routes, 404 and error handlers last).</li>
-    <li><b>"How do you handle errors in Express?"</b> A four-parameter error middleware at the end, one JSON error shape, no stack traces to clients, and a note on async errors in Express 5 versus 4.</li>
-    <li><b>"dependencies vs devDependencies? Why commit package-lock.json?"</b> Runtime versus tools; the lock file makes every install the same.</li>
+    <li><b>"Is Node single-threaded? How does it serve many users?"</b> One thread runs your JavaScript; waiting happens outside it, and the event loop runs callbacks when ready. CPU-heavy work blocks everyone.</li>
+    <li><b>"What is middleware, and what does next() do?"</b> A function in a chain; <code>next()</code> passes on, <code>next(err)</code> jumps to the error handler, a response ends the chain. Order matters.</li>
+    <li><b>"How do you handle errors?"</b> A four-parameter handler at the end, one JSON error shape, no stack traces to clients.</li>
+    <li><b>"Why commit package-lock.json?"</b> Every install gets the same versions.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Forgetting next().</b> A middleware that neither answers nor calls <code>next()</code> leaves the request hanging until a timeout.</li>
-    <li><b>Answering twice.</b> <code>res.json(...)</code> without <code>return</code>, followed by another <code>res.json</code>, gives "Cannot set headers after they are sent to the client".</li>
-    <li><b>An error handler with three parameters.</b> Express treats it as normal middleware and never sends errors to it.</li>
-    <li><b>Wrong order.</b> <code>express.json()</code> after the routes leaves <code>req.body</code> undefined; a 404 handler before the routes answers 404 to everything; auth after the routes protects nothing.</li>
-    <li><b>Blocking the event loop.</b> Big loops, <code>fs.readFileSync</code> or synchronous hashing inside a handler freeze every other request. Use the async versions.</li>
-    <li><b>Secrets in the code.</b> API keys and database passwords belong in environment variables (<code>process.env</code>), not in files you commit.</li>
+    <li><b>Forgetting next().</b> The request hangs until a timeout.</li>
+    <li><b>Answering twice.</b> No <code>return</code> before <code>res.json</code> gives "Cannot set headers after they are sent".</li>
+    <li><b>A three-parameter error handler.</b> Express never sends errors to it.</li>
+    <li><b>Wrong order.</b> <code>express.json()</code> after routes leaves <code>req.body</code> undefined; auth after routes protects nothing.</li>
+    <li><b>Blocking the event loop.</b> Big loops or <code>fs.readFileSync</code> in a handler freeze every request.</li>
+    <li><b>Secrets in the code.</b> Keep keys in <code>process.env</code>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "One waiter, never waiting. Every middleware answers or calls next, and errors go to the four-argument handler at the end."</div>
 </section>

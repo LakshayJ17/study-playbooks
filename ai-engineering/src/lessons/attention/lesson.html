@@ -1,12 +1,13 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>Attention</b> lets every token look at the other tokens and mix in information from the ones that matter, so a word's vector changes with its context. A <b>transformer</b>, the design behind today's LLMs, is attention stacked many times.</p>
+  <p class="lede"><b>Attention</b> lets every token look at the other tokens and mix in what matters, so a word's vector changes with its context. A <b>transformer</b>, the design behind today's LLMs, stacks attention many times.</p>
+  <div class="desi"><b>Hinglish mein</b> Har token baaki tokens ko dekhta hai aur jo kaam ke hain unki information apne andar mila leta hai. Isliye ek hi word ka vector context ke hisaab se badal jaata hai. Transformer mein yahi attention baar baar lagta hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>The word "bank" means different things in "the river bank" and "the bank gave me a loan". You only know which one from the neighbours: "river" pulls it towards water, "loan" pulls it towards money.</p>
-  <p>Embeddings from the <a href="#lesson-embeddings">previous lesson</a> give "bank" one fixed vector. Attention fixes this. "bank" asks a question of every token around it ("who matters to me?"), and blends in the answers in proportion to how well each one matched.</p>
+  <p>"Bank" means different things in "the river bank" and "the bank gave me a loan". The neighbours decide: "river" pulls it to water, "loan" to money.</p>
+  <p><a href="#lesson-embeddings">Embeddings</a> give "bank" one fixed vector. With attention, "bank" asks every token "do you matter to me?" and blends in the best matches.</p>
   <svg viewBox="0 0 560 230" width="100%" role="img" aria-label="The token bank looks at three tokens: the, river and bank. It gives weight 0.045 to the, 0.768 to river and 0.187 to itself, so river matters most.">
     <rect class="d-amber" x="220" y="20" width="120" height="40" rx="6"/>
     <text class="d-text" x="280" y="45" text-anchor="middle">bank asks</text>
@@ -24,12 +25,13 @@
     <text class="d-text" x="450" y="175" text-anchor="middle">bank</text>
     <text class="d-muted" x="140" y="215">most of the weight goes to "river", so bank leans towards water</text>
   </svg>
-  <p>Think of a library. Your <b>query</b> is what you are looking for. Each book has a <b>key</b>, the label on its spine, and a <b>value</b>, what is inside. You compare your query with every label, then take mostly from the books whose labels match best.</p>
+  <p>In a library, your <b>query</b> is what you want. Each book has a <b>key</b> (its spine label) and a <b>value</b> (what is inside). You take most from books whose labels match.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>Three tokens, "the river bank", each with a key and a value of 2 numbers. We update "bank", so we use the query of "bank". The two value numbers stand for two made-up meanings, [water, money]. "bank" on its own is [1, 1]: it could be either.</p>
+  <p>Three tokens, "the river bank", each with a key and a value of 2 numbers. We update "bank", so we use its query.</p>
+  <p>The two value numbers stand for two made-up meanings, [water, money]. "bank" alone is [1, 1]: it could be either.</p>
   <table class="mini">
     <tr><th>Token</th><th>Key k</th><th>Value v [water, money]</th></tr>
     <tr><td>the</td><td>[0, 1]</td><td>[0, 0]</td></tr>
@@ -37,13 +39,13 @@
     <tr><td>bank</td><td>[1, 1]</td><td>[1, 1]</td></tr>
   </table>
   <p>The query of "bank" is <code>q = [2, 1]</code>.</p>
-  <p><b>Step 1: score every token</b> with the dot product q · k. A big score means "this key matches what I am looking for".</p>
+  <p><b>Step 1: score every token</b> with the dot product q · k. A big score means "this key matches what I want".</p>
   <div class="formula">the   : 2×0 + 1×1 = 1
 river : 2×2 + 1×1 = 5
 bank  : 2×1 + 1×1 = 3</div>
-  <p><b>Step 2: scale.</b> Divide by √d, where d = 2 is how many numbers each vector has (its <b>dimension</b>). √2 ≈ 1.414.</p>
+  <p><b>Step 2: scale.</b> Divide by √d. Here d = 2, the count of numbers per vector (its <b>dimension</b>). √2 ≈ 1.414.</p>
   <div class="formula">1 ÷ 1.414 = 0.707     5 ÷ 1.414 = 3.536     3 ÷ 1.414 = 2.121</div>
-  <p><b>Step 3: softmax</b> (from <a href="#lesson-softmax">Scores to probabilities</a>) turns the scaled scores into weights that add up to 1.</p>
+  <p><b>Step 3: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns the scaled scores into weights that add up to 1.</p>
   <div class="formula">e^0.707 = 2.028     e^3.536 = 34.313     e^2.121 = 8.342
 sum = 2.028 + 34.313 + 8.342 = 44.684
 
@@ -55,34 +57,54 @@ weight on bank  = 8.342  ÷ 44.684 = 0.187</div>
 0.768 × [1, 0] = [0.768, 0    ]
 0.187 × [1, 1] = [0.187, 0.187]
 output         = [0.955, 0.187]</div>
-  <p>"bank" went in as [1, 1] and came out as <b>[0.955, 0.187]</b>: mostly water. Now swap "river" for "savings", with the same key but the value [0, 1]. The weights do not change, and the output becomes <b>[0.187, 0.955]</b>: mostly money. Same word, different neighbours, different vector.</p>
-  <p class="why">The lab keeps every digit, and this page rounds to 3 decimals, so a calculator may differ in the last place. For example the exact scaled score for river is 3.5355..., and e<sup>3.5355</sup> = 34.313, while e<sup>3.536</sup> = 34.329. The weights still come out the same to 3 decimals.</p>
+  <p>"bank" went in as [1, 1] and came out as <b>[0.955, 0.187]</b>: mostly water.</p>
+  <p>Swap "river" for "savings": same key, value [0, 1]. The weights stay the same, and the output becomes <b>[0.187, 0.955]</b>: mostly money. Same word, new neighbours, new vector.</p>
+  <div class="desi"><b>Hinglish mein</b> Query aur key ka dot product batata hai kaun kitna match karta hai. Softmax se weights bante hain, phir values ko un weights se mila do. "river" ko 0.768 weight mila, isliye bank ka matlab paani ki taraf jhuk gaya.</div>
+  <p class="why">The lab keeps every digit; this page rounds to 3 decimals. So a calculator may differ in the last place: e<sup>3.5355</sup> = 34.313, but e<sup>3.536</sup> = 34.329. The weights match to 3 decimals.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build the support chat for a food-delivery app. Every request resends the whole conversation so far.</p>
+  <ol class="steps">
+    <li>Turn 1: a 2,000-token prompt, so 2,000² = 4 million query-key pairs in each attention.</li>
+    <li>Turn 20: 8,000 tokens, so 64 million pairs. The text grew 4 times; attention work grew 16 times.</li>
+    <li>Input cost per turn on Opus 5.5 also grew, from $0.008 to $0.032. Replies feel slower.</li>
+    <li>You send only the last 5 turns plus a 300-token summary. Prompts stay near 3,000 tokens: 9 million pairs.</li>
+  </ol>
+  <p><b>The lesson.</b> A long prompt costs more than its length suggests. Send what the model needs.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player runs the four steps for one query token. Try setting the token number to <code>2</code> to watch the causal mask hide "bank", or change the key of river to <code>0 1</code> and see the weight move away from it.</p>
+  <p>The player runs the four steps for one query token. Set the token number to <code>2</code> to see the causal mask hide "bank", or river's key to <code>0 1</code>.</p>
   <div data-tracer="attention"></div>
 </section>
 
 <section class="part">
   <h3>The causal mask</h3>
-  <p>An LLM writes text one token at a time, left to right. When it is working on token 2, token 3 does not exist yet. So each token may only attend to itself and the tokens before it. This rule is the <b>causal mask</b>.</p>
+  <p>An LLM writes one token at a time, left to right. While on token 2, token 3 does not exist yet. So each token may look only at itself and earlier tokens. This is the <b>causal mask</b>.</p>
   <table class="mini">
     <tr><th>token looks at →</th><th>the</th><th>river</th><th>bank</th></tr>
     <tr><td>the</td><td>yes</td><td>hidden</td><td>hidden</td></tr>
     <tr><td>river</td><td>yes</td><td>yes</td><td>hidden</td></tr>
     <tr><td>bank</td><td>yes</td><td>yes</td><td>yes</td></tr>
   </table>
-  <p>A hidden score is set to minus infinity before the softmax. Since e<sup>−∞</sup> = 0, its weight is exactly 0. During training the mask also stops the model from cheating: it must predict each next token without peeking at it.</p>
+  <p>A hidden score is set to minus infinity before softmax. e<sup>−∞</sup> = 0, so its weight is exactly 0.</p>
+  <p>In training, the mask also stops cheating: the model must predict each next token without peeking.</p>
 </section>
 
 <section class="part">
   <h3>From attention to a transformer</h3>
-  <p><b>Where q, k and v come from.</b> We wrote the vectors down by hand. In a real model each token's embedding is multiplied by three learned matrices to get its query, key and value. Training (see <a href="#lesson-gradient-descent">How a model learns</a>) adjusts those matrices until useful tokens get high scores.</p>
-  <p><b>Word order.</b> Attention on its own ignores word order: "river bank" and "bank river" would give the same scores. So before the first block, each token's vector also gets information about its position in the text (a <b>positional encoding</b>).</p>
-  <p><b>Multi-head attention.</b> One attention can only blend in one way. So a model runs several attentions side by side, called <b>heads</b>, each with its own matrices. One head might track which noun an adjective describes, another which word "it" refers to. Their outputs are joined back together.</p>
-  <p><b>A transformer block</b> is attention followed by a small feed-forward network (the layers from <a href="#lesson-neural-networks">Neural networks</a>) applied to each token separately. Two extra details keep deep stacks trainable: a <b>residual connection</b> adds each part's input back to its output, and <b>normalisation</b> keeps the numbers in a steady range. A model stacks many blocks, one on top of another.</p>
+  <table class="mini">
+    <tr><th>Part</th><th>What it does</th></tr>
+    <tr><td><b>q, k, v</b></td><td>Each token's embedding times three learned matrices. Training (<a href="#lesson-gradient-descent">How a model learns</a>) tunes them.</td></tr>
+    <tr><td><b>positional encoding</b></td><td>Attention alone ignores order ("river bank" = "bank river"), so each vector also gets its position.</td></tr>
+    <tr><td><b>heads</b></td><td>Several attentions side by side, each blending its own way: one tracks adjectives, another what "it" means.</td></tr>
+    <tr><td><b>feed-forward network</b></td><td>The layers from <a href="#lesson-neural-networks">Neural networks</a>, on each token separately.</td></tr>
+    <tr><td><b>residual + normalisation</b></td><td>Add each part's input back to its output, and keep numbers in a steady range, so deep stacks train well.</td></tr>
+  </table>
+  <p>A <b>transformer block</b> is attention plus the feed-forward network, with residuals and normalisation. Models stack many blocks.</p>
   <svg viewBox="0 0 560 270" width="100%" role="img" aria-label="One transformer block: token vectors go into multi-head attention, the input is added back and normalised, then a feed-forward network, the input is added back and normalised again. Models stack many such blocks.">
     <text class="d-muted" x="280" y="24" text-anchor="middle">token vectors in</text>
     <line class="d-line" x1="280" y1="32" x2="280" y2="50"/>
@@ -104,13 +126,18 @@ output         = [0.955, 0.187]</div>
     <text class="d-muted" x="432" y="135">one block;</text>
     <text class="d-muted" x="432" y="151">models stack many</text>
   </svg>
-  <p>This design was introduced in the 2017 paper "Attention Is All You Need". After the last block, the vector of the last token is turned into a score for every token in the vocabulary, and softmax makes those the probabilities for the next token. That is the starting point of <a href="#lesson-generation">How an LLM writes</a>.</p>
+  <p>The design comes from the 2017 paper "Attention Is All You Need". After the last block, the last token's vector becomes a score for every vocabulary token. Softmax turns them into next-token probabilities (<a href="#lesson-generation">How an LLM writes</a>).</p>
 </section>
 
 <section class="part">
   <h3>Why transformers won, and what they cost</h3>
-  <p>Before transformers, language models were mostly <b>RNNs</b> (recurrent neural networks). An RNN reads one token at a time and passes a small memory along. Token 5 must wait for token 4, so training is slow, and information from far back tends to fade. A transformer works on all the tokens of a text at the same time. That suits GPUs, which do many multiplications in parallel, and it let models train on far more text.</p>
-  <p>The price is that attention compares every token with every token. With n tokens that is n × n pairs.</p>
+  <p>Before transformers, language models were mostly <b>RNNs</b> (recurrent neural networks):</p>
+  <ul>
+    <li>An RNN reads one token at a time, passing a small memory along.</li>
+    <li>Token 5 waits for token 4, so training is slow, and far-back information fades.</li>
+    <li>A transformer handles all tokens at once. That suits GPUs and lets models train on far more text.</li>
+  </ul>
+  <p>The price: attention compares every token with every token. n tokens means n × n pairs.</p>
   <table class="mini">
     <tr><th>Tokens n</th><th>Query-key pairs n²</th></tr>
     <tr><td>3</td><td>9</td></tr>
@@ -118,33 +145,54 @@ output         = [0.955, 0.187]</div>
     <tr><td>10,000</td><td>100,000,000</td></tr>
     <tr><td>100,000</td><td>10,000,000,000</td></tr>
   </table>
-  <p>Doubling the length makes the pairs four times as many. Model builders use many engineering tricks to make long contexts practical, but a long prompt still takes more time and money than a short one.</p>
+  <p>Double the length, four times the pairs. Engineering tricks make long contexts practical, but a long prompt still costs more time and money.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: two tokens.</b> Query [1, 0]. Keys [1, 0] and [0, 1]. Find the weights.</p>
+  <div class="formula">scores:  1×1 + 0×0 = 1      1×0 + 0×1 = 0
+scaled:  1 ÷ 1.414 = 0.707  0
+e^x:     2.028              1        sum = 3.028
+weights: 0.670              0.330</div>
+  <p>Answer: 0.670 and 0.330. The matching key gets about two thirds.</p>
+  <p><b>Example 2: the mask in action.</b> Same "the river bank" numbers, but the query [2, 1] now sits on token 2, "river". "bank" is hidden.</p>
+  <div class="formula">scores:  the 1, river 5           (bank hidden)
+scaled:  0.707, 3.536
+e^x:     2.028, 34.313             sum = 36.341
+weights: the 0.056, river 0.944
+output:  0.056 × [0, 0] + 0.944 × [1, 0] = [0.944, 0]</div>
+  <p>Answer: [0.944, 0]. With "bank" hidden, its money part cannot leak in.</p>
+  <p><b>Example 3: count the work.</b> Interview-style. A 500-token prompt, a model with 8 heads and 12 blocks. How many query-key scores?</p>
+  <div class="formula">per head:   500 × 500 = 250,000
+all heads and blocks: 250,000 × 8 × 12 = 24,000,000</div>
+  <p>Answer: 2.4 crore (24 million) scores, for a short prompt.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
   <p>The lab prints all four steps for "bank", the "savings" version, the causal mask table and the n² table.</p>
   <div data-lab="08_attention"></div>
-  <p>Real models do this for every token, every head and every block at once with matrix multiplication on a GPU. In PyTorch the whole calculation is one function, <code>torch.nn.functional.scaled_dot_product_attention</code>, and libraries such as Hugging Face <code>transformers</code> contain complete models built from these blocks.</p>
+  <p>Real models do this for every token, head and block at once on a GPU. In PyTorch it is one function, <code>torch.nn.functional.scaled_dot_product_attention</code>. Hugging Face <code>transformers</code> has complete models.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Context matters.</b> The model reads your whole prompt through attention, so a clear question placed with the documents it refers to works better than scattered pieces. See <a href="#lesson-prompting">Prompt engineering</a>.</li>
-    <li><b>Long prompts cost more.</b> More tokens means more work per request. Send what the model needs, not everything you have. See <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Prompt caching.</b> When many requests start with the same long text, the API can reuse the work it already did on that part, which saves time and money. See <a href="#lesson-production">Shipping to production</a>.</li>
+    <li><b>Context matters.</b> Put a clear question next to the documents it refers to. See <a href="#lesson-prompting">Prompt engineering</a>.</li>
+    <li><b>Long prompts cost more.</b> Send what the model needs, not everything. See <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Prompt caching.</b> When many requests share the same long start, the API can reuse that work, saving time and money. See <a href="#lesson-production">Shipping to production</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Forgetting to scale.</b> Without dividing by √d, large dot products make softmax put nearly all weight on one token.</li>
-    <li><b>Masking the wrong side.</b> A token may see earlier tokens, never later ones. In the mask table, everything above the diagonal is hidden.</li>
-    <li><b>Mixing up keys and values.</b> Keys decide <i>how much</i> to take from a token; values are <i>what</i> is taken.</li>
-    <li><b>Reading weights as the full explanation.</b> Attention weights show where one head looked, not why the model gave its answer. Many heads and blocks all contribute.</li>
-    <li><b>Assuming length is free.</b> Work grows with n², so a prompt twice as long is more than twice the attention work.</li>
+    <li><b>Not scaling.</b> Without ÷ √d, big dot products push nearly all weight onto one token.</li>
+    <li><b>Masking the wrong side.</b> A token sees earlier tokens, never later ones. Above the diagonal is hidden.</li>
+    <li><b>Mixing up keys and values.</b> Keys decide <i>how much</i>; values are <i>what</i> is taken.</li>
+    <li><b>Weights as the full story.</b> They show where one head looked, not why the model answered.</li>
+    <li><b>Length is free.</b> Work grows with n²: twice the prompt, four times the attention.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Query asks, keys answer, softmax shares out the attention, values get blended."</div>
 </section>

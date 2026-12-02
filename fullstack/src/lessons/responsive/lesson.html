@@ -1,11 +1,13 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A <b>responsive</b> page uses one HTML file and flexible CSS so it reads well on a 360px phone and a 1280px laptop alike. The tools are a <b>viewport meta tag</b>, flexible widths, <b>media queries</b> and flexible images.</p>
+  <p class="lede">A <b>responsive</b> page uses one HTML file and flexible CSS, so it reads well on a 360px phone and a 1280px laptop. The tools: the <b>viewport meta tag</b>, flexible widths, <b>media queries</b> and flexible images.</p>
+  <div class="desi"><b>Hinglish mein</b> Ek hi page har screen pe theek dikhe, isi ko responsive kehte hain. Phone pe ek column, laptop pe teen. HTML same rehta hai; CSS screen ki width dekh ke layout badalta hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Pour water into a tall glass and it is tall; pour it into a wide bowl and it is wide. It is the same water. A responsive page is the same content poured into different screens: one column on a phone, three side by side on a laptop.</p>
+  <p>Pour water into a tall glass and it is tall; into a wide bowl, it is wide. It is the same water.</p>
+  <p>A responsive page is the same content poured into different screens: one column on a phone, three on a laptop.</p>
   <svg viewBox="0 0 640 262" width="100%" role="img" aria-label="On the left, a phone shows a header and three cards stacked in one column. On the right, a laptop shows the same header and the same three cards side by side. The same HTML is used for both.">
     <rect class="d-box" x="40" y="10" width="130" height="222" rx="14"/>
     <rect class="d-hl" x="52" y="28" width="106" height="20" rx="4"/>
@@ -32,7 +34,7 @@
 
 <section class="part">
   <h3>A small example: one card grid, three screens</h3>
-  <p>Here is the CSS for a grid of cards. It starts with one column, then adds columns as the screen gets wider. Every box uses <code>box-sizing: border-box</code>, so padding is inside the width.</p>
+  <p>Here is the CSS for a grid of cards. It starts with one column and adds columns as the screen gets wider. Every box uses <code>box-sizing: border-box</code>.</p>
   <pre data-snip="css" data-name="cards.css">.cards {
   display: grid;
   gap: 16px;
@@ -47,31 +49,52 @@
 @media (min-width: 1000px) {
   .cards { grid-template-columns: repeat(3, 1fr); }
 }</pre>
-  <p>Now work out how wide one card is on three screens. Take off the padding on both sides, then the gaps between columns, then share what is left:</p>
+  <p>How wide is one card? Take off the padding on both sides, then the gaps, then share what is left:</p>
   <div class="formula">phone   360px:  1 column    (360 − 2×16)         ÷ 1 = 328px
 tablet  768px:  2 columns   (768 − 2×16 − 16)    ÷ 2 = 360px
 laptop 1280px:  3 columns   (1000 − 2×16 − 2×16) ÷ 3 = 312px
                             (the grid stops growing at 1000px)</div>
-  <p>Notice that the tablet card (360px) is wider than the laptop card (312px). That is normal: at each breakpoint the layout changes, and the cards stay a comfortable size to read.</p>
+  <p>The tablet card (360px) is wider than the laptop card (312px). That is normal: at each breakpoint the layout changes, and cards stay a comfortable size.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work on an exam results site. On results day, 8 lakh students (800,000) open it, mostly on phones.</p>
+  <ol class="steps">
+    <li>The marks table has a fixed <code>width: 900px</code>.</li>
+    <li>On a 360px phone, the page scrolls sideways, and the Total column is off screen.</li>
+    <li>Students share screenshots without their total. Support gets 1,200 calls by noon.</li>
+    <li>You change it to <code>max-width: 900px; width: 100%</code>. Below 600px, a media query shows each subject as one short row.</li>
+    <li>Now a 360px phone shows "Total: 412 / 500" with no sideways scrolling.</li>
+  </ol>
+  <p><b>The lesson.</b> Most readers are on phones. Start with the phone layout, and never fix a wide width.</p>
 </section>
 
 <section class="part">
   <h3>The viewport meta tag</h3>
   <pre data-snip="xml">&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</pre>
-  <p>Early phones met websites made for desktops. So, without this tag, a phone browser still pretends its screen is wide (often 980px), lays the page out at that size, then shrinks it to fit. The text becomes tiny and the reader has to pinch and zoom, and your media queries see 980px instead of the real width.</p>
-  <p>With the tag, the page is laid out at the phone's real width in <b>CSS pixels</b>. A CSS pixel is not a screen dot. A phone with 1080 dots across and a <b>device pixel ratio</b> of 3 is 1080 ÷ 3 = 360 CSS pixels wide, which is why 360px is a common phone width in CSS. Put this tag in every page's <code>&lt;head&gt;</code>.</p>
+  <p>Without this tag, a phone browser does this:</p>
+  <ol class="steps">
+    <li>It pretends the screen is wide, often 980px.</li>
+    <li>It lays the page out at that size.</li>
+    <li>It shrinks the result to fit. The text is tiny, and your media queries see 980px, not the real width.</li>
+  </ol>
+  <p>With the tag, the page is laid out at the phone's real width in <b>CSS pixels</b>. A CSS pixel is not a screen dot:</p>
+  <div class="formula">1080 dots across ÷ device pixel ratio 3 = 360 CSS pixels</div>
+  <p>That is why 360px is a common phone width in CSS. Put this tag in every page's <code>&lt;head&gt;</code>.</p>
+  <div class="desi"><b>Hinglish mein</b> Viewport tag ke bina phone sochta hai ki screen 980px chaudi hai. Page wahan banta hai aur phir chhota ho jaata hai, isliye text itna chhota dikhta hai. Yeh ek line har page ke head mein daalo.</div>
 </section>
 
 <section class="part">
   <h3>Mobile first</h3>
-  <p><b>Mobile first</b> means you write the CSS for the smallest screen first, with no media query, and then add <code>min-width</code> media queries that adjust the layout for bigger screens. The card grid above is written this way.</p>
+  <p><b>Mobile first</b> means: write the phone CSS first, with no media query. Then add <code>min-width</code> media queries for bigger screens. The card grid above works this way.</p>
   <table class="mini">
     <tr><th></th><th>Mobile first</th><th>Desktop first</th></tr>
     <tr><td>Base CSS is for</td><td>phones</td><td>laptops</td></tr>
     <tr><td>Media queries use</td><td><code>min-width</code> (add for wider)</td><td><code>max-width</code> (undo for narrower)</td></tr>
     <tr><td>Usual result</td><td>simple base, small additions</td><td>many rules that cancel other rules</td></tr>
   </table>
-  <p>Phones are where space is tightest and, for many users in India, the only screen they have. Starting there forces you to decide what matters most on the page.</p>
+  <p>For many users in India, the phone is the only screen. Starting there makes you decide what matters most.</p>
 </section>
 
 <section class="part">
@@ -83,8 +106,8 @@ laptop 1280px:  3 columns   (1000 − 2×16 − 2×16) ÷ 3 = 312px
 @media (orientation: landscape) { … }                 /* phone turned sideways */
 @media (prefers-color-scheme: dark) { … }             /* the user chose dark mode */
 @media (prefers-reduced-motion: reduce) { … }         /* the user asked for less animation */</pre>
-  <p>A <b>breakpoint</b> is a width where the layout changes. Pick breakpoints where <b>your content</b> starts to look wrong, not by phone model. Widths such as 600px and 1000px are common starting points.</p>
-  <p>Inside a playground, the "screen" is the frame itself, so its width depends on your device: narrow on a phone, wider on a laptop. Run this, then change <code>500px</code> to <code>200px</code> or <code>1500px</code>. On a phone, rotate it and press Run again.</p>
+  <p>A <b>breakpoint</b> is a width where the layout changes. Pick it where <b>your content</b> starts to look wrong, not by phone model. 600px and 1000px are common starting points.</p>
+  <p>In a playground, the "screen" is the frame, so its width depends on your device. Run this, then change <code>500px</code> to <code>200px</code> or <code>1500px</code>. On a phone, rotate it and run again.</p>
   <textarea data-play="html" data-name="Try it: a media query">
 <div class="banner">Narrow screens get green. Wide screens get blue and bigger text.</div>
 
@@ -109,7 +132,7 @@ laptop 1280px:  3 columns   (1000 − 2×16 − 2×16) ÷ 3 = 312px
 
 <section class="part">
   <h3>Try it: the responsive card grid</h3>
-  <p>The small example, made real. The breakpoints here are smaller (400px and 600px) because the frame is narrower than a real screen. The script reports how many columns you got and how wide each card is.</p>
+  <p>The small example, made real. The breakpoints are smaller here (400px and 600px) because the frame is narrow. The script reports the columns and each card's width.</p>
   <textarea data-play="html" data-name="Try it: a card grid that adapts">
 <div class="cards">
   <div class="card">Dosa</div>
@@ -140,16 +163,24 @@ laptop 1280px:  3 columns   (1000 − 2×16 − 2×16) ÷ 3 = 312px
   measure();
 </script>
   </textarea>
-  <p>Now try the shortcut: delete the three <code>grid-template-columns</code> rules (including both media queries) and give <code>.cards</code> this one line instead:</p>
+  <p>Now the shortcut: delete the three <code>grid-template-columns</code> rules (and both media queries). Give <code>.cards</code> this one line instead:</p>
   <pre data-snip="css">grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));</pre>
-  <p>It means "as many columns as fit, each at least 140px, sharing any space left". If the grid has 300px of room inside its padding and an 8px gap, two columns need 140 + 8 + 140 = 288px, which fits, and three need 436px, which does not. So you get two columns, with no media query at all.</p>
+  <p>It means "as many columns as fit, each at least 140px, sharing the space left". With 300px of room and an 8px gap:</p>
+  <div class="formula">2 columns: 140 + 8 + 140             = 288px   fits
+3 columns: 140 + 8 + 140 + 8 + 140   = 436px   does not fit</div>
+  <p>So you get two columns, with no media query at all.</p>
+  <div class="desi"><b>Hinglish mein</b> auto-fit aur minmax ka matlab: jitne columns fit ho sakein utne bana do, par har column kam se kam 140px ka ho. Jagah kam hui toh columns apne aap kam ho jaate hain, media query ki zaroorat nahi.</div>
 </section>
 
 <section class="part">
   <h3>Flexible images</h3>
-  <p>An image is as wide as its file unless you say otherwise. A 600px photo on a 360px phone spills off the screen and makes the whole page scroll sideways. Two lines fix it for every image:</p>
+  <p>An image is as wide as its file unless you say otherwise. A 600px photo on a 360px phone spills off the screen, and the whole page scrolls sideways. Two rules fix every image:</p>
   <pre data-snip="css">img { max-width: 100%; height: auto; }</pre>
-  <p><code>max-width: 100%</code> means "never wider than your container". <code>height: auto</code> keeps the shape: a 600 × 120 picture shown 260px wide becomes 260 × 120 ÷ 600 = 52px tall. Below, both pictures sit in a 260px "phone" (the dashed line); only the second one is flexible.</p>
+  <ul>
+    <li><code>max-width: 100%</code>: never wider than your container.</li>
+    <li><code>height: auto</code>: keep the shape. A 600 × 120 picture shown 260px wide is 260 × 120 ÷ 600 = 52px tall.</li>
+  </ul>
+  <p>Below, both pictures sit in a 260px "phone" (the dashed line). Only the second one is flexible.</p>
   <textarea data-play="html" data-name="Try it: a flexible image">
 <div class="phone">
   <svg class="pic" width="600" height="120" viewBox="0 0 600 120"><rect width="600" height="120" fill="#dde8f3"/><circle cx="300" cy="60" r="40" fill="#6a9e86"/></svg>
@@ -175,51 +206,74 @@ laptop 1280px:  3 columns   (1000 − 2×16 − 2×16) ÷ 3 = 312px
   measure();
 </script>
   </textarea>
-  <p>Videos and embedded maps need the same treatment. A common rule is <code>video, iframe { max-width: 100%; }</code>.</p>
+  <p>Videos and maps need the same: <code>video, iframe { max-width: 100%; }</code>.</p>
 </section>
 
 <section class="part">
   <h3>Text and touch</h3>
   <ul>
-    <li><b>Sizes in rem.</b> Font sizes and spacing in <code>rem</code> grow when a reader picks a larger font in their phone settings. See <a href="#lesson-css">CSS</a> for the units.</li>
-    <li><b>Comfortable line length.</b> Very long lines are tiring to read on a wide screen. <code>max-width: 65ch</code> on a text column keeps lines to about 65 characters.</li>
-    <li><b>Big enough tap targets.</b> Fingers are less exact than a mouse. A common guideline is at least about 44 to 48px for buttons and links, with space between them.</li>
-    <li><b>No hover-only features.</b> Phones have no hover. Anything shown only on <code>:hover</code> must also work with a tap.</li>
+    <li><b>Sizes in rem.</b> They grow when a reader picks a larger phone font. See <a href="#lesson-css">CSS</a>.</li>
+    <li><b>Comfortable line length.</b> <code>max-width: 65ch</code> on a text column keeps lines to about 65 characters.</li>
+    <li><b>Big tap targets.</b> Fingers are less exact than a mouse. A common guideline is about 44 to 48px for buttons and links, with space between.</li>
+    <li><b>No hover-only features.</b> Phones have no hover. Anything shown on <code>:hover</code> must also work with a tap.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>How to test</h3>
   <ol class="steps">
-    <li>On a laptop, open DevTools (F12) and press Ctrl+Shift+M (Cmd+Shift+M on a Mac) for the <b>device toolbar</b>. Pick a phone size, or drag the edge to change the width slowly and watch where the layout breaks.</li>
-    <li>Look for sideways scrolling. If the page scrolls left and right on a phone, some element is too wide: often a fixed width, a long word or URL, or an image without <code>max-width</code>.</li>
-    <li>Open the page on a real phone, in both orientations. On the same Wi-Fi, a laptop's local server can be opened from the phone using the laptop's IP address (many development servers need a <code>--host</code> option for this).</li>
+    <li>On a laptop, open DevTools (F12) and press Ctrl+Shift+M (Cmd+Shift+M on a Mac) for the <b>device toolbar</b>. Pick a phone size, or drag the edge slowly and watch where the layout breaks.</li>
+    <li>Look for sideways scrolling. Some element is too wide: often a fixed width, a long URL, or an image without <code>max-width</code>.</li>
+    <li>Open the page on a real phone, both ways round. On the same Wi-Fi, open the laptop's local server by its IP address (many dev servers need a <code>--host</code> option).</li>
   </ol>
 </section>
 
 <section class="part">
   <h3>A first look: responsive images</h3>
-  <div class="callout tip"><b>Sending a smaller file to a smaller screen</b> <code>max-width: 100%</code> shrinks how an image looks, but the phone still downloads the large file. The <code>srcset</code> attribute lists several sizes of the same picture, for example <code>srcset="dosa-400.jpg 400w, dosa-800.jpg 800w"</code>, and <code>sizes</code> says how wide it will be shown. The browser then downloads the smallest file that still looks sharp, which saves data on mobile plans. The <code>&lt;picture&gt;</code> element goes one step further and can show a different crop on small screens.</div>
+  <div class="callout tip"><b>Sending a smaller file to a smaller screen</b> <code>max-width: 100%</code> shrinks how an image looks, but the phone still downloads the big file. <code>srcset</code> lists several sizes, such as <code>srcset="dosa-400.jpg 400w, dosa-800.jpg 800w"</code>, and <code>sizes</code> says how wide it will be shown. The browser downloads the smallest file that still looks sharp, which saves mobile data. <code>&lt;picture&gt;</code> can even show a different crop on small screens.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: a card on a 412px phone.</b> The grid has 12px padding on each side and a 12px gap.</p>
+  <div class="formula">1 column:   412 − 2×12           = 388px
+2 columns: (412 − 2×12 − 12) ÷ 2 = 188px</div>
+  <p><b>Answer:</b> 388px in one column, or 188px each in two.</p>
+
+  <p><b>Example 2: which rule applies?</b> Mobile-first font sizes: base <code>1rem</code>, then <code>1.125rem</code> from 600px, then <code>1.25rem</code> from 1000px. The root font is 16px.</p>
+  <table class="mini">
+    <tr><th>Screen width</th><th>Queries that match</th><th>Font size</th></tr>
+    <tr><td>360px</td><td>none</td><td>16px</td></tr>
+    <tr><td>600px</td><td>min-width: 600px</td><td>18px</td></tr>
+    <tr><td>820px</td><td>min-width: 600px</td><td>18px</td></tr>
+    <tr><td>1280px</td><td>both; the later one wins</td><td>20px</td></tr>
+  </table>
+  <p><b>Answer:</b> exactly 600px already matches <code>min-width: 600px</code>, so it gets 18px.</p>
+
+  <p><b>Example 3: a banner on a phone (interview style).</b> A 1600 × 900 banner has <code>max-width: 100%; height: auto</code>. It sits in a 360px phone with 16px padding on each side.</p>
+  <div class="formula">width  = 360 − 2×16       = 328px
+height = 900 × 328 ÷ 1600  = 184.5px</div>
+  <p><b>Answer:</b> shown at 328 × 184.5px. But the phone still downloads the full 1600px file, unless you add <code>srcset</code>.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"What is responsive design?"</b> One page that adapts to any screen with the viewport meta tag, fluid widths (%, fr, Flexbox, Grid), media queries and flexible images.</li>
-    <li><b>"Mobile first or desktop first?"</b> Mobile first: base CSS for phones, <code>min-width</code> queries for bigger screens. Explain why: simpler base CSS, and the most constrained screen gets designed first.</li>
-    <li><b>"What does the viewport meta tag do?"</b> Makes the layout width equal the device width in CSS pixels, so phones do not lay out the page at about 980px and zoom out.</li>
-    <li><b>"How would you build a card grid that goes from one to three columns?"</b> Grid with <code>repeat(auto-fit, minmax(…, 1fr))</code>, or one column plus two <code>min-width</code> media queries. Work out one card width out loud.</li>
+    <li><b>"What is responsive design?"</b> One page that adapts to any screen: the viewport meta tag, fluid widths (%, fr, Flexbox, Grid), media queries and flexible images.</li>
+    <li><b>"Mobile first or desktop first?"</b> Mobile first: base CSS for phones, <code>min-width</code> queries for bigger screens. The base stays simple, and the tightest screen is designed first.</li>
+    <li><b>"What does the viewport meta tag do?"</b> Sets the layout width to the device width in CSS pixels, so phones do not lay out at about 980px and zoom out.</li>
+    <li><b>"A card grid from one to three columns?"</b> <code>repeat(auto-fit, minmax(…, 1fr))</code>, or one column plus two <code>min-width</code> queries. Work out one card width aloud.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Forgetting the viewport tag.</b> The page looks fine in DevTools on a laptop but tiny on a real phone.</li>
-    <li><b>Fixed widths.</b> <code>width: 1200px</code> on a wrapper forces sideways scrolling on every phone. Use <code>max-width</code> with a percentage or <code>auto</code> width.</li>
-    <li><b>Using <code>100vw</code> for full width.</b> On many desktops, <code>100vw</code> includes the scrollbar, so the element is slightly too wide and a sideways scrollbar appears. A block element already fills its parent; <code>width: 100%</code> is usually what you want.</li>
-    <li><b>Hiding content on phones.</b> If something is not needed on a phone, ask whether it is needed at all. Phone users want the same information.</li>
-    <li><b>Breakpoints for specific phone models.</b> Models change every year. Set breakpoints where your content breaks.</li>
+    <li><b>Forgetting the viewport tag.</b> Fine in DevTools, tiny on a real phone.</li>
+    <li><b>Fixed widths.</b> <code>width: 1200px</code> forces sideways scrolling. Use <code>max-width</code>.</li>
+    <li><b>Using <code>100vw</code> for full width.</b> On many desktops it includes the scrollbar, so the element is a bit too wide. <code>width: 100%</code> is usually right.</li>
+    <li><b>Hiding content on phones.</b> Phone users want the same information.</li>
+    <li><b>Breakpoints for phone models.</b> Models change every year. Break where your content breaks.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Viewport tag first, phone CSS next, then min-width for more room. Images never wider than their box."</div>
 </section>

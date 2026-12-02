@@ -1,11 +1,12 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A <b>test</b> is a small program that runs your code with a known input and checks the answer, so you find bugs before users do and can change code later without fear of quietly breaking something.</p>
+  <p class="lede">A <b>test</b> is a small program that runs your code with a known input and checks the answer. You find bugs before users do, and can change code later without fear.</p>
+  <div class="desi"><b>Hinglish mein</b> Test ek chhota program hai jo aapke code ko ek pakka input deta hai aur check karta hai ki answer sahi aaya ya nahi. Bug user se pehle aapko dikh jaata hai, aur baad mein code badalte waqt dar nahi lagta.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A car factory does not build a whole car and then hope it drives. It checks each part on its own (does this brake pad have the right thickness?), then checks parts fitted together (does the engine turn the gearbox?), and finally takes a few finished cars for a test drive. Software is tested the same way, and the shape is called the <b>test pyramid</b>.</p>
+  <p>A car factory checks each part alone (the brake pad), then parts fitted together (engine and gearbox), and finally takes a few finished cars for a test drive. Software is tested the same way: the <b>test pyramid</b>.</p>
   <svg viewBox="0 0 600 230" width="100%" role="img" aria-label="The test pyramid. A small top layer of end-to-end tests: few and slow. A middle layer of integration tests. A wide bottom layer of unit tests: many, fast and cheap.">
     <polygon class="d-amber" points="250,18 350,18 392,78 208,78"/>
     <text class="d-text" x="300" y="46" text-anchor="middle">End-to-end</text>
@@ -17,24 +18,24 @@
     <text class="d-text" x="300" y="178" text-anchor="middle">Unit</text>
     <text class="d-muted" x="300" y="198" text-anchor="middle">many · fast · cheap</text>
   </svg>
-  <p>Many fast unit tests at the bottom, fewer integration tests in the middle, a handful of end-to-end tests at the top. Unit tests run in milliseconds and point at the exact broken function; end-to-end tests are slow and break for many reasons, so you keep only the most important journeys there, such as "sign up, add to cart, pay".</p>
+  <p>Unit tests run in milliseconds and point at the broken function. End-to-end tests are slow, so keep only key journeys there, such as "sign up, add to cart, pay".</p>
 </section>
 
 <section class="part">
   <h3>A small example, by hand</h3>
-  <p>Our code under test is <code>cartTotal(items, coupon)</code>: add up price × quantity, then take off a coupon. Before writing any test, work one example by hand:</p>
+  <p>Our code under test is <code>cartTotal(items, coupon)</code>: add up price × quantity, then take off a coupon. First, work one example by hand:</p>
   <div class="formula">Pen       ₹20 × 3 =  60
 Notebook  ₹45 × 2 =  90
 subtotal          = 150
 10% coupon: 150 - 15 = 135</div>
-  <p>That is a test case: input, and the answer you expect. Now think about the <b>edge cases</b>, the unusual inputs where bugs hide:</p>
+  <p>That is a test case: an input and the answer you expect. Now think of <b>edge cases</b>, the unusual inputs where bugs hide:</p>
   <ul>
     <li>An empty cart should cost ₹0.</li>
     <li>A flat ₹100 coupon on a ₹60 cart should give ₹0, not -₹40. The shop never pays the customer.</li>
     <li>A quantity of -1 is nonsense and should be rejected with an error.</li>
   </ul>
   <p>Every test has the same three steps, called <b>arrange, act, assert</b>: make the input, call the code, check the result.</p>
-  <p>The playground has a tiny hand-made test runner and the five cases above. One test fails. Read the failure message, fix the last line of <code>cartTotal</code>, and run again until all five pass.</p>
+  <p>The playground has a tiny test runner and the five cases above. One test fails. Read the message, fix the last line of <code>cartTotal</code>, and run again.</p>
   <textarea data-play="js" data-name="Try it: make the red test green">
 // A tiny test runner: test(name, fn) runs fn and reports PASS or FAIL.
 let passed = 0, failed = 0;
@@ -75,7 +76,20 @@ test("a negative quantity is rejected", () =>
 
 console.log(`${passed} passed, ${failed} failed`);
   </textarea>
-  <p>Stuck? The fix is <code>return Math.max(0, subtotal - discount);</code>. Real test libraries are bigger versions of exactly these three little functions.</p>
+  <p>Stuck? The fix is <code>return Math.max(0, subtotal - discount);</code>. Real test libraries are bigger versions of these three little functions.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You work at a food-delivery startup. The rule: delivery is free for orders of ₹199 or more; otherwise it costs ₹30.</p>
+  <ol class="steps">
+    <li>A teammate writes <code>if (total &gt; 199)</code>. The tests try ₹150 and ₹500 only, and both pass.</li>
+    <li>On launch day, 312 customers with exactly ₹199 orders pay ₹30 delivery. Refunds cost 312 × 30 = ₹9,360.</li>
+    <li>You add boundary tests: ₹199 gives fee 0, ₹198 gives fee 30.</li>
+    <li>The ₹199 test goes red: "expected 0, got 30". You change <code>&gt;</code> to <code>&gt;=</code>, and it goes green.</li>
+    <li>The test stays in the suite, so this bug cannot come back unnoticed.</li>
+  </ol>
+  <p><b>The lesson.</b> Test the exact edge of every rule; that is where bugs hide.</p>
 </section>
 
 <section class="part">
@@ -89,12 +103,12 @@ console.log(`${passed} passed, ${failed} failed`);
     <tr><td>Java tools</td><td>JUnit 5, Mockito</td><td><code>@SpringBootTest</code>, <code>@WebMvcTest</code> with MockMvc, Testcontainers</td><td>Selenium, Playwright</td></tr>
     <tr><td>JavaScript tools</td><td>Jest, Vitest, <code>node:test</code></td><td>Supertest (calls an Express app), a test database</td><td>Playwright, Cypress</td></tr>
   </table>
-  <div class="callout note"><b>A first look: Testcontainers</b> Integration tests are most useful against the same database you use in production, not a look-alike. Testcontainers is a library (for Java, Node and others) that starts a real MySQL or PostgreSQL in a Docker container for the test run and throws it away afterwards. Your tests get a fresh, real database every time, with nothing to install by hand. It needs Docker on the machine (see <a href="#lesson-docker">Docker</a>).</div>
+  <div class="callout note"><b>A first look: Testcontainers</b> Integration tests work best against the same database as production. Testcontainers (for Java, Node and others) starts a real MySQL or PostgreSQL in a Docker container for the test run, then throws it away. It needs Docker (see <a href="#lesson-docker">Docker</a>).</div>
 </section>
 
 <section class="part">
   <h3>What to mock</h3>
-  <p>A unit test should test your logic, not the internet. So you replace slow or uncontrollable parts with stand-ins called <b>test doubles</b>.</p>
+  <p>A unit test checks your logic, not the internet. So slow or uncontrollable parts get stand-ins called <b>test doubles</b>.</p>
   <table class="mini">
     <tr><th>Double</th><th>What it is</th><th>Example</th></tr>
     <tr><td><b>Stub</b></td><td>returns canned answers</td><td>a gateway whose <code>charge</code> always returns <code>"pay_123"</code></td></tr>
@@ -103,11 +117,11 @@ console.log(`${passed} passed, ${failed} failed`);
     <tr><td><b>Spy</b></td><td>the real object, wrapped so its calls are recorded</td><td>Mockito <code>spy()</code>, Jest <code>jest.spyOn</code></td></tr>
   </table>
   <ul>
-    <li><b>Do mock</b>: calls to other services (payments, SMS, email), the clock, randomness, anything slow or that costs money.</li>
-    <li><b>Do not mock</b>: the class you are testing, simple data objects, or plain functions with no side effects. In integration tests, use the real database.</li>
-    <li>If a test needs ten mocks, the class probably does too many jobs. That is useful design feedback.</li>
+    <li><b>Do mock</b>: other services (payments, SMS, email), the clock, randomness, anything slow or costly.</li>
+    <li><b>Do not mock</b>: the class under test, data objects, or plain functions. Integration tests use the real database.</li>
+    <li>Ten mocks in one test means the class does too many jobs.</li>
   </ul>
-  <p>The playground builds a mock by hand: a function that remembers every call. Run it, then change <code>checkout</code> so it sends the email twice and see which check catches it.</p>
+  <p>The playground builds a mock by hand: a function that remembers every call. Run it, then make <code>checkout</code> send the email twice and see which check catches it.</p>
   <textarea data-play="js" data-name="Try it: a hand-made mock">
 // A hand-made mock: it records every call instead of doing the real work.
 function makeMock(returnValue) {
@@ -136,11 +150,12 @@ console.log("mailer.send calls:", JSON.stringify(mailer.send.calls));
 console.log("receipt sent exactly once?", mailer.send.calls.length === 1);
 console.log("receipt mentions the payment id?", mailer.send.calls[0][1].includes("pay_123"));
   </textarea>
+  <div class="desi"><b>Hinglish mein</b> Unit test mein asli payment gateway ya SMS mat bulao: slow hai, paise lagte hain, aur kabhi bhi fail ho sakta hai. Uski jagah mock do, jo fixed jawab deta hai aur yaad rakhta hai ki usse kitni baar, kis value ke saath bulaya gaya.</div>
 </section>
 
 <section class="part">
   <h3>JUnit 5 in Java</h3>
-  <p>Here is the cart logic in Java, then its tests. Each test is a method marked <code>@Test</code>; JUnit finds and runs them all. (The newer JUnit 6 keeps the same annotations and imports, so this code works there too.)</p>
+  <p>Here is the cart logic in Java, then its tests. Each test is a method marked <code>@Test</code>; JUnit finds and runs them all. (JUnit 6 keeps the same annotations and imports.)</p>
   <pre data-snip="java" data-name="Item.java and CartCalculator.java">// Shown together to save space; in a real project each public type goes in its own .java file.
 // Item.java
 public record Item(String name, int price, int qty) {}
@@ -199,12 +214,13 @@ class CartCalculatorTest {
         assertEquals(expected, CartCalculator.total(basket, coupon));
     }
 }</pre>
-  <p><code>@ParameterizedTest</code> runs one test method once per row of data, here four times, which is a neat way to cover the boundaries (exactly 150 off, more than 150 off). It needs the <code>junit-jupiter-params</code> module, which Spring Boot's test starter already includes.</p>
+  <p><code>@ParameterizedTest</code> runs one method once per data row, here four times. It neatly covers boundaries (exactly 150 off, more than 150 off).</p>
+  <p>It needs the <code>junit-jupiter-params</code> module, already in Spring Boot's test starter.</p>
 </section>
 
 <section class="part">
   <h3>Mockito: replacing a dependency</h3>
-  <p><code>CheckoutService</code> needs a <code>PaymentGateway</code> that talks to a real payment company. In a unit test we hand it a Mockito mock instead.</p>
+  <p><code>CheckoutService</code> needs a <code>PaymentGateway</code> that talks to a real payment company. A unit test hands it a Mockito mock instead.</p>
   <pre data-snip="java" data-name="PaymentGateway.java and CheckoutService.java">// Shown together to save space; in a real project each public type goes in its own .java file.
 // PaymentGateway.java: the real one calls a payment company over the network
 public interface PaymentGateway {
@@ -263,12 +279,16 @@ class CheckoutServiceTest {
         verify(gateway, never()).charge(anyString(), anyInt());
     }
 }</pre>
-  <p><code>when(...).thenReturn(...)</code> makes the mock a stub; <code>verify(...)</code> checks how it was called. The second test is the kind interviewers like: it proves that bad input never reaches the payment company. Constructor injection, as in <code>CheckoutService</code>, is what makes this easy; it is also how Spring wires real beans (see <a href="#lesson-spring-boot">Spring Boot</a>).</p>
+  <ul>
+    <li><code>when(...).thenReturn(...)</code> makes the mock a stub; <code>verify(...)</code> checks how it was called.</li>
+    <li>The second test is an interview favourite: bad input never reaches the payment company.</li>
+    <li>Constructor injection makes this easy, and Spring wires real beans the same way (see <a href="#lesson-spring-boot">Spring Boot</a>).</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Jest-style tests in JavaScript</h3>
-  <p>Jest and Vitest share almost the same API: <code>describe</code> groups tests, <code>test</code> (or <code>it</code>) defines one, and <code>expect(...)</code> checks a value.</p>
+  <p>Jest and Vitest share almost the same API: <code>describe</code> groups tests, <code>test</code> (or <code>it</code>) defines one, <code>expect(...)</code> checks a value.</p>
   <pre data-snip="javascript" data-name="cart.test.js">const { cartTotal } = require("./cart");
 
 describe("cartTotal", () =&gt; {
@@ -301,12 +321,16 @@ test("emails a receipt after a successful payment", async () =&gt; {
   expect(mailer.send).toHaveBeenCalledTimes(1);
   expect(mailer.send).toHaveBeenCalledWith("u1", expect.stringContaining("pay_123"));
 });</pre>
-  <p>In Vitest, write <code>vi.fn()</code> instead of <code>jest.fn()</code>. Use <code>toBe</code> for numbers and strings, and <code>toEqual</code> to compare the contents of objects and arrays. For React components, React Testing Library renders a component and finds things the way a user would, by their text or role.</p>
+  <ul>
+    <li>In Vitest, write <code>vi.fn()</code> instead of <code>jest.fn()</code>.</li>
+    <li><code>toBe</code> for numbers and strings; <code>toEqual</code> for the contents of objects and arrays.</li>
+    <li>For React, React Testing Library finds things the way a user would, by text or role.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Naming tests</h3>
-  <p>When a test fails at night on a build server, its name is often the only thing someone reads. A good name says the behaviour and the condition.</p>
+  <p>When a test fails on a build server, its name is often all anyone reads. A good name says the behaviour and the condition.</p>
   <table class="mini">
     <tr><th>Weak name</th><th>Better name</th></tr>
     <tr><td><code>test1</code></td><td><code>addsPriceTimesQuantityForEveryItem</code></td></tr>
@@ -314,47 +338,107 @@ test("emails a receipt after a successful payment", async () =&gt; {
     <tr><td><code>couponTest</code></td><td><code>bigFlatCouponNeverMakesTheTotalNegative</code></td></tr>
     <tr><td><code>shouldWork</code></td><td><code>rejectsANegativeQuantity</code></td></tr>
   </table>
-  <p>Two popular styles: a plain sentence ("returns 0 for an empty cart"), or <code>method_condition_expected</code> such as <code>total_emptyCart_returnsZero</code>. Pick one per project. One test should check one behaviour, so its name can be one short sentence.</p>
+  <p>Two popular styles: a plain sentence ("returns 0 for an empty cart"), or <code>total_emptyCart_returnsZero</code>. Pick one per project. One test checks one behaviour.</p>
 </section>
 
 <section class="part">
   <h3>TDD: red, green, refactor</h3>
   <p><b>Test-driven development</b> (TDD) means writing the test before the code, in very small steps:</p>
   <ol class="steps">
-    <li><b>Red.</b> Write one test for behaviour that does not exist yet, and run it. It fails. Seeing it fail proves the test can actually catch a problem.</li>
+    <li><b>Red.</b> Write one test for behaviour that does not exist yet, and run it. Seeing it fail proves it can catch a problem.</li>
     <li><b>Green.</b> Write the simplest code that makes it pass. Nothing more.</li>
-    <li><b>Refactor.</b> Tidy the code and the tests (better names, no repetition) while every test stays green.</li>
+    <li><b>Refactor.</b> Tidy the code and tests while every test stays green.</li>
   </ol>
-  <p>With our cart: the shop owner reports "a customer saw a total of -₹40". Red: add the test "a flat ₹100 coupon on a ₹60 cart gives 0", run it, and watch it fail with "expected 0, got -40". Green: change the last line to <code>Math.max(0, subtotal - discount)</code>. Refactor: nothing much to tidy here, so move on. That bug can now never come back unnoticed; such a test is called a <b>regression test</b>.</p>
+  <p>With our cart, the owner reports "a customer saw a total of -₹40":</p>
+  <ol class="steps">
+    <li>Red: add "a flat ₹100 coupon on a ₹60 cart gives 0". It fails: "expected 0, got -40".</li>
+    <li>Green: change the last line to <code>Math.max(0, subtotal - discount)</code>.</li>
+    <li>Refactor: little to tidy here, so move on.</li>
+  </ol>
+  <p>That bug cannot come back unnoticed. Such a test is a <b>regression test</b>.</p>
+  <div class="desi"><b>Hinglish mein</b> TDD mein pehle test likho aur use fail hote dekho, yeh red hai. Phir sabse simple code likho jisse woh pass ho jaaye, yeh green hai. Phir code saaf karo, tests green rehne chahiye. Fail hote dekhna zaroori hai, warna pata nahi test kuch check karta bhi hai.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the test cases.</b> Suppose the pass mark is 33 out of 100. Which inputs should <code>result(marks)</code> be tested with?</p>
+  <table class="mini">
+    <tr><th>Input</th><th>Expected</th><th>Why test it</th></tr>
+    <tr><td>32</td><td>fail</td><td>just below the edge</td></tr>
+    <tr><td>33</td><td>pass</td><td>exactly on the edge</td></tr>
+    <tr><td>0 and 100</td><td>fail, pass</td><td>the two ends</td></tr>
+    <tr><td>-1 and 101</td><td>error</td><td>impossible marks</td></tr>
+  </table>
+  <p>Answer: six tests. Most bugs sit at 32 and 33, not at 70.</p>
+  <p><b>Example 2: unit, integration or end-to-end?</b></p>
+  <table class="mini">
+    <tr><th>Test</th><th>Kind</th></tr>
+    <tr><td><code>cartTotal</code> adds three items correctly</td><td>unit</td></tr>
+    <tr><td><code>CheckoutService</code> calls a mocked gateway once</td><td>unit</td></tr>
+    <tr><td><code>POST /api/orders</code> saves a row in a test PostgreSQL</td><td>integration</td></tr>
+    <tr><td>a browser signs up, adds to cart and pays with a test card</td><td>end-to-end</td></tr>
+  </table>
+  <p>Answer: real parts working together means integration; the whole app through the UI means end-to-end.</p>
+  <p><b>Example 3 (interview): test a bill splitter.</b> Split ₹1,000 among 3 friends in whole rupees. Run it, then change <code>Math.floor</code> to <code>Math.round</code> and see which test catches it.</p>
+  <textarea data-play="js" data-name="Try it: tests for splitBill">
+let passed = 0, failed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log("PASS", name); }
+  catch (err) { failed++; console.log("FAIL", name, "->", err.message); }
+}
+function expectEqual(actual, expected) {
+  const a = JSON.stringify(actual), e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`expected ${e}, got ${a}`);
+}
+
+// Whole rupees; the first people pay the leftover rupees.
+function splitBill(total, people) {
+  if (people < 1) throw new Error("need at least 1 person");
+  const base = Math.floor(total / people);
+  const extra = total % people;
+  return Array.from({ length: people }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+test("1000 among 3 is 334, 333, 333", () => expectEqual(splitBill(1000, 3), [334, 333, 333]));
+test("shares always add up to the total", () =>
+  expectEqual(splitBill(1000, 7).reduce((s, x) => s + x, 0), 1000));
+test("one person pays everything", () => expectEqual(splitBill(450, 1), [450]));
+test("zero people is an error", () => {
+  try { splitBill(450, 0); } catch (e) { return; }
+  throw new Error("expected an error");
+});
+console.log(`${passed} passed, ${failed} failed`);
+</textarea>
+  <p>Answer: all 4 pass. With <code>Math.round</code>, 7 people get 144 × 6 + 143 = ₹1,007, and the "add up" test fails.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab does this exact loop with Node's built-in <code>node:test</code> and <code>node:assert</code>, so it needs no packages. It works the example by hand, shows the new edge-case test failing against version 1, fixes the function, and then runs a suite of seven tests.</p>
+  <p>The lab does this exact loop with Node's built-in <code>node:test</code> and <code>node:assert</code>. It shows the edge-case test failing against version 1, fixes the function, then runs seven tests.</p>
   <div data-lab="07_unit_tests"></div>
-  <p>In a real project the tests live in their own file, such as <code>cart.test.js</code>, and you run them all with <code>node --test</code> (or <code>npm test</code>). In Java, Maven or Gradle runs every JUnit test with <code>mvn test</code> or <code>gradle test</code>, and a CI server runs them on every push (see <a href="#lesson-cicd-cloud">CI/CD and the Cloud</a>).</p>
-  <div class="callout note"><b>A first look: code coverage</b> <b>Code coverage</b> is the share of your lines (or branches) that ran during the tests. JaCoCo measures it for Java, and <code>jest --coverage</code> for JavaScript. Low coverage shows you which code has no tests at all. High coverage proves less than it seems: a test with no assertions still "covers" every line it runs. Aim for good tests of the important logic, and treat the percentage as a hint, not a goal.</div>
+  <p>In a real project, run tests with <code>node --test</code> or <code>npm test</code>; in Java, <code>mvn test</code> or <code>gradle test</code>. A CI server runs them on every push (see <a href="#lesson-cicd-cloud">CI/CD and the Cloud</a>).</p>
+  <div class="callout note"><b>A first look: code coverage</b> <b>Code coverage</b> is the share of lines that ran during the tests. JaCoCo measures it for Java, <code>jest --coverage</code> for JavaScript. Low coverage shows untested code. High coverage proves less: a test with no assertions still "covers" lines. Treat it as a hint, not a goal.</div>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Explain the test pyramid. Unit vs integration?"</b> Many fast unit tests, fewer integration tests, a few end-to-end tests; what each one checks and how fast it is.</li>
-    <li><b>"Mock vs stub? What do you mock?"</b> Canned answers versus recorded calls. Mock what is slow or outside your control; do not mock the class under test.</li>
-    <li><b>"How would you test a Spring Boot app?"</b> Mockito for services, <code>@WebMvcTest</code> with MockMvc for controllers, <code>@DataJpaTest</code> for repositories, <code>@SpringBootTest</code> (perhaps with Testcontainers) for the whole thing.</li>
-    <li><b>"What makes a good unit test? Have you used TDD?"</b> Fast, independent of other tests, repeatable (no real clock, network or randomness), one behaviour, a clear name. Describe red, green, refactor with a small real example, like the cart coupon.</li>
+    <li><b>"Explain the test pyramid."</b> Many fast unit tests, fewer integration tests, a few end-to-end tests; what each checks and how fast it is.</li>
+    <li><b>"Mock vs stub? What do you mock?"</b> Canned answers versus recorded calls. Mock what is slow or outside your control, never the class under test.</li>
+    <li><b>"How would you test a Spring Boot app?"</b> Mockito for services, <code>@WebMvcTest</code> for controllers, <code>@DataJpaTest</code> for repositories, <code>@SpringBootTest</code> for the whole app.</li>
+    <li><b>"What makes a good unit test?"</b> Fast, independent, repeatable, one behaviour, a clear name. Describe red, green, refactor with the cart coupon.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Only the happy path.</b> Most bugs live in edge cases: empty lists, zero, negative numbers, missing fields, exactly-at-the-limit values.</li>
-    <li><b>Tests that depend on each other.</b> If test B only passes after test A, running them in another order fails. Each test arranges its own data.</li>
-    <li><b>Real time, randomness or network in unit tests.</b> They make tests <b>flaky</b>: passing sometimes and failing sometimes with no code change. Pass in a fixed clock or a seeded random generator.</li>
-    <li><b>Mocking everything.</b> If every collaborator is a mock, the tests pass while the real parts do not fit together. Keep some integration tests.</li>
-    <li><b>No real assertion.</b> A test that calls code but checks nothing, or catches the exception and ignores it, always passes.</li>
-    <li><b>Testing private details.</b> Tests that check how the code works inside break on every refactor. Test what it returns and what it does to the outside world.</li>
+    <li><b>Only the happy path.</b> Bugs live in edge cases: empty, zero, negative, exactly at the limit.</li>
+    <li><b>Tests that depend on each other.</b> Run them in another order and they fail. Each test arranges its own data.</li>
+    <li><b>Real clock, randomness or network.</b> Tests become <b>flaky</b>: they pass or fail with no code change.</li>
+    <li><b>Mocking everything.</b> Tests pass while real parts do not fit. Keep some integration tests.</li>
+    <li><b>No real assertion.</b> A test that checks nothing always passes.</li>
+    <li><b>Testing private details.</b> Such tests break on every refactor. Test outputs and effects.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Arrange, act, assert. Red, green, refactor. Mock the outside world, never the thing you are testing."</div>
 </section>

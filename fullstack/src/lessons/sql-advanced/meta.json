@@ -4,17 +4,36 @@
   "part": "data",
   "order": 210,
   "minutes": 60,
-  "short": "Count and add up rows with GROUP BY and HAVING, nest queries, name steps with WITH, and rank rows with window functions, then solve the classic interview queries.",
+  "short": "Count and add up rows with GROUP BY and HAVING, nest queries, name steps with WITH, and rank rows with window functions.",
   "labs": [],
   "revise": {
-    "idea": "GROUP BY squeezes rows into one per group; HAVING filters those groups, WHERE filters rows before them. Window functions (OVER) keep every row and add a value such as a rank or a running total.",
-    "remember": "Order of work: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. With a tie at 4th place: ROW_NUMBER 4, 5, 6; RANK 4, 4, 6; DENSE_RANK 4, 4, 5. Nth highest salary: DENSE_RANK in a CTE."
+    "idea": "GROUP BY makes one row per group. WHERE filters rows before grouping; HAVING filters groups after. A window function (OVER) keeps every row and adds a value, like a rank or a running total.",
+    "remember": "Order of work: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. Tie at 4th: ROW_NUMBER 4, 5; RANK 4, 4, 6; DENSE_RANK 4, 4, 5."
   },
   "quiz": [
-    {"q": "On customers, what do <code>COUNT(*)</code> and <code>COUNT(email)</code> return, and why do they differ?", "a": "<b>8 and 7.</b> COUNT(*) counts rows; COUNT(email) skips NULL values, and Neha has no email."},
-    {"q": "Why does <code>SELECT customer_id FROM orders WHERE COUNT(*) &gt; 1 GROUP BY customer_id</code> fail?", "a": "WHERE runs before grouping, so there are no groups to count yet. Move the condition to <code>HAVING COUNT(*) &gt; 1</code>."},
-    {"q": "Salaries 100, 90, 90, 80 in descending order. What do RANK and DENSE_RANK give the 80?", "a": "RANK gives <b>4</b> (it skips 3 after the tie at 2). DENSE_RANK gives <b>3</b>."},
-    {"q": "<code>SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees)</code> returns no rows. Why?", "a": "The list contains a NULL (the head has no manager). Comparing with NULL is never true, so NOT IN fails for every row. Use NOT EXISTS, or filter <code>manager_id IS NOT NULL</code>."},
-    {"q": "You wrote <code>ROW_NUMBER() OVER (...) AS rn</code> and <code>WHERE rn = 1</code> in the same SELECT. What goes wrong and what is the fix?", "a": "Window functions are computed after WHERE, so rn does not exist there. Compute rn in a CTE (or subquery), then filter it in the outer query."}
+    {
+      "q": "On customers, what do <code>COUNT(*)</code> and <code>COUNT(email)</code> return, and why do they differ?",
+      "a": "<b>8 and 7.</b> COUNT(*) counts rows; COUNT(email) skips NULL values, and Neha has no email."
+    },
+    {
+      "q": "Why does <code>SELECT customer_id FROM orders WHERE COUNT(*) &gt; 1 GROUP BY customer_id</code> fail?",
+      "a": "WHERE runs before grouping, so there are no groups to count yet. Move the condition to <code>HAVING COUNT(*) &gt; 1</code>."
+    },
+    {
+      "q": "Salaries 100, 90, 90, 80 in descending order. What do RANK and DENSE_RANK give the 80?",
+      "a": "RANK gives <b>4</b> (it skips 3 after the tie at 2). DENSE_RANK gives <b>3</b>."
+    },
+    {
+      "q": "<code>SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees)</code> returns no rows. Why?",
+      "a": "The list contains a NULL (the head has no manager). Comparing with NULL is never true, so NOT IN fails for every row. Use NOT EXISTS, or filter <code>manager_id IS NOT NULL</code>."
+    },
+    {
+      "q": "You wrote <code>ROW_NUMBER() OVER (...) AS rn</code> and <code>WHERE rn = 1</code> in the same SELECT. What goes wrong and what is the fix?",
+      "a": "Window functions are computed after WHERE, so rn does not exist there. Compute rn in a CTE (or subquery), then filter it in the outer query."
+    },
+    {
+      "q": "Ops wants cities with more than 500 cancelled orders yesterday. Which clause keeps only cancelled rows, and which keeps cities over 500?",
+      "a": "<code>WHERE status = 'cancelled'</code> filters rows before grouping. <code>HAVING COUNT(*) &gt; 500</code> filters the city groups after <code>GROUP BY city</code>."
+    }
   ]
 }

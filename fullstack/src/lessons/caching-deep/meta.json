@@ -4,18 +4,38 @@
   "part": "senior",
   "order": 320,
   "minutes": 55,
-  "short": "Where caches live, cache-aside versus read-through, write-through and write-behind, LRU, LFU and FIFO eviction, invalidation races, stampedes, hot keys and Redis in practice.",
-  "labs": ["08_lru_cache"],
+  "short": "Where caches live, how they fill and evict (LRU, LFU, FIFO), how to keep them correct, and how to survive stampedes, hot keys and a cold cache.",
+  "labs": [
+    "08_lru_cache"
+  ],
   "revise": {
-    "idea": "Caching trades freshness for speed. Default to cache-aside: read the cache, load on a miss, delete the key after the database commit, and keep a jittered TTL as a safety net. Plan for stampedes (lock, coalesce, serve stale), hot keys, penetration and avalanche.",
-    "remember": "Capacity 3 over A B C A B D A B E A: LRU 5 hits (evicts C then D), FIFO 3 hits. At 10,000 requests a second, a 99% hit ratio sends 100 queries a second to the database; an empty cache sends all 10,000."
+    "idea": "Caching trades freshness for speed. Default to cache-aside: read the cache, load on a miss, delete the key after the database commit, and keep a TTL with jitter as a safety net.",
+    "remember": "LRU of size 3 over A B C A B D A B E A: 5 hits. At 10,000 requests a second, 99% hits leave 100 database queries a second; an empty cache leaves all 10,000."
   },
   "quiz": [
-    {"q": "An LRU cache of capacity 2 sees <code>A B A C B</code>. Which accesses hit, and what is evicted?", "a": "A miss, B miss, A <b>hit</b>, C miss (evicts B, the least recently used), B miss (evicts A). One hit; evictions B then A."},
-    {"q": "10,000 requests a second, hit ratio 95%. How many reach the database? And if the cache restarts empty?", "a": "10,000 × 0.05 = <b>500 a second</b>. With an empty cache, all <b>10,000</b>, twenty times more, which is why a cold cache can overload the database."},
-    {"q": "Why delete the cache key on a write instead of writing the new value into the cache?", "a": "Two concurrent writers can update the cache in a different order from the database, leaving the older value cached for good. After a delete, the next read loads whatever the database really holds."},
-    {"q": "A hot key with 5,000 requests a second expires, and rebuilding it takes 200 ms. Roughly how many requests miss together, and name two fixes.", "a": "About 5,000 × 0.2 = <b>1,000</b>. Fixes: a lock so one request rebuilds (<code>SET ... NX PX</code>), request coalescing, serving the stale value while refreshing, and jittered TTLs."},
-    {"q": "How does <code>LinkedHashMap</code> become an LRU cache?", "a": "Construct it with <code>accessOrder = true</code> so every get moves the key to the end, and override <code>removeEldestEntry</code> to return <code>size() &gt; capacity</code>, which drops the least recently used entry after a put."},
-    {"q": "Requests for product ids that do not exist keep reaching the database. What is this called and how do you stop it?", "a": "<b>Cache penetration.</b> Cache the \"not found\" result with a short TTL, or check a Bloom filter of existing ids before querying."}
+    {
+      "q": "An LRU cache of capacity 2 sees <code>A B A C B</code>. Which accesses hit, and what is evicted?",
+      "a": "A miss, B miss, A <b>hit</b>, C miss (evicts B, the least recently used), B miss (evicts A). One hit; evictions B then A."
+    },
+    {
+      "q": "10,000 requests a second, hit ratio 95%. How many reach the database? And if the cache restarts empty?",
+      "a": "10,000 × 0.05 = <b>500 a second</b>. With an empty cache, all <b>10,000</b>, twenty times more, which is why a cold cache can overload the database."
+    },
+    {
+      "q": "Why delete the cache key on a write instead of writing the new value into the cache?",
+      "a": "Two concurrent writers can update the cache in a different order from the database, leaving the older value cached for good. After a delete, the next read loads whatever the database really holds."
+    },
+    {
+      "q": "A hot key with 5,000 requests a second expires, and rebuilding it takes 200 ms. Roughly how many requests miss together, and name two fixes.",
+      "a": "About 5,000 × 0.2 = <b>1,000</b>. Fixes: a lock so one request rebuilds (<code>SET ... NX PX</code>), request coalescing, serving the stale value while refreshing, and jittered TTLs."
+    },
+    {
+      "q": "How does <code>LinkedHashMap</code> become an LRU cache?",
+      "a": "Construct it with <code>accessOrder = true</code> so every get moves the key to the end, and override <code>removeEldestEntry</code> to return <code>size() &gt; capacity</code>, which drops the least recently used entry after a put."
+    },
+    {
+      "q": "Requests for product ids that do not exist keep reaching the database. What is this called and how do you stop it?",
+      "a": "<b>Cache penetration.</b> Cache the \"not found\" result with a short TTL, or check a Bloom filter of existing ids before querying."
+    }
   ]
 }

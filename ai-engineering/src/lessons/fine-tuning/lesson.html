@@ -1,18 +1,19 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>Fine-tuning</b> means training a finished model a little more on your own examples, so a habit you would otherwise explain in every prompt becomes part of its numbers. <b>LoRA</b> does this cheaply by freezing the big weight matrices and learning two thin ones beside each.</p>
+  <p class="lede"><b>Fine-tuning</b> means training a finished model a little more on your own examples, so a habit becomes part of its numbers. <b>LoRA</b> does it cheaply: it freezes the big weight matrices and learns two thin ones beside each.</p>
+  <div class="desi"><b>Hinglish mein</b> Fine-tuning matlab model ko apne examples pe thoda aur train karna, taaki style ya format uski aadat ban jaaye. LoRA poori badi matrix nahi badalta, bas do patli matrices seekhta hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A new graduate joins a support team. They can already read and write well; that is the <b>pre-trained model</b>. There are four ways to make them answer like the team does.</p>
+  <p>A new graduate joins a support team. They already read and write well: the <b>pre-trained model</b>. Four ways to make them answer the team's way:</p>
   <ol>
-    <li><b>A sticky note</b> with clear instructions: "be polite, under 80 words, end with the ticket number". This is a <b>prompt</b>.</li>
-    <li><b>Three good past replies</b> to copy the style from. This is <b>few-shot prompting</b>.</li>
-    <li><b>A binder of current policies</b> they look up before each answer. This is <b>RAG</b>: facts fetched at answer time, so they stay up to date.</li>
-    <li><b>Two weeks of practice</b> on 500 real tickets with feedback, until the team's style becomes a habit. This is <b>fine-tuning</b>.</li>
+    <li><b>A sticky note</b> of instructions: a <b>prompt</b>.</li>
+    <li><b>Three good past replies</b> to copy: <b>few-shot</b>.</li>
+    <li><b>A binder of current policies</b> to look up: <b>RAG</b>.</li>
+    <li><b>Two weeks of practice</b> on 500 tickets: <b>fine-tuning</b>.</li>
   </ol>
-  <p>Practice is the slowest and most expensive option, and it is the worst way to learn facts that change, because the habit stays even after the policy changes. So you climb the ladder one step at a time and stop as soon as the answers are good enough.</p>
+  <p>Practice is slowest and costliest, and bad for facts that change. So climb one step at a time, and stop when answers are good enough.</p>
   <svg viewBox="0 0 640 290" width="100%" role="img" aria-label="A staircase of four steps going up to the right: 1 prompt, 2 few-shot, 3 RAG, 4 fine-tune. Climb only when the step below is not enough.">
     <text class="d-muted" x="10" y="24">climb only when the step below is not enough, and measure each step with an eval</text>
     <rect class="d-hl" x="10" y="210" width="140" height="40" rx="6"/>
@@ -35,18 +36,19 @@
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>A model is mostly big grids of numbers called <b>weight matrices</b> (see <a href="#lesson-neural-networks">Neural networks</a>). Take one square matrix W with d rows and d columns, where d = 4,096, a common size.</p>
+  <p>A model is mostly big grids of numbers called <b>weight matrices</b> (see <a href="#lesson-neural-networks">Neural networks</a>). Take one square matrix W with d rows and d columns, d = 4,096.</p>
   <p><b>Full fine-tuning</b> lets every number in W change:</p>
   <div class="formula">numbers to train = d × d
                   = 4,096 × 4,096
                   = 16,777,216</div>
-  <p><b>LoRA</b> (Low-Rank Adaptation) freezes W and learns two thin matrices instead: A with d rows and r columns, and B with r rows and d columns. The small number r is the <b>rank</b>. With r = 8:</p>
+  <p><b>LoRA</b> (Low-Rank Adaptation) freezes W and learns two thin matrices: A (d rows, r columns) and B (r rows, d columns). The small number r is the <b>rank</b>. With r = 8:</p>
   <div class="formula">A is 4,096 × 8 = 32,768 numbers
 B is 8 × 4,096 = 32,768 numbers
 LoRA total     = 2 × 4,096 × 8 = 65,536 numbers
 
 share = 65,536 ÷ 16,777,216 = 0.0039 ≈ 0.39%   (exactly 1 in 256)</div>
   <p>The general rule: LoRA trains 2 × d × r numbers instead of d × d, a share of 2r ÷ d. Here 16 ÷ 4,096 = 1 ÷ 256.</p>
+  <div class="desi"><b>Hinglish mein</b> Full fine-tuning mein 1.6 crore se zyada numbers badalte hain, LoRA mein sirf 65,536. Yaani 256 mein se 1. Isliye LoRA sasta aur halka hai.</div>
   <table class="mini">
     <tr><th>d</th><th>rank r</th><th>Full (d × d)</th><th>LoRA (2 × d × r)</th><th>Share</th></tr>
     <tr><td>1,024</td><td>8</td><td>1,048,576</td><td>16,384</td><td>1.56%</td></tr>
@@ -69,18 +71,32 @@ W + A·B = [2 1 1 -1]
           [0 3 0  1]
           [1 2 2 -2]
           [0 2 0  2]</div>
-  <p>Eight trained numbers (4 in A, 4 in B) moved 6 of the 16 numbers in W. Before training starts, A is all zeros, so A·B is all zeros and W + A·B is exactly W: training begins from the original model and drifts only as far as the examples push it.</p>
+  <p>Eight trained numbers (4 in A, 4 in B) moved 6 of the 16 numbers in W.</p>
+  <p>Before training, A is all zeros, so A·B is zeros and W + A·B is exactly W. Training starts from the original model and moves only as far as the examples push.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a food-delivery startup. Every support reply must follow one format: an apology, one action, the ticket number, under 60 words.</p>
+  <ol class="steps">
+    <li>A clear prompt gets the format right on 72 of 100 held-out tickets.</li>
+    <li>Three few-shot examples lift it to 84 of 100.</li>
+    <li>Someone wants to fine-tune the refund policy in. You say no: it changes monthly, so it goes in RAG.</li>
+    <li>You fine-tune a smaller model on 400 clean replies. On the same 100 held-out tickets it scores 95.</li>
+    <li>With LoRA (d = 4,096, r = 8) each adapted matrix trains 65,536 numbers, not 16,777,216.</li>
+  </ol>
+  <p><b>The lesson.</b> Fine-tune habits, not facts, and prove every step on held-out cases.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player builds A·B one row at a time, then adds it to W. Try changing B to <code>1 1 1 1</code> and watch every row of the update become a copy of B, scaled.</p>
+  <p>The player builds A·B one row at a time, then adds it to W. Try B = <code>1 1 1 1</code>: every row of the update becomes a scaled copy of B.</p>
   <div data-tracer="lora-update"></div>
 </section>
 
 <section class="part">
   <h3>When fine-tuning helps, and when it does not</h3>
-  <p>Fine-tuning changes <i>how</i> a model answers far more reliably than <i>what it knows</i>. That one sentence decides most cases.</p>
+  <p>Fine-tuning changes <i>how</i> a model answers far more reliably than <i>what it knows</i>. That decides most cases.</p>
   <ul class="clues">
     <li><span class="clue">Every reply must follow the same style or format, and a long prompt still slips sometimes</span><span class="tech">fine-tune, after prompting and few-shot</span></li>
     <li><span class="clue">One narrow task repeated thousands of times a day (for example, sorting tickets into 12 types)</span><span class="tech">fine-tune a smaller, cheaper model until it is good enough</span></li>
@@ -88,73 +104,100 @@ W + A·B = [2 1 1 -1]
     <li><span class="clue">You have only 10 or 20 examples</span><span class="tech">put them in the prompt as few-shot examples (<a href="#lesson-prompting">Prompting</a>)</span></li>
     <li><span class="clue">The model needs to call your systems or fetch live data</span><span class="tech">tool use (<a href="#lesson-tool-use">Tool use</a>)</span></li>
   </ul>
-  <p>The order matters because the cost grows at each step. A prompt change takes minutes and can be undone instantly. A fine-tune needs a cleaned dataset, a training run, a new model to host or pay for, and a fresh round of testing every time the base model is updated.</p>
-  <p class="why">Facts learned by fine-tuning are stored loosely, mixed into millions of numbers. The model may recall an old price with full confidence after the price changes. With RAG the fact sits in a document you can update, and the answer can cite it.</p>
+  <p>Cost grows at each step. A prompt change takes minutes and is easy to undo. A fine-tune needs a clean dataset, a training run, a model to host, and new tests whenever the base model changes.</p>
+  <p class="why">Fine-tuned facts are stored loosely across millions of numbers, so the model may quote an old price confidently. With RAG the fact sits in a document you can update and cite.</p>
+  <div class="desi"><b>Hinglish mein</b> Fine-tuning aadat sikhata hai, facts nahi. Price ya policy jaisi badalne wali cheezein RAG mein rakho, warna model purani baat bhi poore confidence se bolega.</div>
 </section>
 
 <section class="part">
   <h3>Training data and proving it worked</h3>
-  <p>Training examples are usually stored as <b>JSONL</b>: one JSON object per line, each a short conversation showing the exact reply you want. Two lines of a support dataset might look like this:</p>
+  <p>Training examples are usually <b>JSONL</b>: one JSON object per line, each a short conversation with the exact reply you want:</p>
   <pre data-snip="json">{"messages": [{"role": "user", "content": "My order A-1001 has not arrived."}, {"role": "assistant", "content": "Sorry about the delay. I have raised ticket T-2201 and you will get an update within 24 hours."}]}
 {"messages": [{"role": "user", "content": "How do I change my address?"}, {"role": "assistant", "content": "Open Profile, then Addresses, then Edit. Ticket T-2202 is open if you need more help."}]}</pre>
-  <p>The exact field names differ between providers and libraries, so check the documentation of the one you use. Three rules matter more than the format.</p>
+  <p>Field names differ between providers and libraries, so check their docs. Three rules matter more than the format:</p>
   <ol class="steps">
-    <li><b>Quality beats quantity.</b> Every example teaches. If 1 reply in 10 is rude or in the wrong format, the model learns that too. A few hundred clean, consistent examples usually teach more than thousands of messy ones.</li>
-    <li><b>Hold out a test set.</b> Before training, set some examples aside and never train on them. With 500 examples, an 80 / 20 split gives 400 for training and 100 for testing. Testing on training examples only measures memory (<a href="#lesson-ml-basics">overfitting</a>).</li>
-    <li><b>Compare before and after with an eval.</b> Run the base model and the fine-tuned model on the same 100 held-out examples and score both (<a href="#lesson-evals">Evals</a>). For example, if the base model with your best prompt formats 70 of 100 replies correctly and the fine-tuned one formats 90 of 100, you have a measured gain of 20 points. If both score 90, the fine-tune was not worth it.</li>
+    <li><b>Quality beats quantity.</b> If 1 reply in 10 is rude or badly formatted, the model learns that too. A few hundred clean examples usually beat thousands of messy ones.</li>
+    <li><b>Hold out a test set.</b> Set some examples aside and never train on them. 500 examples split 80 / 20 gives 400 to train, 100 to test. Testing on training data only measures memory (<a href="#lesson-ml-basics">overfitting</a>).</li>
+    <li><b>Compare before and after with an eval.</b> Score the base model (with your best prompt) and the fine-tuned one on the same 100 held-out examples (<a href="#lesson-evals">Evals</a>). 70 against 90 is a measured 20-point gain; 90 against 90 means it was not worth it.</li>
   </ol>
-  <p>Also compare cost and speed. A fine-tuned small model that matches a large model on your eval can cut the bill many times over, which is often the real reason teams fine-tune.</p>
+  <p>Also compare cost and speed. A fine-tuned small model that matches a large one on your eval can cut the bill a lot; that is often the real reason teams fine-tune.</p>
 </section>
 
 <section class="part">
   <h3>Why two thin matrices are enough</h3>
-  <p>The change a fine-tune needs is usually simple compared with everything the model already knows: "be shorter", "use this format", "prefer these labels". LoRA bets that such a change can be written as A·B with a small rank, and in practice it often works with r between 4 and 64.</p>
-  <p>LoRA is also cheap to run during training. To use the adapted matrix on an input x, you never build the big A·B. You compute W·x as before, then B·x (just r numbers), then A times that. With the tiny example and x = [1, 2, 0, 1]:</p>
+  <p>The change a fine-tune needs is usually simple next to all the model knows: "be shorter", "use this format". LoRA bets it fits in A·B with a small rank; in practice r between 4 and 64 often works.</p>
+  <p>It is also cheap to run. On an input x you never build the big A·B: compute W·x, then B·x (just r numbers), then A times that. With x = [1, 2, 0, 1]:</p>
   <div class="formula">W·x      = [2, 7, 1, 5]
 B·x      = 0×1 + 1×2 + 0×0 + (-1)×1 = 1
 A·(B·x)  = [1, 0, 2, 1] × 1 = [1, 0, 2, 1]
 sum      = [3, 7, 3, 6]   (the same as (W + A·B)·x)</div>
   <p>Three practical wins follow from training so few numbers:</p>
   <ul>
-    <li><b>Less memory.</b> The optimiser keeps extra numbers for every trainable number. Training 0.39% of them needs far less GPU memory.</li>
-    <li><b>Small files.</b> Suppose a model has 32 layers and you add LoRA to 4 matrices in each, with d = 4,096 and r = 8. That is 32 × 4 × 65,536 = 8,388,608 trained numbers; at 2 bytes each, about 16.8 MB. The base model itself is many gigabytes.</li>
-    <li><b>Swappable adapters.</b> Keep one base model and load a different small adapter for each task or customer.</li>
+    <li><b>Less memory.</b> The optimiser keeps extra numbers for each trainable number, so training 0.39% of them needs far less GPU memory.</li>
+    <li><b>Small files.</b> 32 layers × 4 matrices × 65,536 = 8,388,608 trained numbers; at 2 bytes each, about 16.8 MB. The base model is many gigabytes.</li>
+    <li><b>Swappable adapters.</b> One base model, a small adapter per task or customer.</li>
   </ul>
-  <p>Real libraries also multiply A·B by a scale number (often written alpha ÷ r). It changes how big the steps are, not the idea.</p>
-  <p><b>QLoRA</b> in one line: LoRA on a base model stored in 4-bit numbers instead of 16-bit, so its weights take about a quarter of the memory (7 billion parameters × 2 bytes = 14 GB becomes about 3.5 GB). <b>Distillation</b> in one line: a small "student" model is trained on the answers of a large "teacher" model, so it copies the teacher's behaviour on your task at a lower cost.</p>
+  <p>Real libraries also scale A·B by a number (often alpha ÷ r). It changes the step size, not the idea.</p>
+  <ul>
+    <li><b>QLoRA:</b> LoRA on a base model stored in 4-bit numbers instead of 16-bit. 7 billion parameters × 2 bytes = 14 GB becomes about 3.5 GB.</li>
+    <li><b>Distillation:</b> a small "student" model is trained on a large "teacher" model's answers, to copy it on your task more cheaply.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Where you can fine-tune</h3>
-  <p>Some hosted AI providers offer fine-tuning for some of their models: you upload a JSONL file, they train and host the result. What is offered changes over time and differs by provider and model, so check the provider's current documentation before planning around it.</p>
-  <p><b>Open-weight models</b>, whose weights you can download (for example the Llama or Mistral families), can be fine-tuned on your own GPU or a rented one with libraries such as Hugging Face <b>PEFT</b>, which implements LoRA. You then host the model yourself, which is extra work: serving, scaling and updates are now your job.</p>
+  <ul>
+    <li><b>Hosted providers.</b> Some offer fine-tuning for some models: you upload JSONL, they train and host it. Offers change and differ by provider, so check current docs first.</li>
+    <li><b>Open-weight models</b> (for example the Llama or Mistral families) can be fine-tuned on your own or a rented GPU with Hugging Face <b>PEFT</b>, which implements LoRA. Then serving, scaling and updates are your job.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: count the numbers.</b> d = 2,048 and rank r = 16.</p>
+  <div class="formula">full:  2,048 × 2,048     = 4,194,304
+LoRA:  2 × 2,048 × 16    = 65,536
+share: 2r ÷ d = 32 ÷ 2,048 = 1 ÷ 64 ≈ 1.56%</div>
+  <p>Answer: <b>65,536</b> numbers, 1 in 64 of the full matrix.</p>
+  <p><b>Example 2: a rank-1 update by hand.</b> A 3 × 3 matrix with A = [2, 1, 0] and B = [1, −1, 3].</p>
+  <div class="formula">row 0 = 2 × [1 −1 3] = [2 −2 6]
+row 1 = 1 × [1 −1 3] = [1 −1 3]
+row 2 = 0 × [1 −1 3] = [0  0 0]</div>
+  <p>Answer: 6 trained numbers change <b>6 of the 9</b> entries of W. Row 2 stays the same because A[2] is 0.</p>
+  <p><b>Example 3 (interview style): was it worth it?</b> 600 examples, split 80 / 20 into 480 train and 120 test. On the 120 test cases the base model with a good prompt scores 96; the fine-tuned model scores 99.</p>
+  <table class="mini">
+    <tr><th>Model</th><th>Score</th></tr>
+    <tr><td>Base + prompt</td><td>96 ÷ 120 = 80%</td></tr>
+    <tr><td>Fine-tuned</td><td>99 ÷ 120 = 82.5%</td></tr>
+  </table>
+  <p>Answer: only <b>3 tickets</b> better. Unless the fine-tuned model is much cheaper or faster, keep the prompt and skip hosting a new model.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
   <p>The lab counts the numbers LoRA trains for several sizes and ranks, then builds W + A·B for the tiny example and checks both routes give the same answer.</p>
   <div data-lab="20_lora_math"></div>
-  <p>A real LoRA run uses PyTorch with Hugging Face <code>transformers</code> and <code>peft</code>: you write a small config such as <code>LoraConfig(r=8, target_modules=[...])</code>, wrap the model, and train as usual. It needs a GPU and a dataset, so it is a good project after this course rather than a first step.</p>
+  <p>A real LoRA run uses PyTorch with Hugging Face <code>transformers</code> and <code>peft</code>: a config such as <code>LoraConfig(r=8, target_modules=[...])</code>, then train as usual. It needs a GPU and a dataset, so it suits a project after this course.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Cutting cost on a narrow task.</b> A ticket classifier or field extractor that runs a million times a month on a fine-tuned small model instead of a large one. Prove it with the same eval set (<a href="#lesson-evals">Evals</a>).</li>
-    <li><b>A fixed house style.</b> Replies, reports or code comments that must always follow one format, when the prompt alone still slips.</li>
-    <li><b>Deciding not to fine-tune.</b> Often the most useful skill. In an interview, "I tried prompting, then few-shot, then RAG, measured each, and stopped at RAG because it reached 92% on my eval" is a strong answer.</li>
-    <li><b>Understanding model cards.</b> Words like SFT, LoRA, QLoRA and distilled appear in model descriptions; <a href="#lesson-training-llms">How LLMs are trained</a> explains the bigger training stages these build on.</li>
+    <li><b>Cheaper narrow tasks.</b> A ticket sorter on a fine-tuned small model, proved with an eval (<a href="#lesson-evals">Evals</a>).</li>
+    <li><b>A fixed house style</b> when the prompt alone still slips.</li>
+    <li><b>Deciding not to.</b> "I tried prompting, few-shot, then RAG, measured each, and stopped at RAG" is a strong interview answer.</li>
+    <li><b>Model cards.</b> SFT, LoRA, QLoRA, distilled: see <a href="#lesson-training-llms">How LLMs are trained</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Fine-tuning for facts.</b> The model may still state old facts confidently after they change. Use RAG for anything that changes or must be cited.</li>
-    <li><b>Skipping the cheaper steps.</b> Many problems blamed on the model disappear with a clearer prompt and three good examples.</li>
-    <li><b>Testing on the training data.</b> The score looks wonderful and means nothing. Hold out a test set before you start and do not peek.</li>
-    <li><b>Messy examples.</b> Inconsistent formats and mistakes in the data become inconsistent formats and mistakes in the model.</li>
-    <li><b>No baseline.</b> Without the base model's score on the same test set, you cannot say the fine-tune helped.</li>
+    <li><b>Fine-tuning for facts.</b> Old facts stay, stated confidently. Use RAG.</li>
+    <li><b>Skipping cheaper steps.</b> A clearer prompt and three examples often fix it.</li>
+    <li><b>Testing on training data.</b> A wonderful score that means nothing. Hold out a test set.</li>
+    <li><b>Messy examples.</b> Mistakes in the data become mistakes in the model.</li>
+    <li><b>No baseline.</b> Without the base model's score, you cannot say it helped.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Prompt first, fetch facts, train habits. LoRA trains 2 × d × r, not d × d."</div>
 </section>

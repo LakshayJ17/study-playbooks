@@ -1,12 +1,13 @@
 <section class="part">
   <h3>In one line</h3>
   <p class="lede">A large frontend stays fast when you choose <b>where</b> the HTML is made, <b>measure</b> what real users feel, and then send less: less JavaScript, smaller images, fewer re-renders and fewer repeated downloads.</p>
+  <div class="desi"><b>Hinglish mein</b> Page fast rakhna hai toh pehle decide karo ki HTML kahan banega, server pe ya browser mein. Phir real phones ka data dekho. Uske baad kam bhejo: kam JavaScript, chhoti images, kam re-renders.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of dinner. You can get raw ingredients delivered and cook at home (the browser builds the page). The restaurant can cook each plate when you order it (the server builds the page per request). Or a tiffin service can cook in the morning and deliver ready boxes (the page is built once, ahead of time).</p>
-  <p>Each choice changes when food reaches the table, how fresh it is and how much work the kitchen does. Rendering strategies are the same trade-off. The picture below compares the first two on a timeline.</p>
+  <p>Think of dinner. Cook at home from raw ingredients: the browser builds the page. A restaurant cooks each plate on order: the server builds it per request.</p>
+  <p>A tiffin service cooks in the morning: the page is built once, ahead of time. Each choice changes when food arrives and how fresh it is.</p>
   <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Timeline. Client-side rendering: an empty HTML shell, then downloading JavaScript, then running it and fetching data; only then is content visible and usable. Server-side rendering: the server renders HTML, content is visible early while JavaScript downloads, then hydration makes the page usable.">
     <text class="d-text" x="20" y="66">CSR</text>
     <rect class="d-box" x="90" y="44" width="90" height="36" rx="6"/>
@@ -34,12 +35,17 @@
     <path class="d-line" d="M 614 213 L 620 218 L 614 223"/>
     <text class="d-muted" x="620" y="240" text-anchor="end">time</text>
   </svg>
-  <p>The highlighted "download JS" box on the SSR row is the important part: the user already sees the page while the JavaScript is still on its way. The gap between "visible" and "usable" is the price of <b>hydration</b>, explained below.</p>
+  <p>On the SSR row the user already sees the page while JavaScript is still coming. The gap between "visible" and "usable" is <b>hydration</b>.</p>
 </section>
 
 <section class="part">
   <h3>Rendering strategies</h3>
-  <p><b>CSR</b> (client-side rendering): the server sends an almost empty HTML file and a JavaScript bundle; the browser runs it, fetches data and builds the page. <b>SSR</b> (server-side rendering): the server runs your components for each request and sends finished HTML. <b>SSG</b> (static site generation): the HTML is built once at build time and served from a <b>CDN</b> (content delivery network, servers close to users). <b>ISR</b> (incremental static regeneration): like SSG, but a page is rebuilt in the background after a set time, for example every 60 seconds.</p>
+  <ul>
+    <li><b>CSR</b> (client-side rendering): the server sends a nearly empty HTML file and a JavaScript bundle. The browser runs it, fetches data and builds the page.</li>
+    <li><b>SSR</b> (server-side rendering): the server runs your components on every request and sends finished HTML.</li>
+    <li><b>SSG</b> (static site generation): HTML is built once at build time and served from a <b>CDN</b> (servers close to users).</li>
+    <li><b>ISR</b> (incremental static regeneration): like SSG, but a page is rebuilt in the background after a set time, say every 60 seconds.</li>
+  </ul>
   <table class="mini">
     <tr><th>Strategy</th><th>HTML made</th><th>First content</th><th>Freshness</th><th>Server cost</th><th>Good for</th></tr>
     <tr><td>CSR</td><td>in the browser, every visit</td><td>slow: after JS runs</td><td>always fresh</td><td>low (static files)</td><td>dashboards behind a login, where SEO does not matter</td></tr>
@@ -48,39 +54,63 @@
     <tr><td>ISR</td><td>at build, then again in the background</td><td>fast (from a CDN)</td><td>refreshed about every N seconds (the first visit after that still gets the old copy)</td><td>low</td><td>large catalogues: lakhs of product pages</td></tr>
     <tr><td>Streaming SSR</td><td>on the server, sent in chunks</td><td>very fast for the page frame</td><td>always fresh</td><td>high</td><td>pages where one part (reviews, recommendations) is slow</td></tr>
   </table>
-  <p><b>Streaming</b> means the server does not wait for all data. It sends the page frame and the fast parts first, with a placeholder where slow data will go, then sends the rest in the same response when it is ready. In React this is <code>&lt;Suspense&gt;</code> with <code>renderToPipeableStream</code> on the server.</p>
-  <p><b>Hydration</b> is the step where React runs the same components again in the browser and attaches event handlers to the HTML that is already there. Three things follow from that:</p>
-  <ul>
-    <li>SSR does not remove the JavaScript cost; it only moves the first paint earlier. A 600 KB bundle still has to download and run before clicks work.</li>
-    <li>The browser's first render must produce exactly the HTML the server sent. Anything that differs, such as <code>Date.now()</code>, <code>Math.random()</code> or reading <code>window</code> during render, causes a <b>hydration mismatch</b> warning and extra work.</li>
-    <li>Newer approaches reduce hydration: <b>selective hydration</b> (hydrate the part the user touches first), <b>islands</b> (only interactive widgets get JavaScript; used by frameworks such as Astro) and <b>React Server Components</b> (components that run only on the server and send no JavaScript of their own; only components marked <code>'use client'</code> hydrate).</li>
-  </ul>
-  <div class="callout tip"><b>How to choose</b> Ask two questions. Is the page the same for everyone? Then build it ahead (SSG or ISR). Must it be fresh or personal and found by search engines? Then SSR, streamed if one part is slow. Behind a login with no SEO needs? CSR is fine and cheapest to run. Big apps mix all of these, page by page.</div>
+  <p><b>Streaming</b>: the server sends the page frame and fast parts first, with a placeholder for slow data. The rest follows in the same response. In React: <code>&lt;Suspense&gt;</code> with <code>renderToPipeableStream</code>.</p>
+  <p><b>Hydration</b>: React runs the same components again in the browser and attaches event handlers to the HTML already there. Three results:</p>
+  <ol class="steps">
+    <li><b>SSR does not remove the JavaScript cost.</b> It only moves the first paint earlier. A 600 KB bundle must still download and run before clicks work.</li>
+    <li><b>Server and browser must render the same HTML.</b> <code>Date.now()</code>, <code>Math.random()</code> or reading <code>window</code> during render causes a <b>hydration mismatch</b>.</li>
+    <li><b>Newer ways hydrate less.</b> <b>Selective hydration</b> (the touched part first), <b>islands</b> (only widgets get JavaScript, as in Astro) and <b>React Server Components</b> (server-only; only <code>'use client'</code> parts hydrate).</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> SSR mein page jaldi dikh jaata hai, par buttons tab tak kaam nahi karte jab tak JavaScript download hokar hydrate na ho jaaye. Matlab "dikhna" aur "chalna" do alag time hain.</div>
+  <div class="callout tip"><b>How to choose</b> Same for everyone? Build ahead (SSG or ISR). Fresh or personal, and needs SEO? SSR, streamed if one part is slow. Behind a login? CSR is fine and cheapest. Big apps mix these page by page.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a shopping startup, two weeks before a Diwali sale. Product pages feel slow on phones.</p>
+  <ol class="steps">
+    <li>Field data: LCP at p75 on mobile is 4.2 s. Over 4 s counts as "poor".</li>
+    <li>A trace shows the page is CSR: HTML shell, then a 900 KB bundle, then an API call, then the photo.</li>
+    <li>The hero photo also has <code>loading="lazy"</code>, so it starts last.</li>
+    <li>You move product pages to ISR (rebuilt every 60 s) on a CDN, so HTML arrives with the content.</li>
+    <li>You drop <code>lazy</code> on the hero, add <code>fetchpriority="high"</code> and serve an 800 px WebP.</li>
+    <li>A week later, field LCP at p75 is 2.3 s: "good" (2.5 s or less).</li>
+  </ol>
+  <p><b>The lesson.</b> Measure on real phones first, then fix the exact step that is slow.</p>
 </section>
 
 <section class="part">
   <h3>Core Web Vitals</h3>
-  <p>Google's <b>Core Web Vitals</b> are three numbers about what a user actually feels. They are judged at the <b>75th percentile</b> of real page visits: three quarters of visits must be good, not just the average.</p>
+  <p>Google's <b>Core Web Vitals</b> are three numbers about what a user feels. They are judged at the <b>75th percentile</b> of real visits: three quarters of visits must be good, not just the average.</p>
   <table class="mini">
     <tr><th>Metric</th><th>What it measures</th><th>Good</th><th>Poor</th></tr>
     <tr><td><b>LCP</b> (Largest Contentful Paint)</td><td>time until the biggest image or text block in the window is painted</td><td>≤ 2.5 s</td><td>&gt; 4 s</td></tr>
     <tr><td><b>INP</b> (Interaction to Next Paint)</td><td>delay from a click, tap or key press to the next frame on screen, near the worst one in the visit</td><td>≤ 200 ms</td><td>&gt; 500 ms</td></tr>
     <tr><td><b>CLS</b> (Cumulative Layout Shift)</td><td>how much visible content jumps around unexpectedly</td><td>≤ 0.1</td><td>&gt; 0.25</td></tr>
   </table>
-  <p>INP replaced an older metric, FID, in 2024. FID only measured the delay before the first interaction started; INP measures the whole wait, for every interaction, until the screen updates.</p>
-  <p><b>Improving LCP.</b> Make the server answer fast (cache, CDN). Put the main content in the HTML (SSR or SSG) instead of waiting for JavaScript. Preload the hero image and mark it <code>fetchpriority="high"</code>; never lazy-load it. Compress images and remove render-blocking CSS and scripts.</p>
-  <p><b>Improving INP.</b> The main thread can do one thing at a time, so any task over 50 ms (a <b>long task</b>) delays the next click. Break long work into pieces and yield between them, send less JavaScript, debounce typing, mark non-urgent updates with React's <code>startTransition</code>, move heavy maths to a <b>Web Worker</b> (a background thread) and virtualise long lists.</p>
-  <p><b>Improving CLS.</b> Give images and video <code>width</code> and <code>height</code> (or CSS <code>aspect-ratio</code>) so space is reserved. Reserve space for ads and banners. Never insert content above what the user is reading. Load fonts with a fallback of similar size. Animate with <code>transform</code>, not <code>top</code> or <code>height</code>.</p>
-  <p><b>A CLS worked example.</b> Each shift scores <i>impact fraction × distance fraction</i>. A window is 800 px tall. A full-width text block 400 px tall is pushed down 100 px by a late banner. Before and after, the block covers 500 px of the window together, so the impact fraction is 500 ÷ 800 = 0.625. It moved 100 px; divided by the larger side of the window (800 px on a phone held upright), the distance fraction is 0.125.</p>
+  <p>INP replaced FID in 2024. FID timed only the wait before the first interaction started. INP times the whole wait, for every interaction, until the screen updates.</p>
+  <table class="mini">
+    <tr><th>To improve</th><th>Do this</th></tr>
+    <tr><td><b>LCP</b></td><td>fast server (cache, CDN); main content in the HTML (SSR or SSG); preload the hero image with <code>fetchpriority="high"</code> and never lazy-load it; compress images; remove render-blocking CSS and scripts</td></tr>
+    <tr><td><b>INP</b></td><td>any task over 50 ms (a <b>long task</b>) delays the next click, so split long work and yield; send less JavaScript; debounce typing; use React's <code>startTransition</code>; move heavy maths to a <b>Web Worker</b> (a background thread); virtualise long lists</td></tr>
+    <tr><td><b>CLS</b></td><td>give images and video <code>width</code> and <code>height</code> (or <code>aspect-ratio</code>); reserve space for ads and banners; never insert content above what the user reads; use a fallback font of similar size; animate with <code>transform</code>, not <code>top</code> or <code>height</code></td></tr>
+  </table>
+  <p><b>A CLS worked example.</b> Each shift scores <i>impact fraction × distance fraction</i>.</p>
+  <ol class="steps">
+    <li>The window is 800 px tall. A full-width text block 400 px tall is pushed down 100 px by a late banner.</li>
+    <li>Before and after, the block covers 500 px of the window together. Impact fraction = 500 ÷ 800 = 0.625.</li>
+    <li>It moved 100 px. Divide by the window's larger side (800 px on an upright phone): distance fraction = 0.125.</li>
+  </ol>
   <div class="formula">shift score = 0.625 × 0.125 = 0.078
 two such shifts in one burst ≈ 0.156
 → "needs improvement" (over 0.1)</div>
-  <div class="callout note"><b>Lab data and field data</b> Lighthouse on your laptop is <b>lab data</b>: one run, a simulated device. <b>Field data</b> comes from real users (for example the Chrome UX Report, or your own measurements with the open-source <code>web-vitals</code> library). INP in particular needs field data, because it depends on what real people click.</div>
+  <div class="callout note"><b>Lab data and field data</b> Lighthouse on your laptop is <b>lab data</b>: one run on a simulated device. <b>Field data</b> comes from real users (the Chrome UX Report, or the open-source <code>web-vitals</code> library). INP needs field data, because it depends on what real people click.</div>
 </section>
 
 <section class="part">
   <h3>Code splitting and lazy loading</h3>
-  <p><b>Code splitting</b> cuts one big bundle into <b>chunks</b>, so a page downloads only the code it needs. The usual first cut is by route: the settings page code is not downloaded on the home page. The tool is the dynamic <code>import()</code>, which returns a promise; React wraps it in <code>lazy</code>.</p>
+  <p><b>Code splitting</b> cuts one big bundle into <b>chunks</b>, so a page downloads only the code it needs. The usual first cut is by route: the settings page code is not downloaded on the home page.</p>
+  <p>The tool is dynamic <code>import()</code>, which returns a promise. React wraps it in <code>lazy</code>:</p>
   <pre data-snip="javascript" data-name="Dashboard.jsx">import { lazy, Suspense } from 'react';
 
 // Charts.jsx must have a default export. Its code becomes a separate chunk.
@@ -93,7 +123,7 @@ export default function Dashboard({ showCharts }) {
     &lt;/Suspense&gt;
   );
 }</pre>
-  <p>The playground fakes a chunk download with a 300 ms timer. Notice that the second visit is instant and that two clicks at the same moment still download once, because the <b>promise</b> is cached, not the result. Try changing the delay or adding a third tab.</p>
+  <p>The playground fakes a 300 ms chunk download. The second visit is instant. Two clicks at once still download once, because the <b>promise</b> is cached, not the result. Try a different delay or a third tab.</p>
   <textarea data-play="js" data-name="Try it: a lazy chunk is downloaded once">// A fake import(): the first call "downloads" the chunk, later calls reuse it.
 const chunkCache = new Map();
 
@@ -120,33 +150,36 @@ async function openTab(name) {
   await Promise.all([openTab('Reports'), openTab('Reports')]);  // one download for both
   console.log('Chunks downloaded:', chunkCache.size);
 })();</textarea>
-  <p>Lazy loading has a cost: the user waits when they click. Good apps <b>prefetch</b> likely next chunks when the browser is idle or when the user hovers over a link. Lazy-load what is below the fold or behind a click; never what is needed for the first screen.</p>
+  <ul>
+    <li><b>The cost:</b> the user waits on click. Good apps <b>prefetch</b> likely next chunks when the browser is idle or on hover.</li>
+    <li><b>The rule:</b> lazy-load what is below the fold or behind a click, never what the first screen needs.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Bundle size</h3>
-  <p>JavaScript is the most expensive byte on the page. An image only has to be decoded; a script must be downloaded, parsed, compiled and run on the main thread, which on a budget phone is several times slower than on a laptop.</p>
+  <p>JavaScript is the most expensive byte on the page. An image is only decoded. A script is downloaded, parsed, compiled and run on the main thread, which is several times slower on a budget phone.</p>
   <div class="formula">download time = size × 8 ÷ speed
 400 KB on a 1.6 Mbit/s connection:
   400 × 8 ÷ 1600 = 2 s
   (before any parsing starts)</div>
   <ul>
-    <li><b>Measure.</b> Use a bundle analyser (such as <code>webpack-bundle-analyzer</code> or <code>source-map-explorer</code>) to see which libraries are big. Often one date library or icon set is a large slice.</li>
-    <li><b>Tree shaking.</b> Bundlers drop unused exports, but only with ES module <code>import</code>/<code>export</code> and code without side effects. <code>import { debounce } from 'lodash-es'</code> keeps one function; <code>import _ from 'lodash'</code> keeps all of it.</li>
-    <li><b>Replace heavy libraries</b> with smaller ones or the platform (<code>Intl.DateTimeFormat</code>, <code>fetch</code>, CSS instead of an animation library).</li>
-    <li><b>Compress</b> with Brotli or gzip on the server or CDN; Brotli is often smaller for text.</li>
-    <li><b>Budgets.</b> Fail the CI build when the main chunk grows past an agreed size, so it never creeps up unnoticed.</li>
+    <li><b>Measure.</b> A bundle analyser (<code>webpack-bundle-analyzer</code>, <code>source-map-explorer</code>) shows the big libraries. Often one date library or icon set is a large slice.</li>
+    <li><b>Tree shaking.</b> Bundlers drop unused exports, but only with ES modules and code without side effects. <code>import { debounce } from 'lodash-es'</code> keeps one function; <code>import _ from 'lodash'</code> keeps all.</li>
+    <li><b>Replace heavy libraries</b> with smaller ones or the platform (<code>Intl.DateTimeFormat</code>, <code>fetch</code>, CSS animations).</li>
+    <li><b>Compress</b> with Brotli or gzip; Brotli is often smaller for text.</li>
+    <li><b>Budgets.</b> Fail the CI build when the main chunk grows past an agreed size.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Image optimisation</h3>
-  <p>Images are often the largest bytes and usually the LCP element. Four habits cover most of the gain:</p>
+  <p>Images are often the biggest bytes and usually the LCP element. Four habits cover most of the gain:</p>
   <ol>
     <li><b>Modern formats.</b> WebP and AVIF are usually much smaller than JPEG and PNG at the same quality.</li>
-    <li><b>The right size.</b> A phone 400 CSS pixels wide with a pixel ratio of 2 needs an 800 px image. Sending 1600 px sends four times the pixels for no visible gain. <code>srcset</code> and <code>sizes</code> let the browser pick.</li>
+    <li><b>The right size.</b> A phone 400 CSS pixels wide with a pixel ratio of 2 needs an 800 px image. Sending 1600 px sends four times the pixels for nothing. <code>srcset</code> and <code>sizes</code> let the browser pick.</li>
     <li><b>Reserve space</b> with <code>width</code> and <code>height</code>, which also fixes CLS.</li>
-    <li><b>Lazy-load below the fold</b> with <code>loading="lazy"</code>, and give the hero image high priority instead.</li>
+    <li><b>Lazy-load below the fold</b> with <code>loading="lazy"</code>; give the hero image high priority instead.</li>
   </ol>
   <pre data-snip="xml" data-name="hero image">&lt;img src="hero-800.webp"
      srcset="hero-400.webp 400w, hero-800.webp 800w, hero-1600.webp 1600w"
@@ -172,8 +205,13 @@ async function openTab(name) {
     <tr><td><code>immutable</code></td><td>will never change while fresh; do not even revalidate on reload</td></tr>
     <tr><td><code>stale-while-revalidate=30</code></td><td>after expiry, serve the old copy for up to 30 s while fetching a new one in the background</td></tr>
   </table>
-  <p><b>Revalidation</b> uses an <b>ETag</b> (a version label for the response). The browser sends <code>If-None-Match: "v1"</code>; if nothing changed, the server answers <code>304 Not Modified</code> with no body, which is tiny.</p>
-  <p>The standard recipe: build files get a content hash in their name (<code>app.3f9a1c.js</code>) and <code>max-age=31536000, immutable</code>, because a change produces a new name. The HTML that names them gets <code>no-cache</code>, so a deploy is picked up on the next visit. The playground shows why the HTML must not get a long <code>max-age</code>: watch what the user sees at t = 100 s, right after a deploy.</p>
+  <p><b>Revalidation</b> uses an <b>ETag</b>, a version label for the response. The browser sends <code>If-None-Match: "v1"</code>. If nothing changed, the server answers <code>304 Not Modified</code> with no body.</p>
+  <p><b>The standard recipe:</b></p>
+  <ol class="steps">
+    <li>Build files get a content hash in their name (<code>app.3f9a1c.js</code>) and <code>max-age=31536000, immutable</code>. A change makes a new name.</li>
+    <li>The HTML that names them gets <code>no-cache</code>, so a deploy shows up on the next visit.</li>
+  </ol>
+  <p>The playground shows why HTML must not get a long <code>max-age</code>. Watch what the user sees at t = 100 s, right after a deploy.</p>
   <textarea data-play="js" data-name="Try it: max-age, ETag and a deploy">// One URL, served with Cache-Control: max-age=60 and an ETag.
 const server = { version: 'v1' };
 let cached = null;          // { body, etag, storedAt }
@@ -207,7 +245,12 @@ server.version = 'v2';               // a deploy happens at t = 95 s
 console.log(browserGet(100));        // still the old page: fresh for 60 s from t = 90
 console.log(browserGet(200));
 console.log('Network calls:', networkCalls);</textarea>
-  <p>A <b>service worker</b> is a script the browser runs between your page and the network. It can answer requests from its own cache, which makes apps work offline. Common strategies are <b>cache-first</b> (static files), <b>network-first</b> (API data that should be fresh) and <b>stale-while-revalidate</b> (show the cached copy, update it in the background).</p>
+  <p>A <b>service worker</b> is a script the browser runs between your page and the network. It can answer from its own cache, so apps work offline. Common strategies:</p>
+  <ul>
+    <li><b>Cache-first</b> for static files.</li>
+    <li><b>Network-first</b> for API data that should be fresh.</li>
+    <li><b>Stale-while-revalidate</b>: show the cached copy, update it in the background.</li>
+  </ul>
   <pre data-snip="javascript" data-name="sw.js">const CACHE = 'static-v3';   // change the name when the files change
 
 self.addEventListener('install', event =&gt; {
@@ -223,12 +266,12 @@ self.addEventListener('fetch', event =&gt; {
   if (event.request.method !== 'GET') return;
   event.respondWith(caches.match(event.request).then(hit =&gt; hit || fetch(event.request)));
 });</pre>
-  <div class="callout warn"><b>The service worker trap</b> A cache-first worker that caches the HTML can keep serving an old app long after you deploy. A new worker also waits until every tab using the old one is closed. Version the cache name, keep HTML network-first, and have a plan to ship a "kill switch" worker that clears caches.</div>
+  <div class="callout warn"><b>The service worker trap</b> A cache-first worker that caches HTML can serve an old app long after a deploy. A new worker also waits until every tab using the old one closes. Version the cache name, keep HTML network-first, and keep a "kill switch" worker ready that clears caches.</div>
 </section>
 
 <section class="part">
   <h3>State management choices</h3>
-  <p>"Which state library?" is really "what kind of state is this?". There are four kinds, and each has a natural home.</p>
+  <p>"Which state library?" really means "what kind of state is this?". Each of the four kinds has a natural home.</p>
   <table class="mini">
     <tr><th>Kind of state</th><th>Example</th><th>Natural home</th></tr>
     <tr><td>Local UI state</td><td>a dropdown is open; the text in an input</td><td><code>useState</code> in the component</td></tr>
@@ -236,7 +279,12 @@ self.addEventListener('fetch', event =&gt; {
     <tr><td>Shared, complex, changing often</td><td>a multi-step form, an editor, a cart before checkout</td><td>a <b>store</b> (Redux Toolkit, Zustand)</td></tr>
     <tr><td>Server data</td><td>orders, products, profile from the API</td><td>a <b>server-state library</b> (TanStack Query, SWR, RTK Query)</td></tr>
   </table>
-  <p>The big insight: most "global state" in a typical app is a copy of server data. A server-state library treats it as a <b>cache</b>: it deduplicates requests, refetches when data is stale or the tab regains focus, and shares one copy between components. Hand-copying API data into a global store means writing that cache logic yourself, usually with bugs.</p>
+  <p><b>The big insight:</b> most "global state" is a copy of server data. A server-state library treats it as a <b>cache</b>.</p>
+  <ul>
+    <li>It removes duplicate requests and shares one copy between components.</li>
+    <li>It refetches when data is stale or the tab regains focus.</li>
+    <li>Copying API data into a global store by hand means writing this cache yourself, usually with bugs.</li>
+  </ul>
   <pre data-snip="javascript" data-name="Orders.jsx">import { useQuery } from '@tanstack/react-query';
 
 async function getOrders(userId) {
@@ -255,18 +303,19 @@ export function Orders({ userId }) {
   if (error) return &lt;p&gt;Could not load orders.&lt;/p&gt;;
   return &lt;ul&gt;{data.map(o =&gt; &lt;li key={o.id}&gt;{o.status}&lt;/li&gt;)}&lt;/ul&gt;;
 }</pre>
-  <p>The app must be wrapped once in <code>QueryClientProvider</code>. Two more homes are easy to forget: the <b>URL</b> (filters, page number, selected tab: shareable and survives a refresh) and <b>form libraries</b> for large forms.</p>
-  <p><b>The Context trap.</b> Every component that reads a context re-renders when its value changes. <code>&lt;Ctx.Provider value={{ user, setUser }}&gt;</code> creates a new object on every render of the provider, so all readers re-render every time. Memoise the value with <code>useMemo</code>, or split one big context into several small ones.</p>
+  <p>Wrap the app once in <code>QueryClientProvider</code>. Two homes people forget: the <b>URL</b> (filters, page number, tab: shareable, survives a refresh) and <b>form libraries</b> for large forms.</p>
+  <p><b>The Context trap.</b> Every reader of a context re-renders when its value changes. <code>value={{ user, setUser }}</code> makes a new object on every provider render, so all readers re-render. Memoise it with <code>useMemo</code>, or split the context.</p>
 </section>
 
 <section class="part">
   <h3>Memoisation: React.memo, useMemo, useCallback</h3>
-  <p>When a component re-renders, React calls its function again, and by default re-renders all its children too. Three tools let you skip work:</p>
-  <ul>
-    <li><b><code>React.memo(Component)</code></b> skips re-rendering a child when its props are <b>shallowly equal</b> to last time (each prop compared with <code>Object.is</code>).</li>
-    <li><b><code>useMemo(fn, deps)</code></b> keeps a computed value and only recomputes when a dependency changes.</li>
-    <li><b><code>useCallback(fn, deps)</code></b> keeps the same function object between renders. It is <code>useMemo(() =&gt; fn, deps)</code>.</li>
-  </ul>
+  <p>When a component re-renders, React calls its function again and, by default, re-renders all its children. Three tools skip work:</p>
+  <table class="mini">
+    <tr><th>Tool</th><th>What it keeps</th></tr>
+    <tr><td><code>React.memo(Component)</code></td><td>skips a child's render when its props are <b>shallowly equal</b> to last time (each prop compared with <code>Object.is</code>)</td></tr>
+    <tr><td><code>useMemo(fn, deps)</code></td><td>a computed value; recomputes only when a dependency changes</td></tr>
+    <tr><td><code>useCallback(fn, deps)</code></td><td>the same function object between renders; it is <code>useMemo(() =&gt; fn, deps)</code></td></tr>
+  </table>
   <pre data-snip="javascript" data-name="ProductList.jsx">import { memo, useMemo, useCallback, useState } from 'react';
 
 const Row = memo(function Row({ item, onSelect }) {
@@ -291,8 +340,8 @@ export function ProductList({ items }) {
     &lt;/&gt;
   );
 }</pre>
-  <p>Here the three tools work together: when <code>selected</code> changes, <code>visible</code> and <code>onSelect</code> are the same objects as before, so every <code>Row</code> skips its render. Remove <code>useCallback</code> and <code>memo</code> becomes useless, because <code>onSelect</code> is a new function each time.</p>
-  <p>The playground builds a tiny <code>useMemo</code> and runs five "renders". Only the fourth changes the input; the others only toggle a theme. Then it shows the classic mistake: a dependency that is a new object each render. Try changing <code>n</code> in the renders list.</p>
+  <p>When <code>selected</code> changes, <code>visible</code> and <code>onSelect</code> stay the same objects, so every <code>Row</code> skips its render. Remove <code>useCallback</code> and <code>memo</code> becomes useless: <code>onSelect</code> is new each time.</p>
+  <p>The playground builds a tiny <code>useMemo</code> and runs five "renders". Only the fourth changes the input; the others toggle a theme. Then it shows a dependency that is a new object each render. Try changing <code>n</code>.</p>
   <textarea data-play="js" data-name="Try it: slow vs memoised computation">// A deliberately slow pure function: count the primes below n.
 function countPrimes(n) {
   let count = 0;
@@ -338,7 +387,7 @@ const bad = makeMemo();
 renders.forEach(p => bad.useMemo(() => countPrimes(p.n), [{ n: p.n }]));
 console.log('useMemo with [{ n }]: ' + bad.runs() + ' computations (a new object never equals the old one)');
 console.log('Primes below 300000:', good.useMemo(() => countPrimes(300000), [300000]));</textarea>
-  <p>And here is why <code>React.memo</code> so often does nothing: inline objects and arrow functions are new every render, so a shallow comparison fails.</p>
+  <p>Why <code>React.memo</code> so often does nothing: inline objects and arrow functions are new every render, so a shallow comparison fails.</p>
   <textarea data-play="js" data-name="Try it: shallow comparison, the rule React.memo uses">function shallowEqual(a, b) {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every(k => Object.is(a[k], b[k]));
@@ -351,12 +400,20 @@ console.log('same numbers and strings:', shallowEqual({ id: 1, label: 'Pay' }, {
 console.log('inline style object:     ', shallowEqual({ style: { color: 'teal' } }, { style: { color: 'teal' } }));
 console.log('inline arrow function:   ', shallowEqual({ onClick: () => {} }, { onClick: () => {} }));
 console.log('stable references:       ', shallowEqual({ style, onClick: handler }, { style, onClick: handler }));</textarea>
-  <p><b>When memoisation helps:</b> a computation that is measurably slow (filtering or sorting thousands of items, heavy formatting); a memoised child that is expensive to render; a value used as an effect dependency. <b>When it does not:</b> cheap work (the comparison and the stored copy cost more than recomputing), children that are not memoised, props that change every render anyway, and wrong dependency lists, which cause stale values. Profile with the React DevTools Profiler first. Newer tooling, the React Compiler, can add much of this memoisation automatically, so check what your project already uses before adding it by hand.</p>
+  <div class="desi"><b>Hinglish mein</b> React.memo bas purane aur naye props compare karta hai. Har render mein naya object ya naya arrow function banaoge toh comparison fail hoga, aur child phir se render hoga. Isliye useCallback aur useMemo se reference same rakho.</div>
+  <table class="mini">
+    <tr><th>Memoisation helps</th><th>It does not help</th></tr>
+    <tr><td>measurably slow work (filtering or sorting thousands of items)</td><td>cheap work: the compare and the stored copy cost more</td></tr>
+    <tr><td>a memoised child that is costly to render</td><td>children that are not memoised</td></tr>
+    <tr><td>a value used as an effect dependency</td><td>props that change every render anyway; wrong deps give stale values</td></tr>
+  </table>
+  <p>Profile with the React DevTools Profiler first. The React Compiler can add much of this memoisation automatically, so check what your project uses before adding it by hand.</p>
 </section>
 
 <section class="part">
   <h3>Large lists: virtualisation</h3>
-  <p>Rendering 10,000 rows creates 10,000 sets of DOM nodes: slow to create, slow to lay out, heavy on memory. <b>Virtualisation</b> (also called <b>windowing</b>) renders only the rows in view plus a few extra (<b>overscan</b>), inside a tall empty container that keeps the scroll bar honest. Libraries such as <code>react-window</code> and TanStack Virtual do this.</p>
+  <p>10,000 rows means 10,000 sets of DOM nodes: slow to create, slow to lay out, heavy on memory.</p>
+  <p><b>Virtualisation</b> (or <b>windowing</b>) renders only the rows in view plus a few extra (<b>overscan</b>). A tall empty container keeps the scroll bar honest. Libraries: <code>react-window</code>, TanStack Virtual.</p>
   <div class="formula">total height = 10,000 × 40 px
              = 400,000 px
 rows in view = 800 ÷ 40 = 20
@@ -380,35 +437,78 @@ for (const scrollTop of [0, 4000, 123456, total * rowHeight - viewport]) {
   console.log('scrollTop ' + scrollTop + ': rows ' + r.start + '..' + r.end +
     ' (' + r.rendered + ' in the DOM), first one placed at ' + r.offsetY + ' px');
 }</textarea>
-  <p>Virtualisation has costs. Rows of different heights need measuring. The browser's find-in-page cannot see rows that are not rendered. Screen readers and keyboard focus need care, and scroll position must be restored on back navigation. For many cases, <b>pagination</b> or "load more", or the CSS <code>content-visibility: auto</code> property (the browser skips layout for off-screen parts), is simpler.</p>
+  <p><b>The costs:</b> rows of different heights need measuring. Find-in-page cannot see unrendered rows. Screen readers, keyboard focus and scroll restore on "back" need care.</p>
+  <p>Often simpler: <b>pagination</b>, "load more", or CSS <code>content-visibility: auto</code> (the browser skips layout for off-screen parts).</p>
 </section>
 
 <section class="part">
   <h3>Micro-frontends, honestly</h3>
-  <p><b>Micro-frontends</b> split one web app into parts that separate teams build and deploy on their own, joined at run time (through Module Federation, web components or iframes) or at build time as packages. They solve an <b>organisational</b> problem: many teams blocked on one shared release. They do not make a page faster; they usually make it slower and less consistent, with duplicated libraries (two copies of React), harder shared routing and state, and a design system that drifts. For one or two teams, a well-organised single app with clear module boundaries and code owners is almost always the better choice. Say exactly that in an interview, then name the point where you would change your mind: many teams, very different release speeds, and a platform team to own the shell.</p>
+  <p><b>Micro-frontends</b> split one web app into parts that separate teams build and deploy on their own. They join at run time (Module Federation, web components, iframes) or at build time as packages.</p>
+  <table class="mini">
+    <tr><th>They solve</th><th>They cost</th></tr>
+    <tr><td>an <b>organisational</b> problem: many teams blocked on one shared release</td><td>a slower, less consistent page: duplicate libraries (two copies of React), harder routing and shared state, a drifting design system</td></tr>
+  </table>
+  <p>For one or two teams, one well-organised app with clear module boundaries and code owners is almost always better. Say so in an interview.</p>
+  <p>Then name when you would change your mind: many teams, very different release speeds, and a platform team to own the shell.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the rendering strategy.</b> Four pages from different apps.</p>
+  <table class="mini">
+    <tr><th>Page</th><th>Same for everyone?</th><th>Needs SEO?</th><th>Choice</th></tr>
+    <tr><td>College fest schedule, changes once a week</td><td>yes</td><td>yes</td><td>SSG, rebuild on each change</td></tr>
+    <tr><td>5 lakh (500,000) product pages, prices change every hour</td><td>yes</td><td>yes</td><td>ISR, rebuilt in the background</td></tr>
+    <tr><td>"Track my order" after login</td><td>no</td><td>no</td><td>CSR</td></tr>
+    <tr><td>Cricket match page with slow live comments</td><td>mostly</td><td>yes</td><td>streaming SSR: score first, comments when ready</td></tr>
+  </table>
+  <p><b>Answer:</b> ask "same for everyone?" and "needs SEO?" first. The table almost picks for you.</p>
+
+  <p><b>Example 2: a bundle budget.</b> The team wants the main bundle to download in at most 1 s on a slow 1.6 Mbit/s phone connection. How big can it be?</p>
+  <div class="formula">size = time × speed ÷ 8
+     = 1 × 1600 ÷ 8 = 200 KB (compressed)
+
+today's bundle: 900 KB → 900 × 8 ÷ 1600 = 4.5 s
+on 4 Mbit/s:            900 × 8 ÷ 4000 = 1.8 s</div>
+  <p><b>Answer:</b> 200 KB. The 900 KB bundle needs 4.5 s on that phone, before parsing even starts. Split it by route and set a CI budget.</p>
+
+  <p><b>Example 3: an ad banner's CLS.</b> An 800 px tall phone window. A 600 px article block starts at the top. A 250 px ad loads late above it and pushes it down 250 px.</p>
+  <ol class="steps">
+    <li>Before, the block covers 0 to 600 px. After, 250 to 850 px, cut at 800.</li>
+    <li>Together they cover 0 to 800 px: impact fraction = 800 ÷ 800 = 1.0.</li>
+    <li>Distance fraction = 250 ÷ 800 = 0.3125.</li>
+  </ol>
+  <div class="formula">shift score = 1.0 × 0.3125 = 0.3125
+→ "poor" (over 0.25), from one ad</div>
+  <p><b>Answer:</b> 0.31, poor. Reserve the 250 px slot from the start (a fixed-height box) and the score drops to 0.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Our product page is slow. What do you do?"</b> Measure first: field data for LCP, INP and CLS at p75 on mobile, then a trace in DevTools. Fix the metric that fails, with the matching tool: server time, CDN and preloading for LCP; less JavaScript and shorter tasks for INP; reserved space for CLS.</li>
-    <li><b>"SSR or CSR for an e-commerce site?"</b> Product and category pages need SEO and fast LCP, so SSG or ISR for the catalogue and SSR (streamed) for personalised parts. The account area behind login can be CSR. Mention hydration cost.</li>
-    <li><b>"When do you use useMemo?"</b> Only for measured slow computations or to keep references stable for memoised children and effects; explain shallow comparison and dependency pitfalls.</li>
-    <li><b>"Where should API data live?"</b> In a server-state cache such as TanStack Query, not hand-copied into a global store; local UI state stays local.</li>
+    <li><b>"Our product page is slow. What do you do?"</b> Measure first: field LCP, INP and CLS at p75 on mobile, then a DevTools trace. Fix the failing metric: server, CDN and preload for LCP; less JavaScript and shorter tasks for INP; reserved space for CLS.</li>
+    <li><b>"SSR or CSR for e-commerce?"</b> Catalogue needs SEO and fast LCP: SSG or ISR, with streamed SSR for personal parts. The account area can be CSR. Mention hydration cost.</li>
+    <li><b>"When do you use useMemo?"</b> Only for measured slow work, or to keep references stable for memoised children and effects.</li>
+    <li><b>"Where should API data live?"</b> In a server-state cache such as TanStack Query, not a hand-made global store.</li>
   </ul>
-  <p><b>Likely follow-ups:</b> "What causes a hydration mismatch, and how do you fix one?" (render-time differences such as dates or <code>window</code>; move them into an effect). "How would you cache <code>index.html</code> versus <code>app.js</code>?" (no-cache versus hashed name with a one-year immutable max-age). "A search box has INP of 600 ms. Walk me through it." (find the long task in a trace; debounce, <code>startTransition</code>, virtualise the results, move filtering to a worker).</p>
+  <p><b>Likely follow-ups:</b></p>
+  <ul>
+    <li>"What causes a hydration mismatch?" Render-time differences such as dates or <code>window</code>; move them into an effect.</li>
+    <li>"How do you cache <code>index.html</code> versus <code>app.js</code>?" <code>no-cache</code> versus a hashed name with a one-year immutable max-age.</li>
+    <li>"A search box has INP of 600 ms." Find the long task in a trace; debounce, <code>startTransition</code>, virtualise results, filter in a worker.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Memoising everything.</b> Wrapping every value in <code>useMemo</code> adds work and noise. Measure, then memoise the few slow paths.</li>
-    <li><b>Lazy-loading the hero image.</b> <code>loading="lazy"</code> on the LCP image delays the most important paint.</li>
-    <li><b>A long max-age on HTML.</b> Users keep an old page that points to old files. HTML gets <code>no-cache</code>; hashed assets get the long cache.</li>
-    <li><b>Server data in a hand-made global store.</b> Stale copies, duplicate requests and no refetching. Use a server-state library.</li>
-    <li><b>Testing only on a fast laptop.</b> Lab scores on a MacBook hide what a budget Android phone on mobile data feels like. Check field data.</li>
-    <li><b>Images and embeds without dimensions.</b> Every late image pushes text down and adds to CLS.</li>
-    <li><b>A Context value made inline.</b> <code>value={{ ... }}</code> re-renders every reader on every render of the provider.</li>
+    <li><b>Memoising everything.</b> Adds work and noise. Measure, then memoise the few slow paths.</li>
+    <li><b>Lazy-loading the hero image.</b> It delays the most important paint.</li>
+    <li><b>A long max-age on HTML.</b> Users keep an old page pointing to old files.</li>
+    <li><b>Server data in a hand-made global store.</b> Stale copies and duplicate requests.</li>
+    <li><b>Testing only on a fast laptop.</b> A MacBook hides what a budget Android phone feels like. Check field data.</li>
+    <li><b>Images without dimensions.</b> Every late image adds to CLS.</li>
+    <li><b>An inline Context value.</b> <code>value={{ ... }}</code> re-renders every reader.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Measure on a real phone, then send less: less JavaScript, smaller images, fewer re-renders, and cache what never changes."</div>
 </section>

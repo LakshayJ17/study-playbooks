@@ -1,12 +1,13 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">An <b>embedding</b> is a list of numbers for a word or a piece of text, made so that things with similar meaning get similar lists. "Similar meaning" then becomes "high cosine similarity", which you already know how to compute.</p>
+  <p class="lede">An <b>embedding</b> is a list of numbers for a word or a text. Similar meanings get similar lists. So "similar meaning" becomes "high cosine similarity", which you already know how to work out.</p>
+  <div class="desi"><b>Hinglish mein</b> Embedding matlab kisi word ya sentence ka numbers wala roop. Jinka matlab milta-julta hai, unke numbers bhi milte-julte hote hain. Phir cosine nikalo: zyada cosine, zyada similar meaning.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>You can learn a lot about a new classmate from who they spend time with. If they are always with the cricket team, you guess they like cricket.</p>
-  <p>Words work the same way. In 1957 the linguist J. R. Firth wrote: <i>"You shall know a word by the company it keeps."</i> "Tea" and "coffee" keep the same company: drink, hot, cup, milk. "Cricket" and "football" keep different company: play, ball, team, match.</p>
+  <p>A new classmate always sits with the cricket team? You guess they like cricket.</p>
+  <p>Words work the same way. The linguist J. R. Firth wrote in 1957: <i>"You shall know a word by the company it keeps."</i> "Tea" and "coffee" keep the same company: drink, hot, cup, milk.</p>
   <svg viewBox="0 0 560 230" width="100%" role="img" aria-label="A sketch of a map of words. Tea, coffee and milk sit close together in the upper left. Cricket, football and hockey sit close together in the lower right. Far apart means different meaning.">
     <circle class="d-hl" cx="110" cy="70" r="6"/>
     <text class="d-text" x="122" y="75">tea</text>
@@ -25,12 +26,15 @@
     <text class="d-muted" x="215" y="40">a sketch, not real numbers:</text>
     <text class="d-muted" x="215" y="58">close together = similar meaning</text>
   </svg>
-  <p>An embedding gives every word a position like this, but with hundreds of numbers instead of two. Words that keep the same company end up close together.</p>
+  <p>An embedding gives every word a position like this, with hundreds of numbers instead of two.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p><b>First try: one-hot vectors.</b> Give each word its own slot: tea = [1, 0, 0, 0], coffee = [0, 1, 0, 0], cricket = [0, 0, 1, 0], football = [0, 0, 0, 1]. The dot product of any two different words is 0, so every cosine is <b>0</b>. Tea is exactly as far from coffee as from football. One-hot vectors carry no idea of similarity.</p>
+  <p><b>First try: one-hot vectors.</b> Give each word its own slot:</p>
+  <div class="formula">tea = [1, 0, 0, 0]    coffee   = [0, 1, 0, 0]
+cricket = [0, 0, 1, 0]    football = [0, 0, 0, 1]</div>
+  <p>Any two different words have dot product 0, so every cosine is <b>0</b>. Tea is as far from coffee as from football. No idea of similarity.</p>
   <p><b>Second try: count the company.</b> Here are 10 short sentences.</p>
   <ol>
     <li>i drink hot tea in the morning</li>
@@ -44,7 +48,7 @@
     <li>the football team lost the match</li>
     <li>our team will play football today</li>
   </ol>
-  <p>Pick 8 <b>context words</b>: drink, hot, cup, milk, play, ball, team, match. For each of our four words, count how many sentences it shares with each context word. For example "tea" shares sentences 1 and 3 with "drink", so its drink count is 2.</p>
+  <p>Pick 8 <b>context words</b>: drink, hot, cup, milk, play, ball, team, match. For each word, count the sentences it shares with each context word. "Tea" shares sentences 1 and 3 with "drink", so its drink count is 2.</p>
   <table class="mini">
     <tr><th>word</th><th>drink</th><th>hot</th><th>cup</th><th>milk</th><th>play</th><th>ball</th><th>team</th><th>match</th></tr>
     <tr><td>tea</td><td>2</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
@@ -52,7 +56,7 @@
     <tr><td>cricket</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
     <tr><td>football</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td><td>2</td><td>1</td></tr>
   </table>
-  <p>Each row is now a vector of 8 numbers. Compare tea with coffee using cosine similarity from <a href="#lesson-vectors">Vectors</a>.</p>
+  <p>Each row is now a vector of 8 numbers. Compare tea with coffee by cosine (<a href="#lesson-vectors">Vectors</a>):</p>
   <div class="formula">tea    = [2, 2, 1, 1, 0, 0, 0, 1]
 coffee = [1, 1, 1, 1, 0, 0, 0, 0]
 
@@ -60,25 +64,40 @@ dot      = 2×1 + 2×1 + 1×1 + 1×1 + 0 + 0 + 0 + 1×0 = 6
 |tea|    = √(4 + 4 + 1 + 1 + 0 + 0 + 0 + 1) = √11 ≈ 3.317
 |coffee| = √(1 + 1 + 1 + 1) = √4 = 2
 cosine   = 6 ÷ (3.317 × 2) = 6 ÷ 6.633 ≈ 0.905</div>
-  <p>Now tea with football <code>[0, 0, 0, 0, 2, 1, 2, 1]</code>: only "match" is shared, so the dot product is 1 × 1 = 1. The length of football is √10 ≈ 3.162, so the cosine is 1 ÷ (3.317 × 3.162) ≈ <b>0.095</b>.</p>
+  <p>Tea with football <code>[0, 0, 0, 0, 2, 1, 2, 1]</code>: only "match" is shared, so dot = 1. |football| = √10 ≈ 3.162, cosine = 1 ÷ (3.317 × 3.162) ≈ <b>0.095</b>.</p>
   <table class="mini">
     <tr><th>word</th><th>nearest</th><th>second</th><th>third</th></tr>
     <tr><td>tea</td><td>coffee 0.905</td><td>cricket 0.426</td><td>football 0.095</td></tr>
     <tr><td>cricket</td><td>football 0.783</td><td>tea 0.426</td><td>coffee 0.177</td></tr>
   </table>
-  <p>Nobody told the program what tea is. It only counted neighbours, and tea still landed next to coffee. Tea and cricket get 0.426 because sentence 3 puts them together; a tiny corpus gives noisy vectors, and real models learn from billions of words.</p>
+  <p>Nobody told the program what tea is. It only counted neighbours, and tea landed next to coffee.</p>
+  <p>Tea and cricket get 0.426 because sentence 3 puts them together. A tiny corpus gives noisy vectors; real models learn from billions of words.</p>
+  <div class="desi"><b>Hinglish mein</b> Program ko kisi ne nahi bataya ki tea kya hai. Usne bas gina ki tea kin words ke saath aati hai. Coffee bhi wahi company rakhti hai, isliye dono ka cosine 0.905 aaya, aur football ke saath sirf 0.095.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build FAQ search for a bank's support chatbot. Keyword search fails: "I forgot my login" shares no word with "How do I reset my password?".</p>
+  <ol class="steps">
+    <li>You embed all 500 FAQ answers once, 384 numbers each: 1.92 lakh (192,000) numbers, 768 KB at 4 bytes each.</li>
+    <li>Each question: embed it, then 500 cosines of 384 multiplications = 192,000 multiplications. Fast on a laptop.</li>
+    <li>Later a teammate moves the question side to a newer embedding model, but not the FAQ side. Results turn random.</li>
+    <li>Fix: re-embed all 500 answers with the same new model.</li>
+  </ol>
+  <p><b>The lesson.</b> Embed once, compare many times, and always use one model for both sides.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player reads the sentences one by one, fills the count table, and ranks the neighbours of one word. Try <code>cricket</code>, or add a sentence such as <code>we drink coffee after the football match</code> and watch the ranking change.</p>
+  <p>The player reads each sentence, fills the count table, and ranks one word's neighbours. Try <code>cricket</code>, or add the sentence <code>we drink coffee after the football match</code>.</p>
   <div data-tracer="embeddings"></div>
 </section>
 
 <section class="part">
   <h3>From counts to learned embeddings</h3>
-  <p>Counting works, but the vectors are long (one number per context word) and mostly zeros. Real embeddings are <b>dense</b>: a few hundred numbers, nearly all non-zero, learned by a neural network instead of counted. Methods such as word2vec (2013) learned them by training a small network to predict a word from its neighbours, or the neighbours from a word: the same "company it keeps" idea.</p>
-  <p>A famous result of this kind of training: directions in the space can carry meaning. The step from "man" to "woman" is roughly the same as the step from "king" to "queen", so <b>king − man + woman</b> lands close to <b>queen</b>. Treat this as an idea, not a law; it works for some word pairs and not for others.</p>
+  <p>Counted vectors are long (one number per context word) and mostly zeros. Real embeddings are <b>dense</b>: a few hundred numbers, nearly all non-zero, learned by a neural network.</p>
+  <p>word2vec (2013) trained a small network to predict a word from its neighbours, or the neighbours from a word. Same "company it keeps" idea.</p>
+  <p>Directions can carry meaning. "man" to "woman" is roughly the same step as "king" to "queen". So <b>king − man + woman</b> lands near <b>queen</b>. It works for some pairs, not all.</p>
   <svg viewBox="0 0 560 220" width="100%" role="img" aria-label="Four points: man and king along the bottom, woman and queen above them. The arrow from man to woman is parallel to the arrow from king to queen, so king minus man plus woman lands near queen.">
     <circle class="d-box" cx="120" cy="170" r="6"/>
     <text class="d-text" x="85" y="198">man</text>
@@ -97,16 +116,40 @@ cosine   = 6 ÷ (3.317 × 2) = 6 ÷ 6.633 ≈ 0.905</div>
     <text class="d-muted" x="440" y="125">king − man + woman</text>
     <text class="d-muted" x="440" y="141">≈ queen</text>
   </svg>
-  <p><b>Sentence embeddings.</b> For search you need a vector for a whole sentence or paragraph, not one word. An <b>embedding model</b> reads the whole text and returns one vector for it. Typical sizes are hundreds to a few thousand numbers; 384, 768 and 1,024 are common. "How do I reset my password?" and "I forgot my login" get a high cosine even though they share no words.</p>
-  <p><b>How embedding models are trained, roughly.</b> Collect many pairs of texts that belong together, such as a question and its answer, or a title and its article. During training the model is pushed to give each matching pair a high cosine and to give non-matching texts a lower one: pull pairs together, push others apart. After millions of such pairs, similar meanings end up near each other.</p>
-  <div class="callout warn"><b>Claude does not return embeddings</b> The Claude API generates text. To get vectors you use a separate embedding model: a hosted embeddings API from an embeddings provider, or an open-source model that runs on your own machine, for example from the <code>sentence-transformers</code> library. Then use Claude to write the answer, as in <a href="#lesson-rag">RAG</a>.</div>
+  <p><b>Sentence embeddings.</b> Search needs one vector for a whole sentence or paragraph. An <b>embedding model</b> reads the text and returns one vector, often 384, 768 or 1,024 numbers.</p>
+  <p>"How do I reset my password?" and "I forgot my login" get a high cosine with no shared words.</p>
+  <p><b>How they are trained, roughly:</b></p>
+  <ol class="steps">
+    <li>Collect many pairs that belong together: a question and its answer, a title and its article.</li>
+    <li>Push each matching pair to a high cosine, and other texts to a lower one.</li>
+    <li>After millions of pairs, similar meanings sit near each other.</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> Search ke liye poore sentence ka ek vector chahiye. Embedding model yahi deta hai. "Password reset kaise karein" aur "login bhool gaya" mein ek bhi word common nahi, phir bhi cosine high aata hai, kyunki matlab same hai.</div>
+  <div class="callout warn"><b>Claude does not return embeddings</b> The Claude API writes text. For vectors, use a separate embedding model: a hosted embeddings API, or an open-source model on your machine, such as one from <code>sentence-transformers</code>. Claude then writes the answer, as in <a href="#lesson-rag">RAG</a>.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: no shared company.</b> Cosine of coffee <code>[1, 1, 1, 1, 0, 0, 0, 0]</code> and football <code>[0, 0, 0, 0, 2, 1, 2, 1]</code>?</p>
+  <div class="formula">dot = 1×0 + 1×0 + 1×0 + 1×0 + 0×2 + 0×1 + 0×2 + 0×1 = 0
+cosine = 0 ÷ (2 × 3.162) = 0</div>
+  <p>Answer: 0. They share no context word in our 10 sentences.</p>
+  <p><b>Example 2: add one sentence.</b> Add "we drink coffee after the football match" and count again.</p>
+  <div class="formula">coffee   = [2, 1, 1, 1, 0, 0, 0, 1]    (drink +1, match +1)
+football = [1, 0, 0, 0, 2, 1, 2, 2]    (drink +1, match +1)
+dot      = 2×1 + 1×2 = 4
+cosine   = 4 ÷ (√8 × √14) = 4 ÷ (2.828 × 3.742) ≈ 0.378</div>
+  <p>Answer: from 0 to 0.378 with one sentence. Small data moves a lot.</p>
+  <p><b>Example 3: word arithmetic.</b> Interview-style, with toy 2-number vectors: man [1, 0], woman [1, 2], king [4, 0], queen [4, 2].</p>
+  <div class="formula">king − man + woman = [4 − 1 + 1, 0 − 0 + 2] = [4, 2] = queen</div>
+  <p>Answer: it lands on queen, because man→woman and king→queen are the same step, [0, 2]. Real vectors only land near it.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab builds the one-hot vectors, fills the count table from the 10 sentences, and prints the cosine working and the neighbours for every word.</p>
+  <p>The lab builds the one-hot vectors, fills the count table from the 10 sentences, and prints the cosine working and every word's neighbours.</p>
   <div data-lab="07_word_vectors"></div>
-  <p>In real projects you call an embedding model instead of counting. With the open-source <code>sentence-transformers</code> library (<code>pip install sentence-transformers</code>), the small model <code>all-MiniLM-L6-v2</code> gives 384 numbers per text:</p>
+  <p>Real projects call an embedding model instead. With the open-source <code>sentence-transformers</code> library (<code>pip install sentence-transformers</code>), <code>all-MiniLM-L6-v2</code> gives 384 numbers per text:</p>
   <pre data-snip="python">from sentence_transformers import SentenceTransformer
 model = SentenceTransformer("all-MiniLM-L6-v2")
 vectors = model.encode(["I like tea", "I enjoy coffee", "We play cricket"])</pre>
@@ -115,21 +158,21 @@ vectors = model.encode(["I like tea", "I enjoy coffee", "We play cricket"])</pre
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Search by meaning.</b> Embed every document chunk once, embed the user's question, return the chunks with the highest cosine. This is the "retrieval" in <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Vector databases.</b> With millions of vectors you need an index that finds near neighbours quickly. See <a href="#lesson-vector-search">Vector databases</a>.</li>
-    <li><b>Grouping and duplicates.</b> Support tickets or product reviews with a high cosine are often about the same problem.</li>
-    <li><b>Simple classifiers.</b> Embeddings make good inputs for a small classifier such as k-nearest neighbours. See <a href="#lesson-ml-basics">Machine learning basics</a>.</li>
+    <li><b>Search by meaning.</b> Embed chunks once, embed the question, return the highest cosines: the "retrieval" in <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Vector databases.</b> Millions of vectors need a fast index. See <a href="#lesson-vector-search">Vector databases</a>.</li>
+    <li><b>Grouping and duplicates.</b> Tickets or reviews with a high cosine often describe the same problem.</li>
+    <li><b>Simple classifiers.</b> Embeddings are good inputs for k-NN. See <a href="#lesson-ml-basics">Machine learning basics</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Mixing models.</b> Documents embedded with one model and questions with another give meaningless cosines. Use one model for both, and re-embed everything if you switch.</li>
-    <li><b>Trusting a fixed threshold.</b> "Above 0.8 means a match" is not a rule. Each model spreads its scores differently; check a threshold on your own examples.</li>
-    <li><b>Embedding whole books.</b> Embedding models have an input limit and one vector cannot hold a whole document's details. Cut long text into chunks first.</li>
-    <li><b>Expecting Claude to embed.</b> Claude writes text; vectors come from a separate embedding model.</li>
-    <li><b>Reading too much into a tiny corpus.</b> Our 10 sentences put tea at 0.426 from cricket. Small data gives noisy vectors.</li>
+    <li><b>Mixing models.</b> Documents and questions must use one model. Switch models, re-embed everything.</li>
+    <li><b>A fixed threshold.</b> "Above 0.8 is a match" is not a rule. Each model spreads scores differently; test on your examples.</li>
+    <li><b>Embedding whole books.</b> Models have an input limit, and one vector cannot hold every detail. Chunk first.</li>
+    <li><b>Expecting Claude to embed.</b> Claude writes text; vectors come from an embedding model.</li>
+    <li><b>Trusting a tiny corpus.</b> Ours put tea at 0.426 from cricket. Small data is noisy.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "A word is known by the company it keeps: count the company, compare the directions."</div>
 </section>

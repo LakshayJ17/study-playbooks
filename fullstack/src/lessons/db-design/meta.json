@@ -4,17 +4,36 @@
   "part": "data",
   "order": 220,
   "minutes": 45,
-  "short": "Design tables that store each fact once: primary and foreign keys, one-to-many and many-to-many, 1NF to 3NF on a real messy table, and the constraints that keep data clean.",
+  "short": "Design tables that store each fact once: primary and foreign keys, one-to-many and many-to-many, 1NF to 3NF, and constraints that keep data clean.",
   "labs": [],
   "revise": {
-    "idea": "A primary key names a row; a foreign key holds another table's primary key and must match a real row. Normalise so each fact lives in one place: 1NF single values, 2NF depend on the whole key, 3NF depend only on the key.",
-    "remember": "Many-to-many needs a join table: order_items(order_id, product_id) with a composite key, plus quantity and the unit_price actually paid. In SQLite, foreign keys are checked only after PRAGMA foreign_keys = ON."
+    "idea": "A primary key names a row. A foreign key holds another table's primary key and must match a real row. Normalise so each fact lives in one place.",
+    "remember": "Many-to-many needs a join table, like order_items(order_id, product_id). 3NF rule: the key, the whole key, and nothing but the key."
   },
   "quiz": [
-    {"q": "Why does order_items use the pair (order_id, product_id) as its primary key?", "a": "Neither column is unique alone: an order has many products and a product is in many orders. The <b>pair</b> is unique, so the same product cannot be listed twice in one order."},
-    {"q": "A table has key (order_id, product) and a column customer_name. Which normal form does it break, and why?", "a": "<b>2NF.</b> customer_name depends only on order_id, part of the key, not on the whole key. Move it to an orders (or customers) table."},
-    {"q": "In orders(order_id, customer_id, customer_city), which normal form is broken?", "a": "<b>3NF.</b> customer_city depends on customer_id, a non-key column, not directly on order_id (a transitive dependency). Keep the city in customers."},
-    {"q": "products already has a price. Why does order_items also store unit_price?", "a": "It is a different fact: the price actually paid on that day. If the product's price changes later, old orders and bills must not change."},
-    {"q": "With <code>PRAGMA foreign_keys = ON</code>, what happens on <code>INSERT INTO orders VALUES (111, 99, '2025-09-01', 'placed')</code>?", "a": "It fails with <b>FOREIGN KEY constraint failed</b>: there is no customer with id 99. Without the PRAGMA, SQLite would accept the orphan row."}
+    {
+      "q": "Why does order_items use the pair (order_id, product_id) as its primary key?",
+      "a": "Neither column is unique alone: an order has many products and a product is in many orders. The <b>pair</b> is unique, so the same product cannot be listed twice in one order."
+    },
+    {
+      "q": "A table has key (order_id, product) and a column customer_name. Which normal form does it break, and why?",
+      "a": "<b>2NF.</b> customer_name depends only on order_id, part of the key, not on the whole key. Move it to an orders (or customers) table."
+    },
+    {
+      "q": "In orders(order_id, customer_id, customer_city), which normal form is broken?",
+      "a": "<b>3NF.</b> customer_city depends on customer_id, a non-key column, not directly on order_id (a transitive dependency). Keep the city in customers."
+    },
+    {
+      "q": "products already has a price. Why does order_items also store unit_price?",
+      "a": "It is a different fact: the price actually paid on that day. If the product's price changes later, old orders and bills must not change."
+    },
+    {
+      "q": "With <code>PRAGMA foreign_keys = ON</code>, what happens on <code>INSERT INTO orders VALUES (111, 99, '2025-09-01', 'placed')</code>?",
+      "a": "It fails with <b>FOREIGN KEY constraint failed</b>: there is no customer with id 99. Without the PRAGMA, SQLite would accept the orphan row."
+    },
+    {
+      "q": "An admin deletes 12 closed restaurants, and 4,000 old orders now point to nothing. What would have stopped this?",
+      "a": "A <b>foreign key</b> on <code>orders.restaurant_id</code> with <code>ON DELETE RESTRICT</code>: the delete is refused while orders exist. Many teams mark rows inactive instead of deleting them."
+    }
   ]
 }

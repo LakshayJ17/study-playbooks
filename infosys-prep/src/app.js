@@ -8,7 +8,7 @@
 
   /* ---------------- per-viewer storage (convenience only) ---------------- */
   const KEY = 'infy-playbook-v1';
-  let store = { solved: {}, plan: {}, lang: 'python', check: {}, practice: false, mock: null };
+  let store = { solved: {}, plan: {}, lang: 'python', check: {}, practice: false, mock: null, revisit: {} };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') store = Object.assign(store, s); } catch (e) { /* storage blocked */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
 
@@ -44,8 +44,10 @@
     return `<a class="prow" href="#problem-${p.id}">
       <span class="check ${store.solved[p.id] ? 'on' : ''}" aria-label="${store.solved[p.id] ? 'Solved' : 'Not solved yet'}"></span>
       <span><div class="t">${esc(p.title)}</div><div class="s">${esc(p.summary || '')}</div></span>
-      <span class="meta">${diffPill(p.difficulty)}${topicPills(p.topics)}</span></a>`;
+      <span class="meta">${isRevisit(p.id) ? '<span class="pill revisit">Revisit</span>' : ''}${diffPill(p.difficulty)}${topicPills(p.topics)}</span></a>`;
   }
+  function isRevisit(id) { return !!(store.revisit && store.revisit[id]); }
+  function revisitCount() { return Object.keys(store.revisit || {}).filter(id => P[id]).length; }
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; }
   function fromTpl(id) { return document.getElementById(id).content.cloneNode(true); }
 
@@ -66,6 +68,7 @@
         ${learn.map(c => `<a href="#concept-${c.id}">${esc(c.title)}</a>`).join('')}</div>
       <div class="nav-group"><h4>Practise</h4>
         <a href="#problems">Problem bank <span class="count">${problems.length}</span></a>
+        <a href="#revisit">Revisit list <span class="count">${revisitCount()}</span></a>
         <a href="#mock">Mock test</a><a href="#ai-helper">AI helper (free)</a></div>
       <div class="nav-group"><h4>Exam day</h4>
         <a href="#revision">Quick revision</a><a href="#exam-day">Exam-day playbook</a><a href="#cheatsheet">Python &amp; Java cheat sheet</a><a href="#sources">Sources</a></div>`;
@@ -356,6 +359,8 @@
     const days = PLAN.length, daysDone = PLAN.filter(d => store.plan[d.day]).length;
     $('#homeProgress', f).innerHTML = `<div class="pg two">${meter('Plan days done', daysDone, days) + meter('Problems solved', solved.length, problems.length)}</div>
       <div class="pg three">${['Easy', 'Medium', 'Hard'].map(d => meter(d + ' solved', byD(d).filter(p => store.solved[p.id]).length, byD(d).length)).join('')}</div>`;
+    const rv = revisitCount();
+    if (rv) $('#homeProgress', f).insertAdjacentHTML('beforeend', `<p class="rv-home"><a href="#revisit">${rv} question${rv === 1 ? '' : 's'} in your revisit list</a></p>`);
     $('#homeReported', f).innerHTML = problems.filter(isInfy).slice(0, 8).map(problemRow).join('');
     return f;
   }
@@ -481,7 +486,7 @@
         <div class="seg" role="group" aria-label="Difficulty" id="fDiff"><button data-v="" aria-pressed="true">All</button><button data-v="Easy" aria-pressed="false">Easy</button><button data-v="Medium" aria-pressed="false">Medium</button><button data-v="Hard" aria-pressed="false">Hard</button></div>
         <select id="fTopic" aria-label="Topic"><option value="">All topics</option>${Object.keys(SHORT_TOPIC).filter(t => problems.some(p => (p.topics || []).includes(t))).map(t => `<option value="${t}">${esc(TOPIC[t] || SHORT_TOPIC[t])}</option>`).join('')}</select>
         <select id="fSrc" aria-label="Source"><option value="">Any source</option><option value="infy">Reported from Infosys</option><option value="classic">Classic</option></select>
-        <select id="fStatus" aria-label="Status"><option value="">Solved or not</option><option value="todo">Not solved yet</option><option value="done">Solved</option></select>
+        <select id="fStatus" aria-label="Status"><option value="">Solved or not</option><option value="todo">Not solved yet</option><option value="done">Solved</option><option value="revisit">In revisit list</option></select>
         <input type="search" id="fText" placeholder="Filter by name" aria-label="Filter by name">
       </div>
       <div class="plist" id="bankList"></div></div>`);
@@ -491,7 +496,7 @@
       const rows = problems.filter(p => (!st.d || p.difficulty === st.d)
         && (!st.t || (p.topics || []).includes(st.t))
         && (!st.s || (st.s === 'infy' ? isInfy(p) : p.source === 'classic'))
-        && (!st.st || (st.st === 'done' ? store.solved[p.id] : !store.solved[p.id]))
+        && (!st.st || (st.st === 'revisit' ? isRevisit(p.id) : st.st === 'done' ? store.solved[p.id] : !store.solved[p.id]))
         && (!st.q || (p.title + ' ' + (p.summary || '')).toLowerCase().includes(st.q)));
       list.innerHTML = rows.length ? rows.map(problemRow).join('') : '<div class="empty">No problems match these filters. Clear one of them to see more.</div>';
     }
@@ -502,6 +507,41 @@
     $('#fSrc', f).addEventListener('change', e => { st.s = e.target.value; draw(); });
     $('#fStatus', f).addEventListener('change', e => { st.st = e.target.value; draw(); });
     $('#fText', f).addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); draw(); });
+    draw();
+    return f;
+  }
+
+  /* ---------------- revisit list: questions the reader marked to try again ---------------- */
+  function agoText(t) {
+    const days = Math.floor((Date.now() - t) / 86400000);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+  }
+  function viewRevisit() {
+    const f = el(`<div class="page wide">
+      <div class="head"><div class="eyebrow">Practise</div><h1>Revisit list</h1>
+        <p class="lead">Questions you marked to look at again. Try each one fresh: read the question, write your code in the starter, and open the solution only after.</p></div>
+      <div class="filters"><div class="seg" role="group" aria-label="Order" id="rvSort"><button data-v="new" aria-pressed="true">Newest first</button><button data-v="old" aria-pressed="false">Oldest first</button></div></div>
+      <div class="plist" id="rvList"></div></div>`);
+    let order = 'new';
+    const list = $('#rvList', f);
+    function draw() {
+      const R = store.revisit || {};
+      const ids = Object.keys(R).filter(id => P[id]).sort((a, b) => order === 'new' ? R[b].t - R[a].t : R[a].t - R[b].t);
+      list.innerHTML = ids.length ? ids.map(id => {
+        const p = P[id], r = R[id];
+        return `<div class="prow rv-row">
+          <span class="check ${store.solved[id] ? 'on' : ''}" aria-label="${store.solved[id] ? 'Solved' : 'Not solved yet'}"></span>
+          <span><a class="t" href="#problem-${id}">${esc(p.title)}</a>
+            <div class="s">${r.note ? '<b>Your note:</b> ' + esc(r.note) : esc(p.summary || '')}</div>
+            <div class="s rv-when">Added ${agoText(r.t)}</div></span>
+          <span class="meta">${diffPill(p.difficulty)}${topicPills(p.topics)}<button class="btn small ghost rv-remove" type="button" data-id="${id}" aria-label="Remove ${esc(p.title)} from the revisit list">Remove</button></span>
+        </div>`;
+      }).join('') : '<div class="empty">Nothing here yet. On any question, tap <b>Revisit later</b> and it shows up here.</div>';
+      $$('.rv-remove', list).forEach(b => b.addEventListener('click', () => { delete store.revisit[b.dataset.id]; save(); renderRail(); draw(); }));
+    }
+    $$('#rvSort button', f).forEach(b => b.addEventListener('click', () => {
+      order = b.dataset.v; $$('#rvSort button', list.parentNode).forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); draw();
+    }));
     draw();
     return f;
   }
@@ -611,8 +651,10 @@
         ${p.sourceNote ? `<p class="src-note">${esc(p.sourceNote)}</p>` : ''}
         <div class="p-actions">
           <button class="btn small ${store.solved[id] ? '' : 'ghost'}" id="solvedBtn" type="button" aria-pressed="${store.solved[id] ? 'true' : 'false'}">${store.solved[id] ? 'Solved' : 'Mark as solved'}</button>
+          <button class="btn small ${isRevisit(id) ? 'rv-on' : 'ghost'}" id="revisitBtn" type="button" aria-pressed="${isRevisit(id) ? 'true' : 'false'}">${isRevisit(id) ? 'In revisit list' : 'Revisit later'}</button>
           <label class="toggle"><input type="checkbox" id="practiceToggle" ${store.practice ? 'checked' : ''}> Hide the solution until I try</label>
         </div>
+        <div class="rv-note" id="revisitNote" ${isRevisit(id) ? '' : 'hidden'}><input type="text" id="revisitText" maxlength="140" placeholder="Why revisit? (optional) e.g. forgot when to shrink the window" aria-label="Note for the revisit list (optional)" value="${esc((store.revisit[id] || {}).note || '')}"><a href="#revisit">See the list</a></div>
       </div>
       ${inShortProblem(p)}
       <div class="jump" id="jump"></div>
@@ -642,6 +684,14 @@
       const ex = $('.coach-explain', body); if (ex) ex.hidden = on;
     }
     if (parts[3]) parts[3].before(gate);
+    // "Try it yourself": starter code (input format in a comment, input already read, empty solve())
+    if (p.code && p.code.starter) {
+      const tryBox = document.createElement('section');
+      tryBox.className = 'part try-first';
+      tryBox.innerHTML = '<h3>Try it yourself</h3><p>Copy this into any Java or Python compiler. The input is already read for you; write your logic in <code>solve()</code>. Test it on the sample, then check your idea with the AI or open the solution.</p>';
+      tryBox.appendChild(codeBlock(p.code.starter));
+      if (parts[3]) gate.before(tryBox); else body.appendChild(tryBox);
+    }
     if (window.AICOACH) {
       const coachBox = AICOACH.panel({
         mode: 'coach', title: 'Check my approach with AI', setupHref: '#ai-helper',
@@ -667,6 +717,18 @@
       b.classList.toggle('ghost', !store.solved[id]); b.setAttribute('aria-pressed', store.solved[id] ? 'true' : 'false');
       renderRail();
     });
+    const rvBtn = $('#revisitBtn', f), rvNote = $('#revisitNote', f), rvText = $('#revisitText', f);
+    rvBtn.addEventListener('click', () => {
+      if (!store.revisit) store.revisit = {};
+      if (store.revisit[id]) delete store.revisit[id]; else store.revisit[id] = { t: Date.now(), note: rvText.value.trim() };
+      save();
+      const on = isRevisit(id);
+      rvBtn.textContent = on ? 'In revisit list' : 'Revisit later';
+      rvBtn.classList.toggle('ghost', !on); rvBtn.classList.toggle('rv-on', on); rvBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      rvNote.hidden = !on;
+      renderRail();
+    });
+    rvText.addEventListener('input', () => { if (store.revisit[id]) { store.revisit[id].note = rvText.value.slice(0, 140); save(); } });
     foldSides(body, SIDE_PROBLEM);
     const meta = $('.p-head .chips', f); if (meta) meta.insertAdjacentHTML('beforeend', `<span class="pill read-time">about ${readMins(p.html)} min read</span>`);
     f._codeSrc = p.code;
@@ -971,7 +1033,7 @@
 
   /* ---------------- search ---------------- */
   const sBox = $('#searchBox'), sRes = $('#searchResults');
-  const PAGES = [['exam', 'Exam pattern'], ['method', 'How to read any question'], ['patterns', 'Pattern finder'], ['plan', '21-day plan'], ['mock', 'Mock test'], ['exam-day', 'Exam-day playbook'], ['problems', 'Problem bank'], ['cheatsheet', 'Python & Java cheat sheet'], ['revision', 'Quick revision'], ['ai-helper', 'AI helper (free key)']];
+  const PAGES = [['exam', 'Exam pattern'], ['method', 'How to read any question'], ['patterns', 'Pattern finder'], ['plan', '21-day plan'], ['mock', 'Mock test'], ['exam-day', 'Exam-day playbook'], ['problems', 'Problem bank'], ['revisit', 'Revisit list'], ['cheatsheet', 'Python & Java cheat sheet'], ['revision', 'Quick revision'], ['ai-helper', 'AI helper (free key)']];
   const CHEATS = (window.CHEATSHEET || []).flatMap(g => g.items.map(it => [it.t, g.group, it.py + ' ' + it.java]));
   let sSel = 0, sItems = [];
   function doSearch() {
@@ -1004,7 +1066,7 @@
   /* ---------------- router ---------------- */
   const ROUTES = {
     home: viewHome, exam: viewStatic('exam'), method: viewStatic('method'), patterns: viewPatterns,
-    problems: viewBank, plan: viewPlan, mock: viewMock, 'exam-day': viewExamDay, sources: viewStatic('sources'),
+    problems: viewBank, revisit: viewRevisit, plan: viewPlan, mock: viewMock, 'exam-day': viewExamDay, sources: viewStatic('sources'),
     cheatsheet: () => viewCheatsheet(), revision: () => viewRevision(),
     'ai-helper': () => { const f = el(AICOACH.settingsHtml()); f._after = () => AICOACH.wireSettings(main); return f; }
   };

@@ -458,7 +458,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
 
 
   /* ---------------- reading helpers: in-short card, folded side sections ---------------- */
-  const SIDE = ["Common mistakes", "Where you will use this"];
+  const SIDE = ["Common mistakes", "Where you will use this", "Interview angle"];
   const MAIN_SECTION = 'A small example';
   function foldSides(root) {
     $$('section.part', root).forEach(sec => {
@@ -888,6 +888,20 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
     store.size = SIZES[(i + 1) % SIZES.length][0]; save(); applySize();
   });
   applySize();
+
+  /* ---------------- Hinglish notes: on (default) or off ---------------- */
+  const hinBtn = $('#hinBtn');
+  function applyHinglish() {
+    const off = store.hinglish === 'off';
+    if (off) document.documentElement.setAttribute('data-hinglish', 'off');
+    else document.documentElement.removeAttribute('data-hinglish');
+    if (hinBtn) {
+      const label = 'Hinglish notes: ' + (off ? 'off' : 'on') + '. Click to ' + (off ? 'show' : 'hide') + ' them.';
+      hinBtn.setAttribute('aria-label', label); hinBtn.title = label;
+    }
+  }
+  if (hinBtn) hinBtn.addEventListener('click', () => { store.hinglish = store.hinglish === 'off' ? 'on' : 'off'; save(); applyHinglish(); });
+  applyHinglish();
 
   renderRail();
   route();

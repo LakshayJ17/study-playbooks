@@ -1,11 +1,12 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>TypeScript</b> is JavaScript with type labels. A checker reads the labels before the code runs and points out mistakes; then the labels are removed and ordinary JavaScript runs.</p>
+  <p class="lede"><b>TypeScript</b> is JavaScript with type labels, such as <code>price: number</code>. A checker reads the labels before the code runs and points out mistakes. Then the labels are removed and plain JavaScript runs.</p>
+  <div class="desi"><b>Hinglish mein</b> TypeScript ek checker hai jo code chalne se pehle hi galti pakad leta hai. Aapne likha <code>price: number</code> aur kisi ne text bhej diya, toh editor wahin laal line dikha dega. Run hote waqt types hat jaate hain, sirf JavaScript chalta hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of a spell-checker. It underlines a mistake while you type, long before anyone reads your letter, and it does not change what the letter says. TypeScript does that for code: the checker runs in your editor and in your build, and what finally runs is the same JavaScript you would have written by hand.</p>
+  <p>Think of a spell-checker. It underlines a mistake while you type, before anyone reads your letter. It does not change the letter itself. TypeScript does the same for code, and plain JavaScript is what finally runs.</p>
   <svg viewBox="0 0 600 150" width="100%" role="img" aria-label="app.ts, code with types, goes to the TypeScript checker, which checks and then erases the types. The result is app.js, plain JavaScript that the browser or Node runs. A type error is seen now, not in production.">
     <rect class="d-box" x="10" y="30" width="150" height="58" rx="8"/>
     <text class="d-text" x="30" y="55">app.ts</text>
@@ -26,7 +27,7 @@
 
 <section class="part">
   <h3>Why types help: one small bug</h3>
-  <p>Here is a function that adds 18% GST. Someone calls it with the price as text, which happens often because values from forms and URLs arrive as strings. Run it.</p>
+  <p>This function adds 18% <b>GST</b> (the tax on a bill). Values from forms and URLs arrive as text, so someone calls it with <code>'100'</code>. Run it.</p>
   <textarea data-play="js" data-name="Try it: the bug TypeScript catches">
 function addGst(price) {
   return price + price * 0.18;
@@ -48,19 +49,38 @@ try {
   console.log(e.name + ':', e.message);
 }
 </textarea>
-  <p>JavaScript happily printed <code>10018</code>, and the wrong bill would reach a customer. With one type label, TypeScript refuses the call before the code ever runs:</p>
+  <p>JavaScript printed <code>10018</code>, a wrong bill. With one type label, TypeScript stops the call before the code runs:</p>
   <pre data-snip="typescript" data-name="gst.ts">function addGst(price: number): number {
   return price + price * 0.18;
 }
 addGst(100);     // fine
 addGst('100');   // error: Argument of type 'string' is not assignable
                  //        to parameter of type 'number'.</pre>
-  <p>What you gain: mistakes found while typing, <b>autocomplete</b> that knows every field, safer renaming in a large codebase, and function signatures that document themselves. What it costs: a build step, some extra typing, and one more thing to learn. For a large codebase worked on by many people, teams usually find the trade worth it, and you will often see TypeScript in job descriptions for React and Node roles.</p>
+  <table class="mini">
+    <tr><th>You gain</th><th>You pay</th></tr>
+    <tr><td>mistakes shown while you type</td><td>a build step</td></tr>
+    <tr><td><b>autocomplete</b>: the editor suggests every field</td><td>some extra typing</td></tr>
+    <tr><td>safe renaming in a big codebase</td><td>one more thing to learn</td></tr>
+  </table>
+  <p>For big code with many people, teams usually find it worth it. Many React and Node job posts ask for it.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You build a college fest registration site. Two days before the fest, the backend renames the field <code>phone</code> to <code>mobile</code>.</p>
+  <ol class="steps">
+    <li>In plain JavaScript, 6 screens still read <code>student.phone</code> and quietly show <code>undefined</code>.</li>
+    <li>In TypeScript, you change one line in the <code>Student</code> interface.</li>
+    <li><code>npx tsc</code> lists 6 errors, one per screen, with file and line.</li>
+    <li>You fix all 6 in about 10 minutes.</li>
+    <li>On fest day, 1,200 students register and every SMS reaches the right number.</li>
+  </ol>
+  <p><b>The lesson.</b> Change a type once, and the checker shows every line that must follow.</p>
 </section>
 
 <section class="part">
   <h3>Basic types</h3>
-  <p>You add a type after a colon. Often you do not need to: TypeScript <b>infers</b> the type from the value, so <code>let count = 5</code> is already a <code>number</code>.</p>
+  <p>You add a type after a colon. Often you can skip it. TypeScript <b>infers</b> (works out) the type from the value, so <code>let count = 5</code> is already a <code>number</code>.</p>
   <pre data-snip="typescript" data-name="basics.ts">let city: string = 'Pune';
 let age: number = 23;                       // one type for all numbers
 let isActive: boolean = true;
@@ -90,7 +110,7 @@ let careful: unknown = JSON.parse('{"a": 1}'); // unknown: must check before use
     <tr><td><code>unknown</code></td><td>"could be anything; check before use". The safe choice for outside data.</td></tr>
     <tr><td><code>void</code></td><td>a function that returns nothing</td></tr>
   </table>
-  <p>Turn on <b>strict mode</b> (<code>"strict": true</code> in <code>tsconfig.json</code>). One thing it does is make <code>null</code> and <code>undefined</code> separate types, so TypeScript warns you wherever a value might be missing. That single check catches many everyday crashes, such as reading a field of <code>undefined</code>.</p>
+  <p>Turn on <b>strict mode</b> (<code>"strict": true</code> in <code>tsconfig.json</code>). Then TypeScript warns wherever a value might be <code>null</code> or <code>undefined</code>. That stops everyday crashes, such as reading a field of <code>undefined</code>.</p>
 </section>
 
 <section class="part">
@@ -119,7 +139,7 @@ function greet(person: { name: string }): string {
   return `Hi ${person.name}`;
 }
 greet(asha);   // fine: asha has a name, and that is all greet asks for</pre>
-  <p>That last line shows <b>structural typing</b>: TypeScript checks the shape, not the name of the type. Java is different: there, a class must say <code>implements</code> to count. In TypeScript, any object with the right fields fits.</p>
+  <p>The last line shows <b>structural typing</b>: TypeScript checks the shape, not the type's name. In Java a class must say <code>implements</code>. In TypeScript, any object with the right fields fits.</p>
   <table class="mini">
     <tr><th></th><th><code>interface</code></th><th><code>type</code></th></tr>
     <tr><td>Object shapes</td><td>yes</td><td>yes</td></tr>
@@ -131,7 +151,8 @@ greet(asha);   // fine: asha has a name, and that is all greet asks for</pre>
 
 <section class="part">
   <h3>Union types and narrowing</h3>
-  <p>A <b>union type</b> such as <code>number | string</code> means "one of these". You may only use what all members share, until you <b>narrow</b> it: a check that tells TypeScript which member you have. The checks are ordinary JavaScript, which is why the same code runs in the playground below.</p>
+  <p>A <b>union type</b> such as <code>number | string</code> means "one of these". Until you check which one you have, you may only use what both share.</p>
+  <p>That check is called <b>narrowing</b>. It is plain JavaScript, such as <code>typeof id === 'number'</code>.</p>
   <pre data-snip="typescript" data-name="narrowing.ts">function formatId(id: number | string): string {
   // id.toUpperCase();
   //   error: Property 'toUpperCase' does not exist on type 'string | number'.
@@ -140,7 +161,7 @@ greet(asha);   // fine: asha has a name, and that is all greet asks for</pre>
   }
   return id.toUpperCase();                       // here id must be a string
 }</pre>
-  <p>The most useful pattern is a <b>discriminated union</b>: several object shapes that share one field with a fixed value, often called <code>status</code> or <code>kind</code>. Checking that field narrows to one shape.</p>
+  <p>The most useful pattern is a <b>discriminated union</b>. Several object shapes share one field with a fixed value, often <code>status</code>. Checking that field narrows to one shape.</p>
   <pre data-snip="typescript" data-name="load-state.ts">type LoadState =
   | { status: 'loading' }
   | { status: 'success'; items: string[] }
@@ -156,7 +177,8 @@ function describe(state: LoadState): string {
       return `Error: ${state.message}`;       // message exists only here
   }
 }</pre>
-  <p>Other narrowing checks: <code>Array.isArray(x)</code>, <code>x instanceof Date</code>, <code>'email' in user</code>, and a simple <code>if (x)</code> to rule out <code>null</code> and <code>undefined</code>. Here is the plain JavaScript that remains after the types are erased. Add a fourth state to the list and see what <code>describe</code> does with it.</p>
+  <p>Other narrowing checks: <code>Array.isArray(x)</code>, <code>x instanceof Date</code>, <code>'email' in user</code>, and <code>if (x)</code> to rule out <code>null</code>.</p>
+  <p>Below is the plain JavaScript left after the types are erased. Add a fourth state to the list and see what <code>describe</code> does.</p>
   <textarea data-play="js" data-name="Try it: narrowing in plain JavaScript">
 function formatId(id) {
   if (typeof id === 'number') {
@@ -181,12 +203,14 @@ const states = [
 ];
 for (const s of states) console.log(describe(s));
 </textarea>
-  <div class="callout note"><b>A first look: exhaustive checks</b> If someone later adds <code>{ status: 'empty' }</code> to <code>LoadState</code>, the JavaScript version quietly returns <code>undefined</code>. In TypeScript with strict mode, <code>describe</code> stops compiling, because one case has no <code>return</code>. Teams often add a <code>default</code> branch that assigns <code>state</code> to a variable of type <code>never</code>, which makes the error message point straight at the missing case.</div>
+  <div class="desi"><b>Hinglish mein</b> Union matlab "in mein se koi ek". Jab tak aap check nahi karte ki kaunsa hai, TypeScript sirf common cheezein use karne deta hai. <code>status</code> check kiya, toh usse pata chal jaata hai ki ab kaunsa shape hai. Isi ko narrowing kehte hain.</div>
+  <div class="callout note"><b>A first look: exhaustive checks</b> Add <code>{ status: 'empty' }</code> and plain JavaScript quietly returns <code>undefined</code>. Strict TypeScript refuses to compile <code>describe</code>, because one case has no <code>return</code>.</div>
 </section>
 
 <section class="part">
   <h3>Generics, with a small example</h3>
-  <p>Say you want a function that returns the first item of any array. With <code>any</code> you lose the type of what comes out. A <b>generic</b> adds a type parameter, written <code>&lt;T&gt;</code>, that is filled in at each call, just like <code>List&lt;String&gt;</code> in Java.</p>
+  <p>Say you want a function that returns the first item of any array. With <code>any</code>, you lose the type of what comes out.</p>
+  <p>A <b>generic</b> adds a type parameter <code>&lt;T&gt;</code>, filled in at each call. It is like <code>List&lt;String&gt;</code> in Java.</p>
   <pre data-snip="typescript" data-name="generics.ts">function first&lt;T&gt;(items: T[]): T | undefined {
   return items[0];
 }
@@ -199,7 +223,7 @@ function findById&lt;T extends { id: number }&gt;(items: T[], id: number): T | u
 }
 const pen = findById([{ id: 1, name: 'Pen' }, { id: 2, name: 'Bag' }], 1);
 console.log(pen?.name);            // the result keeps its name field</pre>
-  <p>Read <code>first&lt;T&gt;(items: T[]): T | undefined</code> as: "for some type T, take an array of T and give back a T, or undefined". You rarely write <code>T</code> at the call: TypeScript works it out from the argument.</p>
+  <p>Read <code>first&lt;T&gt;(items: T[]): T | undefined</code> as: "take an array of T, give back a T or undefined". You rarely write <code>T</code> at the call; TypeScript works it out.</p>
 </section>
 
 <section class="part">
@@ -228,8 +252,14 @@ async function getProducts(): Promise&lt;Product[]&gt; {
 }
 
 getProducts().then(list =&gt; console.log(list.map(p =&gt; festiveSale(p.price))));</pre>
-  <p>Look closely at <code>as ApiResponse&lt;Product[]&gt;</code>. This is a <b>type assertion</b>: you tell the checker "trust me". Nothing is checked at runtime. If the server sends <code>price</code> as a string, TypeScript will not notice. For data from outside, check it with a small function, or use a schema library (Zod is a popular one) that checks and gives you the type in one step.</p>
-  <p>Here is a hand-written runtime check. Change the second price from <code>60</code> to <code>"60"</code> (text, as a buggy server might send it) and run again.</p>
+  <p>Look at <code>as ApiResponse&lt;Product[]&gt;</code>. This is a <b>type assertion</b>: you tell the checker "trust me".</p>
+  <ul>
+    <li>Nothing is checked at runtime.</li>
+    <li>If the server sends <code>price</code> as text, TypeScript will not notice.</li>
+    <li>So check outside data with a small function, or a schema library such as Zod.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> <code>as</code> likhna checker ko promise karna hai, check karna nahi. Agar server ne price <code>"60"</code> text mein bhej diya, toh TypeScript ko pata hi nahi chalega. Bahar se aaya data runtime pe khud check karo.</div>
+  <p>Here is a hand-written check. Change the second price from <code>60</code> to <code>"60"</code> (text, as a buggy server might send) and run again.</p>
   <textarea data-play="js" data-name="Try it: check an API response at runtime">
 // Pretend this text just arrived from the server
 const text = `{
@@ -277,33 +307,80 @@ const stock: StockByItem = { pen: 120, bag: 8 };</pre>
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: which orders does TypeScript accept?</b> The shape is <code>interface Order { id: number; total: number; coupon?: string }</code>.</p>
+  <table class="mini">
+    <tr><th>Value</th><th>Result</th></tr>
+    <tr><td><code>{ id: 1, total: 250 }</code></td><td>OK: <code>coupon</code> is optional</td></tr>
+    <tr><td><code>{ id: 2, total: '250' }</code></td><td>error: text is not a number</td></tr>
+    <tr><td><code>{ id: 3 }</code></td><td>error: <code>total</code> is missing</td></tr>
+    <tr><td><code>{ id: 4, total: 99, coupon: 'FEST10' }</code></td><td>OK</td></tr>
+  </table>
+  <p>Answer: orders 1 and 4 pass; 2 and 3 are stopped before the code runs.</p>
+  <p><b>Example 2: a UPI payment result.</b> A payment is a success, a failure or pending, and each shape has different fields.</p>
+  <pre data-snip="typescript">type Payment =
+  | { status: 'success'; amount: number; ref: string }
+  | { status: 'failed'; reason: string }
+  | { status: 'pending' };</pre>
+  <textarea data-play="js" data-name="Try it: one message per payment state">
+function message(p) {
+  switch (p.status) {
+    case 'success': return `Paid ₹${p.amount}, ref ${p.ref}`;
+    case 'failed':  return `Failed: ${p.reason}`;
+    case 'pending': return 'Waiting for the bank…';
+  }
+}
+const payments = [
+  { status: 'success', amount: 499, ref: 'UPI1001' },
+  { status: 'failed', reason: 'insufficient balance' },
+  { status: 'pending' },
+];
+for (const p of payments) console.log(message(p));
+</textarea>
+  <p>Answer: three lines, one per state. In TypeScript, <code>p.amount</code> is allowed only inside the <code>'success'</code> case.</p>
+  <p><b>Example 3 (interview): type a helper that adds up any field.</b> The cart has Pen ₹20 × 3 and Notebook ₹60 × 2.</p>
+  <pre data-snip="typescript">function sumBy&lt;T&gt;(items: T[], pick: (item: T) =&gt; number): number {
+  return items.reduce((sum, item) =&gt; sum + pick(item), 0);
+}
+const cart = [
+  { name: 'Pen', price: 20, qty: 3 },
+  { name: 'Notebook', price: 60, qty: 2 },
+];
+sumBy(cart, i =&gt; i.price * i.qty);   // 60 + 120 = 180
+sumBy(cart, i =&gt; i.qty);             // 3 + 2 = 5
+// sumBy(cart, i =&gt; i.name);
+//   error: Type 'string' is not assignable to type 'number'.</pre>
+  <p>Answer: ₹180 and 5 items. <code>T</code> becomes the cart item type, so <code>i.name</code> is caught as text, not a number.</p>
+</section>
+
+<section class="part">
   <h3>Getting started</h3>
-  <p>TypeScript is free and installs per project with npm. In a React project made with a modern starter such as Vite, choosing the TypeScript template sets this up for you.</p>
+  <p>TypeScript is free and installs per project with npm. In a Vite React project, the TypeScript template sets it up for you.</p>
   <pre data-snip="bash">npm install --save-dev typescript
 npx tsc --init        # creates tsconfig.json; keep "strict": true
 npx tsc               # checks every .ts file and writes the .js files</pre>
-  <p>Some tools, such as Vite and recent versions of Node, can run <code>.ts</code> files by simply removing the types, without checking them. The checking then happens in your editor and in a separate <code>tsc</code> step, often run in <b>CI</b> (continuous integration: the automatic checks that run on every push).</p>
+  <p>Some tools, such as Vite and recent Node versions, run <code>.ts</code> files by just removing the types. The real check is then <code>tsc</code>, often run in <b>CI</b> (automatic checks on every push).</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Why use TypeScript?"</b> It catches type mistakes before the code runs, gives accurate autocomplete, and makes large refactors safer. Then add the honest limit: types are erased, so outside data still needs runtime checks.</li>
-    <li><b>"interface versus type?"</b> Both describe objects; interfaces extend and merge; type aliases also handle unions and tuples. Pick one style per codebase.</li>
-    <li><b>"any versus unknown?"</b> any switches checking off; unknown forces you to narrow first. Use unknown for JSON and other outside data.</li>
-    <li><b>"What are generics?"</b> Type parameters that keep the link between input and output types. Write <code>first&lt;T&gt;</code> or an <code>ApiResponse&lt;T&gt;</code> on the spot, and compare them with Java's <code>List&lt;T&gt;</code>.</li>
+    <li><b>"Why TypeScript?"</b> Mistakes caught before running, good autocomplete, safer refactors. Add the limit: types are erased, so outside data still needs runtime checks.</li>
+    <li><b>"interface or type?"</b> Both describe objects; interfaces extend and merge; types also name unions and tuples.</li>
+    <li><b>"any or unknown?"</b> any switches checking off; unknown makes you narrow first. Use unknown for JSON.</li>
+    <li><b>"What are generics?"</b> Type parameters that link input and output types. Write <code>first&lt;T&gt;</code> on the spot; compare with Java's <code>List&lt;T&gt;</code>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>any everywhere.</b> Each <code>any</code> switches checking off, and it spreads to everything it touches. Use <code>unknown</code> and narrow.</li>
-    <li><b>as to silence an error.</b> <code>as User</code> hides the warning without fixing anything. Fix the type, or check the value.</li>
-    <li><b>Trusting API types.</b> An interface does not validate the JSON. Check outside data at runtime.</li>
-    <li><b>Strict mode off.</b> Without it, <code>null</code> slips in everywhere and much of the benefit is lost.</li>
-    <li><b>The ! shortcut.</b> <code>user!.name</code> tells the checker "this is never null". If you are wrong, it crashes just like plain JavaScript.</li>
-    <li><b>Capital-letter types.</b> Write <code>string</code> and <code>number</code>, not <code>String</code> and <code>Number</code>, which mean wrapper objects.</li>
+    <li><b>any everywhere.</b> Each <code>any</code> switches checking off, and it spreads. Use <code>unknown</code> and narrow.</li>
+    <li><b>as to silence an error.</b> <code>as User</code> hides the warning but fixes nothing.</li>
+    <li><b>Trusting API types.</b> An interface does not check the JSON. Check outside data at runtime.</li>
+    <li><b>Strict mode off.</b> Then <code>null</code> slips in everywhere.</li>
+    <li><b>The ! shortcut.</b> <code>user!.name</code> says "never null". If wrong, it crashes like plain JavaScript.</li>
+    <li><b>Capital-letter types.</b> Write <code>string</code>, not <code>String</code> (a wrapper object).</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Types are checked before the run and gone during it. Narrow, do not cast."</div>
 </section>

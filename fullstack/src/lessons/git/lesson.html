@@ -1,12 +1,17 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>Git</b> keeps the history of your project as a chain of saved snapshots called <b>commits</b>. <b>Branches</b> let you try new work on the side, and a <b>merge</b> brings it back. <b>GitHub</b> is a website that stores a shared copy so a team can work together.</p>
+  <p class="lede"><b>Git</b> saves your project as a chain of snapshots called <b>commits</b>. <b>Branches</b> let you try new work on the side, and a <b>merge</b> brings it back. <b>GitHub</b> keeps a shared copy for the team.</p>
+  <div class="desi"><b>Hinglish mein</b> Git ek save button jaisa hai jo har save yaad rakhta hai. Har save ek commit hai. Naya kaam branch pe karo, phir merge karke main mein le aao. GitHub pe poori team ki shared copy rehti hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of save points in a video game. Before a hard level you save; if things go wrong, you go back. Git does this for a folder of code, and remembers every save point, who made it and why.</p>
-  <p>Saving takes two moves. First you choose which changes go into the next save, like packing items into a box: that is <code>git add</code>, and the box is the <b>staging area</b>. Then you seal the box and write a label on it: that is <code>git commit</code>. Sealed boxes are kept in the <b>repository</b>, and <code>git push</code> sends them to GitHub.</p>
+  <p>Think of save points in a video game. Before a hard level you save; if things go wrong, you go back. Git does this for a folder of code.</p>
+  <ol>
+    <li><code>git add</code>: pack the chosen changes into a box, the <b>staging area</b>.</li>
+    <li><code>git commit</code>: seal the box and label it. Sealed boxes live in the <b>repository</b>.</li>
+    <li><code>git push</code>: send the boxes to GitHub.</li>
+  </ol>
   <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Changes move from the working folder to the staging area with git add, and from the staging area into the repository with git commit. git push sends commits from the repository to GitHub, and git pull brings commits back.">
     <rect class="d-box" x="10" y="40" width="130" height="64" rx="8"/>
     <text class="d-text" x="75" y="68" text-anchor="middle">Working folder</text>
@@ -37,7 +42,7 @@
 
 <section class="part">
   <h3>A small example: two commits for a profile page</h3>
-  <p>Once per computer, tell Git your name and email. They are written into every commit you make.</p>
+  <p>Once per computer, tell Git your name and email. They go into every commit you make.</p>
   <pre data-snip="bash" data-name="one-time setup">git config --global user.name "Asha Rao"
 git config --global user.email "asha@example.com"
 git config --global init.defaultBranch main</pre>
@@ -58,7 +63,11 @@ git add index.html
 git commit -m "Add profile page"
 # [main (root-commit) 3f9a2c1] Add profile page
 #  1 file changed, 12 insertions(+)</pre>
-  <p><code>git init</code> created a hidden <code>.git</code> folder: that is the repository. <code>git status</code> tells you what Git sees; "untracked" means Git has never saved this file. After <code>add</code> and <code>commit</code>, the snapshot is saved with the short ID <code>3f9a2c1</code>.</p>
+  <ul>
+    <li><code>git init</code> made a hidden <code>.git</code> folder. That folder is the repository.</li>
+    <li><code>git status</code> shows what Git sees. <b>Untracked</b> means Git has never saved this file.</li>
+    <li>After <code>add</code> and <code>commit</code>, the snapshot is saved with the short ID <code>3f9a2c1</code>.</li>
+  </ul>
   <p>Next, change the heading and look at the difference before saving.</p>
   <pre data-snip="bash" data-name="second commit">git diff
 # -  &lt;h1&gt;Hello&lt;/h1&gt;
@@ -70,35 +79,59 @@ git commit -m "Add my name to the heading"
 git log --oneline
 # 8b1e4d7 (HEAD -&gt; main) Add my name to the heading
 # 3f9a2c1 Add profile page</pre>
-  <p><code>git diff</code> shows lines removed (<code>-</code>) and added (<code>+</code>). <code>git add .</code> stages every change in the folder. <code>git log --oneline</code> lists commits newest first, one per line.</p>
+  <ul>
+    <li><code>git diff</code> shows lines removed (<code>-</code>) and added (<code>+</code>).</li>
+    <li><code>git add .</code> stages every change in the folder.</li>
+    <li><code>git log --oneline</code> lists commits, newest first, one per line.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work on a bill-splitting app. At 6 pm on a Friday, it shows ₹0 as everyone's share.</p>
+  <ol class="steps">
+    <li><code>git log --oneline</code> shows 4 commits from today. One says <code>Round shares to whole rupees</code>.</li>
+    <li><code>git show 8c2d1e9</code> shows the one line it changed in the share formula: the bug.</li>
+    <li><code>git revert 8c2d1e9</code> makes a new commit that undoes it.</li>
+    <li>By 6:15, a ₹1,200 dinner for 4 people shows ₹300 each again.</li>
+  </ol>
+  <p><b>The lesson.</b> Small commits with clear messages make a bad change easy to find and safe to undo.</p>
 </section>
 
 <section class="part">
   <h3>What a commit really is</h3>
-  <p>A commit stores four things: a <b>snapshot</b> of all tracked files, the <b>author</b> and time, your <b>message</b>, and a pointer to its <b>parent</b>, the commit just before it. Following parents backwards gives the whole history.</p>
-  <p>Each commit gets an ID called a <b>hash</b>: 40 hexadecimal characters computed from its contents, such as <code>3f9a2c1e07…</code>. Change anything and the hash changes, which is how Git notices tampering. The first 7 characters are usually enough to name a commit.</p>
+  <p>A commit stores four things:</p>
+  <ul>
+    <li>a <b>snapshot</b> of all tracked files,</li>
+    <li>the <b>author</b> and time,</li>
+    <li>your <b>message</b>,</li>
+    <li>a pointer to its <b>parent</b>, the commit just before it. Following parents backwards gives the whole history.</li>
+  </ul>
+  <p>Each commit has an ID called a <b>hash</b>: 40 hexadecimal characters worked out from its contents, such as <code>3f9a2c1e07…</code>. Change anything and the hash changes. The first 7 characters are usually enough.</p>
 </section>
 
 <section class="part">
   <h3>Branches and HEAD</h3>
-  <p>A <b>branch</b> is just a movable label that points at one commit. When you commit, the label of the branch you are on moves forward to the new commit. <b>HEAD</b> is Git's word for "where you are now": it points at your current branch.</p>
+  <p>A <b>branch</b> is just a movable label that points at one commit. When you commit, your branch's label moves forward to the new commit.</p>
+  <p><b>HEAD</b> means "where you are now". It points at your current branch.</p>
   <pre data-snip="bash" data-name="branches">git switch -c contact-form   # create a branch here and move onto it
 git branch                   # list branches; * marks the current one
 git switch main              # move back to main
 # older tutorials write: git checkout -b contact-form   and   git checkout main</pre>
-  <p>Creating a branch copies nothing, so it is instant. Teams keep <code>main</code> working at all times and do each feature or fix on its own branch.</p>
+  <p>A new branch copies nothing, so it is instant. Teams keep <code>main</code> working and do each feature or fix on its own branch.</p>
+  <div class="desi"><b>Hinglish mein</b> Branch koi copy nahi hai, bas ek label hai jo ek commit pe laga hai. Naya commit karo toh label aage khisak jaata hai. HEAD batata hai ki aap abhi kis branch pe ho.</div>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player draws the commit graph as you type commands. The sample makes two commits on <code>main</code>, starts a <code>contact-form</code> branch, makes commits on both, then merges. Try removing the line <code>git commit -m "Fix typo in heading"</code>: the merge becomes a fast-forward.</p>
+  <p>The player draws the commit graph as you type commands. The sample makes commits on <code>main</code> and on a <code>contact-form</code> branch, then merges. Remove the line <code>git commit -m "Fix typo in heading"</code>: the merge becomes a fast-forward.</p>
   <div data-tracer="git"></div>
 </section>
 
 <section class="part">
   <h3>Merging: two kinds</h3>
   <ul>
-    <li><b>Fast-forward.</b> If <code>main</code> has not moved since the branch split off, Git just slides the <code>main</code> label forward to the branch's last commit. No new commit is made.</li>
+    <li><b>Fast-forward.</b> If <code>main</code> has not moved since the branch split off, Git just slides the <code>main</code> label forward. No new commit is made.</li>
     <li><b>Merge commit.</b> If both sides have new commits, Git makes a new commit with <b>two parents</b>, one from each side. Its snapshot combines both sets of changes.</li>
   </ul>
   <pre data-snip="bash" data-name="merge">git switch main
@@ -108,17 +141,19 @@ git merge contact-form
 
 <section class="part">
   <h3>Merge conflicts</h3>
-  <p>Git combines changes line by line. If both branches changed <b>the same lines</b> of a file, Git cannot know which version you want. It stops and marks the spot. This is a <b>merge conflict</b>, and it is normal, not an error.</p>
+  <p>Git combines changes line by line. If both branches changed <b>the same lines</b>, Git cannot choose for you. It stops and marks the spot.</p>
+  <p>This is a <b>merge conflict</b>. It is normal, not an error.</p>
   <pre data-snip="xml" data-name="index.html during a conflict">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
 &lt;h1&gt;Hello, I am Asha&lt;/h1&gt;
 =======
 &lt;h1&gt;Hi, I am Asha Rao&lt;/h1&gt;
 &gt;&gt;&gt;&gt;&gt;&gt;&gt; contact-form</pre>
   <ol class="steps">
-    <li>The part between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> and <code>=======</code> is your current branch's version. The part after it, up to <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>, is the other branch's version.</li>
-    <li>Edit the file to the text you really want (one version, the other, or a mix) and delete all three marker lines. VS Code shows buttons such as "Accept Both Changes" to help.</li>
-    <li>Run <code>git add index.html</code> to say "this conflict is fixed", then <code>git commit</code> to finish the merge.</li>
+    <li>Between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> and <code>=======</code> is your current branch's version. After it, up to <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>, is the other branch's version.</li>
+    <li>Edit the file to the text you want (one side, the other, or a mix). Delete all three marker lines. VS Code has buttons such as "Accept Both Changes".</li>
+    <li>Run <code>git add index.html</code> to say "fixed", then <code>git commit</code> to finish the merge.</li>
   </ol>
+  <div class="desi"><b>Hinglish mein</b> Conflict tab aata hai jab dono branches ne same line badli ho. Git khud decide nahi karta, aapse poochta hai. Sahi text rakho, teeno marker lines hatao, phir git add aur git commit.</div>
 </section>
 
 <section class="part">
@@ -131,24 +166,24 @@ git merge contact-form
     <tr><td><code>git fetch</code></td><td>download new commits from the remote, but do not change your files</td></tr>
     <tr><td><code>git pull</code></td><td><code>git fetch</code> and then merge them into your current branch</td></tr>
   </table>
-  <p>The first push of a new branch is <code>git push -u origin contact-form</code>; the <code>-u</code> remembers the link, so later a plain <code>git push</code> is enough.</p>
+  <p>The first push of a new branch is <code>git push -u origin contact-form</code>. The <code>-u</code> remembers the link, so later a plain <code>git push</code> is enough.</p>
 </section>
 
 <section class="part">
   <h3>Pull requests</h3>
-  <p>A <b>pull request</b> (PR) is a GitHub page that says "please merge my branch into main". It is not a Git command; it is how teams review work before it reaches <code>main</code>.</p>
+  <p>A <b>pull request</b> (PR) is a GitHub page that says "please merge my branch into main". Teams review work there.</p>
   <ol class="steps">
     <li>Push your branch: <code>git push -u origin contact-form</code>.</li>
-    <li>On GitHub, open a pull request from <code>contact-form</code> into <code>main</code>. Describe what changed and why.</li>
-    <li>Teammates read the changes and leave comments. Automated checks (tests, a build) often run too.</li>
-    <li>To answer a comment, just commit and push again on the same branch; the pull request updates itself.</li>
-    <li>When it is approved, someone presses Merge. Then run <code>git switch main</code> and <code>git pull</code> to get the result.</li>
+    <li>On GitHub, open a pull request from <code>contact-form</code> into <code>main</code>. Say what changed and why.</li>
+    <li>Teammates comment, and automated checks (tests, a build) often run.</li>
+    <li>To answer a comment, push more commits to the same branch.</li>
+    <li>When approved, someone presses Merge. Then run <code>git switch main</code> and <code>git pull</code>.</li>
   </ol>
 </section>
 
 <section class="part">
   <h3>.gitignore: what never goes into Git</h3>
-  <p>A file named <code>.gitignore</code> in the project folder lists files Git should not track: things that are generated, huge, personal or secret.</p>
+  <p>A file named <code>.gitignore</code> lists files Git should not track: generated, huge, personal or secret ones.</p>
   <pre data-snip="bash" data-name=".gitignore"># libraries that npm can download again
 node_modules/
 
@@ -163,7 +198,38 @@ dist/
 # editor and system files
 .idea/
 .DS_Store</pre>
-  <p>If a file was committed before you added it here, Git keeps tracking it. Stop tracking it with <code>git rm --cached .env</code>, then commit. A password that was ever pushed should be treated as leaked and changed.</p>
+  <p>A file committed before you listed it stays tracked. Stop that with <code>git rm --cached .env</code>, then commit. Treat any password that was ever pushed as leaked, and change it.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: what goes into the commit?</b> You edit 3 files, then run <code>git add form.html style.css</code> and <code>git commit -m "Add fest form"</code>.</p>
+  <table class="mini">
+    <tr><th>File</th><th>Edited</th><th>Staged</th><th>In the commit</th></tr>
+    <tr><td><code>form.html</code></td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><td><code>style.css</code></td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><td><code>notes.txt</code></td><td>yes</td><td>no</td><td>no</td></tr>
+  </table>
+  <p><b>Answer:</b> 2 files go in. <code>notes.txt</code> stays a change in your folder until you add it.</p>
+
+  <p><b>Example 2: fast-forward or merge commit?</b> <code>main</code> has commits A and B. You branch off at B and make C and D. Meanwhile a teammate adds E to <code>main</code>.</p>
+  <div class="formula">A---B---E-------M   main
+     \         /
+      C-------D     results</div>
+  <p><b>Answer:</b> both sides moved, so Git makes merge commit M with two parents, E and D. Without E, <code>main</code> would just fast-forward to D.</p>
+
+  <p><b>Example 3: fix a real conflict (interview style).</b> The fest page has the conflict below. The organisers want ₹200, and ₹150 for students.</p>
+  <pre data-snip="xml" data-name="index.html">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+&lt;p&gt;Entry fee: ₹200&lt;/p&gt;
+=======
+&lt;p&gt;Entry fee: ₹150 for students&lt;/p&gt;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; student-discount</pre>
+  <ol class="steps">
+    <li>Keep a mix: <code>&lt;p&gt;Entry fee: ₹200 (₹150 for students)&lt;/p&gt;</code>.</li>
+    <li>Delete the three marker lines.</li>
+    <li>Run <code>git add index.html</code>, then <code>git commit</code>.</li>
+  </ol>
+  <p><b>Answer:</b> you fix a conflict, not Git. Then open the page to check it.</p>
 </section>
 
 <section class="part">
@@ -190,40 +256,45 @@ git push -u origin fix-footer-link
 
 <section class="part">
   <h3>Good commit messages</h3>
-  <p>A good message lets a teammate (or you, six months later) understand the change without opening it. Common habits: a short summary line of about 50 characters, written as a command ("Add", "Fix", "Remove"), and, when it helps, a blank line followed by a few lines explaining <b>why</b>.</p>
+  <p>A good message explains the change without opening it.</p>
+  <ul>
+    <li>A short summary line, about 50 characters.</li>
+    <li>Written as a command: "Add", "Fix", "Remove".</li>
+    <li>When it helps, a blank line, then a few lines on <b>why</b>.</li>
+  </ul>
   <table class="mini">
     <tr><th>Weak</th><th>Better</th></tr>
     <tr><td><code>changes</code></td><td><code>Add email check to contact form</code></td></tr>
     <tr><td><code>fixed bug</code></td><td><code>Fix total when cart is empty</code></td></tr>
     <tr><td><code>final final 2</code></td><td><code>Remove unused images from home page</code></td></tr>
   </table>
-  <p>Keep each commit to one idea. Small commits are easier to review, and easier to undo.</p>
+  <p>Keep each commit to one idea. Small commits are easier to review and to undo.</p>
 </section>
 
 <section class="part">
   <h3>A first look: rebase</h3>
-  <div class="callout tip"><b>Another way to combine work</b> <code>git rebase main</code>, run on your branch, takes your branch's commits and replays them one by one on top of the latest <code>main</code>, as if you had started from there. The history becomes one straight line with no merge commit. The replayed commits are new commits with new IDs, so the usual rule is: rebase only your own branch that nobody else has pulled. Many teams also "squash" a pull request into one commit when merging it.</div>
+  <div class="callout tip"><b>Another way to combine work</b> <code>git rebase main</code>, run on your branch, replays your commits on top of the latest <code>main</code>. History becomes one straight line. The replayed commits get new IDs, so rebase only your own branch that nobody else has pulled.</div>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"What is the staging area?"</b> The place where you prepare the next commit with <code>git add</code>, so one commit can hold exactly the changes that belong together.</li>
-    <li><b>"git fetch versus git pull?"</b> Fetch downloads new commits but leaves your files alone. Pull is fetch followed by a merge into your current branch.</li>
-    <li><b>"merge versus rebase?"</b> Merge keeps the real history and adds a merge commit with two parents. Rebase rewrites your commits on top of the other branch for a straight line; do not rebase commits others already have.</li>
-    <li><b>"How do you fix a merge conflict?"</b> Open the file, choose the right text between the markers, delete the markers, <code>git add</code>, <code>git commit</code>. Then run the app or tests to check the result.</li>
+    <li><b>"What is the staging area?"</b> Where you prepare the next commit with <code>git add</code>, so one commit holds exactly the changes that belong together.</li>
+    <li><b>"git fetch versus git pull?"</b> Fetch downloads new commits but leaves your files alone. Pull is fetch plus a merge into your current branch.</li>
+    <li><b>"merge versus rebase?"</b> Merge keeps the real history and adds a merge commit with two parents. Rebase rewrites your commits on top for a straight line; never rebase commits others already have.</li>
+    <li><b>"How do you fix a merge conflict?"</b> See Example 3; then run the app or tests.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Committing secrets.</b> A <code>.env</code> file with passwords pushed to a public repository is often found by automated scanners soon after. Add it to <code>.gitignore</code> before the first commit.</li>
-    <li><b>Committing <code>node_modules</code> or <code>target</code>.</b> They are huge and can be rebuilt from <code>package.json</code> or <code>pom.xml</code>.</li>
-    <li><b>Working directly on main.</b> Make a branch for each task, even when you work alone; it is good practice for team work.</li>
+    <li><b>Committing secrets.</b> A pushed <code>.env</code> file is often found by scanners. List it in <code>.gitignore</code> before the first commit.</li>
+    <li><b>Committing <code>node_modules</code> or <code>target</code>.</b> They are huge and can be rebuilt.</li>
+    <li><b>Working directly on main.</b> Make a branch for each task, even alone.</li>
     <li><b>One giant commit called "changes".</b> Commit small steps with clear messages.</li>
-    <li><b>Starting work without pulling.</b> Run <code>git pull</code> on main first, or you build on old code and get more conflicts later.</li>
-    <li><b>Force-pushing a shared branch.</b> <code>git push --force</code> can throw away teammates' commits. Avoid it on any branch others use.</li>
+    <li><b>Starting without pulling.</b> Run <code>git pull</code> first, or you build on old code.</li>
+    <li><b>Force-pushing a shared branch.</b> <code>git push --force</code> can throw away teammates' commits.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Add packs the box, commit seals it, push ships it. A branch is only a label."</div>
 </section>

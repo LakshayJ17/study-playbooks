@@ -1,11 +1,12 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>HTTP</b> is the request-and-response language that browsers, apps and servers speak. <b>REST</b> is a way of designing an API on top of it: name your data as <b>resources</b> with URLs, and use the HTTP method to say what to do with them.</p>
+  <p class="lede"><b>HTTP</b> is the request-and-response language of browsers, apps and servers. <b>REST</b> is a way to design an API on it: each thing gets a URL (a <b>resource</b>), and the HTTP method says what to do.</p>
+  <div class="desi"><b>Hinglish mein</b> App server ko ek request bhejta hai: kya karna hai (method), kis cheez pe (URL), aur data (body). Server response mein status code bhejta hai: 201 matlab ban gaya, 404 matlab mila hi nahi. REST bas yeh naming ka saaf tareeka hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of the order counter at a railway canteen. You hand over a slip. The slip says what you want to do (order, change, cancel), which item, a few notes (no onion, pay by UPI), and maybe the details. The counter hands back a token with a stamp: "ready", "out of stock", "come back later".</p>
+  <p>Think of the order counter at a railway canteen. Your slip says what to do (order, cancel), which item, and notes (no onion, pay by UPI). You get back a token with a stamp: "ready" or "out of stock".</p>
   <svg viewBox="0 0 600 200" width="100%" role="img" aria-label="The client sends a request with a method, a path, headers and a body. The server sends back a response with a status code, headers and a body.">
     <rect class="d-box" x="20" y="20" width="130" height="160" rx="10"/>
     <text class="d-text" x="85" y="95" text-anchor="middle">Client</text>
@@ -20,7 +21,7 @@
     <text class="d-text" x="300" y="120" text-anchor="middle">response</text>
     <text class="d-muted" x="300" y="158" text-anchor="middle">status code · headers · body</text>
   </svg>
-  <p>The slip is the <b>request</b> and the stamped token is the <b>response</b>. Every web page, app screen and API call you will build is made of these two messages.</p>
+  <p>The slip is the <b>request</b>; the stamped token is the <b>response</b>. Every API call you build is these two messages.</p>
 </section>
 
 <section class="part">
@@ -33,8 +34,8 @@ Authorization: Bearer eyJhbGciOi...
 
 {"title": "Wings of Fire", "price": 299}</div>
   <ul>
-    <li><b>Line 1</b> is the request line: the <b>method</b> <code>POST</code> (create something), the <b>path</b> <code>/api/books</code> (where), and the protocol version.</li>
-    <li><b>Lines 2 to 4</b> are <b>headers</b>: <code>name: value</code> notes about the request. Here: which site, that the body is JSON, and who is asking (a login token, see <a href="#lesson-auth">Login and Security</a>).</li>
+    <li><b>Line 1</b>: the <b>method</b> <code>POST</code> (create), the <b>path</b> <code>/api/books</code> (where), and the protocol version.</li>
+    <li><b>Lines 2 to 4</b> are <b>headers</b>, <code>name: value</code> notes: which site, that the body is JSON, and who is asking (a login token, see <a href="#lesson-auth">Login and Security</a>).</li>
     <li>An empty line, then the <b>body</b>: the data itself.</li>
   </ul>
   <p>The server answers:</p>
@@ -43,7 +44,25 @@ Content-Type: application/json
 Location: /api/books/3
 
 {"id": 3, "title": "Wings of Fire", "price": 299}</div>
-  <p>The <b>status code</b> <code>201</code> means "created". The <code>Location</code> header says where the new book lives, and the body returns it with the id the server gave it. Read it once more slowly: a method, a path, headers and a body go in; a status, headers and a body come out.</p>
+  <ul>
+    <li>The <b>status code</b> <code>201</code> means "created".</li>
+    <li><code>Location</code> says where the new book lives.</li>
+    <li>The body returns the book with its new id, 3.</li>
+  </ul>
+  <p>In short: method, path, headers and body go in; status, headers and body come out.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You build the API for a college fest registration form. On day one, 800 students sign up, and the inbox fills with "Server error" complaints.</p>
+  <ol class="steps">
+    <li>The logs show 120 of the errors are students who had already registered with the same email.</li>
+    <li>The API answers them with <code>500</code>, so the form can only say "Server error, try again". Students retry 3 or 4 times.</li>
+    <li>You change it: a repeated email gets <code>409 Conflict</code>; a 9-digit phone number gets <code>422</code> with the field name.</li>
+    <li>The form now shows "This email is already registered" next to the right box.</li>
+    <li>Retries stop, and your alerts show only real server bugs.</li>
+  </ol>
+  <p><b>The lesson.</b> The status code tells the client what to do next, so pick it with care.</p>
 </section>
 
 <section class="part">
@@ -56,12 +75,12 @@ Location: /api/books/3
     <tr><td><code>PATCH</code></td><td>change some fields</td><td>yes</td><td><code>PATCH /books/3</code> with <code>{"price": 249}</code></td></tr>
     <tr><td><code>DELETE</code></td><td>remove</td><td>usually no</td><td><code>DELETE /books/3</code></td></tr>
   </table>
-  <p>Two more you will see: <code>HEAD</code> is a GET that returns only the headers, and <code>OPTIONS</code> asks what is allowed. Browsers send OPTIONS by themselves before some cross-site requests (the CORS "preflight", see <a href="#lesson-web-security">Web Security Basics</a>).</p>
+  <p>Two more: <code>HEAD</code> is a GET with headers only, and <code>OPTIONS</code> asks what is allowed. Browsers send OPTIONS before some cross-site requests (the CORS "preflight", see <a href="#lesson-web-security">Web Security Basics</a>).</p>
 </section>
 
 <section class="part">
   <h3>Status codes</h3>
-  <p>The first digit tells you the family: <b>2xx</b> success, <b>3xx</b> go somewhere else, <b>4xx</b> the client made a mistake, <b>5xx</b> the server has a problem. These are the ones interviews and real APIs use most:</p>
+  <p>The first digit gives the family: <b>2xx</b> success, <b>3xx</b> go elsewhere, <b>4xx</b> client mistake, <b>5xx</b> server problem. These come up most:</p>
   <table class="mini">
     <tr><th>Code</th><th>Name</th><th>Meaning</th><th>Example</th></tr>
     <tr><td>200</td><td>OK</td><td>worked; here is the result</td><td><code>GET /books/3</code></td></tr>
@@ -79,7 +98,13 @@ Location: /api/books/3
     <tr><td>500</td><td>Internal Server Error</td><td>a bug or crash on the server</td><td>an unhandled exception</td></tr>
     <tr><td>503</td><td>Service Unavailable</td><td>overloaded or down for maintenance; try later</td><td>a deploy in progress</td></tr>
   </table>
-  <p>Two pairs need care. <b>401 vs 403</b>: 401 is about identity (log in first), 403 is about permission. <b>400 vs 422</b>: 400 for a request the server cannot even read, 422 for one it can read but must refuse. Many APIs use 400 for both; being consistent matters more than the exact choice. (422 was once called "Unprocessable Entity", and Node.js still prints that older name.)</p>
+  <p>Two pairs need care:</p>
+  <ul>
+    <li><b>401 vs 403</b>: 401 is about identity (log in first); 403 is about permission.</li>
+    <li><b>400 vs 422</b>: 400 when the server cannot even read the request; 422 when it can read it but must refuse. Many APIs use 400 for both; be consistent.</li>
+  </ul>
+  <p>422 was once named "Unprocessable Entity", and Node.js still prints that name.</p>
+  <div class="desi"><b>Hinglish mein</b> 401 matlab "aap kaun ho? pehle login karo." 403 matlab "pehchaan liya, par aapko permission nahi hai." 404 matlab woh cheez hai hi nahi. 4xx mein galti client ki, 5xx mein galti server ki.</div>
 </section>
 
 <section class="part">
@@ -96,12 +121,12 @@ Location: /api/books/3
     <tr><td><code>Retry-After</code></td><td>response</td><td>how many seconds to wait (429, 503)</td></tr>
     <tr><td><code>Idempotency-Key</code></td><td>request</td><td>a unique id for one operation, so a retry is not done twice (see below)</td></tr>
   </table>
-  <div class="callout note"><b>A first look: caching</b> The fastest request is the one you never send. With <code>Cache-Control: max-age=60</code> the browser reuses a response for 60 seconds without asking. After that it can ask "has it changed?" by sending the old <code>ETag</code> in <code>If-None-Match</code>; if nothing changed, the server replies <b>304</b> with no body, which saves bandwidth. Lab 01 in <a href="#lesson-how-the-web-works">How the Web Works</a> shows this exchange, and <a href="#lesson-caching-deep">Caching in Depth</a> goes much further.</div>
+  <div class="callout note"><b>A first look: caching</b> With <code>Cache-Control: max-age=60</code> the browser reuses a response for 60 seconds without asking. Then it sends the old <code>ETag</code> in <code>If-None-Match</code>; if nothing changed, the server replies <b>304</b> with no body. Lab 01 in <a href="#lesson-how-the-web-works">How the Web Works</a> shows this; <a href="#lesson-caching-deep">Caching in Depth</a> goes further.</div>
 </section>
 
 <section class="part">
   <h3>REST: naming your resources</h3>
-  <p>A <b>resource</b> is a thing your API manages: a book, an order, a user. In REST each resource has a URL, and the method says the action. So URLs are <b>nouns</b>, usually plural, and the verbs are GET, POST, PUT, PATCH and DELETE.</p>
+  <p>A <b>resource</b> is a thing your API manages: a book, an order, a user. Each has a URL, and the method says the action. So URLs are plural <b>nouns</b>, and the methods are the verbs.</p>
   <table class="mini">
     <tr><th>Instead of</th><th>Write</th><th>Why</th></tr>
     <tr><td><code>GET /getAllBooks</code></td><td><code>GET /books</code></td><td>the method already says "get"</td></tr>
@@ -110,9 +135,9 @@ Location: /api/books/3
     <tr><td><code>GET /orders?userId=7</code> (fine too)</td><td><code>GET /users/7/orders</code></td><td>nesting shows "orders belonging to user 7"</td></tr>
     <tr><td><code>GET /books/cheap</code></td><td><code>GET /books?maxPrice=200&amp;sort=-price</code></td><td>filters and sorting are query parameters</td></tr>
   </table>
-  <p>Some actions are not simple create, read, update or delete. Cancelling an order is a common example. A small action resource such as <code>POST /orders/42/cancel</code> is widely accepted; just keep such actions few and consistent.</p>
-  <p>One more REST idea: <b>stateless</b>. Each request carries everything the server needs, such as the token in <code>Authorization</code>. The server does not rely on remembering the previous request, so any server in a group can answer any request.</p>
-  <p>The playground is a tiny REST API written as a plain function (no network), so you can try it on a phone. Read the calls at the bottom, run it, then try adding a <code>PATCH</code> branch that changes only the price.</p>
+  <p>Some actions, like cancelling an order, are not plain create, read, update or delete. <code>POST /orders/42/cancel</code> is widely accepted; keep such actions few.</p>
+  <p>REST is also <b>stateless</b>: each request carries everything the server needs, such as the token. So any server in a group can answer any request.</p>
+  <p>The playground is a tiny REST API as a plain function (no network). Run it, then try adding a <code>PATCH</code> branch that changes only the price.</p>
   <textarea data-play="js" data-name="Try it: a REST API as a plain function">
 // A tiny REST "server": (method, path, body) -> [status, body]
 const books = new Map([[1, { id: 1, title: "Wings of Fire", price: 299 }]]);
@@ -159,7 +184,7 @@ call("GET", "/authors");
 
 <section class="part">
   <h3>Safe and idempotent methods</h3>
-  <p>A method is <b>safe</b> if it only reads: it changes nothing on the server. A method is <b>idempotent</b> if doing it twice leaves the server in the same state as doing it once. The response may differ; the state does not.</p>
+  <p>A method is <b>safe</b> if it only reads and changes nothing. It is <b>idempotent</b> if doing it twice leaves the server in the same state as doing it once. The response may differ; the state does not.</p>
   <table class="mini">
     <tr><th>Method</th><th>Safe</th><th>Idempotent</th><th>Why</th></tr>
     <tr><td><code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code></td><td>yes</td><td>yes</td><td>they only read</td></tr>
@@ -168,11 +193,23 @@ call("GET", "/authors");
     <tr><td><code>POST</code></td><td>no</td><td>no</td><td>"create a book", twice, makes two books</td></tr>
     <tr><td><code>PATCH</code></td><td>no</td><td>not guaranteed</td><td><code>{"price": 249}</code> is; "add 1 to stock" is not</td></tr>
   </table>
-  <p>Why care? Networks fail. A phone sends a request, the server does the work, and then the reply is lost in a tunnel. The app cannot tell "it failed" from "it worked but I did not hear". Retrying a GET, PUT or DELETE is harmless. Retrying a POST that places an order or charges money can do it twice.</p>
-  <p>The usual fix is an <b>Idempotency-Key</b> header. The client makes one unique id (often a <b>UUID</b>, a long random id that will not repeat) for each operation the user intends, and sends the same id on every retry. The server saves the response under that key; when the key comes again, it returns the saved response instead of doing the work again. Payment APIs work this way, and the IETF (the group that writes internet standards) is standardising the header.</p>
-  <p>The player follows four payment requests. The first reply is lost, so the app retries. Watch the store on the server and the money charged.</p>
+  <p>Why care? Networks fail:</p>
+  <ol class="steps">
+    <li>A phone sends a request, and the server does the work.</li>
+    <li>The reply is lost in a tunnel. The app cannot tell "failed" from "worked, but I did not hear".</li>
+    <li>Retrying GET, PUT or DELETE is harmless. Retrying a POST that charges money can charge twice.</li>
+  </ol>
+  <p>The usual fix is an <b>Idempotency-Key</b> header:</p>
+  <ol class="steps">
+    <li>The client makes one unique id per intended operation, often a <b>UUID</b> (a long random id).</li>
+    <li>It sends the same id on every retry.</li>
+    <li>The server saves the response under that key. When the key comes again, it returns the saved response and does not repeat the work.</li>
+  </ol>
+  <p>Payment APIs work this way, and the IETF (the group that writes internet standards) is standardising the header.</p>
+  <div class="desi"><b>Hinglish mein</b> Idempotent matlab ek baar karo ya do baar, server pe result same. DELETE do baar bhejo, book ek hi baar delete hogi. Par POST do baar gaya toh do order ya do payment ho jaayenge. Isliye retry pe same Idempotency-Key bhejte hain.</div>
+  <p>The player follows four payment requests. The first reply is lost, so the app retries. Watch the server's store and the money charged.</p>
   <div data-tracer="http-rest"></div>
-  <p>The fourth request reuses a key with a different amount. A common answer, and the one suggested in the IETF draft for this header, is 422: the client has a bug, and guessing which body it meant would be dangerous.</p>
+  <p>The fourth request reuses a key with a different amount. A common answer, suggested in the IETF draft for this header, is 422: the client has a bug, and guessing is dangerous.</p>
 </section>
 
 <section class="part">
@@ -210,22 +247,27 @@ console.log("offset page 2 (?offset=3):", byOffset(3), "<- post 8 again");
 const cursor = page1[page1.length - 1];
 console.log(`cursor page 2 (?after=${cursor}):`, byCursor(cursor), "<- correct");
   </textarea>
-  <p>A cursor response usually tells the client where to continue, for example <code>{"data": [...], "nextCursor": "eyJpZCI6N30"}</code>. The cursor is often an encoded id or timestamp; clients should treat it as an opaque string and just send it back.</p>
+  <p>A cursor response says where to continue, such as <code>{"data": [...], "nextCursor": "eyJpZCI6N30"}</code>. Clients just send the cursor back unchanged.</p>
 </section>
 
 <section class="part">
   <h3>Versioning</h3>
-  <p>Once apps use your API, changing it can break them, and you cannot update every user's phone. So you keep the old behaviour and offer a new <b>version</b> beside it.</p>
+  <p>Changing a live API can break apps, and you cannot update every user's phone. So you keep the old behaviour and offer a new <b>version</b> beside it.</p>
   <ul>
-    <li><b>In the path</b>: <code>/api/v1/books</code>, <code>/api/v2/books</code>. The most common choice; easy to see, test and route.</li>
-    <li><b>In a header</b>: <code>Accept: application/vnd.shop.v2+json</code>. Cleaner URLs, but harder to try in a browser.</li>
+    <li><b>In the path</b>: <code>/api/v1/books</code>, <code>/api/v2/books</code>. The most common; easy to see and test.</li>
+    <li><b>In a header</b>: <code>Accept: application/vnd.shop.v2+json</code>. Cleaner URLs, harder to try.</li>
   </ul>
-  <p>You do not need a new version for every change. Adding a new optional field is safe, because old clients ignore it. Removing or renaming a field, changing its type, or changing what it means is a <b>breaking change</b> and needs a new version. Announce the end date for the old one and keep it running until clients move.</p>
+  <table class="mini">
+    <tr><th>Change</th><th>New version?</th></tr>
+    <tr><td>add an optional field</td><td>no: old clients ignore it</td></tr>
+    <tr><td>remove or rename a field, change its type or meaning</td><td>yes: a <b>breaking change</b></td></tr>
+  </table>
+  <p>Announce an end date for the old version and keep it running until clients move.</p>
 </section>
 
 <section class="part">
   <h3>One shape for every error</h3>
-  <p>Clients should be able to handle every error the same way. Pick one shape and use it everywhere. A standard one is <b>Problem Details</b> (RFC 9457, which replaced RFC 7807), sent with <code>Content-Type: application/problem+json</code>. Spring Boot 3 and newer support it through the <code>ProblemDetail</code> class.</p>
+  <p>Clients should handle every error the same way, so use one shape everywhere. A standard one is <b>Problem Details</b> (RFC 9457, which replaced RFC 7807), sent as <code>application/problem+json</code>. Spring Boot 3 supports it with <code>ProblemDetail</code>.</p>
   <pre data-snip="json" data-name="422 response body">{
   "type": "https://shop.example.com/problems/validation",
   "title": "Your request has invalid fields",
@@ -237,39 +279,69 @@ console.log(`cursor page 2 (?after=${cursor}):`, byCursor(cursor), "<- correct")
   ]
 }</pre>
   <ul>
-    <li>The status in the HTTP response line must match: never send <code>200 OK</code> with an error inside.</li>
-    <li>Give a short human message and something a program can check (<code>type</code> or a code like <code>OUT_OF_STOCK</code>).</li>
-    <li>List field errors so a form can show each one next to its box.</li>
-    <li>Never include stack traces, SQL or server paths. Log them on the server, perhaps with a request id you also return, so support can find the log line.</li>
+    <li>The status in the response line must match: never <code>200 OK</code> with an error inside.</li>
+    <li>Give a human message and a code a program can check, like <code>OUT_OF_STOCK</code>.</li>
+    <li>List field errors so a form can show each next to its box.</li>
+    <li>Never send stack traces, SQL or server paths. Log them, and return a request id so support can find the log line.</li>
   </ul>
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the status code.</b> A food-delivery API gets these requests.</p>
+  <table class="mini">
+    <tr><th>Request</th><th>Code</th></tr>
+    <tr><td>a new order is placed</td><td>201</td></tr>
+    <tr><td><code>GET /orders/999</code>, and no such order exists</td><td>404</td></tr>
+    <tr><td>no login token at all</td><td>401</td></tr>
+    <tr><td>a delivery partner calls the admin refund API</td><td>403</td></tr>
+    <tr><td>quantity is <code>-2</code></td><td>422</td></tr>
+    <tr><td>300 requests in a minute from one phone</td><td>429</td></tr>
+  </table>
+  <p>Answer: success is 2xx; the client's fault is 4xx; only a server bug is 5xx.</p>
+  <p><b>Example 2: design the URLs for an exam results site.</b></p>
+  <table class="mini">
+    <tr><th>Need</th><th>Request</th></tr>
+    <tr><td>results of roll no. 2101 in semester 5</td><td><code>GET /students/2101/results?semester=5</code></td></tr>
+    <tr><td>publish a new result</td><td><code>POST /results</code> → 201</td></tr>
+    <tr><td>fix one mark in result 77</td><td><code>PATCH /results/77</code> with <code>{"marks": 68}</code></td></tr>
+    <tr><td>remove a wrong entry</td><td><code>DELETE /results/77</code> → 204</td></tr>
+  </table>
+  <p>Answer: nouns in the path, the action in the method, filters in the query.</p>
+  <p><b>Example 3 (interview): offset for a page.</b> Page 4, 20 rows per page.</p>
+  <div class="formula">offset = (page − 1) × limit = (4 − 1) × 20 = 60
+SQL:    ORDER BY id DESC LIMIT 20 OFFSET 60   → rows 61 to 80
+5 lakh (500,000) rows ÷ 20 = 25,000 pages
+last page: OFFSET 499,980</div>
+  <p>Answer: offset 60. For the last page the database walks past 499,980 rows first, which is why big feeds use cursors.</p>
+</section>
+
+<section class="part">
   <h3>In code</h3>
-  <p>The lab builds a small books API with only Node's built-in <code>node:http</code>: create, list, filter, read, patch, replace and delete, with 201, 204, 400, 404 and 422 answers and one error shape. The same program then calls its own API and prints every request and response.</p>
+  <p>The lab builds a small books API with only Node's built-in <code>node:http</code>. It answers 201, 204, 400, 404 and 422 with one error shape, then calls itself and prints every request and response.</p>
   <div data-lab="03_rest_api"></div>
-  <p>In a real project you would use a framework that does the routing and JSON parsing for you: Express (see <a href="#lesson-node-express">Node.js and Express</a>) or Spring Boot (see <a href="#lesson-spring-boot">Spring Boot</a>). The HTTP underneath is exactly the same.</p>
+  <p>Real projects use a framework for routing and JSON: <a href="#lesson-node-express">Express</a> or <a href="#lesson-spring-boot">Spring Boot</a>. The HTTP underneath is the same.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"PUT vs PATCH vs POST?"</b> PUT replaces at a known URL and is idempotent; PATCH changes some fields; POST creates under a collection and is not idempotent.</li>
-    <li><b>"What is idempotency and why does it matter?"</b> Same state after one or many calls. Retries after timeouts are only safe for idempotent requests; make POSTs safe with an Idempotency-Key.</li>
-    <li><b>"401 vs 403? 400 vs 422 vs 409?"</b> Identity vs permission; unreadable vs rule-breaking vs clashing with current state. One example each is enough.</li>
-    <li><b>"Design the API for a feature."</b> Plural nouns, nesting for ownership, query parameters for filters, the right status codes, pagination, a version in the path and one error shape. Saying all of these calmly sounds senior even for a fresher.</li>
+    <li><b>"PUT vs PATCH vs POST?"</b> PUT replaces at a known URL (idempotent); PATCH changes some fields; POST creates under a collection (not idempotent).</li>
+    <li><b>"What is idempotency?"</b> Same state after one or many calls. Only idempotent requests are safe to retry; protect POSTs with an Idempotency-Key.</li>
+    <li><b>"401 vs 403? 400 vs 422 vs 409?"</b> Identity vs permission; unreadable vs rule-breaking vs clashing with current state.</li>
+    <li><b>"Design the API for a feature."</b> Plural nouns, nesting for ownership, query filters, right status codes, pagination, a version and one error shape.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>200 with an error inside.</b> <code>200 OK {"error": "not found"}</code> breaks every client, cache and monitor that trusts the status code.</li>
-    <li><b>Verbs in URLs.</b> <code>/getUser</code>, <code>/deleteOrder</code>. Let the method be the verb.</li>
-    <li><b>GET that changes data.</b> Browsers, crawlers and link previews send GETs freely. A "GET /orders/5/cancel" link can cancel orders by accident.</li>
-    <li><b>500 for the client's mistakes.</b> Bad input should be 4xx. Sending 500 hides real server bugs in your alerts.</li>
-    <li><b>Retrying POST blindly.</b> Without an Idempotency-Key, an automatic retry can create two orders or two charges.</li>
-    <li><b>No pagination.</b> A list that is fine with 50 rows times out with 5 lakh.</li>
+    <li><b>200 with an error inside.</b> It fools every client, cache and monitor that trusts the status.</li>
+    <li><b>Verbs in URLs.</b> <code>/getUser</code>. Let the method be the verb.</li>
+    <li><b>GET that changes data.</b> Link previews send GETs freely; a cancel link can cancel orders by accident.</li>
+    <li><b>500 for bad input.</b> Use 4xx; 500 hides real bugs in alerts.</li>
+    <li><b>Retrying POST blindly.</b> Two orders or two charges.</li>
+    <li><b>No pagination.</b> Fine with 50 rows, times out with 5 lakh.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Nouns in the URL, verbs in the method, truth in the status code. Retries are safe only when the request is idempotent."</div>
 </section>

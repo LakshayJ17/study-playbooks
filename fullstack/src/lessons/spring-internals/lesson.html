@@ -1,23 +1,26 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">At startup the Spring container creates your objects (beans), wires them together and often wraps them in <b>proxies</b>. Features such as <code>@Transactional</code> live in those proxies, which explains most "Spring magic" interview questions, including the classic trap where a transaction silently never starts.</p>
+  <p class="lede">At startup, Spring creates your objects (<b>beans</b>), connects them, and often wraps them in <b>proxies</b>. <code>@Transactional</code> lives in that proxy. This one fact explains most "Spring magic" questions, including the transaction that silently never starts.</p>
+  <div class="desi"><b>Hinglish mein</b> Spring aapke objects khud banata hai aur unke aage ek proxy khada kar deta hai. Transaction start aur commit karna isi proxy ka kaam hai. Call proxy se hokar nahi gayi, toh transaction bhi nahi chala.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>In a hotel, guests never hire their own staff. The hotel (the <b>container</b>) hires the chef, the cleaner and the manager, and gives each one the colleagues and tools they need. That is <b>inversion of control</b>: you describe what you need, and someone else creates and connects it.</p>
-  <p>The manager's office has a receptionist outside the door. When a guest asks to see the manager, the receptionist opens a file before the meeting and closes it afterwards, or tears it up if the meeting went badly. The guest thinks they are talking to the manager directly. That receptionist is a <b>proxy</b>, and the file is a <b>transaction</b>. But when the manager walks from one desk to another inside the office, the receptionist sees nothing, and no file is opened. That is the <b>self-invocation trap</b>.</p>
+  <p>A hotel hires its own chef, cleaner and manager, and gives each one the colleagues they need. Guests never hire staff. That is <b>inversion of control</b>: you say what you need, and the <b>container</b> builds and connects it.</p>
+  <p>A receptionist sits outside the manager's office. She opens a file before each meeting and closes it after, or tears it up if it went badly. She is the <b>proxy</b>; the file is the <b>transaction</b>.</p>
+  <p>When the manager walks to another desk inside the office, she sees nothing. That is the <b>self-invocation trap</b>.</p>
 </section>
 
 <section class="part">
   <h3>The IoC container</h3>
-  <p>The <b>IoC container</b> (inversion of control) is the <code>ApplicationContext</code>. At startup it finds out which beans to create, then creates them in dependency order. A <b>bean</b> is simply an object the container manages. It learns about beans from:</p>
-  <ul>
-    <li><b>Component scanning:</b> classes annotated <code>@Component</code> or its specialisations <code>@Service</code>, <code>@Repository</code> and <code>@Controller</code>/<code>@RestController</code>, in the application's package and below.</li>
-    <li><b><code>@Bean</code> methods</b> in <code>@Configuration</code> classes, for objects you build yourself (often from libraries you cannot annotate).</li>
-    <li><b>Auto-configuration</b> from Spring Boot, covered below.</li>
-  </ul>
-  <p><b>Dependency injection</b> (DI) is how the container connects beans: a class declares what it needs, and the container passes it in. The preferred form is constructor injection:</p>
+  <p>The <b>IoC container</b> (inversion of control) is the <code>ApplicationContext</code>. At startup it decides which beans to make, then creates them in dependency order. A <b>bean</b> is just an object the container manages.</p>
+  <table class="mini">
+    <tr><th>Where beans come from</th><th>What it means</th></tr>
+    <tr><td><b>Component scanning</b></td><td>classes with <code>@Component</code>, <code>@Service</code>, <code>@Repository</code>, <code>@Controller</code> or <code>@RestController</code>, in your package and below</td></tr>
+    <tr><td><b><code>@Bean</code> methods</b></td><td>in a <code>@Configuration</code> class, for objects you build yourself (often library classes)</td></tr>
+    <tr><td><b>Auto-configuration</b></td><td>beans Spring Boot adds for you (covered below)</td></tr>
+  </table>
+  <p><b>Dependency injection</b> (DI) means a class lists what it needs, and the container passes it in. Constructor injection is the preferred form:</p>
   <pre data-snip="java" data-name="OrderService.java">import org.springframework.stereotype.Service;
 
 @Service
@@ -31,21 +34,36 @@ public class OrderService {
         this.payments = payments;
     }
 }</pre>
-  <p>Without Spring you would write <code>new OrderService(new OrderRepository(dataSource), new PaymentClient(http))</code> and pass the same instances around by hand. The container does that wiring once, for the whole application.</p>
+  <p>Without Spring you would write <code>new OrderService(new OrderRepository(dataSource), new PaymentClient(http))</code> and pass the same objects around by hand. The container does this wiring once, for the whole app.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a food-delivery startup. A "repeat last week's orders" button calls <code>placeAll()</code>. It calls <code>this.place()</code> for each order.</p>
+  <p><code>place()</code> is <code>@Transactional</code>. It inserts the order row, calls payment, then inserts the item rows.</p>
+  <ol class="steps">
+    <li>One evening the payment call times out on order 4 of a batch of 10.</li>
+    <li>Order 4's row is already saved; its items are not. Nothing rolls back.</li>
+    <li>Next morning support finds 37 orders with no items. The logs show no ROLLBACK at all.</li>
+    <li>The cause: <code>this.place()</code> is a call inside the real object, so the proxy never ran.</li>
+    <li>You move <code>place()</code> into a new <code>OrderWriter</code> bean. Each call now passes its proxy.</li>
+    <li>Re-test: order 4 fails again, and both its inserts roll back. Orders 1 to 3 stay complete.</li>
+  </ol>
+  <p><b>The lesson.</b> An annotation like <code>@Transactional</code> works only when the call passes through the proxy.</p>
 </section>
 
 <section class="part">
   <h3>The bean lifecycle</h3>
   <p>For each singleton bean, roughly in this order:</p>
   <ol class="steps">
-    <li><b>Read the definitions.</b> Scan components, read <code>@Bean</code> methods and auto-configurations. <code>BeanFactoryPostProcessor</code>s may change definitions now, for example to fill in <code>${...}</code> placeholders.</li>
+    <li><b>Read the definitions.</b> Scan components, <code>@Bean</code> methods and auto-configurations. A <code>BeanFactoryPostProcessor</code> may change them now, for example to fill <code>${...}</code> placeholders.</li>
     <li><b>Instantiate.</b> Call the constructor. Constructor injection happens here.</li>
     <li><b>Populate.</b> Inject fields and setters (<code>@Autowired</code>, <code>@Value</code>).</li>
-    <li><b>Aware callbacks</b> such as <code>BeanNameAware</code> and <code>ApplicationContextAware</code>, if the bean implements them.</li>
-    <li><b>Before-initialisation hooks:</b> every <code>BeanPostProcessor</code> gets a look at the bean.</li>
-    <li><b>Initialise:</b> <code>@PostConstruct</code> runs, then <code>InitializingBean.afterPropertiesSet()</code>, then any custom init method.</li>
-    <li><b>After-initialisation hooks:</b> this is where an auto-proxy creator may <b>replace the bean with a proxy</b> if it needs transactions, caching, security or other aspects. From now on, other beans receive the proxy.</li>
-    <li><b>In use</b> until the context closes. Then <code>@PreDestroy</code>, <code>DisposableBean.destroy()</code> and any custom destroy method run. (Spring does not call destroy callbacks for prototype beans.)</li>
+    <li><b>Aware callbacks</b>, such as <code>BeanNameAware</code> or <code>ApplicationContextAware</code>, if the bean implements them.</li>
+    <li><b>Before-init hooks.</b> Every <code>BeanPostProcessor</code> gets a look at the bean.</li>
+    <li><b>Initialise.</b> <code>@PostConstruct</code>, then <code>InitializingBean.afterPropertiesSet()</code>, then any custom init method.</li>
+    <li><b>After-init hooks.</b> An auto-proxy creator may <b>replace the bean with a proxy</b> (for transactions, caching, security). From now on, other beans get the proxy.</li>
+    <li><b>In use</b> until the context closes. Then <code>@PreDestroy</code>, <code>DisposableBean.destroy()</code> and any custom destroy method run. (Not for prototype beans.)</li>
   </ol>
   <pre data-snip="java" data-name="PriceCache.java">import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -72,16 +90,21 @@ public class PriceCache {
         prices.clear();
     }
 }</pre>
-  <p>Why <code>@PostConstruct</code> and not the constructor? With field or setter injection, dependencies are not set yet inside the constructor. And either way, the bean's own proxy does not exist yet during initialisation, so calling one of its own <code>@Transactional</code> methods from <code>@PostConstruct</code> runs without a transaction.</p>
+  <p>Why <code>@PostConstruct</code> and not the constructor?</p>
+  <ul>
+    <li>With field or setter injection, dependencies are not set yet inside the constructor.</li>
+    <li>The bean's own proxy does not exist yet (step 7 comes later). So calling its own <code>@Transactional</code> method from <code>@PostConstruct</code> runs without a transaction.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Proxies: what your controller really holds</h3>
-  <p>A <b>proxy</b> is an object that stands in front of the real bean, has the same methods, and adds behaviour before and after passing each call on. Spring creates proxies in two ways:</p>
-  <ul>
-    <li><b>JDK dynamic proxy:</b> implements the bean's interfaces. Callers must use the interface type.</li>
-    <li><b>CGLIB proxy:</b> a generated subclass of the bean's class that overrides its methods. Spring Boot uses class-based proxies by default. A subclass cannot override <code>final</code> methods, so those are not intercepted, and <code>private</code> methods are never intercepted.</li>
-  </ul>
+  <p>A <b>proxy</b> is an object that stands in front of the real bean. It has the same methods, and adds work before and after passing each call on.</p>
+  <table class="mini">
+    <tr><th>Kind</th><th>How it is made</th><th>Limit</th></tr>
+    <tr><td><b>JDK dynamic proxy</b></td><td>implements the bean's interfaces</td><td>callers must use the interface type</td></tr>
+    <tr><td><b>CGLIB proxy</b> (Spring Boot's default)</td><td>a generated subclass that overrides the bean's methods</td><td><code>final</code> and <code>private</code> methods are never intercepted</td></tr>
+  </table>
   <svg viewBox="0 0 620 196" width="100%" role="img" aria-label="The controller calls the proxy. The proxy calls placeAll on the real OrderService. Inside the real object, placeAll calls this.place directly, which never passes through the proxy.">
     <rect class="d-box" x="20" y="70" width="120" height="50" rx="6"/>
     <text class="d-text" x="80" y="100" text-anchor="middle">Controller</text>
@@ -104,7 +127,7 @@ public class PriceCache {
     <text class="d-text" x="505" y="132" text-anchor="middle">place()</text>
     <text class="d-muted" x="310" y="186" text-anchor="middle">The self-call stays inside the real object, so the proxy never sees it.</text>
   </svg>
-  <p>Many annotations work this way: <code>@Transactional</code>, <code>@Cacheable</code>, <code>@Async</code>, <code>@PreAuthorize</code>, <code>@Retryable</code>, and Resilience4j's <code>@CircuitBreaker</code>. They all share the same limits.</p>
+  <p>Many annotations work this way and share the same limits: <code>@Transactional</code>, <code>@Cacheable</code>, <code>@Async</code>, <code>@PreAuthorize</code>, <code>@Retryable</code> and Resilience4j's <code>@CircuitBreaker</code>.</p>
 </section>
 
 <section class="part">
@@ -117,8 +140,10 @@ public class PriceCache {
     <tr><td><b>session</b></td><td>one per HTTP session</td><td>a shopping cart kept on the server</td></tr>
     <tr><td><b>application</b></td><td>one per web application (servlet context)</td><td>rarely needed</td></tr>
   </table>
-  <p><b>Singletons are shared by every request thread.</b> Never keep per-request data in a singleton's fields; it leaks between users and races (see <a href="#lesson-java-concurrency">Java Concurrency</a>).</p>
-  <p><b>The prototype trap.</b> Injecting a prototype bean into a singleton gives you one instance, created when the singleton was built, and then never again. To get a fresh one each time, ask the container:</p>
+  <ul>
+    <li><b>Singletons are shared by every request thread.</b> Never keep per-request data in their fields. It leaks between users and races (see <a href="#lesson-java-concurrency">Java Concurrency</a>).</li>
+    <li><b>The prototype trap.</b> A prototype injected into a singleton is created once, when the singleton is built. For a fresh one each time, ask the container:</li>
+  </ul>
   <pre data-snip="java" data-name="ReportService.java">import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -135,12 +160,18 @@ public class ReportService {
         return builder.title("Monthly sales").build();
     }
 }</pre>
-  <p>Request and session beans injected into singletons have the mirror problem, which Spring solves with a <b>scoped proxy</b>: <code>@RequestScope</code> and <code>@SessionScope</code> inject a proxy that finds the right instance for the current request on every call.</p>
+  <p>Request and session beans have the mirror problem. <code>@RequestScope</code> and <code>@SessionScope</code> solve it with a <b>scoped proxy</b>, which finds the right instance for the current request on every call.</p>
 </section>
 
 <section class="part">
   <h3>How @Transactional works</h3>
-  <p>When a bean has <code>@Transactional</code> methods, its proxy contains a <code>TransactionInterceptor</code>. For each call it asks the <code>PlatformTransactionManager</code> (for JPA, the <code>JpaTransactionManager</code>) to begin, then calls your method, then commits or rolls back. The open connection is stored in a <code>ThreadLocal</code>, so every repository call on the same thread joins it. Simplified, the proxy does this:</p>
+  <p>When a bean has <code>@Transactional</code> methods, its proxy holds a <code>TransactionInterceptor</code>. On each call:</p>
+  <ol class="steps">
+    <li>It asks the <code>PlatformTransactionManager</code> (for JPA, the <code>JpaTransactionManager</code>) to BEGIN.</li>
+    <li>It binds the connection to the thread with a <code>ThreadLocal</code>. Every repository call on this thread joins it.</li>
+    <li>It calls your real method.</li>
+    <li>It commits, or rolls back if an unchecked exception came out.</li>
+  </ol>
   <pre data-snip="java" data-name="What the proxy does (simplified)">public Order place(Order order) throws Exception {
     TransactionStatus tx = transactionManager.getTransaction(definition);   // BEGIN
     try {
@@ -155,7 +186,7 @@ public class ReportService {
         throw checked;
     }
 }</pre>
-  <p><b>The self-invocation trap</b> follows directly. Here, <code>placeAll()</code> is called through the proxy, but it is not transactional, so the proxy passes it straight on. Inside, <code>place(o)</code> means <code>this.place(o)</code>, a plain call on the real object:</p>
+  <p><b>The self-invocation trap.</b> Below, <code>placeAll()</code> goes through the proxy, but it is not transactional, so the proxy passes it straight on. Inside, <code>place(o)</code> means <code>this.place(o)</code>, a plain call on the real object.</p>
   <pre data-snip="java" data-name="OrderService.java (bug)">@Service
 public class OrderService {
     public void placeAll(List&lt;Order&gt; orders) {
@@ -169,14 +200,16 @@ public class OrderService {
         // two inserts that should succeed or fail together
     }
 }</pre>
-  <p>Each insert inside <code>place()</code> now commits on its own, and a failure halfway leaves half an order. No error, no warning. Fixes, from cleanest:</p>
+  <p>Each insert now commits on its own. A failure halfway leaves half an order, with no error and no warning.</p>
+  <div class="desi"><b>Hinglish mein</b> <code>this.place()</code> ek normal Java call hai, real object ke andar hi. Proxy beech mein aata hi nahi, isliye BEGIN ya COMMIT kuch nahi hota. Koi error bhi nahi aata, bas data aadha save ho jaata hai.</div>
+  <p>Fixes, cleanest first:</p>
   <ul>
     <li>Move <code>place()</code> to another bean, so the call goes through that bean's proxy.</li>
-    <li>Put <code>@Transactional</code> on <code>placeAll()</code> if one transaction for all orders is what you want.</li>
+    <li>Put <code>@Transactional</code> on <code>placeAll()</code>, if one transaction for all orders is what you want.</li>
     <li>Use <code>TransactionTemplate</code> for explicit, proxy-free transactions: <code>tx.executeWithoutResult(status -&gt; repo.save(o));</code></li>
-    <li>Inject the bean's own proxy (<code>@Lazy</code> self-injection) or switch to AspectJ weaving. Both work, but are harder for the next reader to understand.</li>
+    <li>Self-inject the proxy with <code>@Lazy</code>, or use AspectJ weaving. Both work, but confuse the next reader.</li>
   </ul>
-  <p>This JavaScript imitates a Spring proxy with JavaScript's own <code>Proxy</code>. Run it, then add <code>'placeAll'</code> to the set and run again.</p>
+  <p>This JavaScript copies a Spring proxy using JavaScript's own <code>Proxy</code>. Run it, then add <code>'placeAll'</code> to the set and run again.</p>
   <textarea data-play="js" data-name="Try it: a proxy and the self-invocation trap">
 // A tiny imitation of the proxy Spring builds for @Transactional.
 const transactionalMethods = new Set(['place']);     // pretend only place() has @Transactional
@@ -224,11 +257,16 @@ console.log('  (no BEGIN: placeAll is not transactional, and this.place() never 
 
 <section class="part">
   <h3>Rollback rules</h3>
+  <table class="mini">
+    <tr><th>What leaves the method</th><th>Result by default</th></tr>
+    <tr><td>an <b>unchecked</b> exception (<code>RuntimeException</code> and subclasses, or <code>Error</code>)</td><td>ROLLBACK</td></tr>
+    <tr><td>a <b>checked</b> exception (such as <code>IOException</code>)</td><td>COMMIT (an old EJB rule: checked means "expected business outcome")</td></tr>
+    <tr><td>an exception you <b>caught inside</b> the method</td><td>COMMIT: the proxy never sees it</td></tr>
+  </table>
   <ul>
-    <li>By default, a transaction rolls back on <b>unchecked</b> exceptions (<code>RuntimeException</code> and its subclasses, and <code>Error</code>).</li>
-    <li>A <b>checked</b> exception (such as <code>IOException</code>) <b>commits</b> by default. This comes from the old EJB convention that checked exceptions are "expected business outcomes". Change it with <code>@Transactional(rollbackFor = Exception.class)</code>; the opposite is <code>noRollbackFor</code>.</li>
-    <li>An exception you <b>catch inside</b> the method never reaches the proxy, so it cannot cause a rollback. If you must catch it, either rethrow or call <code>TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()</code>.</li>
-    <li>Other attributes: <code>readOnly = true</code> (a hint; with JPA, Hibernate can skip dirty checking), <code>timeout</code> in seconds, and <code>isolation</code>.</li>
+    <li>Change the rule with <code>@Transactional(rollbackFor = Exception.class)</code>. The opposite is <code>noRollbackFor</code>.</li>
+    <li>If you must catch, rethrow, or call <code>TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()</code>.</li>
+    <li>Other settings: <code>readOnly = true</code> (a hint; Hibernate can skip dirty checking), <code>timeout</code> in seconds, and <code>isolation</code>.</li>
   </ul>
   <p>The player follows one call through the proxy. The sample shows the surprising case: a checked exception that still commits. Then try <code>runtime</code>, set rollbackFor to <code>Exception</code>, or change the caller to <code>self</code>.</p>
   <div data-tracer="spring-internals"></div>
@@ -247,11 +285,16 @@ console.log('  (no BEGIN: placeAll is not transactional, and this.place() never 
     <tr><td><b>NOT_SUPPORTED</b></td><td>suspend it, run without</td><td>run without</td></tr>
     <tr><td><b>NEVER</b></td><td>throw an exception</td><td>run without</td></tr>
   </table>
-  <p>Two cases come up again and again:</p>
-  <ul>
-    <li><b>Inner REQUIRED fails, outer catches.</b> Both methods share one physical transaction. The inner failure marks it <b>rollback-only</b>. The outer method catches the exception and returns normally, but at commit time Spring finds the mark, rolls back, and throws <code>UnexpectedRollbackException</code>. Nothing is saved, and the caller is surprised.</li>
-    <li><b>REQUIRES_NEW for an audit log.</b> You want the audit row saved even if the order fails. The audit method (in <b>another bean</b>, or the proxy is skipped again) uses <code>REQUIRES_NEW</code>: it commits on its own, and the outer rollback does not touch it.</li>
-  </ul>
+  <p><b>Case 1: inner REQUIRED fails, outer catches.</b></p>
+  <ol class="steps">
+    <li>Both methods share one physical transaction.</li>
+    <li>The inner failure marks it <b>rollback-only</b> (it can never commit now).</li>
+    <li>The outer method catches the exception and returns normally.</li>
+    <li>At commit, Spring sees the mark, rolls back, and throws <code>UnexpectedRollbackException</code>. Nothing is saved.</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> REQUIRED mein inner aur outer ek hi transaction share karte hain. Inner fail hua toh poora transaction rollback-only mark ho gaya. Outer ne exception catch kar liya, phir bhi end mein sab rollback hoga.</div>
+  <p><b>Case 2: REQUIRES_NEW for an audit log.</b> You want the audit row saved even if the order fails. So the audit method uses <code>REQUIRES_NEW</code> and commits on its own.</p>
+  <p>It must live in <b>another bean</b>, or the proxy is skipped again.</p>
   <p>Both cases, simulated:</p>
   <textarea data-play="js" data-name="Try it: REQUIRED versus REQUIRES_NEW">
 // A tiny transaction manager. REQUIRED joins the current transaction; REQUIRES_NEW starts its own.
@@ -320,12 +363,12 @@ for (const [title, run] of [['Case 1: REQUIRED inside REQUIRED', case1], ['Case 
 }
 console.log(`\nRows in the database: ${JSON.stringify(db)}`);
 </textarea>
-  <div class="callout warn"><b>The cost of REQUIRES_NEW</b> The suspended outer transaction keeps its database connection while the inner one takes a second. With a pool of 10 connections and 10 requests in the outer method at once, all 10 wait for an 11th connection that never comes. The inner transaction can also block on row locks held by its own suspended outer transaction. Use it for small, independent writes only.</div>
+  <div class="callout warn"><b>The cost of REQUIRES_NEW</b> The suspended outer transaction keeps its connection while the inner one takes a second. With a pool of 10 and 10 requests in the outer method at once, all 10 wait for an 11th connection that never comes. Use it for small, independent writes only.</div>
 </section>
 
 <section class="part">
   <h3>AOP in brief</h3>
-  <p><b>Aspect-oriented programming</b> (AOP) adds the same behaviour to many methods without touching them: logging, timing, security, transactions. The vocabulary:</p>
+  <p><b>Aspect-oriented programming</b> (AOP) adds the same behaviour to many methods without editing them: logging, timing, security, transactions.</p>
   <table class="mini">
     <tr><th>Term</th><th>Meaning</th></tr>
     <tr><td><b>Aspect</b></td><td>a class holding the cross-cutting behaviour</td></tr>
@@ -354,18 +397,24 @@ public class TimingAspect {
         }
     }
 }</pre>
-  <p>This needs Spring Boot's AOP starter on the classpath. Because Spring AOP is proxy-based, the aspect has exactly the limits of <code>@Transactional</code>: no self-calls, no private methods.</p>
+  <p>This needs Spring Boot's AOP starter. Spring AOP is proxy-based, so it has the same limits as <code>@Transactional</code>: no self-calls, no private methods.</p>
 </section>
 
 <section class="part">
   <h3>Auto-configuration and starters</h3>
-  <p><code>@SpringBootApplication</code> combines three annotations: <code>@SpringBootConfiguration</code>, <code>@ComponentScan</code> and <code>@EnableAutoConfiguration</code>. The last one loads Spring Boot's <b>auto-configuration classes</b>, listed in files named <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> inside the Boot jars. Each one is guarded by conditions:</p>
-  <ul>
-    <li><code>@ConditionalOnClass</code>: only if a library is on the classpath.</li>
-    <li><code>@ConditionalOnMissingBean</code>: only if you have not defined your own bean of that type. This is why your own bean always wins.</li>
-    <li><code>@ConditionalOnProperty</code>: only if a property has a given value.</li>
-  </ul>
-  <p>For example, with a JDBC driver and the JDBC starter on the classpath and no <code>DataSource</code> bean of your own, the data source auto-configuration creates a HikariCP connection pool from your <code>spring.datasource.*</code> properties. A <b>starter</b> such as <code>spring-boot-starter-web</code> is just a dependency bundle (Spring MVC, Jackson, embedded Tomcat) that makes the right conditions true. Your own auto-configuration looks the same:</p>
+  <ol class="steps">
+    <li><code>@SpringBootApplication</code> = <code>@SpringBootConfiguration</code> + <code>@ComponentScan</code> + <code>@EnableAutoConfiguration</code>.</li>
+    <li>The last one loads Boot's <b>auto-configuration classes</b>. They are listed in <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> inside the Boot jars.</li>
+    <li>Each class is guarded by conditions, so it applies only when they are true.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>Condition</th><th>Applies only if</th></tr>
+    <tr><td><code>@ConditionalOnClass</code></td><td>a library is on the classpath</td></tr>
+    <tr><td><code>@ConditionalOnMissingBean</code></td><td>you have not defined your own bean of that type (so yours always wins)</td></tr>
+    <tr><td><code>@ConditionalOnProperty</code></td><td>a property has a given value</td></tr>
+  </table>
+  <p>Example: a JDBC driver and the JDBC starter are present, and you have no <code>DataSource</code> bean. Boot then builds a HikariCP connection pool from your <code>spring.datasource.*</code> properties.</p>
+  <p>A <b>starter</b> such as <code>spring-boot-starter-web</code> is just a bundle of dependencies (Spring MVC, Jackson, embedded Tomcat) that makes the right conditions true. Your own auto-configuration looks the same:</p>
   <pre data-snip="java" data-name="SmsAutoConfiguration.java">import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -382,12 +431,12 @@ public class SmsAutoConfiguration {
         return new SmsClient(apiUrl);
     }
 }</pre>
-  <p>To see which auto-configurations applied and why, start the app with <code>--debug</code> (it prints a conditions evaluation report), or open the Actuator <code>/actuator/conditions</code> endpoint.</p>
+  <p>To see which auto-configurations applied and why, start the app with <code>--debug</code> (a conditions report), or open Actuator's <code>/actuator/conditions</code>.</p>
 </section>
 
 <section class="part">
   <h3>Profiles and configuration</h3>
-  <p>A <b>profile</b> is a named set of beans and settings for one environment. <code>application-dev.yml</code> is loaded on top of <code>application.yml</code> when the <code>dev</code> profile is active, and beans can be limited to a profile:</p>
+  <p>A <b>profile</b> is a named set of beans and settings for one environment. When <code>dev</code> is active, <code>application-dev.yml</code> loads on top of <code>application.yml</code>. Beans can be limited to a profile:</p>
   <pre data-snip="java" data-name="NotifierConfig.java">import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -407,41 +456,84 @@ public class NotifierConfig {
         return new SmsNotifier(sms);
     }
 }</pre>
-  <p>Activate profiles with <code>spring.profiles.active=prod</code>, the environment variable <code>SPRING_PROFILES_ACTIVE</code>, or <code>@ActiveProfiles("test")</code> in tests. When the same property is set in several places, the more specific source wins: command-line arguments beat environment variables, which beat profile-specific files, which beat <code>application.yml</code>. That is how one jar runs everywhere with only its environment changing.</p>
+  <ul>
+    <li><b>Activate</b> with <code>spring.profiles.active=prod</code>, the variable <code>SPRING_PROFILES_ACTIVE</code>, or <code>@ActiveProfiles("test")</code> in tests.</li>
+    <li><b>When a property is set in several places</b>, the more specific source wins: command line, then environment variables, then profile files, then <code>application.yml</code>.</li>
+  </ul>
+  <p>That is how one jar runs everywhere, with only its environment changing.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: how many builders?</b> <code>ReportBuilder</code> is <code>@Scope("prototype")</code>. <code>monthlyReport()</code> is called 3 times.</p>
+  <table class="mini">
+    <tr><th>How ReportService gets the builder</th><th>Calls</th><th>Builder objects made</th></tr>
+    <tr><td>injected straight into the singleton's constructor</td><td>3</td><td>1 (made once, at startup)</td></tr>
+    <tr><td><code>builders.getObject()</code> inside the method</td><td>3</td><td>3</td></tr>
+    <tr><td>injected into 2 different singletons</td><td>3 each</td><td>2 (one per singleton)</td></tr>
+  </table>
+  <p><b>Answer:</b> "prototype" means a new object per request <b>to the container</b>, not per method call.</p>
+
+  <p><b>Example 2: which port wins?</b> The <code>prod</code> profile is active, and <code>server.port</code> is set in four places.</p>
+  <table class="mini">
+    <tr><th>Source (strongest first)</th><th>Value</th></tr>
+    <tr><td>command line <code>--server.port=7070</code></td><td>7070</td></tr>
+    <tr><td>environment variable <code>SERVER_PORT=9090</code></td><td>9090</td></tr>
+    <tr><td><code>application-prod.yml</code></td><td>8081</td></tr>
+    <tr><td><code>application.yml</code></td><td>8080</td></tr>
+  </table>
+  <p><b>Answer:</b> 7070. Remove the flag and you get 9090. Also remove the variable: 8081. Also turn off <code>prod</code>: 8080.</p>
+
+  <p><b>Example 3: will REQUIRES_NEW hang the app?</b> HikariCP's default pool has 10 connections. <code>placeOrder()</code> (REQUIRED) calls <code>saveAudit()</code> (REQUIRES_NEW), so each request needs 2 connections at once.</p>
+  <table class="mini">
+    <tr><th>Requests inside placeOrder at once</th><th>Connections held</th><th>Free</th><th>Result</th></tr>
+    <tr><td>5</td><td>5</td><td>5</td><td>fine</td></tr>
+    <tr><td>9</td><td>9</td><td>1</td><td>slow but fine: one request gets the last connection, finishes, frees 2</td></tr>
+    <tr><td>10</td><td>10</td><td>0</td><td>stuck: every request waits; after Hikari's 30 s timeout, all fail</td></tr>
+  </table>
+  <div class="formula">safe pool size = threads × (connections per thread − 1) + 1
+10 threads:  10 × (2 − 1) + 1 = 11
+30 threads:  30 × (2 − 1) + 1 = 31</div>
+  <p><b>Answer:</b> yes, once 10 requests overlap. Remove the nested transaction (save the audit after commit), or size the pool with this formula.</p>
 </section>
 
 <section class="part">
   <h3>Questions interviewers love</h3>
   <ul>
-    <li><b>Circular dependencies.</b> <code>OrderService</code> needs <code>PaymentService</code> and <code>PaymentService</code> needs <code>OrderService</code>. With constructor injection neither can be built first, and startup fails with "The dependencies of some of the beans in the application context form a cycle". Spring Boot has refused circular references by default for some years now (<code>spring.main.allow-circular-references</code> switches that off). The real fix is design: move the shared logic into a third bean, or decouple with an event. <code>@Lazy</code> on one constructor parameter works as a stopgap.</li>
-    <li><b>Field versus constructor injection.</b> Constructor injection allows <code>final</code> fields, makes dependencies visible, lets plain unit tests call <code>new</code>, fails fast at startup and exposes cycles. Field injection (<code>@Autowired</code> on a field) hides dependencies, needs reflection to test and cannot be <code>final</code>. Setter injection suits truly optional dependencies.</li>
-    <li><b><code>@Component</code> versus <code>@Bean</code>.</b> <code>@Component</code> goes on your own class and is found by scanning. <code>@Bean</code> goes on a factory method in a <code>@Configuration</code> class, for objects you construct yourself, such as library classes.</li>
-    <li><b><code>BeanFactory</code> versus <code>ApplicationContext</code>.</b> <code>BeanFactory</code> is the basic container; <code>ApplicationContext</code> extends it with events, internationalisation, resource loading and eager creation of singletons at startup. Applications use the context.</li>
-    <li><b>Are singleton beans thread-safe?</b> Spring does nothing to make them so. They are safe when they are stateless (only <code>final</code> references to other beans), which is the normal design.</li>
-    <li><b>Why does <code>@Async</code> not run asynchronously?</b> The same proxy rules: it needs <code>@EnableAsync</code>, a public method called from another bean, and no self-invocation.</li>
+    <li><b>Circular dependencies.</b> <code>OrderService</code> needs <code>PaymentService</code> and the other way round. With constructor injection neither can be built first, so startup fails ("form a cycle"). Recent Spring Boot refuses circular references by default. Real fix: move shared logic into a third bean, or decouple with an event. <code>@Lazy</code> on one parameter is a stopgap.</li>
+    <li><b>Field versus constructor injection.</b> Constructor: <code>final</code> fields, visible dependencies, plain <code>new</code> in unit tests, fails fast, shows cycles. Field injection hides all that. Setters suit truly optional dependencies.</li>
+    <li><b><code>@Component</code> versus <code>@Bean</code>.</b> <code>@Component</code> goes on your own class, found by scanning. <code>@Bean</code> goes on a factory method in a <code>@Configuration</code> class, for objects you build yourself.</li>
+    <li><b><code>BeanFactory</code> versus <code>ApplicationContext</code>.</b> The context extends the basic factory with events, messages, resource loading and eager singleton creation. Apps use the context.</li>
+    <li><b>Are singleton beans thread-safe?</b> Spring does nothing for this. They are safe when stateless (only <code>final</code> references to other beans), which is the normal design.</li>
+    <li><b>Why does <code>@Async</code> not run asynchronously?</b> Same proxy rules: it needs <code>@EnableAsync</code>, a public method called from another bean, and no self-call.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"How does @Transactional work?"</b> A proxy with a transaction interceptor; begin, call, commit or roll back; the connection bound to the thread. Then volunteer the self-invocation trap and its fixes.</li>
-    <li><b>"Which exceptions roll back?"</b> Unchecked by default, checked commit; <code>rollbackFor</code>; caught exceptions never reach the proxy.</li>
-    <li><b>"REQUIRED versus REQUIRES_NEW?"</b> Join versus suspend-and-start-new; the <code>UnexpectedRollbackException</code> case; the audit-log case; the second connection cost.</li>
+    <li><b>"How does @Transactional work?"</b> A proxy with a transaction interceptor: begin, call, commit or roll back, connection bound to the thread. Then volunteer the self-invocation trap and its fixes.</li>
+    <li><b>"Which exceptions roll back?"</b> Unchecked by default; checked commit; <code>rollbackFor</code>; caught exceptions never reach the proxy.</li>
+    <li><b>"REQUIRED versus REQUIRES_NEW?"</b> Join versus suspend-and-start-new; the <code>UnexpectedRollbackException</code> case; the audit log; the second-connection cost.</li>
     <li><b>"Walk me through the bean lifecycle."</b> Definitions, instantiate, inject, aware callbacks, post-processors, <code>@PostConstruct</code>, proxy creation, destruction.</li>
   </ul>
-  <p><b>Likely follow-ups:</b> "Why might @Transactional on a private method do nothing?" (proxies cannot intercept it). "How does Spring Boot decide to create a DataSource?" (auto-configuration guarded by <code>@ConditionalOnClass</code> and <code>@ConditionalOnMissingBean</code>). "How would you debug a bean that is not being created?" (the conditions report from <code>--debug</code>, and checking the package is under component scanning).</p>
+  <p><b>Likely follow-ups:</b></p>
+  <ul>
+    <li>"Why might @Transactional on a private method do nothing?" Proxies cannot intercept it.</li>
+    <li>"How does Boot decide to create a DataSource?" Auto-configuration with <code>@ConditionalOnClass</code> and <code>@ConditionalOnMissingBean</code>.</li>
+    <li>"How would you debug a bean that is not created?" The <code>--debug</code> conditions report, and check the package is under component scanning.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Calling a @Transactional method from the same class.</b> The proxy is skipped and there is no transaction, with no warning.</li>
+    <li><b>Calling a @Transactional method from the same class.</b> The proxy is skipped: no transaction, no warning.</li>
     <li><b>Expecting a checked exception to roll back.</b> It commits unless you set <code>rollbackFor</code>.</li>
-    <li><b>Catching and swallowing the exception inside the transactional method.</b> The proxy sees success and commits.</li>
+    <li><b>Swallowing the exception inside the method.</b> The proxy sees success and commits.</li>
     <li><b>Mutable state in singleton fields.</b> Every request thread shares it.</li>
     <li><b>Annotating private or final methods.</b> Class-based proxies cannot intercept them.</li>
-    <li><b>Using REQUIRES_NEW everywhere.</b> Each one holds a second connection and can exhaust the pool or deadlock on its own locks.</li>
+    <li><b>REQUIRES_NEW everywhere.</b> Each holds a second connection and can exhaust the pool.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "The magic lives in the proxy, so only calls through the proxy get it. Unchecked rolls back, checked commits."</div>
 </section>

@@ -1,20 +1,26 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">An <b>index</b> is a sorted copy of one or more columns, with a pointer back to each row, so the database can jump straight to the rows it needs instead of reading the whole table. A <b>transaction</b> groups several changes so that either all of them happen or none do.</p>
+  <p class="lede">An <b>index</b> is a sorted copy of a column, with a pointer to each row, so the database jumps to the rows it needs. A <b>transaction</b> groups changes so that all happen or none do.</p>
+  <div class="desi"><b>Hinglish mein</b> Index matlab book ke peeche wala index: sorted words aur page number, toh poori book nahi padhni padti. Transaction matlab bank transfer: paisa ek account se nikle aur doosre mein jaaye, dono ho ya koi bhi nahi.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>To find "binary search" in a 600-page DSA book, you do not read from page 1. You turn to the index at the back: the words are in alphabetical order, so you find "binary search" in a few seconds, and it says "page 214". Then you jump to page 214.</p>
-  <p>A database index works the same way. The words are the values of a column (say, emails), kept sorted, and "page 214" is a pointer to the row. The price is also the same: the book is a little thicker, and every time the author adds a page, the index has to be updated too.</p>
+  <p>To find "binary search" in a 600-page DSA book, you do not read from page 1. You open the index at the back. The words are sorted, so you find it in seconds: "page 214".</p>
+  <p>A database index works the same way. The words are a column's values, kept sorted. "Page 214" is a pointer to the row. The cost is the same too: a thicker book, and the index must change when pages change.</p>
 </section>
 
 <section class="part">
   <h3>Why a full scan is slow: the numbers</h3>
   <p>Picture a <code>users</code> table with <b>10 lakh</b> (10,00,000) rows, and this query from a login page:</p>
   <pre data-snip="sql">SELECT * FROM users WHERE email = 'asha@example.com';</pre>
-  <p>Without an index, the database has no idea where Asha's row is, so it reads every row and compares the email: a <b>full table scan</b>. Databases read data from disk in fixed-size blocks called <b>pages</b>, often 4, 8 or 16 KB. If one row takes about 200 bytes, a 4 KB page holds about 20 rows, so a full scan reads about 50,000 pages, for every single login.</p>
-  <p>Sorted data changes everything. Here is how much work each method needs to find one row:</p>
+  <ol class="steps">
+    <li>With no index, the database does not know where Asha's row is. It reads every row: a <b>full table scan</b>.</li>
+    <li>Databases read disk in fixed-size blocks called <b>pages</b>, often 4, 8 or 16 KB.</li>
+    <li>At about 200 bytes a row, a 4 KB page holds about 20 rows.</li>
+    <li>So one login reads about 10,00,000 ÷ 20 = 50,000 pages.</li>
+  </ol>
+  <p>Sorted data changes everything. Work needed to find one row:</p>
   <table class="mini">
     <tr><th>Rows in the table</th><th>Full scan: rows checked</th><th>Binary search: steps</th><th>B-tree, 100 keys per page: page reads</th></tr>
     <tr><td>1,000</td><td>1,000</td><td>10</td><td>2</td></tr>
@@ -22,14 +28,14 @@
     <tr><td>10 lakh</td><td>10,00,000</td><td>20</td><td>3</td></tr>
     <tr><td>1 crore</td><td>1,00,00,000</td><td>24</td><td>4</td></tr>
   </table>
-  <p>Binary search halves the range each step, so 10 lakh rows need only about 20 steps (2<sup>20</sup> is about 10.5 lakh). A B-tree does even better on disk, as you will see: about 3 page reads instead of 50,000.</p>
+  <p>Binary search halves the range each step, so 10 lakh rows need about 20 steps (2<sup>20</sup> is about 10.5 lakh). A B-tree needs about 3 page reads instead of 50,000.</p>
 </section>
 
 <section class="part">
   <h3>What an index is: a small example</h3>
   <p>Take the 8 customers of the sample shop and build an index on <code>city</code>:</p>
   <pre data-snip="sql">CREATE INDEX idx_customers_city ON customers(city);</pre>
-  <p>The database makes a separate, sorted list of (city, pointer to the row). In SQLite the pointer is the row's id:</p>
+  <p>The database makes a separate sorted list of (city, pointer to the row). In SQLite the pointer is the row's id:</p>
   <table class="mini">
     <tr><th>city (sorted)</th><th>points to row id</th></tr>
     <tr><td>Bengaluru</td><td>4</td></tr>
@@ -41,18 +47,35 @@
     <tr><td><b>Pune</b></td><td><b>1</b></td></tr>
     <tr><td><b>Pune</b></td><td><b>6</b></td></tr>
   </table>
-  <p>For <code>WHERE city = 'Pune'</code>, the database searches this sorted list, finds the first Pune, reads forward while the city is still Pune (rows 1 and 6), then fetches exactly those two rows from the table. It never looks at the other six.</p>
-  <p>Because the list is sorted, the same index also helps with ranges (<code>city BETWEEN 'C' AND 'M'</code>), with <code>ORDER BY city</code>, and with prefix searches like <code>city LIKE 'Pu%'</code> in many databases.</p>
+  <ol class="steps">
+    <li>For <code>WHERE city = 'Pune'</code>, search the sorted list for the first Pune.</li>
+    <li>Read forward while the city is still Pune: rows 1 and 6.</li>
+    <li>Fetch just those two rows. The other six are never read.</li>
+  </ol>
+  <p>Because the list is sorted, it also helps ranges (<code>city BETWEEN 'C' AND 'M'</code>), <code>ORDER BY city</code>, and, in many databases, prefixes like <code>LIKE 'Pu%'</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you help run an exam results site. Results open at 10 am. Students type their roll number, and the page runs <code>WHERE roll_no = ?</code>.</p>
+  <ol class="steps">
+    <li>The results table has 10 lakh rows (1,000,000). Nobody added an index on roll_no.</li>
+    <li>Each search is a full scan: 10 lakh rows checked.</li>
+    <li>At 10 am, thousands of students search in the same minute. The database is busy scanning, and pages time out.</li>
+    <li>You add a UNIQUE index on roll_no. EXPLAIN now says SEARCH, not SCAN.</li>
+    <li>Each search is about 3 page reads, and the site keeps up.</li>
+  </ol>
+  <p><b>The lesson.</b> Index the column people search by, and check the plan with EXPLAIN before the big day.</p>
 </section>
 
 <section class="part">
   <h3>The B-tree, in plain words</h3>
-  <p>A sorted list of 10 lakh entries is too big to rewrite every time a row is added. So databases store the index as a <b>B-tree</b>: a short, wide tree of pages.</p>
+  <p>A sorted list of 10 lakh entries is too big to rewrite on every insert. So databases store an index as a <b>B-tree</b>: a short, wide tree of pages.</p>
   <ul>
-    <li>The <b>leaf pages</b> at the bottom hold the sorted keys and their row pointers, a few hundred per page.</li>
-    <li>The pages above hold <b>signposts</b>: "keys from 38 are below me, keys from 71 are below the next one". The top page is the <b>root</b>.</li>
-    <li>The number of children per page is the <b>fanout</b>. With a fanout of a few hundred, three or four levels cover crores of rows, and the top levels are small enough to stay in memory.</li>
-    <li>The tree stays balanced: every leaf is at the same depth, so every lookup costs the same few page reads.</li>
+    <li><b>Leaf pages</b> at the bottom hold sorted keys and row pointers, a few hundred per page.</li>
+    <li>Pages above hold <b>signposts</b>: "keys from 38 are below me". The top page is the <b>root</b>.</li>
+    <li>The number of children per page is the <b>fanout</b>. With a fanout of a few hundred, 3 or 4 levels cover crores of rows.</li>
+    <li>The tree stays balanced: every leaf is at the same depth, so every lookup costs the same few reads.</li>
   </ul>
   <svg viewBox="0 0 600 240" width="100%" role="img" aria-label="A three-level B-tree. The root page holds 3, 38 and 71. Its middle child holds 38, 48 and 60. That page's last leaf holds 60, 63 and 67. The search for 63 follows root, middle page, leaf.">
     <rect class="d-hl" x="230" y="16" width="140" height="36" rx="6"/>
@@ -82,38 +105,50 @@
     <text class="d-text" x="395" y="193" text-anchor="middle">60 63 67</text>
     <text class="d-muted" x="300" y="230" text-anchor="middle">Finding 63: root → middle page → last leaf. 3 page reads for 27 keys.</text>
   </svg>
-  <p>This toy tree has a fanout of 3, so 3 levels hold 3 × 3 × 3 = 27 keys. A real page holds a few hundred keys; with a fanout of 200, three levels hold 200 × 200 × 200 = 80 lakh keys. (Strictly, most databases use a variant called a <b>B+tree</b>, where all keys live in the leaves and the leaves are linked left to right, which makes range scans easy. Interviewers usually accept "B-tree".)</p>
+  <div class="formula">toy tree:   fanout 3   → 3 × 3 × 3       = 27 keys in 3 levels
+real tree:  fanout 200 → 200 × 200 × 200 = 80 lakh keys in 3 levels</div>
+  <p>Strictly, most databases use a <b>B+tree</b>: all keys live in the leaves, and leaves are linked left to right, which makes range scans easy. Interviewers usually accept "B-tree".</p>
+  <div class="desi"><b>Hinglish mein</b> B-tree ek chhota par chauda ped hai. Upar ke pages signpost hain: "38 se bade keys is taraf". Har level pe ek page padho, neeche utro. Fanout 200 ho toh sirf 3 levels mein 80 lakh keys aa jaati hain.</div>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player first finds a key with binary search on the sorted list, then builds a B-tree from the same keys and walks down it, one page per level. Try finding a key that is missing, like <code>64</code>, or change the fanout to <code>10</code> and watch the tree get shorter.</p>
+  <p>The player finds a key with binary search on a sorted list. Then it builds a B-tree from the same keys and walks down it, one page per level.</p>
+  <p>Try a missing key like <code>64</code>, or set the fanout to <code>10</code> and watch the tree get shorter.</p>
   <div data-tracer="btree-search"></div>
 </section>
 
 <section class="part">
   <h3>Watch the database choose: EXPLAIN QUERY PLAN</h3>
-  <p>You can ask a database how it plans to run a query. In SQLite, put <code>EXPLAIN QUERY PLAN</code> in front of it and read the <code>detail</code> column. <code>SCAN</code> means "read every row"; <code>SEARCH ... USING INDEX</code> means "jump using an index".</p>
-  <p>First, with no index on city. Run it: the detail says <b>SCAN customers</b>.</p>
+  <p>You can ask the database how it plans to run a query. In SQLite, put <code>EXPLAIN QUERY PLAN</code> in front and read the <code>detail</code> column.</p>
+  <ul>
+    <li><code>SCAN</code> means "read every row".</li>
+    <li><code>SEARCH ... USING INDEX</code> means "jump using an index".</li>
+  </ul>
+  <p>First, no index on city. The detail says <b>SCAN customers</b>.</p>
   <textarea data-sql data-name="Try it: a plan with no index">EXPLAIN QUERY PLAN
 SELECT * FROM customers WHERE city = 'Pune';</textarea>
-  <p>Now create the index first. The detail changes to <b>SEARCH customers USING INDEX idx_customers_city (city=?)</b>. Remove the <code>EXPLAIN QUERY PLAN</code> line to see that the answer itself (Asha and Arjun) is the same; only the route changed.</p>
+  <p>Now create the index first. The detail becomes <b>SEARCH customers USING INDEX idx_customers_city (city=?)</b>. Remove the EXPLAIN line: the answer (Asha and Arjun) is the same; only the route changed.</p>
   <textarea data-sql data-name="Try it: the same query with an index">CREATE INDEX idx_customers_city ON customers(city);
 
 EXPLAIN QUERY PLAN
 SELECT * FROM customers WHERE city = 'Pune';</textarea>
-  <p>Some indexes exist without you creating them. Put these WHERE clauses into the first box and run it:</p>
+  <p>Some indexes exist without you creating them. Try these WHERE clauses in the first box:</p>
   <table class="mini">
     <tr><th>Query</th><th>Plan detail</th><th>Why</th></tr>
     <tr><td><code>WHERE id = 3</code></td><td>SEARCH customers USING INTEGER PRIMARY KEY (rowid=?)</td><td>the primary key is always indexed</td></tr>
     <tr><td><code>WHERE email = 'sana@example.com'</code></td><td>SEARCH customers USING INDEX sqlite_autoindex_customers_1 (email=?)</td><td>a UNIQUE column gets an index automatically</td></tr>
   </table>
-  <p>Other databases have the same tool with a different look. In MySQL, <code>EXPLAIN</code> shows <code>type: ALL</code> for a full scan and <code>ref</code> or <code>range</code> when an index is used. In PostgreSQL, <code>EXPLAIN</code> shows <code>Seq Scan</code> or <code>Index Scan</code>, and <code>EXPLAIN ANALYZE</code> also runs the query and shows real timings.</p>
+  <table class="mini">
+    <tr><th>Database</th><th>Full scan looks like</th><th>Index use looks like</th></tr>
+    <tr><td>MySQL <code>EXPLAIN</code></td><td><code>type: ALL</code></td><td><code>ref</code> or <code>range</code></td></tr>
+    <tr><td>PostgreSQL <code>EXPLAIN</code></td><td><code>Seq Scan</code></td><td><code>Index Scan</code> (<code>EXPLAIN ANALYZE</code> also shows real timings)</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Composite indexes and the leftmost-prefix rule</h3>
-  <p>An index can cover several columns: <code>CREATE INDEX idx_orders_cust_status ON orders(customer_id, status)</code>. It is sorted by customer_id first, and by status only inside each customer, like a phone book sorted by surname and then first name. Here are the actual index entries for the shop's 10 orders:</p>
+  <p>An index can cover several columns: <code>CREATE INDEX idx_orders_cust_status ON orders(customer_id, status)</code>. It sorts by customer_id first, then by status inside each customer. Like a phone book: surname, then first name.</p>
   <table class="mini">
     <tr><th>customer_id</th><th>status</th><th>order id</th></tr>
     <tr><td>1</td><td>delivered</td><td>101</td></tr>
@@ -127,14 +162,19 @@ SELECT * FROM customers WHERE city = 'Pune';</textarea>
     <tr><td>5</td><td>delivered</td><td>107</td></tr>
     <tr><td>6</td><td>shipped</td><td>109</td></tr>
   </table>
-  <p>All of customer 1's orders sit together, so "customer 1" is easy to find, and "customer 1 and placed" is even more precise. But the "placed" orders (108 and 106) are scattered across customers, so "status = placed" alone cannot use the sorted order. That is the <b>leftmost-prefix rule</b>: a composite index helps only when the query uses its first column (or first few columns, from the left, without gaps).</p>
+  <ol class="steps">
+    <li>All of customer 1's orders sit together, so "customer 1" is easy to find.</li>
+    <li>"Customer 1 and placed" is even more precise.</li>
+    <li>But the placed orders (108 and 106) are scattered, so "status = placed" alone cannot use the order.</li>
+  </ol>
+  <p>That is the <b>leftmost-prefix rule</b>: a composite index helps only when the query uses its first column (or first few, from the left, with no gaps).</p>
   <table class="mini">
     <tr><th>WHERE clause</th><th>Uses the (customer_id, status) index?</th></tr>
     <tr><td><code>customer_id = 1</code></td><td>Yes: the leftmost column</td></tr>
     <tr><td><code>customer_id = 1 AND status = 'placed'</code></td><td>Yes: both columns, the most precise</td></tr>
     <tr><td><code>status = 'placed'</code></td><td>No: it skips the first column</td></tr>
   </table>
-  <p>Run the box, then swap in the other two WHERE clauses. With <code>status = 'placed'</code> alone the plan goes back to <b>SCAN orders</b>.</p>
+  <p>Run the box, then swap in the other two WHERE clauses. With <code>status = 'placed'</code> alone, the plan goes back to <b>SCAN orders</b>.</p>
   <textarea data-sql data-name="Try it: the leftmost-prefix rule">CREATE INDEX idx_orders_cust_status
   ON orders(customer_id, status);
 
@@ -144,19 +184,22 @@ WHERE customer_id = 1 AND status = 'placed';
 
 -- Then try:  WHERE customer_id = 1
 -- and:       WHERE status = 'placed'</textarea>
-  <p>Two practical tips. Put the column you test with <code>=</code> first and a range column (like a date with <code>&gt;</code>) last. And if a query needs only columns that are inside the index, the database answers from the index alone without touching the table; SQLite reports this as <b>USING COVERING INDEX</b>. Try <code>SELECT status FROM orders WHERE customer_id = 1</code> in the box to see it.</p>
+  <ul>
+    <li>Put columns tested with <code>=</code> first, and a range column (like a date with <code>&gt;</code>) last.</li>
+    <li>If a query needs only columns inside the index, the table is never touched. SQLite says <b>USING COVERING INDEX</b>. Try <code>SELECT status FROM orders WHERE customer_id = 1</code>.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>When indexes hurt</h3>
-  <p>If indexes are so good, why not index every column? Because each one has a cost.</p>
+  <p>Why not index every column? Each index has a cost:</p>
   <ul>
-    <li><b>Slower writes.</b> Every INSERT, UPDATE of an indexed column, and DELETE must also update every index. A table with 5 indexes does 6 writes per new row.</li>
-    <li><b>Space.</b> Each index is another sorted copy of its columns. On big tables, indexes can take as much space as the data.</li>
-    <li><b>Low selectivity.</b> An index on <code>status</code> (only 4 values) in a table of 10 lakh orders is a poor fit: "delivered" might match most of the rows. Jumping to lakhs of rows one pointer at a time is slower than one straight scan, and the database knows it, so it ignores the index. Indexes shine when a value matches few rows, like email or order id.</li>
-    <li><b>Tiny tables.</b> For a few hundred rows, a scan is already fast.</li>
+    <li><b>Slower writes.</b> Every INSERT, DELETE and UPDATE of an indexed column must update each index. With 5 indexes, one new row means 6 writes.</li>
+    <li><b>Space.</b> Each index is another sorted copy. On big tables, indexes can be as big as the data.</li>
+    <li><b>Low selectivity.</b> <code>status</code> has only 4 values. "delivered" may match most of 10 lakh orders. Following lakhs of pointers is slower than one scan, so the database ignores the index.</li>
+    <li><b>Tiny tables.</b> A few hundred rows scan fast anyway.</li>
   </ul>
-  <p>An index also cannot help when the query hides the column inside a function or starts a pattern with a wildcard. The sorted list holds <code>Pune</code>, not <code>lower('Pune')</code>, and it is sorted by the first letters, not the last ones.</p>
+  <p>An index also cannot help when the query wraps the column in a function, or starts a pattern with a wildcard. The list holds <code>Pune</code>, not <code>lower('Pune')</code>, and it is sorted by first letters, not last.</p>
   <textarea data-sql data-name="Try it: queries an index cannot help">CREATE INDEX idx_customers_city ON customers(city);
 
 EXPLAIN QUERY PLAN
@@ -164,7 +207,7 @@ SELECT * FROM customers WHERE lower(city) = 'pune';
 
 -- Also SCAN:   WHERE city LIKE '%une'
 -- But SEARCH:  WHERE city = 'Pune'</textarea>
-  <div class="callout tip"><b>What to index, as a rule of thumb</b> Columns you often filter on with <code>=</code> (emails, usernames), foreign keys you join on (<code>orders.customer_id</code>), and columns you sort or range over on big tables (dates). Then check with EXPLAIN that the index is actually used.</div>
+  <div class="callout tip"><b>What to index</b> Columns you filter with <code>=</code> (emails, usernames), foreign keys you join on (<code>orders.customer_id</code>), and columns you sort or range over on big tables (dates). Then check with EXPLAIN.</div>
 </section>
 
 <section class="part">
@@ -172,7 +215,12 @@ SELECT * FROM customers WHERE lower(city) = 'pune';
   <p>Asha has ₹1,000 and Rahul has ₹300. Asha sends Rahul ₹500. That is two changes:</p>
   <pre data-snip="sql">UPDATE accounts SET balance = balance - 500 WHERE id = 1;  -- Asha
 UPDATE accounts SET balance = balance + 500 WHERE id = 2;  -- Rahul</pre>
-  <p>Before: 1,000 + 300 = ₹1,300 in total. If the server crashes after the first line, Asha has 500, Rahul still has 300, and the total is ₹800. ₹500 has vanished. A <b>transaction</b> prevents this: wrap the steps in <code>BEGIN</code> and <code>COMMIT</code>, and the database applies both or neither. If anything goes wrong before COMMIT, <code>ROLLBACK</code> (or a crash) undoes the half-done work.</p>
+  <ol class="steps">
+    <li>Before: 1,000 + 300 = ₹1,300 in total.</li>
+    <li>The server crashes after the first line. Asha has 500, Rahul still 300. Total ₹800: ₹500 has vanished.</li>
+    <li>A <b>transaction</b> prevents this. Wrap the steps in <code>BEGIN</code> and <code>COMMIT</code>, and both happen or neither does.</li>
+    <li>If anything fails before COMMIT, <code>ROLLBACK</code> (or a crash) undoes the half-done work.</li>
+  </ol>
   <p>Run the box: Asha 500, Rahul 800, total still ₹1,300.</p>
   <textarea data-sql data-name="Try it: a transfer that commits">CREATE TABLE accounts (
   id      INTEGER PRIMARY KEY,
@@ -187,7 +235,7 @@ UPDATE accounts SET balance = balance + 500 WHERE id = 2;
 COMMIT;
 
 SELECT owner, balance FROM accounts;</textarea>
-  <p>Now a transfer that fails halfway. The second UPDATE never happens, and we roll back. Both balances are back to 1,000 and 300. Move the SELECT above the ROLLBACK to see the dangerous middle state, with a total of 800.</p>
+  <p>Now a transfer that fails halfway. We roll back, and the balances return to 1,000 and 300. Move the SELECT above the ROLLBACK to see the dangerous middle state: total 800.</p>
   <textarea data-sql data-name="Try it: a transfer that rolls back">CREATE TABLE accounts (
   id      INTEGER PRIMARY KEY,
   owner   TEXT NOT NULL,
@@ -201,7 +249,7 @@ UPDATE accounts SET balance = balance - 500 WHERE id = 1;
 ROLLBACK;
 
 SELECT owner, balance FROM accounts;</textarea>
-  <p>In Java with plain JDBC, you switch off auto-commit, run the statements, then commit or roll back. Note the <code>balance &gt;= ?</code> guard: if Asha does not have enough money, the debit changes 0 rows and we roll back.</p>
+  <p>In Java with plain JDBC: switch off auto-commit, run the statements, then commit or roll back. The <code>balance &gt;= ?</code> guard means a debit without enough money changes 0 rows, and we roll back.</p>
   <pre data-snip="java" data-name="TransferService.java">// uses java.sql.Connection, java.sql.PreparedStatement, java.sql.SQLException
 try (Connection conn = dataSource.getConnection()) {
     conn.setAutoCommit(false);                       // BEGIN
@@ -219,12 +267,12 @@ try (Connection conn = dataSource.getConnection()) {
         throw e;
     }
 }</pre>
-  <p>In Spring Boot you rarely write this by hand: putting <code>@Transactional</code> on a service method makes Spring begin, commit or roll back around it (see <a href="#lesson-spring-boot">Spring Boot</a>).</p>
+  <p>In Spring Boot you rarely write this by hand. <code>@Transactional</code> on a service method makes Spring begin, commit or roll back for you (see <a href="#lesson-spring-boot">Spring Boot</a>).</p>
 </section>
 
 <section class="part">
   <h3>ACID</h3>
-  <p>The promises a transaction makes are summed up as <b>ACID</b>:</p>
+  <p>The promises a transaction makes are called <b>ACID</b>:</p>
   <table class="mini">
     <tr><th>Letter</th><th>Meaning</th><th>In the transfer</th></tr>
     <tr><td><b>A</b>tomicity</td><td>all steps happen, or none</td><td>never only the debit without the credit</td></tr>
@@ -236,13 +284,14 @@ try (Connection conn = dataSource.getConnection()) {
 
 <section class="part">
   <h3>Isolation levels and the anomalies</h3>
-  <p>Perfect isolation means transactions behave as if they ran one after another. That is slow when thousands run at once, so databases offer weaker <b>isolation levels</b>, each allowing some <b>anomalies</b>. Here are the three classic ones, with the bank (accounts start at Asha 1,000 and Rahul 300):</p>
+  <p>Perfect isolation means transactions behave as if they ran one after another. That is slow with thousands at once. So databases offer weaker <b>isolation levels</b>, each allowing some <b>anomalies</b> (wrong results). Accounts start at Asha 1,000 and Rahul 300:</p>
   <table class="mini">
     <tr><th>Anomaly</th><th>What goes wrong</th><th>Example</th></tr>
     <tr><td><b>Dirty read</b></td><td>you read data another transaction has not committed</td><td>T1 takes ₹500 from Asha but has not committed. T2 reads Asha = 500. T1 rolls back. T2 acted on a balance that never existed.</td></tr>
     <tr><td><b>Non-repeatable read</b></td><td>you read the same row twice and get two values</td><td>T1 reads Asha = 1,000. T2 changes it to 500 and commits. T1 reads Asha again: 500.</td></tr>
     <tr><td><b>Phantom read</b></td><td>you run the same query twice and new rows appear</td><td>T1 counts accounts with balance over 400: 1. T2 adds a new account with 700 and commits. T1 counts again: 2.</td></tr>
   </table>
+  <div class="desi"><b>Hinglish mein</b> Dirty read: kisi ka adhoora, uncommitted data padh liya. Non-repeatable read: same row do baar padhi, value badal gayi. Phantom read: same query do baar chalayi, nayi rows aa gayi. Level jitna strong, utni safety, par speed kam.</div>
   <p>The SQL standard defines four levels by which anomalies they allow:</p>
   <table class="mini">
     <tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom read</th></tr>
@@ -251,28 +300,75 @@ try (Connection conn = dataSource.getConnection()) {
     <tr><td>Repeatable Read</td><td>prevented</td><td>prevented</td><td>possible by the standard</td></tr>
     <tr><td>Serializable</td><td>prevented</td><td>prevented</td><td>prevented</td></tr>
   </table>
-  <p>Stronger levels are safer but let fewer transactions run in parallel. Defaults differ: PostgreSQL, Oracle and SQL Server use <b>Read Committed</b>; MySQL's InnoDB uses <b>Repeatable Read</b>, and in practice both MySQL and PostgreSQL also stop phantoms for ordinary reads at that level. SQLite allows only one writer at a time, so it behaves as Serializable.</p>
-  <div class="callout note"><b>A first look: locks and MVCC</b> How does a database keep transactions apart? One tool is <b>locks</b>: a transaction that updates Asha's row locks it, and a second writer to the same row waits until the first commits. If two transactions each wait for the other's lock, that is a <b>deadlock</b>; the database notices and cancels one of them, which the app should retry. The other tool is <b>MVCC</b> (multi-version concurrency control), used by PostgreSQL and MySQL's InnoDB: an update writes a new version of the row and keeps the old one for a while, so readers see a consistent snapshot without waiting for writers. In short, writers lock, readers read snapshots.</div>
+  <ul>
+    <li>Stronger levels are safer, but fewer transactions can run in parallel.</li>
+    <li>PostgreSQL, Oracle and SQL Server default to <b>Read Committed</b>. MySQL's InnoDB defaults to <b>Repeatable Read</b>.</li>
+    <li>In practice, MySQL and PostgreSQL also stop phantoms for ordinary reads at Repeatable Read.</li>
+    <li>SQLite allows one writer at a time, so it behaves as Serializable.</li>
+  </ul>
+  <div class="callout note"><b>A first look: locks and MVCC</b> A transaction that updates Asha's row <b>locks</b> it; a second writer waits. If two transactions wait for each other, that is a <b>deadlock</b>: the database cancels one, and the app should retry. <b>MVCC</b> (multi-version concurrency control, in PostgreSQL and InnoDB) keeps old row versions, so readers see a snapshot without waiting. Writers lock; readers read snapshots.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: how many reads for 5 crore rows?</b> A payments table has 5 crore rows (50,000,000). The index fanout is 200.</p>
+  <div class="formula">full scan:      50,000,000 rows
+binary search:  log2(50,000,000) = 25.6  → about 26 steps
+B-tree:         200³ = 80 lakh  (too small)
+                200⁴ = 160 crore (enough) → 4 page reads</div>
+  <p>Answer: 4 page reads. The top levels usually sit in memory, so often only the last one or two touch the disk.</p>
+  <p><b>Example 2: the right composite index.</b> The "My orders" page runs <code>WHERE customer_id = ? AND order_date &gt;= ?</code>. Equality column first, range column last:</p>
+  <textarea data-sql data-name="Try it: equality first, range last">CREATE INDEX idx_orders_cust_date
+  ON orders(customer_id, order_date);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM orders
+WHERE customer_id = 4 AND order_date >= '2025-08-10';</textarea>
+  <p>Answer: <b>SEARCH orders USING INDEX idx_orders_cust_date (customer_id=? AND order_date&gt;?)</b>. Remove the EXPLAIN line to see Vikram's two orders, 105 and 110.</p>
+  <p><b>Example 3: one Tatkal seat, two clicks (interview style).</b> One seat is left. Users A and B press Book at the same moment.</p>
+  <ol class="steps">
+    <li>Unsafe: each app reads seats_left = 1, subtracts in Java, writes 0. Both get a ticket for one seat.</li>
+    <li>Safe: one guarded UPDATE that checks and changes in one step, then look at how many rows changed.</li>
+  </ol>
+  <textarea data-sql data-name="Try it: a guarded booking">CREATE TABLE trains (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL,
+  seats_left INTEGER NOT NULL CHECK (seats_left >= 0)
+);
+INSERT INTO trains VALUES (1, 'Pune to Delhi', 1);
+CREATE TABLE log (user TEXT, rows_changed INTEGER);
+
+UPDATE trains SET seats_left = seats_left - 1
+WHERE id = 1 AND seats_left >= 1;
+INSERT INTO log VALUES ('A', changes());
+
+UPDATE trains SET seats_left = seats_left - 1
+WHERE id = 1 AND seats_left >= 1;
+INSERT INTO log VALUES ('B', changes());
+
+SELECT l.user, l.rows_changed, t.seats_left
+FROM log l, trains t;</textarea>
+  <p>Answer: A changes 1 row and gets the seat. B changes 0 rows, so the app shows "waitlisted". seats_left ends at 0, never -1.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"What is an index and how does it work?"</b> A sorted structure (a B-tree) of column values with row pointers. Give numbers: 10 lakh rows means a full scan of every row, binary search about 20 steps, a B-tree about 3 page reads.</li>
-    <li><b>"Why not index every column?"</b> Slower writes, more space, and low-selectivity columns gain nothing. Show you would check with EXPLAIN.</li>
-    <li><b>"Composite index on (a, b): does WHERE b = ? use it?"</b> No, because of the leftmost-prefix rule. WHERE a = ? and WHERE a = ? AND b = ? do.</li>
-    <li><b>"Explain ACID with an example"</b> and <b>"what are isolation levels?"</b> Use the bank transfer, then name the three anomalies and which level stops each.</li>
+    <li><b>"What is an index?"</b> A sorted B-tree of column values with row pointers. Numbers: 10 lakh rows means a full scan of every row, binary search about 20 steps, a B-tree about 3 page reads.</li>
+    <li><b>"Why not index every column?"</b> Slower writes, more space, and low-selectivity columns gain nothing. Check with EXPLAIN.</li>
+    <li><b>"Index on (a, b): does WHERE b = ? use it?"</b> No, the leftmost-prefix rule. WHERE a, and a AND b, do.</li>
+    <li><b>"ACID and isolation levels?"</b> Use the bank transfer, then name the three anomalies and which level stops each.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>No index on foreign keys.</b> Joins on <code>orders.customer_id</code> scan the whole orders table for each customer. Index the columns you join on.</li>
-    <li><b>Wrapping the column in a function.</b> <code>WHERE lower(email) = ?</code> or <code>WHERE YEAR(created_at) = 2025</code> cannot use a plain index. Compare the raw column, use a range for dates, or create an index on the expression where your database supports it.</li>
-    <li><b>Wrong column order in a composite index.</b> (status, customer_id) does not help <code>WHERE customer_id = ?</code>.</li>
-    <li><b>Read, then write, in app code.</b> Reading a balance, subtracting in Java, then writing it back loses updates when two requests run together. Use <code>SET balance = balance - 500</code> inside a transaction, or lock the row with <code>SELECT ... FOR UPDATE</code>.</li>
-    <li><b>Long transactions.</b> Holding a transaction open while calling another service keeps locks for seconds and blocks other users. Keep transactions short.</li>
+    <li><b>No index on foreign keys.</b> Joins on <code>orders.customer_id</code> then scan. Index join columns.</li>
+    <li><b>A function on the column.</b> <code>WHERE lower(email) = ?</code> skips a plain index. Compare the raw column, or index the expression.</li>
+    <li><b>Wrong composite order.</b> (status, customer_id) does not help <code>WHERE customer_id = ?</code>.</li>
+    <li><b>Read, then write, in app code.</b> Two requests lose an update. Use <code>SET balance = balance - 500</code> in a transaction, or <code>SELECT ... FOR UPDATE</code>.</li>
+    <li><b>Long transactions.</b> They hold locks and block others. Keep them short.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "An index is the book's index: sorted, with page numbers. A transaction is a bank transfer: both steps or neither."</div>
 </section>

@@ -4,17 +4,32 @@
   "part": "data",
   "order": 240,
   "minutes": 50,
-  "short": "How an ORM maps tables to Java objects with JPA entities and relationships, what the persistence context does, and how to find and fix the N+1 query problem.",
+  "short": "How an ORM maps tables to Java objects with JPA, what the persistence context does, and how to find and fix the N+1 query problem.",
   "labs": [],
   "revise": {
-    "idea": "An ORM maps rows to objects. Lazy relations load on first touch, so looping over N parents and touching a lazy child sends 1 + N queries. Fix with JOIN FETCH or @EntityGraph (1 query) or batch fetching (a few IN queries).",
-    "remember": "100 orders: lazy loop 101 queries, @BatchSize(25) 5 queries, JOIN FETCH 1. @ManyToOne is EAGER by default, @OneToMany is LAZY; make everything LAZY and fetch on purpose."
+    "idea": "An ORM maps rows to objects. A lazy relation loads on first touch, so a loop over N parents sends 1 + N queries. Fix with JOIN FETCH or @EntityGraph (1 query) or batch fetching (a few).",
+    "remember": "100 orders: lazy loop 101 queries, @BatchSize(25) 5 queries, JOIN FETCH 1. Make relations LAZY and fetch on purpose."
   },
   "quiz": [
-    {"q": "A page loads 50 customers with <code>findAll()</code>, then calls <code>getOrders()</code> on each (lazy). How many queries?", "a": "<b>1 + 50 = 51</b>: one for the customers, then one per customer for its orders."},
-    {"q": "The same page with <code>@BatchSize(size = 10)</code> on <code>orders</code>. How many queries now?", "a": "1 + 50 ÷ 10 = <b>6</b>: one for the customers, then five <code>IN</code> queries of 10 customers each."},
-    {"q": "What are the default fetch types of <code>@ManyToOne</code> and <code>@OneToMany</code>?", "a": "<code>@ManyToOne</code> is <b>EAGER</b>; <code>@OneToMany</code> is <b>LAZY</b>. Many teams set <code>@ManyToOne(fetch = FetchType.LAZY)</code> everywhere."},
-    {"q": "Inside a <code>@Transactional</code> method you load an order and call <code>setStatus(\"shipped\")</code> but never call <code>save</code>. Is the row updated?", "a": "<b>Yes.</b> The entity is managed by the persistence context, and dirty checking writes the <code>UPDATE</code> at commit."},
-    {"q": "What does <code>LazyInitializationException</code> mean?", "a": "Code touched a lazy field after the persistence context (session) had closed, so Hibernate could no longer run the query. Load the data inside the transaction, for example with JOIN FETCH."}
+    {
+      "q": "A page loads 50 customers with <code>findAll()</code>, then calls <code>getOrders()</code> on each (lazy). How many queries?",
+      "a": "<b>1 + 50 = 51</b>: one for the customers, then one per customer for its orders."
+    },
+    {
+      "q": "The same page with <code>@BatchSize(size = 10)</code> on <code>orders</code>. How many queries now?",
+      "a": "1 + 50 ÷ 10 = <b>6</b>: one for the customers, then five <code>IN</code> queries of 10 customers each."
+    },
+    {
+      "q": "What are the default fetch types of <code>@ManyToOne</code> and <code>@OneToMany</code>?",
+      "a": "<code>@ManyToOne</code> is <b>EAGER</b>; <code>@OneToMany</code> is <b>LAZY</b>. Many teams set <code>@ManyToOne(fetch = FetchType.LAZY)</code> everywhere."
+    },
+    {
+      "q": "Inside a <code>@Transactional</code> method you load an order and call <code>setStatus(\"shipped\")</code> but never call <code>save</code>. Is the row updated?",
+      "a": "<b>Yes.</b> The entity is managed by the persistence context, and dirty checking writes the <code>UPDATE</code> at commit."
+    },
+    {
+      "q": "What does <code>LazyInitializationException</code> mean?",
+      "a": "Code touched a lazy field after the persistence context (session) had closed, so Hibernate could no longer run the query. Load the data inside the transaction, for example with JOIN FETCH."
+    }
   ]
 }

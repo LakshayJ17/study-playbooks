@@ -1,0 +1,43 @@
+/*
+ * Best Day to Buy and Sell
+ *
+ * Input:
+ *   line 1: n   (number of days)
+ *   line 2: n prices price[0] .. price[n-1]
+ *           in day order
+ * Output:
+ *   the largest profit from buying once and
+ *   selling on a later day (sell - buy),
+ *   or 0 if no trade makes money
+ *
+ * Limits: 1 <= n <= 10^5,
+ *         1 <= price <= 10^9
+ *
+ * Sample input:
+ *   6
+ *   6 2 9 5 1 4
+ * Sample output:
+ *   7
+ */
+import java.util.*;
+
+public class Main {
+
+    // Write your logic here and return the answer.
+    static long solve(int n, long[] price) {
+        // your code here
+
+        return 0;
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+        long[] price = new long[n];
+        for (int i = 0; i < n; i++) {
+            price[i] = sc.nextLong();
+        }
+
+        System.out.println(solve(n, price));
+    }
+}

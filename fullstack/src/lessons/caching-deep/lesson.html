@@ -1,12 +1,17 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A cache trades freshness and memory for speed. The engineering is in the details: where it sits, how it is filled, what it evicts, how it is invalidated, and what happens when many requests miss at once.</p>
+  <p class="lede">A cache trades freshness and memory for speed. The real work is in the details: where it sits, how it fills, what it evicts, how it stays correct, and what happens when many requests miss at once.</p>
+  <div class="desi"><b>Hinglish mein</b> Cache matlab jo cheez baar baar chahiye, use paas rakh lo. Speed milti hai, par data thoda purana ho sakta hai. Asli kaam yeh sambhalna hai ki cache khaali ho ya galat ho, tab kya hoga.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A cook keeps salt and chilli powder on the counter, vegetables in the fridge and sacks of rice in the store room. Each step away is slower but bigger. The counter is tiny, so something must go back to the fridge when a new jar comes out (<b>eviction</b>). And if the fridge holds yesterday's milk while fresh milk sits in the store room, someone gets the stale one (<b>invalidation</b>).</p>
-  <p>Web systems have the same ladder of layers. Each one can answer a request without asking the next.</p>
+  <p>A cook keeps salt on the counter, vegetables in the fridge and rice sacks in the store room. Each step away is slower but bigger.</p>
+  <ul>
+    <li>The counter is tiny, so a jar goes back when a new one comes out (<b>eviction</b>).</li>
+    <li>If the fridge holds yesterday's milk while fresh milk sits in the store room, someone gets the old one (<b>invalidation</b>).</li>
+  </ul>
+  <p>Web systems have the same ladder. Each layer can answer without asking the next.</p>
   <svg viewBox="0 0 560 324" width="100%" role="img" aria-label="Six cache layers stacked from top to bottom: browser cache, CDN, reverse proxy, application memory, Redis or Memcached, and the database with its buffer pool. A request goes down the stack until a layer can answer it.">
     <text class="d-muted" x="20" y="16">A request travels down until some layer can answer it</text>
     <rect class="d-box" x="20" y="28" width="180" height="36" rx="8"/>
@@ -51,13 +56,17 @@
 
 <section class="part">
   <h3>With real numbers: why the last few percent matter</h3>
-  <p>The <b>hit ratio</b> is the share of requests the cache answers. Two formulas carry most cache discussions:</p>
+  <p>The <b>hit ratio</b> is the share of requests the cache answers. Two formulas carry most cache talks:</p>
   <div class="formula">average time  = hit ratio × hit time + (1 − hit ratio) × miss time
 database load = requests per second × (1 − hit ratio)</div>
-  <p>Take a hit at about 1 ms (a round trip to Redis) and a miss at 20 ms (a database query plus filling the cache), with 10,000 requests a second:</p>
+  <p>Say a hit takes 1 ms (a Redis round trip) and a miss 20 ms (a database query plus filling the cache). Traffic is 10,000 requests a second:</p>
   <div class="formula">hit ratio 90%:  0.90 × 1 + 0.10 × 20 = 0.90 + 2.00 = 2.90 ms    database: 10,000 × 0.10 = 1,000 queries/s
 hit ratio 99%:  0.99 × 1 + 0.01 × 20 = 0.99 + 0.20 = 1.19 ms    database: 10,000 × 0.01 =   100 queries/s</div>
-  <p>Going from 90% to 99% looks small, but it cuts database load by 10 times. The reverse is the danger: if the cache is suddenly empty, the database jumps from 100 to 10,000 queries a second, which is how a cache restart can take a database down. Change the numbers and see:</p>
+  <ul>
+    <li>Going from 90% to 99% looks small, but it cuts database load by 10 times.</li>
+    <li>The reverse is the danger. If the cache is suddenly empty, the database jumps from 100 to 10,000 queries a second.</li>
+  </ul>
+  <p>Change the numbers and see:</p>
   <textarea data-play="js" data-name="Try it: hit ratio, latency and database load">
 const hitMs = 1;            // a cache hit, for example a Redis round trip
 const missMs = 20;          // a miss: database query plus filling the cache
@@ -72,6 +81,19 @@ for (const h of [0.5, 0.9, 0.95, 0.99, 0.999]) {
 </section>
 
 <section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a food-delivery startup. Friday, 8 pm: the menu API gets 12,000 requests a second, and Redis answers 98%.</p>
+  <ol class="steps">
+    <li>The database sees 12,000 × 0.02 = 240 queries a second. It is fine up to about 1,500.</li>
+    <li>An engineer restarts Redis to apply a config change. It comes back empty.</li>
+    <li>All 12,000 requests now miss: 8 times what the database can take. The app times out.</li>
+    <li>Your fix: warm the cache with the top 5,000 menus before sending traffic, restart replicas one at a time, and rate-limit database calls.</li>
+    <li>Next time the hit ratio starts near 95%: 12,000 × 0.05 = 600 queries a second, well under 1,500.</li>
+  </ol>
+  <p><b>The lesson.</b> Design for the empty cache, not only the full one.</p>
+</section>
+
+<section class="part">
   <h3>Read and write patterns</h3>
   <p>Who fills the cache, and what happens on a write? Four standard answers:</p>
   <table class="mini">
@@ -81,7 +103,13 @@ for (const h of [0.5, 0.9, 0.95, 0.99, 0.999]) {
     <tr><td><b>Write-through</b></td><td>Every write goes to the cache and the database together, before replying.</td><td>Cache is always fresh for written keys</td><td>Slower writes; caches data that may never be read</td></tr>
     <tr><td><b>Write-behind</b> (write-back)</td><td>Writes go to the cache; the database is updated later, in batches.</td><td>Very fast writes; absorbs bursts</td><td>Data loss if the cache dies before flushing; complex</td></tr>
   </table>
-  <p>Cache-aside is the default in most web backends. Why <b>delete</b> the key on a write instead of setting the new value? If two writers set the cache in a different order from the order they wrote the database, the cache keeps the older value for good. Deleting lets the next read load whatever the database holds.</p>
+  <p>Cache-aside is the default. On a write, why <b>delete</b> the key instead of setting the new value?</p>
+  <ol class="steps">
+    <li>Writer 1 saves 100, then writer 2 saves 120 in the database.</li>
+    <li>Their cache sets land in the other order: 120, then 100. The cache keeps 100 for good.</li>
+    <li>A delete has no order. The next read loads what the database holds.</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> Write ke baad cache mein naya value mat likho, key delete karo. Do writers ka order ulta hua toh purana value atak jaata hai. Delete ke baad agla read database se sahi value laata hai.</div>
   <p>In Spring, the cache abstraction does cache-aside for you. Add <code>@EnableCaching</code> to a configuration class and a cache provider such as Redis:</p>
   <pre data-snip="java" data-name="ProductService.java">@Service
 public class ProductService {
@@ -109,15 +137,15 @@ public class ProductService {
     redis:
       time-to-live: 10m      # every entry expires after 10 minutes</pre>
   <ul>
-    <li><code>sync = true</code> makes concurrent misses for the same key inside one JVM wait for a single load (request coalescing, below).</li>
-    <li>These annotations work through a Spring <b>proxy</b>, so calling <code>getProduct</code> from another method of the same class skips the cache (<a href="#lesson-spring-internals">Spring Internals</a>).</li>
-    <li>If the write runs inside a larger transaction, evict <i>after</i> the commit, for example from a <code>@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)</code>. Evicting before the commit lets a reader load the old row back into the cache.</li>
+    <li><code>sync = true</code>: misses for one key in one JVM share a single load (coalescing, below).</li>
+    <li>The annotations work through a Spring <b>proxy</b>, so a call from the same class skips the cache (<a href="#lesson-spring-internals">Spring Internals</a>).</li>
+    <li>Inside a bigger transaction, evict <i>after</i> commit, for example from a <code>@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)</code>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Eviction: LRU, LFU, FIFO and TTL</h3>
-  <p>Memory is limited, so a full cache must drop something to make room. That choice is the <b>eviction policy</b>.</p>
+  <p>Memory is limited, so a full cache must drop something. That choice is the <b>eviction policy</b>.</p>
   <table class="mini">
     <tr><th>Policy</th><th>Evicts</th><th>Good when</th><th>Weakness</th></tr>
     <tr><td><b>LRU</b> (least recently used)</td><td>The key unused for the longest time</td><td>Recently used data is likely to be used again (most web traffic)</td><td>One big scan of cold keys can push out all the hot ones</td></tr>
@@ -125,14 +153,29 @@ public class ProductService {
     <tr><td><b>FIFO</b> (first in, first out)</td><td>The key that arrived first</td><td>Simplicity matters most</td><td>Evicts a hot key just because it is old</td></tr>
     <tr><td><b>TTL</b> (time to live)</td><td>Any key whose time is up</td><td>Bounding staleness</td><td>It is an expiry rule, not a memory limit; pair it with one of the above</td></tr>
   </table>
-  <p>The player runs a cache of capacity 3 over the sequence <code>A B C A B D A B E A</code>. With LRU, A and B keep getting used, so they survive and C and D are evicted: 5 hits. Switch the policy to FIFO: A is evicted at the D step only because it arrived first, and the hit count drops to 3.</p>
+  <p>The player runs a cache of capacity 3 over <code>A B C A B D A B E A</code>.</p>
+  <ul>
+    <li><b>LRU:</b> A and B keep getting used, so they survive. C and D are evicted: <b>5 hits</b>.</li>
+    <li><b>FIFO:</b> A is evicted at the D step only because it came first: <b>3 hits</b>.</li>
+  </ul>
   <div data-tracer="caching-deep"></div>
-  <p><b>Redis specifics.</b> Redis evicts only when <code>maxmemory</code> is set, according to <code>maxmemory-policy</code>: for example <code>allkeys-lru</code>, <code>allkeys-lfu</code>, <code>volatile-lru</code> (only keys that have a TTL), <code>volatile-ttl</code> or <code>noeviction</code>, the default, which rejects writes when memory is full. Its LRU and LFU are <b>approximations</b>: Redis samples a few keys and evicts the best candidate among them, which costs far less memory than an exact ordering.</p>
+  <p><b>Redis specifics.</b> Redis evicts only when <code>maxmemory</code> is set. The rule comes from <code>maxmemory-policy</code>:</p>
+  <ul>
+    <li><code>allkeys-lru</code>, <code>allkeys-lfu</code>: any key can go.</li>
+    <li><code>volatile-lru</code>, <code>volatile-ttl</code>: only keys that have a TTL.</li>
+    <li><code>noeviction</code>, the default: writes fail when memory is full.</li>
+  </ul>
+  <p>Redis LRU and LFU are <b>approximate</b>. Redis samples a few keys and evicts the best of them. This costs far less memory than an exact order.</p>
 </section>
 
 <section class="part">
   <h3>In code: LRU in O(1)</h3>
-  <p>"Implement an LRU cache with O(1) get and put" is a classic coding question. The trick is two structures together: a <b>hash map</b> finds a key's node in O(1), and a <b>doubly linked list</b> keeps the usage order, so moving a node to the front or removing the back is also O(1). Java's <code>LinkedHashMap</code> already combines both:</p>
+  <p>"Build an LRU cache with O(1) get and put" is a classic coding question. The trick is two structures together:</p>
+  <ul>
+    <li>A <b>hash map</b> finds a key's node in O(1).</li>
+    <li>A <b>doubly linked list</b> keeps usage order. Moving a node to the front, or removing the back, is also O(1).</li>
+  </ul>
+  <p>Java's <code>LinkedHashMap</code> already combines both:</p>
   <pre data-snip="java" data-name="LruCache.java">import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -149,14 +192,14 @@ public class LruCache&lt;K, V&gt; extends LinkedHashMap&lt;K, V&gt; {
         return size() &gt; capacity;      // after each put, drop the least recently used
     }
 }</pre>
-  <p>The lab builds it both ways, replays the player's sequence and prints every hit, miss and eviction. It also runs 10,000 seeded random accesses through both versions to check they agree, and through a FIFO cache, which is the same <code>LinkedHashMap</code> with the access-order flag set to <code>false</code>.</p>
+  <p>The lab builds it both ways, replays the player's sequence, and checks both on 10,000 seeded random accesses. FIFO is the same map with access order <code>false</code>.</p>
   <div data-lab="08_lru_cache"></div>
-  <p>Neither version is thread-safe. In production, use a library such as Caffeine for in-process caches; it handles concurrency and uses an eviction policy that often beats plain LRU.</p>
+  <p>Neither is thread-safe. In production, use a library such as Caffeine, which handles concurrency.</p>
 </section>
 
 <section class="part">
   <h3>Invalidation: keeping the cache honest</h3>
-  <p><b>Invalidation</b> means removing or updating cached data when the source changes. The options, from simplest to strongest:</p>
+  <p><b>Invalidation</b> means removing or updating cached data when the source changes. From simplest to strongest:</p>
   <table class="mini">
     <tr><th>Strategy</th><th>How long data can be stale</th><th>Cost</th></tr>
     <tr><td>TTL only</td><td>Up to the TTL</td><td>Nothing to build; pick the TTL from how stale the business can tolerate</td></tr>
@@ -164,7 +207,7 @@ public class LruCache&lt;K, V&gt; extends LinkedHashMap&lt;K, V&gt; {
     <tr><td>Versioned keys (<code>product:42:v7</code>)</td><td>None for readers who know the new version</td><td>Old versions linger until they expire</td></tr>
     <tr><td>Change events from the database (change data capture)</td><td>About the event delay</td><td>A pipeline to run, but no write path can forget</td></tr>
   </table>
-  <p>Even "update the database, then delete the key" has a gap. Run this unlucky interleaving of one reader and one writer:</p>
+  <p>Even "update the database, then delete the key" has a gap. Run this unlucky timing of one reader and one writer:</p>
   <textarea data-play="js" data-name="Try it: how a stale value sneaks back in">
 // Cache-aside with "update the database, then delete the key".
 const db = { price: 100 };
@@ -189,18 +232,26 @@ console.log('4. Reader puts its old 100 into the cache     |', show());
 
 console.log('Stale: the cache serves', cache.get('price'), 'until the TTL ends.');
 </textarea>
-  <p>The window is small (the read must start before the write and finish after it), so this is rare, but at high traffic rare things happen daily. Fixes: always set a TTL so staleness is bounded; <b>delayed double delete</b> (delete again a second or so after the write); version numbers so a fill with an older version is rejected; or <b>leases</b>, where the cache hands out a token on a miss and refuses a fill whose token was cancelled by a delete in between.</p>
+  <p>The window is small: the read must start before the write and finish after it. But at high traffic, rare things happen daily. Fixes:</p>
+  <ul>
+    <li>Always set a TTL, so staleness has a limit.</li>
+    <li><b>Delayed double delete:</b> delete again a second or so after the write.</li>
+    <li>Version numbers, so a fill with an older version is rejected.</li>
+    <li><b>Leases:</b> the cache gives a token on a miss and refuses a fill whose token a delete cancelled.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Cache stampede (thundering herd)</h3>
-  <p>A hot key, say the home page's product list, gets 5,000 requests a second. Its TTL expires. Rebuilding it takes 200 ms. During those 200 ms, about 5,000 × 0.2 = <b>1,000 requests</b> miss together and all run the same expensive query. That burst is a <b>cache stampede</b>, also called a <b>thundering herd</b>, and it can overload the database just when the cache cannot help.</p>
+  <p>A hot key, say the home page's product list, gets 5,000 requests a second. Its TTL ends, and rebuilding takes 200 ms.</p>
+  <p>In those 200 ms, about 5,000 × 0.2 = <b>1,000 requests</b> miss together and run the same heavy query. This burst is a <b>cache stampede</b> (or <b>thundering herd</b>). Fixes:</p>
   <ul>
-    <li><b>Locking.</b> On a miss, try <code>SET lock:home 7f3a NX PX 3000</code> in Redis (set only if absent, expire in 3 seconds). Only the winner rebuilds; the others wait briefly and read the cache again, or serve a stale copy.</li>
-    <li><b>Request coalescing</b> (single flight). Inside one server, concurrent misses for the same key share one in-flight load. With 20 servers, the database sees at most 20 queries instead of 1,000.</li>
-    <li><b>Jittered TTL.</b> Add randomness, for example 10 minutes plus 0 to 60 seconds, so keys filled at the same moment (after a deploy or a bulk load) do not all expire at the same moment.</li>
-    <li><b>Serve stale while refreshing.</b> Keep the old value a little past its expiry and refresh it in the background, or refresh early with a small probability as expiry approaches. Users never wait for the rebuild.</li>
+    <li><b>Locking.</b> On a miss, try <code>SET lock:home 7f3a NX PX 3000</code> (set only if absent, expire in 3 s). Only the winner rebuilds; others wait or serve stale.</li>
+    <li><b>Request coalescing</b> (single flight). In one server, misses for a key share one load. 20 servers means at most 20 queries, not 1,000.</li>
+    <li><b>Jittered TTL.</b> 10 minutes plus 0 to 60 random seconds, so keys filled together do not expire together.</li>
+    <li><b>Serve stale while refreshing.</b> Keep the old value a little past expiry and refresh in the background.</li>
   </ul>
+  <div class="desi"><b>Hinglish mein</b> Popular key expire hui, toh hazaar requests ek saath database pe toot padti hain. Isse stampede kehte hain. Ek hi request ko rebuild karne do, baaki purana value dikhao, aur TTL mein thoda random time jodo.</div>
   <p>Coalescing in a few lines. Five requests arrive together for an expired key:</p>
   <textarea data-play="js" data-name="Try it: request coalescing">
 let dbCalls = 0;
@@ -232,23 +283,26 @@ async function withCoalescing() {
 
 withoutCoalescing().then(withCoalescing);
 </textarea>
-  <p>In Java the same idea is a <code>ConcurrentHashMap&lt;String, CompletableFuture&lt;V&gt;&gt;</code> with <code>computeIfAbsent</code>, or simply <code>@Cacheable(sync = true)</code> as above.</p>
+  <p>In Java, the same idea is a <code>ConcurrentHashMap&lt;String, CompletableFuture&lt;V&gt;&gt;</code> with <code>computeIfAbsent</code>, or simply <code>@Cacheable(sync = true)</code>.</p>
 </section>
 
 <section class="part">
   <h3>Hot keys, penetration and avalanche</h3>
-  <p><b>Hot key.</b> One key so popular that the single Redis server holding it runs out of capacity, while the rest of the cluster is idle. Redis executes commands for a shard on one main thread, so one shard has a ceiling. Fixes: a small in-process cache in front with a TTL of a few seconds (an <b>L1 cache</b>); copies of the key under several names, such as <code>home#0</code> to <code>home#9</code>, with readers picking one at random; or reading from replicas.</p>
-  <p><b>Cache penetration.</b> Requests for keys that do not exist (deleted products, or an attacker trying random ids) always miss, so every one reaches the database. Fixes: cache the "not found" answer too, with a short TTL; or check a <b>Bloom filter</b> of existing ids first, a compact structure that can say "definitely not present".</p>
-  <p><b>Cache avalanche.</b> Many keys expire together, or the cache cluster restarts empty, and the full load lands on the database at once. Fixes: jittered TTLs, cache replicas, warming the cache before sending traffic, and rate limits or a circuit breaker in front of the database so it degrades instead of collapsing (<a href="#lesson-microservices">Microservices and Resilience</a>).</p>
+  <table class="mini">
+    <tr><th>Problem</th><th>What happens</th><th>Fixes</th></tr>
+    <tr><td><b>Hot key</b></td><td>One key is so popular that its single Redis shard runs out of capacity, while the rest of the cluster is idle. A shard runs commands on one main thread, so it has a ceiling.</td><td>A small in-process <b>L1 cache</b> with a TTL of a few seconds; copies under several names (<code>home#0</code> to <code>home#9</code>) read at random; read from replicas.</td></tr>
+    <tr><td><b>Cache penetration</b></td><td>Requests for keys that do not exist (deleted products, an attacker trying random ids) always miss and reach the database.</td><td>Cache the "not found" answer with a short TTL; or check a <b>Bloom filter</b> first, a compact structure that can say "definitely not present".</td></tr>
+    <tr><td><b>Cache avalanche</b></td><td>Many keys expire together, or the cache restarts empty. The full load lands on the database at once.</td><td>Jittered TTLs, cache replicas, warming before traffic, and rate limits or a circuit breaker in front of the database (<a href="#lesson-microservices">Microservices and Resilience</a>).</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Consistency: what "stale" means for users</h3>
   <ul>
-    <li><b>Stale reads</b> are the price of caching. Agree per data type how stale is acceptable: a product description can be minutes old; a bank balance or stock count shown at checkout should come from the database.</li>
-    <li><b>Read-your-own-writes.</b> A user who edits their profile and sees the old one assumes the save failed. Delete the key on write, and for a short while after a write, read that user's data from the primary database.</li>
-    <li><b>Several in-process caches</b> on different servers disagree until each expires. Keep their TTLs short, or broadcast invalidation messages (Redis pub/sub is a common choice).</li>
-    <li><b>Never cache across a security boundary by mistake.</b> A cache key for "my orders" must include the user id, or one user sees another's data.</li>
+    <li><b>Stale reads</b> are the price of caching. A product description can be minutes old; a balance or stock count at checkout comes from the database.</li>
+    <li><b>Read-your-own-writes.</b> A user who edits a profile and sees the old one thinks the save failed. Delete on write; read their data from the primary for a while.</li>
+    <li><b>In-process caches</b> on different servers disagree until each expires. Keep their TTLs short, or broadcast invalidations (Redis pub/sub is common).</li>
+    <li><b>Never cross a security boundary.</b> A key for "my orders" must include the user id, or one user sees another's data.</li>
   </ul>
 </section>
 
@@ -265,26 +319,51 @@ withoutCoalescing().then(withCoalescing);
     <tr><td><code>ZADD board 950 asha</code></td><td>Sorted set, for example a leaderboard</td></tr>
   </table>
   <ul>
-    <li><b>Data types:</b> strings, hashes, lists, sets and sorted sets cover most needs; streams, bitmaps and HyperLogLog cover special ones.</li>
     <li><b>One command at a time per shard:</b> each command is atomic, but a slow one blocks everyone. Never run <code>KEYS *</code> in production; use <code>SCAN</code>.</li>
-    <li><b>Persistence:</b> RDB snapshots and the append-only file (AOF) can save data to disk. For a pure cache you may switch them off, but then a restart means a cold cache: plan for the avalanche.</li>
-    <li><b>Scaling:</b> replicas with Sentinel for failover; Redis Cluster splits keys across shards by 16,384 hash slots. Multi-key commands need keys in the same slot, which hash tags such as <code>{user:42}:cart</code> arrange.</li>
-    <li><b>Memcached</b> is simpler: strings only, multi-threaded, no persistence or replication. Redis is the usual default because of its data types.</li>
+    <li><b>Persistence:</b> RDB snapshots and the append-only file (AOF) save to disk. Switch them off for a pure cache, and a restart means a cold cache.</li>
+    <li><b>Scaling:</b> replicas with Sentinel for failover. Redis Cluster splits keys over 16,384 hash slots. Multi-key commands need one slot, which hash tags like <code>{user:42}:cart</code> arrange.</li>
+    <li><b>Memcached</b> is simpler: strings only, multi-threaded, no persistence. Redis is the usual default for its data types.</li>
   </ul>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: hit ratio maths (easy).</b> 2,000 requests a second. A hit takes 0.5 ms, a miss 30 ms.</p>
+  <table class="mini">
+    <tr><th>Hit ratio</th><th>Average time</th><th>Database load</th></tr>
+    <tr><td>80%</td><td>0.8 × 0.5 + 0.2 × 30 = 6.4 ms</td><td>2,000 × 0.2 = 400/s</td></tr>
+    <tr><td>95%</td><td>0.95 × 0.5 + 0.05 × 30 ≈ 1.98 ms</td><td>2,000 × 0.05 = 100/s</td></tr>
+  </table>
+  <p>Answer: 15 more points of hit ratio make reads about 3 times faster and cut database load 4 times.</p>
+  <p><b>Example 2: when LRU gets zero hits (medium).</b> Capacity 3, a loop over 4 keys: <code>A B C D A B C D</code>.</p>
+  <ol class="steps">
+    <li>A, B, C fill the cache. D evicts A, the least recently used.</li>
+    <li>A comes back and evicts B. B evicts C. Every key leaves just before it is needed.</li>
+    <li>Result: <b>0 hits</b> for LRU, and FIFO does the same. Type it into the player to check.</li>
+  </ol>
+  <p>Answer: when the <b>working set</b> (the keys in active use) is bigger than the cache, no policy helps. Size the cache to fit it.</p>
+  <p><b>Example 3: a hot key in a flash sale (interview-style).</b> One product key gets 1.2 lakh (120,000) reads a second. Your load test shows one Redis shard tops out near 80,000.</p>
+  <table class="mini">
+    <tr><th>Fix</th><th>Reads per second on Redis</th><th>Cost</th></tr>
+    <tr><td>Nothing</td><td>120,000 on one shard</td><td>Shard saturates</td></tr>
+    <tr><td>10 copies, <code>product:7#0</code> to <code>#9</code></td><td>120,000 ÷ 10 = 12,000 per copy</td><td>10 keys to delete on a write</td></tr>
+    <tr><td>L1 cache, 2 s TTL, on 30 app servers</td><td>30 ÷ 2 = about 15</td><td>Up to 2 s stale</td></tr>
+  </table>
+  <p>Answer: the L1 cache removes almost all Redis load for that key. The price: a change may show 2 seconds late.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>Lead with the trade-off:</b> faster reads and less database load, in exchange for staleness, memory and new failure modes.</li>
-    <li><b>Quantify:</b> hit ratio, the resulting database load, and what happens to that load when the cache is empty.</li>
-    <li><b>Name the pattern and the invalidation rule</b> explicitly: "cache-aside, delete on write after commit, 10-minute TTL with jitter as a safety net".</li>
-    <li><b>Show you know the failure modes:</b> stampede, hot keys, penetration, avalanche, and the stale-read race.</li>
+    <li><b>Lead with the trade-off:</b> faster reads and less database load, for staleness, memory and new failure modes.</li>
+    <li><b>Quantify:</b> hit ratio, the database load it leaves, and that load when the cache is empty.</li>
+    <li><b>Name the pattern and the rule:</b> "cache-aside, delete on write after commit, 10-minute TTL with jitter as a safety net".</li>
+    <li><b>Know the failure modes:</b> stampede, hot key, penetration, avalanche, and the stale-read race.</li>
   </ul>
   <p>Likely follow-up questions:</p>
   <ul>
-    <li><b>"Redis goes down. What happens to your system?"</b> Requests fall through to the database. Protect it with rate limits or a circuit breaker, serve degraded responses, keep a small in-process cache, and run Redis with replicas and failover.</li>
-    <li><b>"How do you keep the cache and the database consistent?"</b> You choose a bound, not perfection: delete after commit, TTL as a safety net, versioning or leases where a race matters, change events for many writers.</li>
+    <li><b>"Redis goes down. What happens?"</b> Requests fall to the database. Protect it with rate limits or a circuit breaker, serve degraded responses, run Redis with replicas.</li>
+    <li><b>"How do you keep cache and database consistent?"</b> You pick a bound, not perfection: delete after commit, TTL as a safety net, versions or leases where a race matters.</li>
     <li><b>"Implement an LRU cache with O(1) operations."</b> Hash map plus doubly linked list, or <code>LinkedHashMap</code> with access order, as in the lab. Mention thread safety.</li>
   </ul>
 </section>
@@ -292,12 +371,12 @@ withoutCoalescing().then(withCoalescing);
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>No TTL.</b> Without one, a single missed invalidation means stale data for ever.</li>
-    <li><b>Updating the cache on write instead of deleting.</b> Concurrent writers can leave the older value in place.</li>
-    <li><b>Evicting before the transaction commits.</b> A reader reloads the old row straight back into the cache.</li>
-    <li><b>Same TTL for everything loaded at once.</b> They all expire together: a self-made avalanche. Add jitter.</li>
-    <li><b>Caching private data under a shared key.</b> Include the user id in the key, and never let a CDN cache personal responses.</li>
-    <li><b>Treating the cache as the source of truth.</b> Anything in a cache can disappear at any moment; the system must still work, only slower.</li>
+    <li><b>No TTL.</b> One missed invalidation means stale data for ever.</li>
+    <li><b>Updating the cache on write.</b> Concurrent writers can leave the older value. Delete instead.</li>
+    <li><b>Evicting before commit.</b> A reader reloads the old row straight back.</li>
+    <li><b>Same TTL for a bulk load.</b> Everything expires together. Add jitter.</li>
+    <li><b>Private data under a shared key.</b> Put the user id in the key; never let a CDN cache personal responses.</li>
+    <li><b>Cache as the source of truth.</b> Anything cached can vanish; the system must still work, only slower.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Delete on write, expire with jitter, let one request rebuild, and never trust the cache with the truth."</div>
+  <div class="callout note"><b>Memory hook</b> "Delete on write, expire with jitter, let one request rebuild, never trust the cache with the truth."</div>
 </section>

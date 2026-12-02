@@ -16,7 +16,7 @@ HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.
 LANG_NAMES = {'python': 'Python', 'java': 'Java'}
 TOPICS = {'complexity', 'hashing', 'prefix-sum', 'two-pointers', 'sliding-window', 'binary-search', 'sorting-greedy',
           'stack', 'recursion', 'dp', 'graphs', 'bits', 'math', 'linked-list', 'basics'}
-PAGES = {'home', 'exam', 'method', 'patterns', 'problems', 'plan', 'mock', 'exam-day', 'sources', 'cheatsheet', 'revision', 'ai-helper'}
+PAGES = {'home', 'exam', 'method', 'patterns', 'problems', 'revisit', 'plan', 'mock', 'exam-day', 'sources', 'cheatsheet', 'revision', 'ai-helper'}
 warnings = []
 
 
@@ -79,6 +79,15 @@ def load(kind, html_name):
                 warnings.append(f'{kind}/{name}: brute code exists but the page has no <div data-brute></div>')
         elif 'data-brute' in meta['html']:
             warnings.append(f'{kind}/{name}: page has data-brute but there is no brute.py / Brute.java')
+        starter = {}   # "Try it yourself": input format + sample in a comment, input read for you, solve() left empty
+        for lang, fn in (('python', 'starter.py'), ('java', 'Starter.java')):
+            fp = os.path.join(d, fn)
+            if os.path.exists(fp):
+                starter[lang] = read(fp).rstrip() + '\n'
+        if starter:
+            code['starter'] = starter
+        elif kind == 'problems':
+            warnings.append(f'{kind}/{name}: no starter.py / Starter.java for "Try it yourself"')
         meta['code'] = code
         tp = os.path.join(d, 'tracer.js')
         if os.path.exists(tp):

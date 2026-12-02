@@ -4,18 +4,38 @@
   "part": "backend",
   "order": 160,
   "minutes": 60,
-  "short": "Build a REST API in layers (controller, service, repository) with dependency injection, validation, global error handling, profiles and Spring Data JPA.",
-  "labs": ["05_layered_api"],
+  "short": "Build a REST API in layers (controller, service, repository) with dependency injection, validation, error handling, profiles and Spring Data JPA.",
+  "labs": [
+    "05_layered_api"
+  ],
   "revise": {
-    "idea": "The controller speaks HTTP, the service holds the rules, the repository reads and writes data. Spring creates each class once (a bean) and passes dependencies in through constructors.",
-    "remember": "GET /api/products/3 → controller → service → repository → SELECT ... WHERE id = 3 → 200 JSON. Missing id → ProductNotFoundException → @RestControllerAdvice → 404. Bad body → @Valid fails → 400 before your method runs."
+    "idea": "The controller speaks HTTP, the service holds the rules, the repository reads and writes data. Spring creates each class once (a bean) and passes what it needs through the constructor.",
+    "remember": "GET /api/products/3: controller → service → repository → 200 JSON. Missing id → exception → @RestControllerAdvice → 404. Bad body → @Valid → 400 before your method runs."
   },
   "quiz": [
-    {"q": "<code>@RestController</code> is a shortcut for which two annotations?", "a": "<code>@Controller</code> plus <code>@ResponseBody</code>: the class handles requests and every return value is written to the response body (as JSON)."},
-    {"q": "<code>GET /api/products/99</code> and the service throws <code>ProductNotFoundException</code>. What status comes back with the <code>ApiErrors</code> advice, and what without it?", "a": "With the advice: <b>404</b> and <code>{\"status\":404,\"message\":\"Product 99 not found\"}</code>. Without any handler, an unexpected exception becomes a <b>500</b>."},
-    {"q": "Which annotation turns the JSON body into a Java object, and which one makes Spring check its rules?", "a": "<code>@RequestBody</code> reads the JSON; <code>@Valid</code> triggers the checks such as <code>@NotBlank</code> and <code>@Positive</code>."},
-    {"q": "<code>application.properties</code> sets <code>spring.jpa.show-sql=false</code> and <code>application-dev.properties</code> sets it to <code>true</code>. You start with <code>--spring.profiles.active=dev</code>. What is the value?", "a": "<b>true</b>. The profile file is read on top of the main file and wins for the keys it sets."},
-    {"q": "Why is constructor injection preferred to <code>@Autowired</code> on a field?", "a": "Fields can be <code>final</code>, every dependency is visible in one place, the app fails at startup if one is missing, and a unit test can call <code>new ProductService(fakeRepo)</code>."},
-    {"q": "On the sample shop, how many products does <code>findByPriceLessThan(500)</code> return?", "a": "<b>5</b>: Java Basics (450), SQL Made Simple (399), Notebook (250), Gel Pens (120) and Graph Paper (80)."}
+    {
+      "q": "<code>@RestController</code> is a shortcut for which two annotations?",
+      "a": "<code>@Controller</code> plus <code>@ResponseBody</code>: the class handles requests and every return value is written to the response body (as JSON)."
+    },
+    {
+      "q": "<code>GET /api/products/99</code> and the service throws <code>ProductNotFoundException</code>. What status comes back with the <code>ApiErrors</code> advice, and what without it?",
+      "a": "With the advice: <b>404</b> and <code>{\"status\":404,\"message\":\"Product 99 not found\"}</code>. Without any handler, an unexpected exception becomes a <b>500</b>."
+    },
+    {
+      "q": "Which annotation turns the JSON body into a Java object, and which one makes Spring check its rules?",
+      "a": "<code>@RequestBody</code> reads the JSON; <code>@Valid</code> triggers the checks such as <code>@NotBlank</code> and <code>@Positive</code>."
+    },
+    {
+      "q": "<code>application.properties</code> sets <code>spring.jpa.show-sql=false</code> and <code>application-dev.properties</code> sets it to <code>true</code>. You start with <code>--spring.profiles.active=dev</code>. What is the value?",
+      "a": "<b>true</b>. The profile file is read on top of the main file and wins for the keys it sets."
+    },
+    {
+      "q": "Why is constructor injection preferred to <code>@Autowired</code> on a field?",
+      "a": "Fields can be <code>final</code>, every dependency is visible in one place, the app fails at startup if one is missing, and a unit test can call <code>new ProductService(fakeRepo)</code>."
+    },
+    {
+      "q": "On the sample shop, how many products does <code>findByPriceLessThan(500)</code> return?",
+      "a": "<b>5</b>: Java Basics (450), SQL Made Simple (399), Notebook (250), Gel Pens (120) and Graph Paper (80)."
+    }
   ]
 }

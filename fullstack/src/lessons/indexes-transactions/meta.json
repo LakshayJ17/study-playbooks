@@ -4,17 +4,32 @@
   "part": "data",
   "order": 230,
   "minutes": 50,
-  "short": "Why a full scan of 10 lakh rows is slow, how a B-tree index finds a row in about 3 page reads, when indexes hurt, and how transactions keep a bank transfer all-or-nothing.",
+  "short": "Why scanning 10 lakh rows is slow, how a B-tree index finds a row in about 3 reads, when indexes hurt, and how transactions make a transfer all-or-nothing.",
   "labs": [],
   "revise": {
-    "idea": "An index is a sorted copy of columns with row pointers, stored as a B-tree, so lookups take a few page reads instead of a full scan. A transaction makes several changes all-or-nothing, with the ACID promises.",
-    "remember": "10 lakh rows: full scan checks 10,00,000 rows, binary search about 20 steps, a B-tree about 3 page reads. Composite index (a, b) helps WHERE a and WHERE a AND b, not WHERE b alone. Read Committed stops dirty reads; Repeatable Read also stops non-repeatable reads; Serializable stops phantoms too."
+    "idea": "An index is a sorted B-tree of column values with row pointers, so a lookup is a few page reads, not a full scan. A transaction makes several changes all-or-nothing (ACID).",
+    "remember": "10 lakh rows: full scan 10,00,000 rows, binary search about 20 steps, B-tree about 3 reads. Index (a, b) helps WHERE a, not WHERE b alone."
   },
   "quiz": [
-    {"q": "Roughly how many steps does binary search need to find one value among 10 lakh sorted values?", "a": "About <b>20</b>, because each step halves the range and 2<sup>20</sup> is about 10.5 lakh."},
-    {"q": "There is an index on orders(customer_id, status). Which of these can use it: <code>WHERE customer_id = 1</code>, <code>WHERE status = 'placed'</code>, <code>WHERE customer_id = 1 AND status = 'placed'</code>?", "a": "The first and third. <code>status</code> alone skips the leftmost column, so the index cannot be used to jump to those rows (the leftmost-prefix rule)."},
-    {"q": "There is an index on customers(city). Why does <code>WHERE lower(city) = 'pune'</code> still do a full scan?", "a": "The index stores the raw values, sorted. The database cannot search it for the result of a function, so it must compute lower(city) for every row."},
-    {"q": "Why is an index on a <code>status</code> column with 4 values usually not helpful on a big table?", "a": "<b>Low selectivity</b>: one value matches a large share of the rows, so following lakhs of pointers is slower than one scan. The database usually ignores such an index."},
-    {"q": "Transaction T2 reads Asha's balance while T1 has changed it but not committed, and T1 then rolls back. What is this anomaly, and which is the weakest level that prevents it?", "a": "A <b>dirty read</b>. <b>Read Committed</b> prevents it."}
+    {
+      "q": "Roughly how many steps does binary search need to find one value among 10 lakh sorted values?",
+      "a": "About <b>20</b>, because each step halves the range and 2<sup>20</sup> is about 10.5 lakh."
+    },
+    {
+      "q": "There is an index on orders(customer_id, status). Which of these can use it: <code>WHERE customer_id = 1</code>, <code>WHERE status = 'placed'</code>, <code>WHERE customer_id = 1 AND status = 'placed'</code>?",
+      "a": "The first and third. <code>status</code> alone skips the leftmost column, so the index cannot be used to jump to those rows (the leftmost-prefix rule)."
+    },
+    {
+      "q": "There is an index on customers(city). Why does <code>WHERE lower(city) = 'pune'</code> still do a full scan?",
+      "a": "The index stores the raw values, sorted. The database cannot search it for the result of a function, so it must compute lower(city) for every row."
+    },
+    {
+      "q": "Why is an index on a <code>status</code> column with 4 values usually not helpful on a big table?",
+      "a": "<b>Low selectivity</b>: one value matches a large share of the rows, so following lakhs of pointers is slower than one scan. The database usually ignores such an index."
+    },
+    {
+      "q": "Transaction T2 reads Asha's balance while T1 has changed it but not committed, and T1 then rolls back. What is this anomaly, and which is the weakest level that prevents it?",
+      "a": "A <b>dirty read</b>. <b>Read Committed</b> prevents it."
+    }
   ]
 }

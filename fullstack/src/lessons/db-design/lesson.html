@@ -1,12 +1,13 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A good database design stores each fact once, in the table where it belongs, and connects tables with keys: a <b>primary key</b> names each row, and a <b>foreign key</b> points to a row in another table.</p>
+  <p class="lede">Good database design stores each fact once, in the table where it belongs. Tables connect with keys: a <b>primary key</b> names each row, and a <b>foreign key</b> points to a row in another table.</p>
+  <div class="desi"><b>Hinglish mein</b> Har fact sirf ek jagah rakho. Customer ka naam aur city customers table mein, order mein sirf customer_id. Naam badle toh ek hi row update karni padti hai, aur saare orders apne aap sahi rehte hain.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A college office keeps a student register: roll number, name, address. When a student pays fees, the receipt carries only the <b>roll number</b>, not the whole address. If the student moves house, the office changes one line in the register, and every receipt still points to the right person.</p>
-  <p>That is the whole idea of relational design. The roll number is the primary key of the register. On the receipt, the same number is a foreign key. The sample shop on this site is built the same way:</p>
+  <p>A college office keeps a student register: roll number, name, address. A fee receipt carries only the <b>roll number</b>. If the student moves house, the office changes one line, and every receipt still points to the right person.</p>
+  <p>The roll number is the register's primary key. On the receipt, it is a foreign key. The sample shop works the same way:</p>
   <svg viewBox="0 0 510 360" width="100%" role="img" aria-label="Five tables of the sample shop. One customer has many orders. One order has many order_items. One product appears in many order_items. One category has many products. order_items is the join table between orders and products.">
     <rect class="d-box" x="10" y="20" width="130" height="100" rx="8"/>
     <text class="d-text" x="22" y="44">customers</text>
@@ -52,7 +53,7 @@
 
 <section class="part">
   <h3>Tables, columns and types</h3>
-  <p>A <b>table</b> describes one kind of thing (customers, orders). Each <b>column</b> has a name and a <b>data type</b>, and each <b>row</b> is one thing. The common types:</p>
+  <p>A <b>table</b> describes one kind of thing (customers, orders). Each <b>row</b> is one thing. Each <b>column</b> has a name and a <b>data type</b>:</p>
   <table class="mini">
     <tr><th>Type</th><th>For</th><th>Example</th></tr>
     <tr><td><code>INTEGER</code> / <code>BIGINT</code></td><td>whole numbers, ids, counts</td><td>101, 20</td></tr>
@@ -61,24 +62,33 @@
     <tr><td><code>DATE</code> / <code>TIMESTAMP</code></td><td>days and moments</td><td>'2025-08-01'</td></tr>
     <tr><td><code>BOOLEAN</code></td><td>yes or no</td><td>true</td></tr>
   </table>
-  <p>Never store money as <code>FLOAT</code> or <code>DOUBLE</code>: these cannot hold 0.1 exactly, and the tiny errors add up. Use <code>DECIMAL</code>, or whole paise in an integer. The sample shop keeps whole rupees in INTEGER to stay simple. SQLite is relaxed about types (it will store text in an INTEGER column); MySQL and PostgreSQL are strict, which is usually what you want.</p>
+  <ul>
+    <li>Never store money as <code>FLOAT</code> or <code>DOUBLE</code>. They cannot hold 0.1 exactly, and tiny errors add up. Use <code>DECIMAL</code> or whole paise in an integer.</li>
+    <li>The sample shop keeps whole rupees in INTEGER to stay simple.</li>
+    <li>SQLite is relaxed about types (it will store text in an INTEGER column). MySQL and PostgreSQL are strict, which is usually what you want.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Primary keys</h3>
-  <p>A <b>primary key</b> (PK) is the column, or set of columns, that names exactly one row. It has three rules: it is <b>unique</b>, it is <b>never NULL</b>, and it should <b>never change</b>.</p>
+  <p>A <b>primary key</b> (PK) is the column, or set of columns, that names exactly one row. It is <b>unique</b>, <b>never NULL</b>, and should <b>never change</b>.</p>
+  <table class="mini">
+    <tr><th>Kind</th><th>What it is</th><th>Example and advice</th></tr>
+    <tr><td><b>Surrogate key</b></td><td>a number with no meaning, made by the database</td><td><code>customers.id</code> = 1, 2, 3. The usual choice.</td></tr>
+    <tr><td><b>Natural key</b></td><td>a real-world value</td><td>email, PAN number. They change and can repeat, so keep them as UNIQUE columns, not the PK.</td></tr>
+    <tr><td><b>Composite key</b></td><td>two or more columns together</td><td><code>order_items(order_id, product_id)</code>: the same pair cannot appear twice.</td></tr>
+  </table>
   <ul>
-    <li><b>Surrogate key</b>: a number with no meaning of its own, made by the database: <code>customers.id</code> = 1, 2, 3, … This is the usual choice. MySQL writes <code>AUTO_INCREMENT</code>, PostgreSQL uses <code>GENERATED ... AS IDENTITY</code> (or the older <code>SERIAL</code>), and in SQLite an <code>INTEGER PRIMARY KEY</code> numbers itself.</li>
-    <li><b>Natural key</b>: a real-world value, like an email or a PAN number. It feels convenient, but real values change (people change emails) and sometimes repeat. Keep them as UNIQUE columns instead of using them as the PK.</li>
-    <li><b>Composite key</b>: two or more columns together. In <code>order_items</code> the key is <code>(order_id, product_id)</code>: order 101 can contain product 1 once, and product 1 can appear in many orders, but the same pair cannot appear twice.</li>
+    <li>Auto numbers: MySQL writes <code>AUTO_INCREMENT</code>; PostgreSQL uses <code>GENERATED ... AS IDENTITY</code> (or older <code>SERIAL</code>); in SQLite, <code>INTEGER PRIMARY KEY</code> numbers itself.</li>
+    <li><b>UUIDs</b> are long random ids like <code>3f2a…</code>, made anywhere without asking the database. They are bigger and harder to read; plain integers suit most projects.</li>
   </ul>
-  <p>Some systems use <b>UUIDs</b> (long random ids like <code>3f2a…</code>) so that ids can be created anywhere without asking the database. They are larger and harder to read, so plain integers are fine for most projects.</p>
 </section>
 
 <section class="part">
   <h3>Foreign keys: a small example</h3>
-  <p>A <b>foreign key</b> (FK) is a column that must contain a primary key value from another table. <code>orders.customer_id REFERENCES customers(id)</code> means: every order must point to a customer who exists. The database then refuses to create an <b>orphan</b>, an order for customer 99 who is not there.</p>
-  <p>Let us add a new table to the shop: product reviews. One product has many reviews, and one customer writes many reviews, so <code>reviews</code> gets two foreign keys.</p>
+  <p>A <b>foreign key</b> (FK) is a column that must hold a primary key value from another table. <code>orders.customer_id REFERENCES customers(id)</code> means every order must point to a real customer.</p>
+  <p>The database then refuses an <b>orphan</b>: an order for customer 99, who does not exist.</p>
+  <p>Let us add product reviews. One product has many reviews, and one customer writes many, so <code>reviews</code> gets two foreign keys.</p>
   <pre data-snip="sql">CREATE TABLE reviews (
   id          INTEGER PRIMARY KEY,
   product_id  INTEGER NOT NULL REFERENCES products(id),
@@ -86,7 +96,11 @@
   stars       INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
   comment     TEXT
 );</pre>
-  <p>The box creates the table, adds four reviews and shows the average stars per product: Headphones 5, Java Basics 4.5 (a 5 and a 4), Wireless Mouse 3. Then remove the <code>--</code> in front of the last INSERT and run again: the database stops you with <b>FOREIGN KEY constraint failed</b>, because product 99 does not exist.</p>
+  <ol class="steps">
+    <li>The box creates the table and adds four reviews.</li>
+    <li>It shows average stars: Headphones 5, Java Basics 4.5 (a 5 and a 4), Wireless Mouse 3.</li>
+    <li>Remove the <code>--</code> before the last INSERT and run again: <b>FOREIGN KEY constraint failed</b>, because product 99 does not exist.</li>
+  </ol>
   <textarea data-sql data-name="Try it: a table with foreign keys">PRAGMA foreign_keys = ON;  -- SQLite only: switch FK checks on
 
 CREATE TABLE reviews (
@@ -110,13 +124,27 @@ FROM products p
 JOIN reviews r ON r.product_id = p.id
 GROUP BY p.id, p.name
 ORDER BY avg_stars DESC;</textarea>
-  <p class="why">SQLite checks foreign keys only after <code>PRAGMA foreign_keys = ON</code>; without it, the bad insert above would quietly succeed. MySQL (with its usual InnoDB engine) and PostgreSQL check them by default.</p>
-  <p><b>What happens on delete?</b> If you delete customer 1, her three orders would become orphans. You choose the rule when you declare the key:</p>
-  <ul>
-    <li><code>ON DELETE RESTRICT</code> (or the default, <code>NO ACTION</code>): refuse the delete while orders exist. Safest for important data.</li>
-    <li><code>ON DELETE CASCADE</code>: delete the orders too. Good for things that cannot live alone, like order_items when an order is deleted.</li>
-    <li><code>ON DELETE SET NULL</code>: keep the row but empty the link. Possible only if the column allows NULL.</li>
-  </ul>
+  <p class="why">SQLite checks foreign keys only after <code>PRAGMA foreign_keys = ON</code>. Without it, the bad insert quietly succeeds. MySQL (InnoDB) and PostgreSQL check by default.</p>
+  <p><b>What happens on delete?</b> Delete customer 1, and her three orders become orphans. You pick the rule when you declare the key:</p>
+  <table class="mini">
+    <tr><th>Rule</th><th>What it does</th><th>Good for</th></tr>
+    <tr><td><code>ON DELETE RESTRICT</code> (or default <code>NO ACTION</code>)</td><td>refuses the delete while children exist</td><td>important data, like orders</td></tr>
+    <tr><td><code>ON DELETE CASCADE</code></td><td>deletes the children too</td><td>things that cannot live alone, like order_items</td></tr>
+    <tr><td><code>ON DELETE SET NULL</code></td><td>keeps the child, empties the link</td><td>optional links (the column must allow NULL)</td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a food-delivery startup. The orders table has a <code>restaurant_id</code> column but no foreign key. An admin script deletes 12 restaurants that closed last month.</p>
+  <ol class="steps">
+    <li>Those 12 restaurants had 4,000 old orders.</li>
+    <li>The orders still hold the deleted ids, so there are now 4,000 orphan rows.</li>
+    <li>Customers open "My orders". The page looks up the restaurant, finds nothing, and shows an error.</li>
+    <li>You add a FOREIGN KEY with <code>ON DELETE RESTRICT</code>. The next such delete is refused.</li>
+    <li>The team now marks closed restaurants with <code>is_active = false</code> instead of deleting them.</li>
+  </ol>
+  <p><b>The lesson.</b> A foreign key stops orphans at the door. Finding and fixing them later is much harder.</p>
 </section>
 
 <section class="part">
@@ -127,9 +155,14 @@ ORDER BY avg_stars DESC;</textarea>
     <tr><td>Many-to-many</td><td>an order has many products; a product is in many orders</td><td>a third <b>join table</b> with two FKs: <code>order_items(order_id, product_id)</code></td></tr>
     <tr><td>One-to-one</td><td>one customer, one loyalty card</td><td>FK with UNIQUE: <code>cards.customer_id UNIQUE REFERENCES customers(id)</code></td></tr>
   </table>
-  <p>Why does many-to-many need a third table? Try putting it in orders: a column <code>product_ids = '1,6'</code> breaks the "one value per cell" rule (more on that below), and a column per product (<code>product1</code>, <code>product2</code>) runs out. A join table has one row per link, so it can hold any number of links, and it can carry facts about the link itself. <code>order_items</code> holds <code>quantity</code> and <code>unit_price</code>, which belong to neither the order alone nor the product alone.</p>
-  <p class="why"><b>Why store unit_price in order_items when products already has a price?</b> They are different facts. <code>products.price</code> is today's price; <code>order_items.unit_price</code> is the price this customer actually paid on that day. When the price of the Headphones changes next month, old bills must not change.</p>
-  <p>Here is a fresh many-to-many example to build yourself: products and tags. Run it to see which products carry which tag. Then try the second query in the comments, which uses the shop's own join table to find the orders that contain the Notebook (101 with 2 packs, 107 with 1).</p>
+  <p><b>Why does many-to-many need a third table?</b> Try the other ways:</p>
+  <ol class="steps">
+    <li><code>product_ids = '1,6'</code> in orders: a list in one cell. It cannot be joined or checked.</li>
+    <li><code>product1</code>, <code>product2</code> columns: you run out when someone buys three things.</li>
+    <li>A join table: one row per link, so any number of links. It can also hold facts about the link, like <code>quantity</code>.</li>
+  </ol>
+  <p class="why"><b>Why store unit_price when products already has a price?</b> They are different facts. <code>products.price</code> is today's price. <code>unit_price</code> is what this customer paid that day. Old bills must not change when prices change.</p>
+  <p>Build a fresh many-to-many yourself: products and tags. Then try the second query: the orders containing the Notebook (101 with 2 packs, 107 with 1).</p>
   <textarea data-sql data-name="Try it: a many-to-many join table">CREATE TABLE tags (
   id   INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE
@@ -158,16 +191,16 @@ ORDER BY t.name, p.name;
 
 <section class="part">
   <h3>Normalisation: fixing a messy table step by step</h3>
-  <p><b>Normalisation</b> means rearranging tables so that each fact is stored once. It is taught as a ladder of "normal forms". Let us climb it with a real example: a shop owner who keeps orders in one spreadsheet.</p>
+  <p><b>Normalisation</b> means rearranging tables so each fact is stored once. It is taught as a ladder of "normal forms". Let us climb it with a shop owner's spreadsheet:</p>
   <table class="mini">
     <tr><th>order_id</th><th>customer</th><th>city</th><th>items</th></tr>
     <tr><td>101</td><td>Asha Verma</td><td>Pune</td><td>Java Basics ×1, Notebook ×2</td></tr>
     <tr><td>103</td><td>Asha Verma</td><td>Pune</td><td>Headphones ×1</td></tr>
     <tr><td>107</td><td>Meera Iyer</td><td>Chennai</td><td>Java Basics ×1, SQL Made Simple ×1, Notebook ×1</td></tr>
   </table>
-  <p>Easy to read, hard to use. "How many Notebooks did we sell?" means cutting text apart. Let us fix it.</p>
+  <p>Easy to read, hard to use. "How many Notebooks did we sell?" means cutting text apart.</p>
 
-  <p><b>Step 1: First Normal Form (1NF).</b> One value per cell, no lists. Give each item its own row. The key becomes the pair <code>(order_id, product)</code>.</p>
+  <p><b>Step 1: First Normal Form (1NF).</b> One value per cell, no lists. Each item gets its own row. The key becomes the pair <code>(order_id, product)</code>.</p>
   <table class="mini">
     <tr><th>order_id</th><th>customer</th><th>city</th><th>product</th><th>price</th><th>qty</th></tr>
     <tr><td>101</td><td>Asha Verma</td><td>Pune</td><td>Java Basics</td><td>450</td><td>1</td></tr>
@@ -177,13 +210,13 @@ ORDER BY t.name, p.name;
     <tr><td>107</td><td>Meera Iyer</td><td>Chennai</td><td>SQL Made Simple</td><td>399</td><td>1</td></tr>
     <tr><td>107</td><td>Meera Iyer</td><td>Chennai</td><td>Notebook</td><td>250</td><td>1</td></tr>
   </table>
-  <p>Now SUM and GROUP BY work. But look at the repeats: "Asha Verma, Pune" is stored 3 times, and the Notebook's price twice. Repeats cause three kinds of trouble, called <b>anomalies</b>:</p>
+  <p>Now SUM and GROUP BY work. But "Asha Verma, Pune" is stored 3 times, and the Notebook's price twice. Repeats cause three troubles, called <b>anomalies</b>:</p>
   <ul>
-    <li><b>Update anomaly</b>: Asha moves to Mumbai. You must change 3 rows. Miss one, and Asha lives in two cities.</li>
-    <li><b>Insert anomaly</b>: you cannot add a new product (say Graph Paper) until somebody orders it, because every row needs an order.</li>
+    <li><b>Update anomaly</b>: Asha moves to Mumbai. You must change 3 rows. Miss one, and she lives in two cities.</li>
+    <li><b>Insert anomaly</b>: you cannot add Graph Paper until somebody orders it, because every row needs an order.</li>
     <li><b>Delete anomaly</b>: delete order 103, and the only record that Headphones cost 1999 is gone.</li>
   </ul>
-  <p>The box builds this 1NF table, then "forgets" one row while moving Asha to Mumbai. The result shows Asha in two cities at once.</p>
+  <p>The box builds this table, then moves Asha to Mumbai but "forgets" one order. Asha shows up in two cities.</p>
   <textarea data-sql data-name="Try it: an update anomaly">CREATE TABLE order_lines (
   order_id INTEGER, customer TEXT, city TEXT,
   product TEXT, price INTEGER, qty INTEGER,
@@ -204,26 +237,32 @@ SELECT DISTINCT customer, city
 FROM order_lines
 ORDER BY customer;</textarea>
 
-  <p>To see where each column really belongs, ask "what does this value depend on?" The arrow means "if you know the left side, you know the right side". This is called a <b>functional dependency</b>.</p>
+  <p>To see where a column belongs, ask "what does this value depend on?" The arrow below means "know the left side, and you know the right side". This is a <b>functional dependency</b>.</p>
   <div class="formula">order_id, product  →  qty            (needs the whole key)
 order_id           →  customer, city (needs only part of the key)
 product            →  price          (needs only the other part)
 customer           →  city           (does not need the key at all)</div>
 
-  <p><b>Step 2: Second Normal Form (2NF).</b> Be in 1NF, and make every column depend on the <i>whole</i> key, not just part of it. customer and city depend only on order_id; price depends only on product. Move them out:</p>
+  <p><b>Step 2: Second Normal Form (2NF).</b> Be in 1NF, and every column must depend on the <i>whole</i> key. customer and city need only order_id; price needs only product. Move them out:</p>
   <div class="formula">orders(order_id PK, customer, city)
 products(product PK, price)
 order_items(order_id, product, qty)     key: (order_id, product)</div>
-  <p>The Notebook's price is now stored once, and a new product can be added before anyone orders it.</p>
+  <p>The Notebook's price is now stored once. A new product can be added before anyone orders it.</p>
 
-  <p><b>Step 3: Third Normal Form (3NF).</b> Be in 2NF, and make columns depend on the key <i>directly</i>, not through another column. In <code>orders</code>, city depends on the customer, and the customer depends on order_id. That chain is called a <b>transitive dependency</b>, and it is why Asha's city is still repeated on orders 101 and 103. Give customers their own table:</p>
+  <p><b>Step 3: Third Normal Form (3NF).</b> Be in 2NF, and columns must depend on the key <i>directly</i>, not through another column.</p>
+  <ol class="steps">
+    <li>In <code>orders</code>, city depends on the customer, and the customer depends on order_id.</li>
+    <li>That chain is a <b>transitive dependency</b>. It is why Asha's city still repeats on orders 101 and 103.</li>
+    <li>Fix: give customers their own table.</li>
+  </ol>
   <div class="formula">customers(customer_id PK, name, city)
 orders(order_id PK, customer_id FK)
 products(product_id PK, name, price)
 order_items(order_id FK, product_id FK, qty)</div>
-  <p>This is exactly the sample shop's design. Asha's city lives in one row, so moving her is one UPDATE, and nothing can disagree.</p>
-  <div class="callout tip"><b>The one-line rule</b> Every column should depend on "the key, the whole key, and nothing but the key". The first part is 1NF (there is a key and single values), "the whole key" is 2NF, and "nothing but the key" is 3NF. There are stricter forms (BCNF, 4NF), but 3NF is what most interviews and most projects mean.</div>
-  <p>Nothing was lost by splitting. JOINs put the spreadsheet back together whenever you want to see it. The box rebuilds the same 6 rows (with the products' full names) from the real shop tables.</p>
+  <p>This is the sample shop's design. Asha's city lives in one row, so moving her is one UPDATE.</p>
+  <div class="desi"><b>Hinglish mein</b> 2NF: har column ko poori key chahiye, aadhi nahi. Price sirf product pe depend karta hai, toh products table mein jaao. 3NF: column seedha key pe depend kare, beech mein kisi aur column ke through nahi. City customer se aati hai, order se nahi.</div>
+  <div class="callout tip"><b>The one-line rule</b> Every column depends on "the key (1NF), the whole key (2NF), and nothing but the key (3NF)". Stricter forms exist (BCNF, 4NF), but 3NF is what most interviews mean.</div>
+  <p>Nothing is lost by splitting. JOINs rebuild the spreadsheet whenever you want. The box rebuilds the same 6 rows from the real shop tables.</p>
   <textarea data-sql data-name="Try it: rebuild the sheet with JOINs">SELECT o.id AS order_id, c.name AS customer, c.city,
        p.name AS product, oi.unit_price AS price,
        oi.quantity AS qty
@@ -237,18 +276,19 @@ ORDER BY o.id, p.id;</textarea>
 
 <section class="part">
   <h3>When to denormalise</h3>
-  <p><b>Denormalising</b> means storing a copy or a calculated value on purpose, to make reads faster or simpler. Some common, sensible cases:</p>
+  <p><b>Denormalising</b> means storing a copy or a calculated value on purpose, to make reads faster or simpler. Sensible cases:</p>
   <ul>
-    <li><b>A stored total.</b> An order list page shows each order's total. Instead of adding up order_items every time, keep <code>orders.total</code> and update it when items change.</li>
-    <li><b>Counters.</b> A post shows "128 likes". Counting the likes table on every page view is wasteful, so many apps keep a <code>like_count</code> column.</li>
-    <li><b>Reports.</b> Analytics databases often use wide, flat tables, because they are read millions of times and written once a night.</li>
+    <li><b>A stored total.</b> Keep <code>orders.total</code> instead of adding order_items on every page view.</li>
+    <li><b>Counters.</b> A post shows "128 likes". Many apps keep a <code>like_count</code> column.</li>
+    <li><b>Reports.</b> Analytics databases use wide, flat tables: read many times, written once a night.</li>
   </ul>
-  <p>The price is that copies can disagree. Every write must update both places, ideally in the same transaction (see <a href="#lesson-indexes-transactions">Indexes and Transactions</a>). A good rule for interviews: <b>normalise first</b>, measure, then denormalise a specific slow query and say how you will keep the copy correct.</p>
+  <p>The cost: copies can disagree. Every write must update both places, ideally in one transaction (see <a href="#lesson-indexes-transactions">Indexes and Transactions</a>).</p>
+  <p>Interview rule: <b>normalise first</b>, measure, then denormalise one slow query and say how the copy stays correct.</p>
 </section>
 
 <section class="part">
   <h3>Constraints: rules the database enforces</h3>
-  <p>A <b>constraint</b> is a rule the database checks on every insert and update, so bad data cannot get in, whichever program writes it.</p>
+  <p>A <b>constraint</b> is a rule the database checks on every insert and update. Bad data cannot get in, whichever program writes it.</p>
   <table class="mini">
     <tr><th>Constraint</th><th>Rule</th><th>In the sample shop</th></tr>
     <tr><td><code>PRIMARY KEY</code></td><td>unique and not NULL</td><td><code>customers.id</code></td></tr>
@@ -258,7 +298,11 @@ ORDER BY o.id, p.id;</textarea>
     <tr><td><code>CHECK</code></td><td>a condition must be true</td><td><code>quantity &gt; 0</code>, <code>status IN ('placed', …)</code></td></tr>
     <tr><td><code>DEFAULT</code></td><td>value used when none is given</td><td><code>products.stock DEFAULT 0</code></td></tr>
   </table>
-  <p>The box creates a small <code>students</code> table and adds two good rows; Ravi gets the default branch, CSE. Then remove the <code>--</code> from one bad INSERT at a time and run. You should see, in turn: <b>UNIQUE constraint failed: students.email</b>, <b>CHECK constraint failed: age &gt;= 17</b>, and <b>NOT NULL constraint failed: students.name</b>.</p>
+  <ol class="steps">
+    <li>The box creates a <code>students</code> table and adds two good rows. Ravi gets the default branch, CSE.</li>
+    <li>Remove the <code>--</code> from one bad INSERT at a time and run.</li>
+    <li>You should see <b>UNIQUE constraint failed: students.email</b>, then <b>CHECK constraint failed: age &gt;= 17</b>, then <b>NOT NULL constraint failed: students.name</b>.</li>
+  </ol>
   <textarea data-sql data-name="Try it: constraints">CREATE TABLE students (
   id      INTEGER PRIMARY KEY,
   name    TEXT NOT NULL,
@@ -277,29 +321,73 @@ VALUES ('Anu', 'anu@example.com', 18, 'ECE');
 -- INSERT INTO students (email, age) VALUES ('noname@example.com', 20);
 
 SELECT * FROM students;</textarea>
-  <p>Checks in your Java or JavaScript code are still useful, because they give friendly error messages. But only the database sees every write, from every service and every script, so keep the important rules there too.</p>
-  <div class="callout note"><b>A first look: schema migrations</b> Real tables change over time: a new column, a new index, a renamed table. Teams do not type these changes by hand on the live database. They write numbered <b>migration</b> files (for example <code>V3__add_reviews_table.sql</code>), keep them in Git, and let a tool apply the missing ones in order on every environment. In Java projects the usual tools are Flyway and Liquibase; Node.js projects often use the migration feature of their ORM. You will meet ORMs in <a href="#lesson-orm-jpa">ORMs, JPA and the N+1 Problem</a>.</div>
+  <p>Checks in Java or JavaScript still help: they give friendly error messages. But only the database sees every write, from every service and script. Keep the important rules there too.</p>
+  <div class="callout note"><b>A first look: schema migrations</b> Tables change over time: a new column, a new index. Teams write numbered <b>migration</b> files (like <code>V3__add_reviews_table.sql</code>), keep them in Git, and let a tool apply the missing ones in order. Java projects often use Flyway or Liquibase. More in <a href="#lesson-orm-jpa">ORMs, JPA and the N+1 Problem</a>.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: name the relationship.</b> A college app has students, ID cards, hostel rooms and courses.</p>
+  <table class="mini">
+    <tr><th>Pair</th><th>Relationship</th><th>Build it with</th></tr>
+    <tr><td>student – ID card</td><td>one-to-one</td><td><code>id_cards.student_id UNIQUE</code> FK</td></tr>
+    <tr><td>hostel room – students</td><td>one-to-many</td><td><code>students.room_id</code> FK</td></tr>
+    <tr><td>students – courses</td><td>many-to-many</td><td>join table <code>enrolments(student_id, course_id)</code></td></tr>
+  </table>
+  <p>Answer: only students–courses needs a third table.</p>
+  <p><b>Example 2: which normal form is broken?</b> Two tables from an exam results site:</p>
+  <div class="formula">marks(roll_no, subject_code, subject_name, marks)   key: (roll_no, subject_code)
+students(roll_no PK, name, hostel_id, hostel_warden)</div>
+  <ol class="steps">
+    <li><code>subject_name</code> depends only on <code>subject_code</code>, part of the key. That breaks <b>2NF</b>. Move it to <code>subjects(subject_code, subject_name)</code>.</li>
+    <li><code>hostel_warden</code> depends on <code>hostel_id</code>, a non-key column. That breaks <b>3NF</b>. Move it to <code>hostels(hostel_id, warden)</code>.</li>
+  </ol>
+  <p>Answer: marks breaks 2NF; students breaks 3NF.</p>
+  <p><b>Example 3: CASCADE or refuse? (interview style)</b> A shopping cart table. Deleting a cart should delete its items. Deleting a customer who still has a cart should be refused.</p>
+  <textarea data-sql data-name="Try it: ON DELETE CASCADE">PRAGMA foreign_keys = ON;
+
+CREATE TABLE carts (
+  id          INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id)
+);
+CREATE TABLE cart_items (
+  cart_id    INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  qty        INTEGER NOT NULL,
+  PRIMARY KEY (cart_id, product_id)
+);
+INSERT INTO carts VALUES (1, 3), (2, 8);
+INSERT INTO cart_items VALUES (1, 4, 1), (1, 7, 2), (2, 6, 3);
+
+DELETE FROM carts WHERE id = 1;
+-- DELETE FROM customers WHERE id = 8;
+
+SELECT * FROM cart_items;</textarea>
+  <ul>
+    <li>Answer: 3 items before, 1 after (cart 2, Notebook × 3). Cart 1's two items went with it.</li>
+    <li>Now remove the <code>--</code>. Deleting Kabir (customer 8) fails with <b>FOREIGN KEY constraint failed</b>: cart 2 still points to him.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Primary key versus foreign key?"</b> A PK names a row in its own table (unique, not NULL). An FK in another table holds that PK value and must match an existing row. Give orders.customer_id as the example.</li>
-    <li><b>"Explain 1NF, 2NF, 3NF."</b> Use one messy table and fix it out loud: lists in a cell (1NF), columns that depend on only part of a composite key (2NF), columns that depend on another non-key column (3NF). Finish with "the key, the whole key, and nothing but the key".</li>
-    <li><b>"How do you model many-to-many?"</b> A join table with two foreign keys and a composite primary key. Mention that it can hold facts about the link, like quantity.</li>
-    <li><b>"Would you ever denormalise?"</b> Yes, for a measured read hot spot (stored totals, counters, reports), and say how the copy stays correct.</li>
+    <li><b>"Primary key vs foreign key?"</b> A PK names a row in its own table (unique, not NULL). An FK holds that PK in another table and must match a real row. Example: <code>orders.customer_id</code>.</li>
+    <li><b>"Explain 1NF, 2NF, 3NF."</b> Fix one messy table out loud: lists in a cell, then part-key dependencies, then non-key dependencies. End with "the key, the whole key, and nothing but the key".</li>
+    <li><b>"Many-to-many?"</b> A join table with two FKs and a composite PK. It can hold facts about the link, like quantity.</li>
+    <li><b>"Would you denormalise?"</b> Yes, for a measured read hot spot, and say how the copy stays correct.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Lists in one column.</b> <code>tags = 'gift,student'</code> cannot be joined, indexed or checked. Use a join table.</li>
-    <li><b>Copying names instead of ids.</b> Storing the customer's name in orders means a name change touches every order. Store <code>customer_id</code>.</li>
+    <li><b>Lists in one column.</b> <code>tags = 'gift,student'</code> cannot be joined or checked. Use a join table.</li>
+    <li><b>Copying names, not ids.</b> A name change then touches every order. Store <code>customer_id</code>.</li>
     <li><b>Money in FLOAT.</b> Use DECIMAL or integer paise.</li>
-    <li><b>No foreign keys "for speed".</b> Orphan rows appear sooner or later, and finding them is much harder than preventing them. (In SQLite, remember the PRAGMA.)</li>
-    <li><b>Using a changing value as the primary key.</b> Emails and phone numbers change. Use a surrogate id and a UNIQUE constraint.</li>
-    <li><b>Denormalising on day one.</b> Start normalised; copy data only for a real, measured need.</li>
+    <li><b>No foreign keys "for speed".</b> Orphans appear sooner or later. (In SQLite, remember the PRAGMA.)</li>
+    <li><b>A changing value as the PK.</b> Emails change. Use a surrogate id plus UNIQUE.</li>
+    <li><b>Denormalising on day one.</b> Copy data only for a measured need.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "One fact, one place. PK names the row, FK points to it. The key, the whole key, and nothing but the key."</div>
 </section>

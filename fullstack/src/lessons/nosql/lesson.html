@@ -1,15 +1,16 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>NoSQL</b> ("not only SQL") databases give up some relational features, such as fixed tables or joins, to gain something else: flexible shapes (MongoDB stores JSON-like documents) or very fast lookups by key (Redis keeps data in memory).</p>
+  <p class="lede"><b>NoSQL</b> ("not only SQL") databases give up some relational features, like fixed tables or joins, to gain something else: flexible shapes (MongoDB documents) or very fast lookups by key (Redis, in memory).</p>
+  <div class="desi"><b>Hinglish mein</b> SQL mein data tables mein bikhra hota hai aur JOIN se judta hai. MongoDB mein poora order ek hi document mein rakh do. Redis ek locker wall jaisa hai: key pata hai toh value turant mil jaati hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of three ways to keep a shop's records.</p>
+  <p>Three ways to keep a shop's records:</p>
   <ul>
-    <li><b>Registers that point to each other.</b> A customer register, an order register, a product register; each order line says "customer 5, product 1". Nothing is written twice, and you combine registers to answer questions. That is a relational database.</li>
-    <li><b>A folder per order.</b> Everything about order 107 (who bought, what, at what price) sits in one folder. One grab gives you the whole order. That is a document database.</li>
-    <li><b>A wall of numbered lockers.</b> You know the locker number, you open it, you get what is inside. You cannot ask "which lockers hold shoes?", but opening one is instant. That is a key-value store.</li>
+    <li><b>Registers that point to each other.</b> Each order line says "customer 5, product 1". Nothing is written twice. That is a relational database.</li>
+    <li><b>A folder per order.</b> Everything about order 107 sits in one folder. One grab gives the whole order. That is a document database.</li>
+    <li><b>A wall of numbered lockers.</b> Know the number, open it, done. You cannot ask "which lockers hold shoes?". That is a key-value store.</li>
   </ul>
   <svg viewBox="0 0 620 220" width="100%" role="img" aria-label="Three models side by side. Relational: orders, order_items and products tables linked by keys. Document: one order document with the customer and items nested inside. Key-value: keys such as session:abc pointing to values.">
     <text class="d-text" x="105" y="20" text-anchor="middle">Relational</text>
@@ -42,19 +43,20 @@
 
 <section class="part">
   <h3>When relational is not the best fit</h3>
-  <p>For most business data (users, orders, payments) a relational database such as MySQL or PostgreSQL is the right default: it has joins, constraints and strong transactions. Reach for something else when one of these is true:</p>
-  <ul>
-    <li><b>The shape varies a lot.</b> A book has an author and pages; a mouse has a warranty and colours; a T-shirt has sizes. In tables you end up with many mostly-empty columns or extra tables. Documents can simply hold different fields.</li>
-    <li><b>You always read a whole thing together.</b> An order page needs the order, its items and the customer's name. A document can hold all of it, so one read replaces three joins.</li>
-    <li><b>You need very fast, simple lookups at high volume.</b> Sessions, counters, caches and rate limits are "get this key" thousands of times a second. An in-memory key-value store answers them very quickly, often in under a millisecond.</li>
-    <li><b>The data is huge, or mostly connections.</b> Billions of sensor readings, or "friends of friends", suit wide-column and graph databases (a line on each below).</li>
-  </ul>
-  <p>Real systems often use both: PostgreSQL or MySQL as the main record, plus Redis as a cache next to it.</p>
+  <p>For most business data (users, orders, payments), MySQL or PostgreSQL is the right default: joins, constraints, strong transactions. Look elsewhere when:</p>
+  <table class="mini">
+    <tr><th>Situation</th><th>Example</th><th>Good fit</th></tr>
+    <tr><td>the shape varies a lot</td><td>a book has pages; a mouse has a warranty; a T-shirt has sizes</td><td>documents</td></tr>
+    <tr><td>you always read a whole thing together</td><td>an order page: order, items, customer name</td><td>documents (one read, no joins)</td></tr>
+    <tr><td>very fast simple lookups, high volume</td><td>sessions, counters, caches, rate limits</td><td>in-memory key-value</td></tr>
+    <tr><td>huge data, or mostly connections</td><td>sensor readings; "friends of friends"</td><td>wide-column or graph (see below)</td></tr>
+  </table>
+  <p>Real systems often use both: PostgreSQL or MySQL as the main record, plus Redis as a cache.</p>
 </section>
 
 <section class="part">
   <h3>Document stores: MongoDB</h3>
-  <p><b>MongoDB</b> stores <b>documents</b>: JSON-like objects (saved in a binary form called BSON). Documents live in <b>collections</b>, the way rows live in tables. Every document has a unique <code>_id</code>, its primary key.</p>
+  <p><b>MongoDB</b> stores <b>documents</b>: JSON-like objects (saved in a binary form called BSON). Documents live in <b>collections</b>, as rows live in tables. Each has a unique <code>_id</code>.</p>
   <table class="mini">
     <tr><th>SQL word</th><th>MongoDB word</th></tr>
     <tr><td>table</td><td>collection</td></tr>
@@ -63,7 +65,7 @@
     <tr><td>primary key</td><td><code>_id</code></td></tr>
     <tr><td>JOIN</td><td>embed the data, or store an id (and <code>$lookup</code> when needed)</td></tr>
   </table>
-  <p>Here is order 107 from the sample shop as one document. The customer and the three items are <b>embedded</b> inside it:</p>
+  <p>Here is order 107 as one document. The customer and three items are <b>embedded</b> inside:</p>
   <pre data-snip="json" data-name="orders collection: one document">{
   "_id": 107,
   "customer": { "id": 5, "name": "Meera Iyer", "city": "Chennai" },
@@ -75,13 +77,16 @@
     { "productId": 6, "name": "Notebook (pack of 5)",   "qty": 1, "price": 250 }
   ]
 }</pre>
-  <p>In the relational shop, this same order is spread over four tables: 1 row in orders, 3 in order_items, plus rows in customers and products. Here it is one read. Documents in the same collection may also have different fields, which suits a product catalogue:</p>
+  <ul>
+    <li>In the relational shop, this order is spread over four tables. Here it is one read.</li>
+    <li>Documents in one collection may have different fields, which suits a product catalogue:</li>
+  </ul>
   <pre data-snip="json" data-name="products collection: two documents">{ "_id": 1, "name": "Java Basics (book)", "price": 450,
   "pages": 320 }
 
 { "_id": 3, "name": "Wireless Mouse", "price": 699,
   "warrantyMonths": 12, "colours": ["black", "grey"] }</pre>
-  <p>Queries are JavaScript-style objects. These are typed in <code>mongosh</code>, MongoDB's shell; the drivers for Java and Node.js use the same shapes.</p>
+  <p>Queries are JavaScript-style objects, typed in <code>mongosh</code>, MongoDB's shell. Java and Node.js drivers use the same shapes.</p>
   <pre data-snip="javascript" data-name="mongosh">// Find all delivered orders
 db.orders.find({ status: "delivered" })
 
@@ -110,7 +115,7 @@ db.orders.aggregate([
 
 // Indexes work the same way as in SQL
 db.orders.createIndex({ "customer.id": 1 })</pre>
-  <p>A document is just a nested object, so plain JavaScript can show what these queries do. The box filters three order documents like <code>find</code>, adds up each order without any join, and counts per customer like <code>$group</code>. Try adding a fourth order for Asha and run it again.</p>
+  <p>A document is just a nested object, so plain JavaScript can copy these queries. The box filters like <code>find</code>, totals orders without a join, and counts like <code>$group</code>. Then add an order for Asha.</p>
   <textarea data-play="js" data-name="Try it: documents as nested objects">// Three order documents, shaped like MongoDB documents
 const orders = [
   { _id: 101, customer: { name: 'Asha Verma', city: 'Pune' }, status: 'delivered',
@@ -143,14 +148,29 @@ for (const o of orders) {
   perCustomer[name] = (perCustomer[name] || 0) + 1;
 }
 console.log('orders per customer:', JSON.stringify(perCustomer));</textarea>
-  <p>You should see orders 101 and 107 as delivered, 101 and 103 from Pune, totals of 950, 1999 and 1099, and Asha with 2 orders.</p>
-  <p class="why"><b>Embed or reference?</b> Embed what belongs to the parent and is read with it: an order's items. Store only an id for things that are shared or that grow without limit: the full customer profile, the product catalogue, or the thousands of comments on a popular post (a single MongoDB document is limited to 16 MB). Embedding copies data, so if Meera changes her name, old orders keep the old one. For an order that is often what you want; for a profile page it is not.</p>
-  <p>Two more facts interviewers like. Updates to a single document are atomic, so embedding the items means "order plus items" changes in one step. And MongoDB does support transactions across several documents, but they cost more, so designs usually try to keep one change inside one document.</p>
+  <p>Expected: 101 and 107 delivered; 101 and 103 from Pune; totals 950, 1999 and 1099; Asha with 2 orders.</p>
+  <p><b>Embed or reference?</b></p>
+  <table class="mini">
+    <tr><th>Do this</th><th>For</th><th>Example</th></tr>
+    <tr><td><b>Embed</b></td><td>what belongs to the parent and is read with it</td><td>an order's items</td></tr>
+    <tr><td><b>Reference</b> (store an id)</td><td>what is shared, or grows without limit</td><td>customer profile, product catalogue, thousands of comments (a document's limit is 16 MB)</td></tr>
+  </table>
+  <ul>
+    <li>Embedding copies data. If Meera changes her name, old orders keep the old one. For an order that is often what you want.</li>
+    <li>An update to one document is atomic, so "order plus items" changes in one step.</li>
+    <li>MongoDB has multi-document transactions too, but they cost more. Designs try to keep one change inside one document.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> Jo cheez parent ki apni hai aur saath mein padhi jaati hai, jaise order ke items, use andar hi rakh do (embed). Jo share hoti hai ya badhti hi jaati hai, jaise comments, uski sirf id rakho (reference).</div>
 </section>
 
 <section class="part">
   <h3>A middle path: JSON inside SQL</h3>
-  <p>You do not always need a second database for flexible fields. PostgreSQL has a <code>JSONB</code> column type, MySQL has <code>JSON</code>, and SQLite has JSON functions. The box stores three products with different fields as JSON text and still filters them with SQL. The Wireless Mouse shows a warranty of 12; the others show NULL because they do not have that field. In PostgreSQL you would write <code>doc -&gt;&gt; 'name'</code> instead of <code>json_extract</code>.</p>
+  <p>You do not always need a second database for flexible fields. PostgreSQL has <code>JSONB</code>, MySQL has <code>JSON</code>, and SQLite has JSON functions.</p>
+  <ul>
+    <li>The box stores three products with different fields as JSON text, and still filters them with SQL.</li>
+    <li>The Wireless Mouse shows a warranty of 12. The others show NULL: they lack that field.</li>
+    <li>In PostgreSQL you would write <code>doc -&gt;&gt; 'name'</code> instead of <code>json_extract</code>.</li>
+  </ul>
   <textarea data-sql data-name="Try it: JSON documents in SQLite">CREATE TABLE product_docs (
   id  INTEGER PRIMARY KEY,
   doc TEXT NOT NULL          -- a JSON document
@@ -170,7 +190,8 @@ WHERE json_extract(doc, '$.price') < 700;</textarea>
 
 <section class="part">
   <h3>Key-value stores: Redis</h3>
-  <p><b>Redis</b> keeps data in memory and looks it up by key, so most commands are very fast, often well under a millisecond inside the server. It runs commands one at a time, so each single command, like adding 1 to a counter, is <b>atomic</b>: two users can never both read 5 and both write 6. Values are not just strings; Redis has a few useful data structures. Each comment shows what Redis replies.</p>
+  <p><b>Redis</b> keeps data in memory and finds it by key, so most commands are very fast, often well under a millisecond inside the server.</p>
+  <p>It runs commands one at a time, so each command is <b>atomic</b>. Two users adding 1 to a counter can never both read 5 and both write 6. Each comment below shows Redis's reply.</p>
   <pre data-snip="bash" data-name="redis-cli">
 # Strings: one value per key
 SET greeting "namaste"                  # OK
@@ -204,7 +225,12 @@ ZRANGE leaderboard 0 2 REV WITHSCORES   # sana 520, rahul 480, asha 450
     <tr><td>Sorted set</td><td>leaderboards, "top 10", items ordered by time</td></tr>
     <tr><td>TTL on any key</td><td>sessions that expire, caches that refresh, rate-limit windows</td></tr>
   </table>
-  <p>The box below builds a tiny key-value store with TTL in about 40 lines of JavaScript. A pretend clock lets us jump forward in time. Like Redis, it deletes an expired key when someone asks for it, and <code>TTL</code> returns -1 for a key with no expiry and -2 for a missing key. The second half uses <code>INCR</code> and <code>EXPIRE</code> for a common job: allowing at most 3 login attempts per minute.</p>
+  <p>The box builds a tiny key-value store with TTL. A pretend clock jumps forward in time.</p>
+  <ul>
+    <li>Like Redis, it deletes an expired key when someone asks for it.</li>
+    <li><code>TTL</code> returns -1 for a key with no expiry and -2 for a missing key.</li>
+    <li>The second half uses <code>INCR</code> and <code>EXPIRE</code> to allow at most 3 login attempts per minute.</li>
+  </ul>
   <textarea data-play="js" data-name="Try it: a tiny key-value store with TTL">// A tiny key-value store with TTL, like a very small Redis.
 // A pretend clock (in seconds) lets us jump forward instantly.
 let now = 0;
@@ -264,19 +290,25 @@ for (const t of [2000, 2010, 2020, 2030, 2065]) {
   now = t;
   console.log('t=' + t + ' login by asha ->', tryLogin('asha'));
 }</textarea>
-  <p>Expected: the session is there at 600 seconds with 1200 seconds left, and gone (null, -2) at 1900. The fourth login at 2030 is blocked; at 2065 the window has expired, so a new one starts and the login is allowed.</p>
+  <ol class="steps">
+    <li>At 600 s the session is there, with 1200 s left.</li>
+    <li>At 1900 s it is gone: null, and TTL -2.</li>
+    <li>The fourth login, at 2030, is blocked.</li>
+    <li>At 2065 the window has expired, a new one starts, and the login is allowed.</li>
+  </ol>
 </section>
 
 <section class="part">
   <h3>Redis as a cache: one example, fully worked</h3>
-  <p>The most common use of Redis is a <b>cache</b>: a fast copy of data whose real home is the main database. The usual pattern is called <b>cache-aside</b>:</p>
+  <p>The most common use of Redis is a <b>cache</b>: a fast copy of data whose real home is the main database. The usual pattern is <b>cache-aside</b>:</p>
   <ol class="steps">
     <li>The app needs product 1. It first asks Redis for the key <code>product:1</code>.</li>
     <li><b>Hit</b>: Redis has it. Return it. The database is not touched.</li>
-    <li><b>Miss</b>: Redis does not have it. Read it from the database, save it in Redis with a TTL (say 60 seconds), then return it.</li>
-    <li>When the product changes, update the database and <b>delete</b> the Redis key, so the next read fetches the new value.</li>
+    <li><b>Miss</b>: read it from the database, save it in Redis with a TTL (say 60 seconds), return it.</li>
+    <li>When the product changes, update the database and <b>delete</b> the Redis key. The next read fetches the new value.</li>
   </ol>
-  <p>The box runs six requests against a pretend database. Watch the source of each answer, and notice the problem at 45 seconds: the price changed in the database at 40 seconds, but the cache still says 450. That is <b>stale data</b>, the main risk of caching. Then remove the <code>//</code> in front of <code>cache.delete</code> and run again: the 45-second read now shows 499.</p>
+  <p>The box runs six requests on a pretend database. At 40 s the price changes to 499, but at 45 s the cache still says 450. That is <b>stale data</b>, the main risk of caching.</p>
+  <p>Remove the <code>//</code> before <code>cache.delete</code> and run again: the 45-second read now shows 499.</p>
   <textarea data-play="js" data-name="Try it: cache-aside with a TTL">let now = 0;
 let dbReads = 0;
 const productsTable = {
@@ -316,17 +348,35 @@ productsTable[1].price = 499;   // the price changes in the database at t=40
 show(45, 1);    // stale: still 450 until the TTL runs out
 show(61, 1);    // TTL passed at 60: fresh price from the database
 console.log('database reads:', dbReads, 'for 6 requests');</textarea>
-  <p>Without the fix, only 3 of the 6 requests reach the database. On a real site where the same popular products are read thousands of times a minute, that saving is the whole point. Redis is also the usual home for <b>sessions</b> (a hash per session with a TTL) when several app servers must share them. For a deeper look at caching, see <a href="#lesson-caching-deep">Caching in Depth</a>.</p>
-  <div class="callout note"><b>A first look: copies and eventual consistency</b> Many NoSQL systems keep copies of the data on several machines so they survive failures and share the load. A write reaches one copy first and spreads to the others a moment later, so a read from another copy can briefly return the old value. This is called <b>eventual consistency</b>: if writes stop, every copy ends up the same. It is fine for a "likes" count, but not for a bank balance, which is one reason money usually stays in a relational database. You will meet this trade-off, and the CAP theorem, in <a href="#lesson-db-scaling">Databases at Scale</a>.</div>
+  <ul>
+    <li>Without the fix, only 3 of 6 requests reach the database. With popular products read thousands of times a minute, that saving is the whole point.</li>
+    <li>Redis is also the usual home for <b>sessions</b> (a hash with a TTL) when several app servers must share them.</li>
+    <li>More in <a href="#lesson-caching-deep">Caching in Depth</a>.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> Pehle Redis se poocho. Mil gaya toh hit, database ko chhoona hi nahi. Nahi mila toh database se laao aur TTL ke saath Redis mein rakh do. Data badle toh key delete karo, warna purana price dikhta rahega.</div>
+  <div class="callout note"><b>A first look: eventual consistency</b> Many NoSQL systems keep copies on several machines. A write reaches one copy first and spreads a moment later, so another copy can briefly return the old value. If writes stop, all copies end up the same: <b>eventual consistency</b>. Fine for a likes count, not for a bank balance. More in <a href="#lesson-db-scaling">Databases at Scale</a>.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build the site for a college fest. The events page reads the event list from MySQL. Registration opens at 6 pm.</p>
+  <ol class="steps">
+    <li>20,000 students open the events page in the first 10 minutes.</li>
+    <li>Each view runs the same query: 20,000 database reads for a list that barely changes.</li>
+    <li>You add cache-aside with Redis: key <code>events:all</code>, TTL 30 seconds.</li>
+    <li>10 minutes is 600 seconds, or 20 windows of 30 seconds. That is about 20 database reads, not 20,000.</li>
+    <li>When an organiser edits an event, the app deletes <code>events:all</code>, so nobody sees an old time for long.</li>
+  </ol>
+  <p><b>The lesson.</b> Cache data that many people read and few people change. Give it a TTL and delete it on update.</p>
 </section>
 
 <section class="part">
   <h3>Two more families, in one line each</h3>
   <ul>
-    <li><b>Wide-column stores</b> (Cassandra, HBase): rows grouped by a partition key and spread over many machines, built for huge write volumes such as chat messages, sensor readings or activity feeds.</li>
-    <li><b>Graph databases</b> (Neo4j): store things and the links between them directly, so "friends of friends" or "accounts connected to this fraud case" is a short walk instead of many self-joins.</li>
+    <li><b>Wide-column stores</b> (Cassandra, HBase): rows grouped by a partition key across many machines, for huge write volumes like chat messages or sensor readings.</li>
+    <li><b>Graph databases</b> (Neo4j): store things and their links, so "friends of friends" is a short walk, not many self-joins.</li>
   </ul>
-  <p>You will also hear of <b>search engines</b> such as Elasticsearch or OpenSearch, which index text for fast full-text search; they usually sit next to the main database rather than replace it.</p>
+  <p><b>Search engines</b> like Elasticsearch or OpenSearch index text for full-text search. They usually sit next to the main database, not replace it.</p>
 </section>
 
 <section class="part">
@@ -344,23 +394,58 @@ console.log('database reads:', dbReads, 'for 6 requests');</textarea>
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the store.</b> Four needs in a UPI-style payments app:</p>
+  <table class="mini">
+    <tr><th>Need</th><th>Pick</th><th>Why</th></tr>
+    <tr><td>payment records and balances</td><td>SQL</td><td>money needs ACID transactions</td></tr>
+    <tr><td>a login OTP valid for 5 minutes</td><td>Redis, <code>EX 300</code></td><td>short-lived key that deletes itself</td></tr>
+    <tr><td>offers with different fields (cashback, coupon, partner)</td><td>MongoDB or a JSON column</td><td>the shape varies</td></tr>
+    <tr><td>a live "top referrers" board</td><td>Redis sorted set</td><td>kept in order by score</td></tr>
+  </table>
+  <p><b>Example 2: TTL arithmetic.</b> At 10:00:00, the app runs <code>SET otp:user42 "482913" EX 300</code>.</p>
+  <div class="formula">10:03:20  →  200 s passed   →  TTL = 300 − 200 = 100
+10:05:01  →  301 s passed   →  GET = nil,  TTL = −2</div>
+  <p>Answer: 100 seconds left at 10:03:20. After 10:05:00 the OTP is gone, so the user must ask for a new one.</p>
+  <p><b>Example 3: a quiz leaderboard (interview style).</b> Why a sorted set, not SQL <code>ORDER BY</code> on every refresh? Redis keeps members in score order as points change, and <code>ZINCRBY</code> is atomic. The box copies the idea in JavaScript.</p>
+  <textarea data-play="js" data-name="Try it: a sorted-set leaderboard">// Like ZINCRBY and ZRANGE ... REV on a sorted set
+const board = new Map();
+function zincrby(member, by) {
+  board.set(member, (board.get(member) || 0) + by);
+  return board.get(member);
+}
+function top(n) {
+  return [...board].sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+zincrby('asha', 40);
+zincrby('rahul', 70);
+zincrby('sana', 55);
+zincrby('asha', 50);    // Asha answers another round
+zincrby('kabir', 60);
+
+console.log('top 3:', JSON.stringify(top(3)));</textarea>
+  <p>Answer: asha 90, rahul 70, kabir 60. Sana (55) drops to fourth.</p>
+</section>
+
+<section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"SQL or NoSQL: how do you choose?"</b> Start from the data and the questions you will ask. Related data with transactions (orders, payments): relational. Varied shapes read as a whole: documents. Hot, simple lookups: key-value. Saying "I would keep PostgreSQL as the main store and add Redis as a cache" is a strong, common answer.</li>
-    <li><b>"Why is Redis fast, and what do you use it for?"</b> In-memory data and simple operations by key. Uses: caching, sessions, counters and rate limiting, leaderboards with sorted sets.</li>
-    <li><b>"How would you cache this API?"</b> Cache-aside with a TTL, and delete the key when the data changes. Mention stale data as the trade-off.</li>
-    <li><b>"Embed or reference in MongoDB?"</b> Embed what is owned and read together (order items); reference what is shared or unbounded (customer profiles, comments).</li>
+    <li><b>"SQL or NoSQL?"</b> Start from the data and the questions. Related data with transactions: relational. Varied shapes read whole: documents. Hot simple lookups: key-value. "PostgreSQL as the main store, Redis as a cache" is a strong answer.</li>
+    <li><b>"Why is Redis fast, and what for?"</b> In memory, simple operations by key. Caching, sessions, counters, rate limits, sorted-set leaderboards.</li>
+    <li><b>"How would you cache this API?"</b> Cache-aside with a TTL; delete the key on change. Trade-off: stale data.</li>
+    <li><b>"Embed or reference?"</b> Embed what is owned and read together; reference what is shared or unbounded.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Picking MongoDB to skip design.</b> "Schemaless" only moves the schema into your code. You still need to plan your documents around your queries.</li>
-    <li><b>Redis as the only copy of important data.</b> It is memory-first; depending on its save settings, the last moments of writes can be lost in a crash. Keep the real record in the main database.</li>
-    <li><b>Caching without TTL or invalidation.</b> Stale data can stay forever. Set a TTL and delete keys on update.</li>
-    <li><b>Arrays that grow without limit.</b> Embedding every comment of a popular post in one document eventually hits the 16 MB limit and makes every read slow.</li>
-    <li><b>Running <code>KEYS *</code> on a busy Redis.</b> It walks every key and blocks other commands meanwhile. Use <code>SCAN</code>, and name keys with a clear pattern like <code>user:42</code>.</li>
+    <li><b>MongoDB to skip design.</b> "Schemaless" moves the schema into your code. Plan documents around your queries.</li>
+    <li><b>Redis as the only copy.</b> It is memory-first; a crash can lose recent writes. Keep the real record in the main database.</li>
+    <li><b>No TTL or invalidation.</b> Stale data can stay forever.</li>
+    <li><b>Arrays that grow without limit.</b> They hit the 16 MB limit and slow every read.</li>
+    <li><b><code>KEYS *</code> on a busy Redis.</b> It blocks other commands. Use <code>SCAN</code>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Tables for relationships, documents for varied shapes, keys for speed. A cache is a copy: give it a TTL."</div>
 </section>

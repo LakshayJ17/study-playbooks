@@ -7,15 +7,33 @@
   "short": "The common web attacks in plain words, each with a safe example and its standard fix: SQL injection, XSS, CSRF, broken access control, secrets and HTTPS.",
   "labs": [],
   "revise": {
-    "idea": "Most attacks are one of two failures: data treated as code (SQL injection, XSS) or a missing check on the server (broken access control, CSRF). Fix them with parameterised queries, output escaping, SameSite cookies plus CSRF tokens, and an owner check on every request.",
-    "remember": "The input ' OR '1'='1 turns WHERE email = '...' into WHERE email = '' OR '1'='1', which returns all 8 customers. With a ? parameter the same input finds 0 rows."
+    "idea": "Most attacks are data treated as code (SQL injection, XSS) or a missing server check (broken access control, CSRF). Fix with parameters, output escaping, SameSite cookies plus CSRF tokens, and an owner check on every request.",
+    "remember": "' OR '1'='1 turns WHERE email = '...' into a condition true for all 8 customers. With a ? parameter, the same input finds 0 rows."
   },
   "quiz": [
-    {"q": "The backend builds <code>\"... WHERE email = '\" + input + \"'\"</code>. Someone types <code>' OR '1'='1</code>. How many of the sample shop's customers come back, and why?", "a": "<b>All 8.</b> The query becomes <code>WHERE email = '' OR '1'='1'</code>, and <code>'1'='1'</code> is true for every row."},
-    {"q": "A review must be shown on the page. Which line is safe: <code>el.innerHTML = review</code> or <code>el.textContent = review</code>?", "a": "<code>textContent</code>. It shows the text as plain characters, so any tags in it never become real HTML. innerHTML would let the review create tags, which is how XSS starts."},
-    {"q": "Asha (customer 1) opens <code>/api/orders/104</code> and sees Sana's order. What is this called and what is the fix?", "a": "Broken access control, specifically an <b>IDOR</b>. The server must check that order 104 belongs to the logged-in user (for example <code>WHERE id = 104 AND customer_id = 1</code>) and answer 404 if not."},
-    {"q": "You pushed an API key to GitHub, then deleted it in the next commit. Are you safe?", "a": "No. Git history still has the old commit, and it may already have been copied. <b>Rotate</b> the key: make a new one and disable the old one."},
-    {"q": "Does switching the site to HTTPS stop SQL injection?", "a": "No. HTTPS encrypts the connection, so nobody on the network can read or change the traffic. The attacker's input still arrives at your server, so the code must still use parameters."},
-    {"q": "Why does CSRF work against cookie-based logins?", "a": "The browser adds a site's cookie to every request to that site, even when another site started the request. <code>SameSite=Lax</code> cookies and a CSRF token in each form stop it."}
+    {
+      "q": "The backend builds <code>\"... WHERE email = '\" + input + \"'\"</code>. Someone types <code>' OR '1'='1</code>. How many of the sample shop's customers come back, and why?",
+      "a": "<b>All 8.</b> The query becomes <code>WHERE email = '' OR '1'='1'</code>, and <code>'1'='1'</code> is true for every row."
+    },
+    {
+      "q": "A review must be shown on the page. Which line is safe: <code>el.innerHTML = review</code> or <code>el.textContent = review</code>?",
+      "a": "<code>textContent</code>. It shows the text as plain characters, so any tags in it never become real HTML. innerHTML would let the review create tags, which is how XSS starts."
+    },
+    {
+      "q": "Asha (customer 1) opens <code>/api/orders/104</code> and sees Sana's order. What is this called and what is the fix?",
+      "a": "Broken access control, specifically an <b>IDOR</b>. The server must check that order 104 belongs to the logged-in user (for example <code>WHERE id = 104 AND customer_id = 1</code>) and answer 404 if not."
+    },
+    {
+      "q": "You pushed an API key to GitHub, then deleted it in the next commit. Are you safe?",
+      "a": "No. Git history still has the old commit, and it may already have been copied. <b>Rotate</b> the key: make a new one and disable the old one."
+    },
+    {
+      "q": "Does switching the site to HTTPS stop SQL injection?",
+      "a": "No. HTTPS encrypts the connection, so nobody on the network can read or change the traffic. The attacker's input still arrives at your server, so the code must still use parameters."
+    },
+    {
+      "q": "Why does CSRF work against cookie-based logins?",
+      "a": "The browser adds a site's cookie to every request to that site, even when another site started the request. <code>SameSite=Lax</code> cookies and a CSRF token in each form stop it."
+    }
   ]
 }

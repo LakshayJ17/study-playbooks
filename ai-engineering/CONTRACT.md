@@ -238,3 +238,69 @@ if the id is in the curriculum table. Everything else must be clean.
 | 210 | fine-tuning | ship | Fine-Tuning and LoRA | 20_lora_math |
 | 220 | production | ship | Shipping to Production | 21_cost_and_caching, 22_guardrails |
 | 230 | portfolio | ship | Portfolio Projects and the Job Hunt | — |
+
+## Simple words, examples, real-life scenarios and Hinglish (December 2026)
+
+The reader asked for "more examples, real life scenarios and Hinglish / simpler language". They
+study on a phone and stop reading when a page is a wall of text. These rules override anything
+above that conflicts with them. `python3 site_tools/check_lessons.py <ai|fullstack> <ids>` (run
+from the repository root) checks the measurable ones.
+
+**Simple English**
+- Sentences of about 8 to 18 words, one idea each. No `<p>` over 40 words; aim for 25.
+- Everyday words: use, about, start, so, but, also (not utilise, approximately, initiate, hence,
+  however, furthermore, leverage, robust, seamless, paradigm).
+- Each new term: **bold**, then a plain meaning in a few words ("**latency**, the waiting time").
+- Prefer numbered steps, short bullets and small tables over paragraphs.
+
+**Indian, everyday context**
+- Use situations the reader knows: UPI payments, booking a Tatkal train ticket at 10 am, a
+  food-delivery or quick-commerce order, exam results day, a college fest registration form, a
+  kirana shop's notebook, cricket scores, a WhatsApp group, a bank passbook, an Aadhaar-style ID
+  number (not a real one). Money in ₹, big numbers in lakh and crore (also give the plain number
+  once: 10 lakh = 1,000,000).
+- In made-up scenarios, a real company may appear only as "an app like Swiggy or Zomato". Never
+  invent how a real company works inside, its numbers, or its tech stack. Scenarios are
+  hypothetical: "Suppose you work at a food-delivery startup ...".
+- Well-known published facts stay, with their names: tools and products (Kafka, Redis, React),
+  public papers and designs (Amazon's Dynamo paper, Twitter's Snowflake ids, "Attention Is All
+  You Need"), and documented APIs (Stripe's Idempotency-Key header). Interviewers expect them.
+
+**Real-life scenario** (a required section, `<h3>Real-life scenario</h3>`, placed right after the
+main worked example: after "With real numbers" in AI lessons, after "A small example" or the
+first main section in Full Stack lessons)
+- A short, concrete work situation where this topic decides what happens:
+  `<p><b>The situation.</b> ...</p>`, then `<ol class="steps">` of 3 to 6 one-line steps
+  (what goes wrong or what is needed, what you do, what changes, with real numbers), then one
+  line `<p><b>The lesson.</b> ...</p>`.
+- Different from the "Real-life picture" analogy: the picture is an everyday comparison
+  (a library, a tiffin box); the scenario is a job or project situation.
+
+**More examples** (a required section, `<h3>More examples</h3>`, after the topic sections and before
+"In code")
+- 2 or 3 examples, each starting `<p><b>Example N: short title.</b> one-line setup</p>`, then a
+  small table, `<div class="formula">`, steps, a code snippet or a playground, then a one-line
+  answer. Go from easy to interview-style. Each uses different numbers or a different situation
+  from the main example. Work every number out and check it (run it in Python or Node).
+
+**Hinglish notes**
+- 2 to 4 per lesson: `<div class="desi"><b>Hinglish mein</b> ...</div>`. One right after the
+  "In one line" lede, one or two inside the main sections (after the hardest idea). Not inside
+  side sections.
+- Each is 1 to 3 short sentences, at most 50 words, and repeats the nearby idea in conversational
+  Hinglish (Hindi in Roman letters mixed with English). No new facts. No Devanagari.
+- Technical words stay in English (API, token, server, index, request). Simple, polite,
+  spoken style with "hum" and "aap" or neutral phrasing; no slang. Examples:
+  - "Open-book exam jaisa socho. Poori book nahi padhte, index dekh ke 2-3 sahi pages kholte hain.
+    RAG bhi yahi karta hai: pehle matching chunks dhoondo, phir sirf wahi model ko do."
+  - "Browser server se kuch maangta hai, isse request kehte hain. Server jo wapas bhejta hai, woh
+    response hai. 200 ka matlab sab theek, 404 ka matlab woh cheez mili hi nahi."
+- The reader can hide all Hinglish notes with the "Hin" button in the top bar, so the English
+  text must still make sense without them.
+
+**Size**
+- Side sections stay small: Real-life picture 100 words, Common mistakes 110 (with the memory
+  hook), Where ... use this 100, Interview angle 150 (220 for the senior track). They are folded
+  on screen.
+- Cut padding and repetition so the new examples and scenario do not make the page longer to read.
+  Prose (outside code, tables, diagrams and playgrounds) should not grow overall.

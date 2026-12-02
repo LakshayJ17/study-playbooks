@@ -4,11 +4,11 @@
   "part": "build",
   "order": 150,
   "minutes": 40,
-  "short": "Programs need fields, not prose. Describe the fields with a JSON Schema, get a reply that fits it (validate and retry on a free local model, guaranteed on Claude), then still check the meaning.",
+  "short": "Programs need fields, not prose. Describe the fields with a JSON Schema, make the reply fit it, then still check the facts.",
   "labs": ["13_structured_output"],
   "revise": {
-    "idea": "Asking nicely for JSON usually works but can fail: extra words, missing fields, wrong types. On any model, validate with json.loads and Pydantic, and retry once with the exact error. On Claude, structured outputs make the API return JSON that matches your schema (output_config format, or messages.parse with a Pydantic model and parsed_output). The schema guarantees the shape, not the truth.",
-    "remember": "json.loads on 'Sure! Here is the JSON: {...}' fails with 'Expecting value: line 1 column 1 (char 0)'. The half-right reply {\"role\": \"Data Analyst\", \"years_experience\": \"two\"} has 5 problems for a 6-field JobPost."
+    "idea": "Asking nicely for JSON usually works, but one bad reply can crash a batch. On any model: validate with json.loads and Pydantic, and retry once with the exact error. On Claude, structured outputs guarantee the shape. The schema never guarantees the facts.",
+    "remember": "json.loads on \"Sure! Here is the JSON: {...}\" fails at char 0. The reply {\"role\": \"Data Analyst\", \"years_experience\": \"two\"} has 5 problems for a 6-field JobPost: 4 missing, 1 wrong type."
   },
   "quiz": [
     {"q": "What does <code>json.loads('Sure! {\"a\": 1}')</code> do?", "a": "It raises <code>json.JSONDecodeError: Expecting value: line 1 column 1 (char 0)</code>. Character 0 is the S of \"Sure\", and JSON cannot start with it."},

@@ -4,17 +4,18 @@
   "part": "senior",
   "order": 400,
   "minutes": 75,
-  "short": "Latency and throughput, percentiles and why averages lie, Little's law, logs, metrics and traces, SLOs with error budgets, profiling, load testing and the bottlenecks that cause most slow systems.",
+  "short": "Latency and throughput, percentiles and why averages lie, Little's law, logs, metrics and traces, SLOs with error budgets, profiling, load testing and the usual bottlenecks.",
   "labs": ["12_percentiles"],
   "revise": {
-    "idea": "Describe speed with percentiles, not the mean: p50 is the typical request, p95 and p99 are the tail that users and fan-out amplify. Logs say what happened, metrics say how much, traces say where the time went; an SLO turns them into a budget for failure.",
-    "remember": "Little's law: in flight = arrival rate × time in system (200 req/s × 50 ms = 10). A 99.9% SLO over 30 days allows 43.2 minutes of full outage."
+    "idea": "Describe speed with percentiles, not the mean: p50 is the typical request, p99 is the tail. Metrics say that something is wrong, traces say where, logs say why.",
+    "remember": "Little's law: in flight = arrival rate × time inside (200 req/s × 50 ms = 10). A 99.9% SLO over 30 days allows 43.2 minutes of full outage."
   },
   "quiz": [
     {"q": "Nine requests take 20 ms and one takes 2,000 ms. What are the mean and the p50?", "a": "Mean = (9 × 20 + 2000) ÷ 10 = <b>218 ms</b>. p50 = <b>20 ms</b>. The mean describes none of the ten requests."},
     {"q": "Server A reports p99 = 100 ms and server B reports p99 = 300 ms. Is the overall p99 200 ms?", "a": "Not necessarily. Percentiles cannot be averaged. Merge the raw values or the histogram bucket counts, then compute the percentile once."},
     {"q": "A service receives 400 requests a second and each takes 250 ms on average. How many are in flight, and is a pool of 50 threads enough?", "a": "L = 400 × 0.25 = <b>100</b> in flight on average. A pool of 50 threads cannot hold them, so requests queue and latency grows further."},
     {"q": "How many minutes of full outage does a 99.9% availability SLO allow in 30 days?", "a": "30 × 24 × 60 = 43,200 minutes × 0.001 = <b>43.2 minutes</b>."},
-    {"q": "A page makes 20 parallel backend calls. Each call is slower than its own p99 1% of the time. How often is the page slow?", "a": "1 − 0.99<sup>20</sup> ≈ 1 − 0.818 = <b>18.2%</b> of page loads. Fan-out turns a rare tail into a common one."}
+    {"q": "A page makes 20 parallel backend calls. Each call is slower than its own p99 1% of the time. How often is the page slow?", "a": "1 − 0.99<sup>20</sup> ≈ 1 − 0.818 = <b>18.2%</b> of page loads. Fan-out turns a rare tail into a common one."},
+    {"q": "The checkout average is 120 ms, but p99 is 2,400 ms. Checkout calls 5 services in parallel, each slow 1% of the time. What share of pages is slow?", "a": "1 − 0.99<sup>5</sup> ≈ <b>4.9%</b>. Alert on p99, and give the slow call a timeout and a fallback."}
   ]
 }

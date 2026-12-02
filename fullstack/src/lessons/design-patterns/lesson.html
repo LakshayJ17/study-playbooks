@@ -1,17 +1,19 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>SOLID</b> is five rules that keep code cheap to change, and <b>design patterns</b> are named, well-tested shapes for problems that keep coming back. Knowing both gives you and your team a shared vocabulary: "wrap it in a decorator" says in four words what would otherwise take a page.</p>
+  <p class="lede"><b>SOLID</b> is five rules that keep code cheap to change. <b>Design patterns</b> are named, well-tested shapes for problems that keep coming back. Together they give a team shared words: "wrap it in a decorator" says a page in four words.</p>
+  <div class="desi"><b>Hinglish mein</b> SOLID paanch rules hain jo code ko badalna sasta rakhte hain. Design patterns baar baar aane wali problems ke jaane-maane solutions hain. Team mein bolo "isse decorator mein wrap karo", toh sabko turant samajh aa jaata hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>You fly from Delhi to London with a phone charger. The UK socket has a different shape, so you carry a travel <b>adapter</b>: it changes the plug's shape without changing the charger. At the hotel you add a power strip with a surge protector: same plug shape, extra behaviour. That is a <b>decorator</b>. Neither required rewiring the charger.</p>
-  <p>Patterns are like that. They are not code you copy; they are well-known arrangements of classes with names, so that a colleague hears "adapter" and immediately knows what the class does and what it does not do.</p>
+  <p>You fly from Delhi to London with a phone charger. The UK socket has another shape, so you carry a travel <b>adapter</b>: it changes the plug's shape, not the charger.</p>
+  <p>At the hotel you add a power strip with a surge protector: same plug shape, extra behaviour. That is a <b>decorator</b>.</p>
+  <p>Patterns are not code you copy. They are named arrangements, so a colleague hears "adapter" and knows what the class does.</p>
 </section>
 
 <section class="part">
   <h3>S: Single responsibility</h3>
-  <p><b>A class should have one reason to change</b>, meaning it answers to one group of people or one kind of requirement.</p>
+  <p><b>A class should have one reason to change</b>: it answers to one group of people, or one kind of requirement.</p>
   <pre data-snip="java" data-name="Before: three reasons to change">public class InvoiceService {
     public long totalPaise(Invoice inv) { return inv.subtotalPaise() * 118 / 100; }   // tax rules
     public void save(Invoice inv)  { /* JDBC code */ }                                // database
@@ -21,7 +23,20 @@
 public class InvoiceCalculator { public long totalPaise(Invoice inv) { return inv.subtotalPaise() * 118 / 100; } }
 public class InvoiceRepository { public void save(Invoice inv)  { /* JDBC code */ } }
 public class InvoiceMailer     { public void send(Invoice inv)  { /* SMTP code */ } }</pre>
-  <p>When the GST rule changes, only <code>InvoiceCalculator</code> changes and only its tests run. A change to the email template can no longer break the tax maths. (In a real project each class is in its own file.)</p>
+  <p>When the GST rule changes, only <code>InvoiceCalculator</code> and its tests change. An email template change can no longer break the tax maths.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a grocery-delivery startup. One 1,200-line <code>InvoiceService</code> computes GST, saves invoices and sends emails.</p>
+  <ol class="steps">
+    <li>Marketing wants a Diwali email that shows prices like "₹1,999.50".</li>
+    <li>A developer changes a rounding helper inside <code>InvoiceService</code> for the email.</li>
+    <li>The GST code used the same helper. For two days, 3,400 invoices round tax the wrong way.</li>
+    <li>You split the class into <code>InvoiceCalculator</code>, <code>InvoiceRepository</code> and <code>InvoiceMailer</code>.</li>
+    <li>The next email change touches only <code>InvoiceMailer</code>. The tax code and its tests are untouched.</li>
+  </ol>
+  <p><b>The lesson.</b> One reason to change per class stops an unrelated change from breaking money maths.</p>
 </section>
 
 <section class="part">
@@ -39,12 +54,12 @@ class Upi    implements PaymentMethod { public long fee(long a) { return 0; } }
 class Card   implements PaymentMethod { public long fee(long a) { return a * 2 / 100; } }
 class Wallet implements PaymentMethod { public long fee(long a) { return a / 100; } }
 // adding NetBanking means one new class; no existing class is edited or re-tested</pre>
-  <p>Do not do this on day one for two cases; an <code>if</code> is fine. Reach for it when the third or fourth branch arrives, or when other teams need to add branches.</p>
+  <p>For two cases, an <code>if</code> is fine. Reach for this when the third or fourth branch arrives, or when other teams must add branches.</p>
 </section>
 
 <section class="part">
   <h3>L: Liskov substitution</h3>
-  <p><b>A subtype must be usable anywhere its parent is expected</b>, without surprising the caller. Inheritance is a promise about behaviour, not just about shared fields.</p>
+  <p><b>A subtype must work anywhere its parent is expected</b>, without surprising the caller. Inheritance is a promise about behaviour, not just shared fields.</p>
   <pre data-snip="java" data-name="Before: a square that breaks a rectangle's promise">class Rectangle {
     protected int w, h;
     void setWidth(int w)  { this.w = w; }
@@ -67,12 +82,16 @@ static void resize(Rectangle r) {
 
 record Rect(int w, int h)  implements Shape { public int area() { return w * h; } }
 record Sq(int side)        implements Shape { public int area() { return side * side; } }</pre>
-  <p>The JDK has a famous near-miss: <code>List.of(1, 2).add(3)</code> throws <code>UnsupportedOperationException</code>. The <code>List</code> interface documents <code>add</code> as an "optional operation", which is legal, but callers are still surprised. Signs of an LSP problem: overrides that throw "not supported", or callers checking <code>instanceof</code> before calling a method.</p>
+  <div class="desi"><b>Hinglish mein</b> Square ko Rectangle ka child banaya, par width set karte hi height bhi badal gayi. Caller ko 20 chahiye tha, mila 16. Child class ko parent ke saare promises nibhane chahiye, warna inheritance galat hai.</div>
+  <ul>
+    <li><b>A JDK near-miss:</b> <code>List.of(1, 2).add(3)</code> throws <code>UnsupportedOperationException</code>. <code>List</code> calls <code>add</code> an "optional operation", which is legal, but callers are still surprised.</li>
+    <li><b>Warning signs:</b> overrides that throw "not supported", or callers checking <code>instanceof</code> before a call.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>I: Interface segregation</h3>
-  <p><b>Clients should not be forced to depend on methods they do not use.</b> Prefer several small interfaces to one large one.</p>
+  <p><b>Clients should not depend on methods they do not use.</b> Prefer several small interfaces to one large one.</p>
   <pre data-snip="java" data-name="Before: a fat interface">interface OfficeMachine {
     void print(Document d);
     void scan(Document d);
@@ -95,12 +114,12 @@ class OfficeCopier implements Printer, DocumentScanner {
     public void print(Document d) { /* prints */ }
     public void scan(Document d)  { /* scans */ }
 }</pre>
-  <p>Notice that the "before" version also broke Liskov: the principles support each other.</p>
+  <p>The "before" version also broke Liskov. The principles support each other.</p>
 </section>
 
 <section class="part">
   <h3>D: Dependency inversion</h3>
-  <p><b>High-level code should depend on abstractions, not on concrete details.</b> The business rule "place an order" should not know whether orders live in MySQL, MongoDB or a test fake.</p>
+  <p><b>High-level code should depend on abstractions, not concrete details.</b> The rule "place an order" should not know if orders live in MySQL, MongoDB or a test fake.</p>
   <pre data-snip="java" data-name="Before: welded to one database">public class OrderService {
     private final MySqlOrderRepository repo = new MySqlOrderRepository();   // cannot swap, hard to test
 }</pre>
@@ -117,7 +136,7 @@ public class OrderService {
         this.repo = repo;
     }
 }</pre>
-  <p>Dependency <i>inversion</i> is the principle; dependency <i>injection</i> (below) is the usual technique for following it.</p>
+  <p>Dependency <i>inversion</i> is the principle. Dependency <i>injection</i> (below) is the usual way to follow it.</p>
 </section>
 
 <section class="part">
@@ -139,8 +158,8 @@ final class AppConfig {
     private static class Holder { static final AppConfig INSTANCE = new AppConfig(); }
     static AppConfig get() { return Holder.INSTANCE; }
 }</pre>
-  <p>Interviewers often ask about <b>double-checked locking</b>: check for null, lock, check again, create. It is only correct if the field is <code>volatile</code>; without it, another thread can see a reference to a half-constructed object.</p>
-  <div class="callout warn"><b>Why Singleton is often a smell</b> It is global mutable state with a polite name. Classes that call <code>X.getInstance()</code> hide that dependency from their constructor, so tests cannot swap in a fake, and state leaks between tests. "One per JVM" is also not "one per system" once you run ten instances behind a load balancer. The usual better answer: let the container create one instance (Spring beans are singleton-scoped by default) and inject it.</div>
+  <p>Interviewers ask about <b>double-checked locking</b>: check for null, lock, check again, create. It is correct only if the field is <code>volatile</code>. Otherwise another thread can see a half-built object.</p>
+  <div class="callout warn"><b>Why Singleton is often a smell</b> It is global mutable state with a polite name. <code>X.getInstance()</code> hides the dependency, so tests cannot swap in a fake. And "one per JVM" is not "one per system" with ten instances behind a load balancer. Better: let Spring create one bean and inject it.</div>
   <p><b>Factory</b>: one place decides which class to create, so callers depend only on the interface.</p>
   <pre data-snip="java" data-name="NotifierFactory.java">// Shown together to save space; in a real project each public type goes in its own .java file.
 public interface Notifier { void send(String to, String text); }
@@ -159,8 +178,8 @@ public final class NotifierFactory {
         };
     }
 }</pre>
-  <p>You use factories daily: <code>List.of(…)</code>, <code>Optional.of(…)</code>, <code>LocalDate.of(2026, 11, 29)</code>. The classic <b>Factory Method</b> variant lets a subclass decide: every collection's <code>iterator()</code> returns its own kind of iterator.</p>
-  <p><b>Builder</b>: builds an object with many optional parts step by step, instead of a constructor with eight arguments where nobody remembers which <code>true</code> means what.</p>
+  <p>You use factories daily: <code>List.of(…)</code>, <code>LocalDate.of(2026, 11, 29)</code>. In the <b>Factory Method</b> variant a subclass decides.</p>
+  <p><b>Builder</b>: builds an object with many optional parts step by step. No more eight-argument constructors where nobody remembers which <code>true</code> means what.</p>
   <pre data-snip="java" data-name="EmailMessage.java">import java.util.ArrayList;
 import java.util.List;
 
@@ -196,12 +215,15 @@ public final class EmailMessage {
 
 // EmailMessage m = EmailMessage.builder("asha@example.com", "Order shipped")
 //         .body("Your order 103 is on its way.").cc("support@example.com").highPriority().build();</pre>
-  <p>The result is <b>immutable</b> and validated once, in <code>build()</code>. The JDK uses builders in <code>StringBuilder</code> and <code>HttpRequest.newBuilder()</code>; Lombok's <code>@Builder</code> generates one. <b>Factory or Builder?</b> A factory chooses <i>which</i> class to create; a builder assembles <i>one</i> complex object.</p>
+  <ul>
+    <li>The result is <b>immutable</b> and validated once, in <code>build()</code>.</li>
+    <li><b>Factory or Builder?</b> A factory picks <i>which</i> class to create; a builder assembles <i>one</i> complex object.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Behavioural patterns: Strategy, Observer, Template Method</h3>
-  <p><b>Strategy</b>: a family of interchangeable algorithms behind one interface, chosen at run time. It is the open/closed principle in pattern form.</p>
+  <p><b>Strategy</b>: a family of swappable algorithms behind one interface, chosen at run time. It is open/closed in pattern form.</p>
   <pre data-snip="java" data-name="Strategy in Java">// Shown together to save space; in a real project each public type goes in its own .java file.
 public interface DiscountStrategy { long apply(long totalPaise); }
 
@@ -216,7 +238,7 @@ DiscountStrategy none    = total -&gt; total;
 DiscountStrategy festive = total -&gt; total * 90 / 100;                  // 10% off
 DiscountStrategy flat200 = total -&gt; Math.max(0, total - 200_00);       // Rs 200 off
 long pay = new Checkout(festive).payable(1_500_00);                    // 135000 paise = Rs 1,350</pre>
-  <p>You already use strategies: a <code>Comparator</code> passed to <code>list.sort(…)</code> is one. In JavaScript a strategy is just a function in a map. Add a <code>student</code> discount of 15% and notice that <code>checkout</code> never changes.</p>
+  <p>In JavaScript a strategy is just a function in a map. Add a <code>student</code> discount of 15%; <code>checkout</code> never changes.</p>
   <textarea data-play="js" data-name="Try it: Strategy, one shape and many algorithms">// Every strategy has the same shape: (cart) => discount in paise
 const strategies = {
   none:    cart => 0,
@@ -241,7 +263,7 @@ for (const name of Object.keys(strategies)) {
 }
 const best = Object.keys(strategies).reduce((a, b) => (checkout(cart, a) <= checkout(cart, b) ? a : b));
 console.log('Best for the customer:', best);</textarea>
-  <p><b>Observer</b>: an object (the <b>subject</b>) keeps a list of <b>listeners</b> and notifies them when something happens, without knowing what they do. Placing an order should not need to know that email, analytics and loyalty points all react to it.</p>
+  <p><b>Observer</b>: an object (the <b>subject</b>) keeps a list of <b>listeners</b> and tells them when something happens. Placing an order should not need to know that email, analytics and loyalty points react to it.</p>
   <pre data-snip="java" data-name="Observer in Java">// Shown together to save space; in a real project each public type goes in its own .java file.
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -261,7 +283,11 @@ public class OrderService {
 }
 // service.subscribe(o -&gt; mailer.sendConfirmation(o));
 // service.subscribe(o -&gt; analytics.track("order_placed", o.id()));</pre>
-  <p>In Spring the same idea is built in: publish with <code>ApplicationEventPublisher.publishEvent(new OrderPlaced(id))</code> and react with an <code>@EventListener</code> method; <code>@TransactionalEventListener</code> waits until the transaction commits. Across services, a message broker plays the subject (see <a href="#lesson-messaging">Message Queues and Kafka</a>). The playground shows three things to get right: unsubscribing, one failing listener not stopping the others, and listeners piling up when nobody unsubscribes.</p>
+  <ul>
+    <li><b>In Spring:</b> publish with <code>ApplicationEventPublisher.publishEvent(new OrderPlaced(id))</code>; react with <code>@EventListener</code>. <code>@TransactionalEventListener</code> waits until the transaction commits.</li>
+    <li><b>Across services</b>, a message broker plays the subject (see <a href="#lesson-messaging">Message Queues and Kafka</a>).</li>
+  </ul>
+  <p>The playground shows three things to get right: unsubscribing, one failing listener not stopping the others, and listeners piling up.</p>
   <textarea data-play="js" data-name="Try it: Observer, with the traps">class EventBus {
   constructor() { this.listeners = {}; }
   on(event, fn) {
@@ -292,7 +318,7 @@ bus.emit('order.placed', { id: 104, total: 450 });
 // The leak: a screen that subscribes every time it opens, and never unsubscribes
 for (let i = 0; i < 5; i++) bus.on('order.placed', () => {});
 console.log('Listeners now registered:', bus.listeners['order.placed'].length);</textarea>
-  <p><b>Template Method</b>: a base class fixes the <i>order</i> of the steps in a <code>final</code> method, and subclasses fill in some steps.</p>
+  <p><b>Template Method</b>: a base class fixes the <i>order</i> of steps in a <code>final</code> method; subclasses fill in some steps.</p>
   <pre data-snip="java" data-name="Template Method">import java.util.List;
 
 public abstract class ReportExporter {
@@ -310,12 +336,12 @@ class CsvExporter extends ReportExporter {
     protected String header() { return "name,price\n"; }
     protected String formatRow(String[] row) { return String.join(",", row) + "\n"; }
 }</pre>
-  <p>Seen in the wild: <code>HttpServlet.service()</code> calls your <code>doGet</code> or <code>doPost</code>; <code>AbstractList</code> gives you a whole list if you write <code>get</code> and <code>size</code>. Template Method uses inheritance; Strategy uses composition, and composition is usually easier to test and combine, so many modern codebases prefer a strategy passed in.</p>
+  <p><b>Template Method uses inheritance; Strategy uses composition.</b> Composition is easier to test and combine, so modern code often prefers a strategy passed in.</p>
 </section>
 
 <section class="part">
   <h3>Structural patterns: Decorator and Adapter</h3>
-  <p><b>Decorator</b>: wrap an object in another that has the <b>same interface</b> and adds behaviour before or after delegating. Wrappers stack, so you can add caching, logging and retries without touching the original class.</p>
+  <p><b>Decorator</b>: wrap an object in another with the <b>same interface</b> that adds behaviour before or after passing the call on. Wrappers stack: caching, logging and retries, without touching the original class.</p>
   <svg viewBox="0 0 640 170" width="100%" role="img" aria-label="A controller calls a logging price service, which calls a caching price service, which calls the database price service. All three implement the PriceService interface, so each can wrap the next.">
     <rect class="d-box" x="10" y="40" width="120" height="54" rx="8"/>
     <text class="d-text" x="70" y="63" text-anchor="middle">Controller</text>
@@ -367,7 +393,7 @@ public class LoggingPriceService implements PriceService {
 }
 
 // PriceService prices = new LoggingPriceService(new CachingPriceService(new DbPriceService()));</pre>
-  <p>The order of wrapping matters. In JavaScript a decorator is often just a function that takes a function and returns a new one. Swap the two orders in the playground and count the log lines.</p>
+  <p>The order of wrapping matters. Swap the two orders below and count the log lines.</p>
   <textarea data-play="js" data-name="Try it: Decorator, and why the order of wrapping matters">let dbCalls = 0;
 function dbPrice(sku) {                       // the real, slow work
   dbCalls++;
@@ -399,8 +425,11 @@ const inner = withCache(withLogging(dbPrice, 'log inside cache'));
 console.log('Logging inside the cache logs only real lookups:');
 ['MOUSE', 'MOUSE', 'CHARGER', 'MOUSE'].forEach(inner);
 console.log('  database calls:', dbCalls);</textarea>
-  <p>The JDK's I/O classes are the textbook case: <code>new BufferedReader(new InputStreamReader(System.in))</code>. <code>BufferedReader</code> is a decorator (adds buffering to any <code>Reader</code>); <code>InputStreamReader</code> is an adapter (turns a byte stream into a character reader). Spring's <code>@Transactional</code> and <code>@Cacheable</code> work through generated <b>proxies</b>, the same shape again (see <a href="#lesson-spring-internals">Spring Internals</a>).</p>
-  <p><b>Adapter</b>: make a class with the wrong interface fit the interface your code expects. The classic use is wrapping a third-party SDK so that the rest of your code never sees it.</p>
+  <ul>
+    <li><b>The JDK textbook case:</b> <code>new BufferedReader(new InputStreamReader(System.in))</code>. <code>BufferedReader</code> is a decorator (adds buffering). <code>InputStreamReader</code> is an adapter (bytes to characters).</li>
+    <li><b>Spring's</b> <code>@Transactional</code> and <code>@Cacheable</code> use generated <b>proxies</b>, the same shape (see <a href="#lesson-spring-internals">Spring Internals</a>).</li>
+  </ul>
+  <p><b>Adapter</b>: make a class with the wrong interface fit the one your code expects. The classic use is wrapping a third-party SDK, so the rest of your code never sees it.</p>
   <pre data-snip="java" data-name="VendorPayAdapter.java">// Shown together to save space; in a real project each public type goes in its own .java file.
 // Our code depends on this:
 public interface PaymentGateway { PaymentResult charge(String orderId, long amountPaise); }
@@ -418,26 +447,33 @@ public class VendorPayAdapter implements PaymentGateway {
         return r.isOk() ? PaymentResult.success(r.txnId()) : PaymentResult.failed(r.errorCode());
     }
 }</pre>
-  <p>Switching vendors later means writing one new adapter. The adapter is also where you translate the vendor's errors into your own and keep money in paise (whole numbers) on your side.</p>
-  <div class="callout tip"><b>Decorator, Adapter or Proxy?</b> All three wrap one object. <b>Decorator</b>: same interface, extra behaviour. <b>Adapter</b>: different interface, same behaviour. <b>Proxy</b>: same interface, controls access (lazy loading, permission checks, transactions, a remote call). Interviewers ask this exact question.</div>
+  <p>Switching vendors means one new adapter. The adapter also turns vendor errors into yours, and keeps money in paise (whole numbers) on your side.</p>
+  <div class="callout tip"><b>Decorator, Adapter or Proxy?</b> All three wrap one object. <b>Decorator</b>: same interface, extra behaviour. <b>Adapter</b>: different interface, same behaviour. <b>Proxy</b>: same interface, controls access (lazy loading, permissions, transactions, a remote call).</div>
+  <div class="desi"><b>Hinglish mein</b> Teeno ek object ko wrap karte hain. Decorator same interface rakh ke kaam badhata hai. Adapter interface ka shape badal deta hai. Proxy same interface rakh ke access control karta hai, jaise transaction ya permission check.</div>
 </section>
 
 <section class="part">
   <h3>Backend patterns: Repository, DTO, Dependency Injection</h3>
-  <p><b>Repository</b>: a collection-like interface for loading and saving domain objects, which hides how storage works. Services talk to <code>orders.findById(7)</code>, not to SQL. Spring Data writes the implementation from the method names.</p>
+  <p><b>Repository</b>: a collection-like interface for loading and saving domain objects. It hides storage: services call <code>orders.findById(7)</code>, not SQL. Spring Data writes the implementation from method names.</p>
   <pre data-snip="java" data-name="OrderRepository.java">import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface OrderRepository extends JpaRepository&lt;Order, Long&gt; {
     List&lt;Order&gt; findByCustomerIdAndStatus(long customerId, OrderStatus status);
 }</pre>
-  <p><b>DTO</b> (data transfer object): a plain object shaped for one API request or response, separate from the database entity. It stops you leaking fields such as <code>passwordHash</code>, avoids lazy-loading surprises during JSON serialisation, lets the database and the API change independently, and blocks <b>mass assignment</b> (a client sending <code>"role": "admin"</code> into an entity). Java records are a natural fit.</p>
+  <p><b>DTO</b> (data transfer object): a plain object shaped for one API request or response, separate from the database entity. Java records fit well. It:</p>
+  <ul>
+    <li>stops leaks of fields such as <code>passwordHash</code>;</li>
+    <li>avoids lazy-loading surprises during JSON serialisation;</li>
+    <li>lets the database and the API change separately;</li>
+    <li>blocks <b>mass assignment</b> (a client sending <code>"role": "admin"</code> into an entity).</li>
+  </ul>
   <pre data-snip="java" data-name="OrderResponse.java">public record OrderResponse(long id, String status, long totalPaise) {
     public static OrderResponse from(Order o) {
         return new OrderResponse(o.getId(), o.getStatus().name(), o.getTotalPaise());
     }
 }</pre>
-  <p><b>Dependency Injection</b> (DI): an object receives its dependencies from outside instead of creating them. A <b>container</b> (Spring's application context) builds every object once, in the right order, and passes each one what it needs. Prefer <b>constructor injection</b>; with a single constructor Spring needs no <code>@Autowired</code>.</p>
+  <p><b>Dependency Injection</b> (DI): an object receives its dependencies from outside instead of creating them. A <b>container</b> (Spring's application context) builds each object once, in order, and passes in what it needs.</p>
   <pre data-snip="java" data-name="OrderService.java">import org.springframework.stereotype.Service;
 
 @Service
@@ -453,7 +489,7 @@ public class OrderService {
 
 // In a unit test, no Spring needed:
 // OrderService service = new OrderService(new InMemoryOrderRepository(), new FakePaymentGateway());</pre>
-  <p>Constructor injection makes dependencies visible and <code>final</code>, lets tests use plain <code>new</code>, and fails at start-up if something is missing. A constructor with eight dependencies is a useful alarm: the class probably breaks single responsibility.</p>
+  <p>Prefer <b>constructor injection</b>: visible, <code>final</code> dependencies, plain <code>new</code> in tests, and a failure at start-up if one is missing. Eight constructor arguments is an alarm: the class probably breaks single responsibility.</p>
 </section>
 
 <section class="part">
@@ -473,25 +509,72 @@ public class OrderService {
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: which principle is broken?</b> Five code smells from real reviews.</p>
+  <table class="mini">
+    <tr><th>Smell</th><th>Principle broken</th></tr>
+    <tr><td><code>ReportService</code> builds SQL, draws the PDF and sends the email</td><td>S: three reasons to change</td></tr>
+    <tr><td>A <code>switch</code> that grows each time a new courier partner is added</td><td>O: every new partner edits working code</td></tr>
+    <tr><td><code>ReadOnlyCart extends Cart</code>, and its <code>add()</code> throws</td><td>L: a subtype breaks the parent's promise</td></tr>
+    <tr><td>A <code>Worker</code> interface with <code>work()</code> and <code>eat()</code>; robots must implement <code>eat()</code></td><td>I: a fat interface</td></tr>
+    <tr><td><code>new MySqlOrderRepository()</code> inside <code>OrderService</code></td><td>D: welded to a concrete class</td></tr>
+  </table>
+  <p><b>Answer:</b> one smell per letter. Name the letter, then the smallest fix.</p>
+
+  <p><b>Example 2: pick the pattern.</b> Five needs from a food-delivery backend.</p>
+  <table class="mini">
+    <tr><th>Need</th><th>Pattern</th></tr>
+    <tr><td>Choose a courier partner at run time by pincode</td><td>Strategy</td></tr>
+    <tr><td>Use an SMS SDK whose method is <code>sendMsg(String, int)</code> behind your <code>Notifier</code></td><td>Adapter</td></tr>
+    <tr><td>Add retry and logging around an existing payment client</td><td>Decorator</td></tr>
+    <tr><td>Create an <code>Order</code> with 9 optional fields</td><td>Builder</td></tr>
+    <tr><td>Tell email, loyalty and analytics when an order is placed</td><td>Observer</td></tr>
+  </table>
+  <p><b>Answer:</b> ask "what changes, and who must not know?". The answer names the pattern.</p>
+
+  <p><b>Example 3: the SMS vendor doubles its price.</b> SMS is sent from 14 places in the code. You must move to vendor B, whose SDK has another shape.</p>
+  <table class="mini">
+    <tr><th>Design</th><th>Files changed</th><th>Call sites changed</th></tr>
+    <tr><td>Vendor A's SDK called directly everywhere</td><td>14 + their tests</td><td>14</td></tr>
+    <tr><td>Everyone calls your <code>Notifier</code>; one adapter per vendor</td><td>1 new adapter + 1 config line</td><td>0</td></tr>
+  </table>
+  <pre data-snip="java" data-name="VendorBSmsAdapter.java">public class VendorBSmsAdapter implements Notifier {
+    private final VendorBClient client;
+    public VendorBSmsAdapter(VendorBClient client) { this.client = client; }
+
+    @Override
+    public void send(String to, String text) {
+        client.dispatch(new VendorBMessage(to, text));   // vendor B's shape stays in here
+    }
+}</pre>
+  <p><b>Answer:</b> with an adapter, 14 call sites become 0. That is the interview story: "switching vendors was one class".</p>
+</section>
+
+<section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Explain SOLID with examples."</b> One sentence and one concrete before/after for each; the Rectangle/Square area of 16 instead of 20 makes Liskov memorable.</li>
-    <li><b>"Which patterns have you used?"</b> Name two or three from real work and the problem each solved: "an adapter over the SMS vendor's SDK, so switching vendors was one class", "a strategy per payment method".</li>
-    <li><b>"Write a thread-safe singleton."</b> Enum or holder idiom; explain <code>volatile</code> in double-checked locking; then say why you would rather let Spring manage it.</li>
-    <li><b>"Decorator versus inheritance?"</b> Decorators combine at run time (logging + caching + retry in any mix) without a class for every combination.</li>
+    <li><b>"Explain SOLID with examples."</b> One sentence and one before/after each. The Rectangle/Square area of 16 instead of 20 makes Liskov memorable.</li>
+    <li><b>"Which patterns have you used?"</b> Two or three from real work, with the problem each solved: "an adapter over the SMS SDK, so switching vendors was one class".</li>
+    <li><b>"Write a thread-safe singleton."</b> Enum or holder idiom; <code>volatile</code> in double-checked locking; then say you would rather let Spring manage it.</li>
+    <li><b>"Decorator versus inheritance?"</b> Decorators combine at run time (logging + caching + retry, any mix) without a class per combination.</li>
   </ul>
-  <p><b>Likely follow-ups:</b> "Strategy versus State?" (same shape; in State the object switches its own behaviour as its state changes, in Strategy the caller picks). "Is a Spring bean a singleton in the GoF sense?" (one per container, not per JVM, and not enforced by a private constructor). "When would you <i>not</i> use a pattern?" (when there is one implementation and no sign of a second; YAGNI, "you are not going to need it").</p>
+  <p><b>Likely follow-ups:</b></p>
+  <ul>
+    <li>"Strategy versus State?" Same shape. In State the object switches its own behaviour as its state changes; in Strategy the caller picks.</li>
+    <li>"Is a Spring bean a GoF singleton?" One per container, not per JVM, and not enforced by a private constructor.</li>
+    <li>"When would you <i>not</i> use a pattern?" One implementation and no sign of a second: YAGNI, "you are not going to need it".</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Patterns for their own sake.</b> A factory, an interface and an abstract base for a class with one implementation adds files, not value.</li>
-    <li><b>Singletons everywhere.</b> Hidden global state that makes tests depend on their order. Inject one instance instead.</li>
-    <li><b>Inheritance for code reuse.</b> Extending a class just to borrow methods leads to Liskov violations. Prefer composition.</li>
-    <li><b>Returning entities from controllers.</b> Leaks fields, couples the API to the schema, invites lazy-loading errors. Map to DTOs.</li>
-    <li><b>Field injection.</b> <code>@Autowired</code> on private fields hides dependencies and needs Spring or reflection in tests.</li>
-    <li><b>Observers that never unsubscribe.</b> Listeners pile up, leak memory and run twice.</li>
+    <li><b>Patterns for their own sake.</b> A factory and an interface for one implementation add files, not value.</li>
+    <li><b>Singletons everywhere.</b> Hidden global state; tests depend on their order.</li>
+    <li><b>Inheritance just to reuse code.</b> Leads to Liskov bugs. Prefer composition.</li>
+    <li><b>Returning entities from controllers.</b> Leaks fields and couples API to schema. Use DTOs.</li>
+    <li><b>Field injection.</b> Hides dependencies; tests need Spring.</li>
+    <li><b>Observers that never unsubscribe.</b> Listeners pile up and run twice.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Feel the problem first, then name the pattern. Same interface adds (Decorator), new interface fits (Adapter), same interface guards (Proxy)."</div>
 </section>

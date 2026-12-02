@@ -1,12 +1,14 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">Comparing a question with every stored vector is exact but slow at scale, so vector indexes look at only a small, well-chosen part of the data, trading a little accuracy for a lot of speed.</p>
+  <p class="lede">Comparing a question with every stored vector is exact but slow at scale. So vector indexes look at only a small, well-chosen part of the data, trading a little accuracy for a lot of speed.</p>
+  <div class="desi"><b>Hinglish mein</b> Har vector se compare karna exact hai par bahut slow. Index data ko groups mein baant deta hai aur sirf paas wale groups check karta hai. Thodi accuracy jaati hai, bahut speed milti hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A large library wants to find books like the one in your hand. Checking every book on every shelf would always find the best match, but it takes all day. Instead, books are grouped into sections, and each section has a sign that sums it up. You read the signs, walk to the one or two closest sections and search only there.</p>
-  <p>Usually that works. Sometimes the best book was shelved in the next section and you miss it. Searching two sections instead of one costs a little more walking and misses less. That trade-off is the whole lesson.</p>
+  <p>You want a library book like the one in your hand. Checking every shelf always finds the best match, but takes all day.</p>
+  <p>So books sit in sections, each with a sign. You read the signs and search only the closest one or two sections.</p>
+  <p>Sometimes the best book was in the next section and you miss it. Searching two sections misses less but takes longer. That trade-off is the whole lesson.</p>
   <svg viewBox="0 0 640 320" width="100%" role="img" aria-label="Nine points in three clusters, A at the bottom left, B at the bottom right and C at the top left, each with a centroid square. The query at (4, 6) is closest to centroid C, but the closest point overall is (3, 4) in cluster A.">
     <line class="d-line" x1="40" y1="300" x2="330" y2="300"/>
     <line class="d-line" x1="40" y1="300" x2="40" y2="30"/>
@@ -50,37 +52,66 @@
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p><b>Brute force.</b> The simple way to search, called <b>brute force</b> or <b>exact search</b>, compares the query with every stored vector. One cosine (or distance) with vectors of <i>d</i> numbers takes about <i>d</i> multiply-adds, so one query costs N × d. For 1 million chunks with 1,024 numbers each:</p>
+  <p><b>Brute force.</b> The simple way, <b>brute force</b> or <b>exact search</b>, compares the query with every stored vector.</p>
+  <ul>
+    <li>One cosine (or distance) on vectors of <i>d</i> numbers takes about <i>d</i> multiply-adds.</li>
+    <li>So one query over N vectors costs N × d.</li>
+  </ul>
+  <p>For 1 million chunks with 1,024 numbers each:</p>
   <div class="formula">1,000,000 × 1,024 = 1,024,000,000 ≈ 10⁹ multiply-adds for every query
 memory: 1,000,000 × 1,024 numbers × 4 bytes ≈ 4 GB</div>
-  <p>That is about a billion operations for a single question. A laptop can do it, but not in the few milliseconds a search box needs, and not for many users at once.</p>
-  <p><b>The shortcut, IVF.</b> An <b>inverted file index</b> (IVF) groups the vectors into clusters ahead of time. Each cluster has a <b>centroid</b>, the average of its vectors. Say 1,000 clusters of about 1,000 vectors each. At search time you compare the query with the 1,000 centroids, then search only the 10 closest clusters:</p>
+  <p>About a billion operations per question. A laptop can do it, but not in the few milliseconds a search box needs, and not for many users at once.</p>
+  <p><b>The shortcut, IVF.</b> An <b>inverted file index</b> (IVF) groups the vectors into clusters ahead of time. Each cluster has a <b>centroid</b>, the average of its vectors.</p>
+  <p>Say 1,000 clusters of about 1,000 vectors each. Compare the query with the 1,000 centroids, then search only the 10 closest clusters:</p>
   <div class="formula">centroids:        1,000 vectors
 10 clusters:     10 × 1,000 = 10,000 vectors
 total:  (1,000 + 10,000) × 1,024 = 11,264,000 ≈ 11 million multiply-adds
 
 saving: 1,024,000,000 ÷ 11,264,000 ≈ 91 times less work</div>
-  <p><b>A tiny example by hand.</b> Here are the nine points from the picture in three clusters, and the query (4, 6). We use the <b>squared</b> distance: square the differences and add, skipping the square root, because the square root never changes which point is closer.</p>
+  <p><b>A tiny example by hand.</b> The nine points from the picture sit in three clusters; the query is (4, 6).</p>
+  <p>We use the <b>squared</b> distance: square the differences and add. We skip the square root, because it never changes which point is closer.</p>
   <table class="mini">
     <tr><th>Cluster</th><th>Points</th><th>Centroid</th><th>Squared distance to (4, 6)</th></tr>
     <tr><td>A</td><td>(1, 1) (2, 1) (3, 4)</td><td>(2, 2)</td><td>(4 - 2)² + (6 - 2)² = 4 + 16 = 20</td></tr>
     <tr><td>B</td><td>(8, 1) (9, 3) (10, 2)</td><td>(9, 2)</td><td>25 + 16 = 41</td></tr>
     <tr><td>C</td><td>(2, 8) (4, 9) (3, 10)</td><td>(3, 9)</td><td>1 + 9 = <b>10</b>, the closest</td></tr>
   </table>
-  <p>With <b>nprobe</b> = 1 (search 1 cluster) we open only C: (2, 8) gives 4 + 4 = 8, (4, 9) gives 0 + 9 = 9, (3, 10) gives 1 + 16 = 17. The answer is (2, 8), after 3 + 3 = 6 calculations instead of 9.</p>
-  <p>But brute force finds (3, 4) in cluster A: 1 + 4 = <b>5</b>, closer than 8. It sits near the edge of its cluster, and we never looked there. With nprobe = 2 we also open A (the next closest centroid, 20) and find (3, 4), at a cost of 3 + 6 = 9 calculations. On nine points there is no saving; on a million points the saving is the 91 times above.</p>
+  <ol class="steps">
+    <li><b>nprobe = 1</b> (search 1 cluster): open only C. (2, 8) gives 4 + 4 = 8, (4, 9) gives 0 + 9 = 9, (3, 10) gives 1 + 16 = 17.</li>
+    <li>The answer is (2, 8), after 3 + 3 = 6 calculations instead of 9.</li>
+    <li>But brute force finds (3, 4) in cluster A: 1 + 4 = <b>5</b>, closer than 8. It sits at the edge of A, and we never looked there.</li>
+    <li><b>nprobe = 2</b> also opens A (next closest centroid, 20) and finds (3, 4), for 3 + 6 = 9 calculations.</li>
+  </ol>
+  <p>On nine points there is no saving. On a million points the saving is the 91 times above.</p>
+  <div class="desi"><b>Hinglish mein</b> IVF pehle centroids dekhta hai, phir sirf sabse paas wala cluster kholta hai. Agar sabse nazdeek point kisi doosre cluster ke kinare pe hai, toh woh miss ho jaata hai. nprobe badhao, miss kam hoga.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a quick-commerce startup. "Products like this" must search 20 lakh (2,000,000) product vectors of 768 numbers, while the user waits.</p>
+  <ol class="steps">
+    <li>Brute force: 2,000,000 × 768 ≈ 1.5 × 10⁹ multiply-adds per search. Too slow for many users at once.</li>
+    <li>You build IVF with 2,000 clusters of about 1,000 products. With nprobe = 8: (2,000 + 8,000) × 768 = 7,680,000, which is <b>200 times</b> less.</li>
+    <li>You check 100 test queries against brute force. Say it finds 9 of the true top 10 on average: recall@10 = 0.9.</li>
+    <li>For fewer misses you try nprobe = 16: (2,000 + 16,000) × 768 = 13,824,000, still about 111 times less. You measure again.</li>
+  </ol>
+  <p><b>The lesson.</b> An index buys speed with a few misses. Measure the misses, then pick the setting.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player compares the query with each centroid, opens the closest clusters and checks the answer against brute force. Change nprobe to <code>2</code>, or move the query to <code>9 5</code>.</p>
+  <p>The player compares the query with each centroid, opens the closest clusters and checks against brute force. Change nprobe to <code>2</code>, or move the query to <code>9 5</code>.</p>
   <div data-tracer="vector-search"></div>
 </section>
 
 <section class="part">
   <h3>Approximate search and recall</h3>
-  <p>IVF is one kind of <b>approximate nearest neighbour</b> (ANN) search: it usually returns the true closest vectors, but not always. To know how often, compare it with brute force on a set of test queries. <b>Recall@k</b> is the share of the true top k that the fast search also returned. If brute force says the top 5 are {a, b, c, d, e} and IVF returns a, b, c, e and f, then recall@5 = 4 ÷ 5 = 0.8.</p>
-  <p>Lab 17 does exactly this with 4,000 random vectors of 16 numbers, grouped into 40 clusters, and 20 test queries:</p>
+  <p>IVF is one kind of <b>approximate nearest neighbour</b> (ANN) search: it usually returns the true closest vectors, but not always.</p>
+  <p>To know how often, compare with brute force on test queries. <b>Recall@k</b> is the share of the true top k that the fast search also found.</p>
+  <div class="formula">brute force top 5:  {a, b, c, d, e}
+IVF returns:        {a, b, c, e, f}
+recall@5 = 4 ÷ 5 = 0.8</div>
+  <p>Lab 17 does this with 4,000 random vectors of 16 numbers, in 40 clusters, and 20 test queries:</p>
   <table class="mini">
     <tr><th>Method</th><th>Distance calculations per query</th><th>Times fewer</th><th>Recall@5</th></tr>
     <tr><td>brute force</td><td>4,000</td><td>1</td><td>1.00</td></tr>
@@ -89,12 +120,12 @@ saving: 1,024,000,000 ÷ 11,264,000 ≈ 91 times less work</div>
     <tr><td>IVF, nprobe = 4</td><td>491</td><td>8.1</td><td>0.97</td></tr>
     <tr><td>IVF, nprobe = 8</td><td>925</td><td>4.3</td><td>1.00</td></tr>
   </table>
-  <p>Read it row by row: each step buys more recall with more work. You pick the row that is good enough for your app. For RAG, missing one of five chunks now and then is often acceptable; for some other tasks it is not.</p>
+  <p>Each row buys more recall with more work. Pick the row that is good enough. For RAG, missing one of five chunks now and then is often fine; for other tasks it may not be.</p>
 </section>
 
 <section class="part">
   <h3>HNSW: a map with highways</h3>
-  <p>The other common index is <b>HNSW</b> (hierarchical navigable small world). Every vector is a point in a graph, linked to a few of its near neighbours. On top sit thinner layers with fewer points and longer links, like highways above main roads above lanes.</p>
+  <p>The other common index is <b>HNSW</b> (hierarchical navigable small world). Each vector is a point in a graph, linked to a few near neighbours. Thinner layers on top have longer links, like highways above main roads above lanes.</p>
   <svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Three layers of points. The top layer has three points with long links, the middle layer six, the bottom layer every point. A search starts at the top left, jumps along the top layer towards the query, drops down a layer, moves closer, drops to the bottom layer and steps to the point nearest the query.">
     <text class="d-text" x="10" y="54">layer 2</text>
     <text class="d-muted" x="10" y="70">few, long links</text>
@@ -136,13 +167,33 @@ saving: 1,024,000,000 ÷ 11,264,000 ≈ 91 times less work</div>
     <text class="d-muted" x="504" y="208">query</text>
     <text class="d-muted" x="170" y="22">start here</text>
   </svg>
-  <p>A search starts at the top, takes long jumps towards the query, drops down a layer when no neighbour is closer, and repeats until the bottom layer, where it steps to the nearest point. Each layer only needs a few comparisons, so a search touches a tiny part of the data. HNSW is fast and accurate, which is why many vector databases use it by default; its costs are extra memory for all the links and slower inserts. Its main search knob (often called <code>ef</code>) plays the same role as nprobe: look at more candidates, get higher recall, spend more time.</p>
-  <p class="why"><b>Compression (product quantization).</b> Memory is the other problem: 1 million vectors of 1,024 numbers take about 4 GB. <b>Product quantization</b> (PQ) cuts each vector into, say, 128 pieces of 8 numbers. For each piece position it learns 256 typical pieces, and stores each piece as the one-byte number of its closest typical piece. A vector shrinks from 1,024 × 4 = 4,096 bytes to 128 bytes, 32 times smaller. Distances computed from the codes are approximate, so systems often re-check the best few with the full vectors.</p>
+  <ol class="steps">
+    <li>Start at the top layer and take long jumps towards the query.</li>
+    <li>When no neighbour is closer, drop down a layer.</li>
+    <li>Repeat until the bottom layer, then step to the nearest point.</li>
+  </ol>
+  <p>Each layer needs only a few comparisons, so a search touches a tiny part of the data.</p>
+  <ul>
+    <li><b>Good:</b> fast and accurate, so many vector databases use it by default.</li>
+    <li><b>Cost:</b> extra memory for the links, and slower inserts.</li>
+    <li><b>Knob:</b> often called <code>ef</code>. Like nprobe: more candidates, higher recall, more time.</li>
+  </ul>
+  <p class="why"><b>Compression (product quantization).</b> 1 million vectors of 1,024 numbers take about 4 GB. <b>Product quantization</b> (PQ) cuts each vector into, say, 128 pieces of 8 numbers.</p>
+  <ul>
+    <li>For each piece position it learns 256 typical pieces, and stores each piece as a one-byte code.</li>
+    <li>A vector shrinks from 1,024 × 4 = 4,096 bytes to 128 bytes, 32 times smaller.</li>
+    <li>Distances from codes are approximate, so systems often re-check the best few with full vectors.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>What a vector database adds</h3>
-  <p>An index like IVF or HNSW is just the search part. A <b>vector database</b> wraps it with what an application needs: saving to disk, adding, updating and deleting vectors without rebuilding everything, <b>metadata filters</b> ("only chunks from hostel.txt, version 2026"), splitting data across machines when it grows, backups and access control.</p>
+  <p>An index like IVF or HNSW is only the search part. A <b>vector database</b> adds what an app needs:</p>
+  <ul>
+    <li>Saving to disk, and adding, updating or deleting vectors without a full rebuild.</li>
+    <li><b>Metadata filters</b>: "only chunks from hostel.txt, version 2026".</li>
+    <li>Splitting data across machines, backups and access control.</li>
+  </ul>
   <table class="mini">
     <tr><th>Name</th><th>What it is</th></tr>
     <tr><td>FAISS</td><td>A library from Meta for fast vector search inside your own program. It has IVF, HNSW and PQ indexes; storage, filters and servers are up to you.</td></tr>
@@ -151,34 +202,57 @@ saving: 1,024,000,000 ÷ 11,264,000 ≈ 91 times less work</div>
     <tr><td>pgvector</td><td>An extension that adds a vector column type and indexes (IVF and HNSW) to PostgreSQL, so vectors live next to your normal tables.</td></tr>
     <tr><td>Pinecone</td><td>A managed cloud service: you send vectors over an API and someone else runs the servers.</td></tr>
   </table>
-  <div class="callout tip"><b>Start simple</b> For a few thousand chunks, brute force with numpy is fine: 10,000 chunks × 1,024 numbers is about 10 million multiply-adds, a few milliseconds. Move to an index when you have hundreds of thousands of vectors or need the database features. If you already use PostgreSQL, pgvector is often the easiest next step.</div>
+  <div class="callout tip"><b>Start simple</b> For a few thousand chunks, brute force with numpy is fine: 10,000 × 1,024 is about 10 million multiply-adds, a few milliseconds. Move to an index at hundreds of thousands of vectors. If you already use PostgreSQL, try pgvector first.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: do we need an index?</b> A college help-desk bot has 3,000 chunks of 384 numbers.</p>
+  <div class="formula">work per query: 3,000 × 384 = 1,152,000 multiply-adds
+memory:         3,000 × 384 × 4 bytes = 4,608,000 bytes ≈ 4.6 MB</div>
+  <p>Answer: <b>no</b>. About a million multiply-adds is a few milliseconds. Brute force is exact and simple.</p>
+  <p><b>Example 2: when nprobe = 1 is right.</b> Same nine points, query (9, 5).</p>
+  <table class="mini">
+    <tr><th>Centroid</th><th>Squared distance</th></tr>
+    <tr><td>A (2, 2)</td><td>49 + 9 = 58</td></tr>
+    <tr><td>B (9, 2)</td><td>0 + 9 = <b>9</b>, the closest</td></tr>
+    <tr><td>C (3, 9)</td><td>36 + 16 = 52</td></tr>
+  </table>
+  <p>Open B: (8, 1) gives 17, (9, 3) gives <b>4</b>, (10, 2) gives 10. Every point in A and C is 37 or more away.</p>
+  <p>Answer: <b>(9, 3)</b>, in 6 calculations, and correct. A query near a cluster's middle is rarely missed.</p>
+  <p><b>Example 3 (interview style): shrink the memory.</b> 50 lakh (5,000,000) vectors of 768 numbers. Use PQ with 96 pieces of 8 numbers, one byte per piece.</p>
+  <div class="formula">full:  5,000,000 × 768 × 4 bytes = 15,360,000,000 bytes ≈ 15.4 GB
+PQ:    768 ÷ 8 = 96 bytes per vector
+       5,000,000 × 96 = 480,000,000 bytes = 480 MB
+ratio: 3,072 ÷ 96 = 32 times smaller</div>
+  <p>Answer: from about <b>15.4 GB to 480 MB</b>. The price is approximate distances, so re-check the best few with full vectors.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
   <p>The lab first repeats the tiny example by hand, then builds a small IVF index with k-means on 4,000 random vectors and measures cost and recall against brute force.</p>
   <div data-lab="17_vector_index"></div>
-  <p>In real projects you would not write k-means yourself. In FAISS the same idea is <code>faiss.IndexIVFFlat</code> with <code>index.nprobe = 10</code>, and <code>faiss.IndexHNSWFlat</code> for HNSW. Vector databases expose the same knobs as settings, and the recall check from the lab is how you choose their values.</p>
+  <p>Real projects do not write k-means by hand. In FAISS it is <code>faiss.IndexIVFFlat</code> with <code>index.nprobe = 10</code>, or <code>faiss.IndexHNSWFlat</code>. Databases expose the same knobs; the lab's recall check is how you set them.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>RAG.</b> Step 5 of the pipeline, "retrieve top-k", is a vector search. See <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Semantic search and recommendations.</b> "Products like this one" or "questions like mine" over millions of items.</li>
-    <li><b>Finding duplicates.</b> Near-identical tickets or documents have vectors that are very close.</li>
-    <li><b>Memory for agents.</b> An agent can save notes as vectors and look up the relevant ones later. See <a href="#lesson-agents">Agents</a>.</li>
+    <li><b>RAG.</b> "Retrieve top-k" is a vector search. See <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Search and recommendations.</b> "Products like this one" over millions of items.</li>
+    <li><b>Duplicates.</b> Near-identical tickets have very close vectors.</li>
+    <li><b>Agent memory.</b> Save notes as vectors, look them up later. See <a href="#lesson-agents">Agents</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Measuring speed but not recall.</b> A faster setting that silently drops the right chunk makes the whole app worse. Always check against brute force on test queries.</li>
-    <li><b>A vector database for 500 chunks.</b> It adds a server to run and learn, for no speed gain. Brute force first.</li>
-    <li><b>Filtering after the search.</b> If you fetch the top 5 and then drop the ones that fail a filter, you may be left with none. Use the database's filter so it is applied during the search.</li>
-    <li><b>Mixing similarity measures.</b> An index built for inner product needs normalised vectors to behave like cosine. Check which measure the index uses.</li>
-    <li><b>Changing the embedding model.</b> New model, new space: every stored vector must be re-embedded, and the index rebuilt.</li>
+    <li><b>Speed without recall.</b> A fast setting that drops the right chunk hurts the app. Check against brute force.</li>
+    <li><b>A database for 500 chunks.</b> One more server, no speed gain.</li>
+    <li><b>Filtering after the search.</b> Top 5 minus filtered ones may leave none. Filter during the search.</li>
+    <li><b>Mixed measures.</b> Inner product needs normalised vectors to act like cosine.</li>
+    <li><b>New embedding model.</b> Re-embed everything and rebuild the index.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Small library: check every shelf. Huge library: read the signs, and count what you miss."</div>
 </section>

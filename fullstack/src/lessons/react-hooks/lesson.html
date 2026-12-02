@@ -1,15 +1,16 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede"><b>Hooks</b> are functions whose names start with <code>use</code>. They let a function component remember values between renders (<code>useState</code>), do work after the screen is drawn (<code>useEffect</code>), and keep things around without redrawing (<code>useRef</code>).</p>
+  <p class="lede"><b>Hooks</b> are functions whose names start with <code>use</code>. They let a component remember values (<code>useState</code>), do work after the screen is drawn (<code>useEffect</code>), and keep things without redrawing (<code>useRef</code>).</p>
+  <div class="desi"><b>Hinglish mein</b> Har render pe React aapka component function dobara chalata hai, toh normal variable har baar zero se shuru hota hai. Hooks se aap React ko bolte ho: "yeh value mere liye yaad rakho." Bas yahi hooks ka kaam hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>React calls your component function again on every render, and a normal local variable starts fresh each time, like a sheet of paper thrown away after every use. Hooks are how the function asks React to keep things for it:</p>
+  <p>A normal local variable starts fresh on every render, like a sheet of paper thrown away after each use. Hooks ask React to keep things:</p>
   <ul>
-    <li><code>useState</code>: "keep this value for me, and redraw the screen when I change it". A notice board that everybody looks at.</li>
-    <li><code>useEffect</code>: "after you have drawn the screen, do this job; before the next run, or when I am removed, undo it". A shopkeeper who switches the sign on after opening and off before closing.</li>
-    <li><code>useRef</code>: "keep this box for me, but do not redraw when I change what is inside". A drawer under the counter.</li>
+    <li><code>useState</code>: a notice board. Change it, and everyone looks again (a redraw).</li>
+    <li><code>useEffect</code>: a shopkeeper who switches the sign on after opening and off before closing.</li>
+    <li><code>useRef</code>: a drawer under the counter. Change what is inside, and nobody notices.</li>
   </ul>
 </section>
 
@@ -19,18 +20,23 @@
     <li>Call hooks only at the <b>top level</b> of a component: not inside an <code>if</code>, a loop or a nested function.</li>
     <li>Call hooks only from <b>components</b> or from your own <b>custom hooks</b>, not from ordinary functions.</li>
   </ol>
-  <p>Why? React does not know your variable names. It remembers hooks by their <b>order</b>: "the first <code>useState</code> call in this component is slot 0, the second is slot 1". If a hook sits inside an <code>if</code>, it is skipped on some renders, every later hook moves up one slot, and each one gets another hook's value. The playground below is a tiny copy of this slot system.</p>
+  <p>Why? React does not know your variable names. It remembers hooks by their <b>order</b>:</p>
+  <ol class="steps">
+    <li>The first <code>useState</code> call is slot 0, the second is slot 1, and so on.</li>
+    <li>A hook inside an <code>if</code> is skipped on some renders.</li>
+    <li>Every later hook moves up one slot and gets another hook's value.</li>
+  </ol>
 </section>
 
 <section class="part">
   <h3>useState in depth</h3>
   <p><code>const [count, setCount] = useState(0)</code> gives you the current value and a <b>setter</b>. Two facts surprise almost everyone:</p>
   <ul>
-    <li>The setter does not change <code>count</code> in the code that is running now. Each render has its own fixed <code>count</code>, a snapshot. The setter queues an update, and the new value appears in the next render.</li>
-    <li>React groups several updates from the same event into one re-render. This is called <b>batching</b>.</li>
+    <li>Each render has its own fixed <code>count</code>, a <b>snapshot</b>. The setter does not change it; it queues an update for the next render.</li>
+    <li>React groups several updates from one event into one re-render. This is <b>batching</b>.</li>
   </ul>
-  <p>So three <code>setCount(count + 1)</code> calls in one click all mean "set it to 0 + 1". To build on the latest value, pass a function, the <b>updater form</b>: <code>setCount(c =&gt; c + 1)</code>. React runs the queued functions one after another: 0 → 1 → 2 → 3.</p>
-  <p>Run this imitation of React's slots and queue. It prints <code>count = 1</code> after the click. Then change the three lines inside <code>onClick</code> to <code>setCount(c =&gt; c + 1);</code> and run it again.</p>
+  <p>So three <code>setCount(count + 1)</code> calls in one click all mean "set it to 0 + 1". To build on the latest value, use the <b>updater form</b> <code>setCount(c =&gt; c + 1)</code>: 0 → 1 → 2 → 3.</p>
+  <p>Run this copy of React's slots and queue. It prints <code>count = 1</code> after the click. Then change the three lines in <code>onClick</code> to <code>setCount(c =&gt; c + 1);</code> and run again.</p>
   <textarea data-play="js" data-name="Try it: how useState remembers">
 // A tiny imitation of how React keeps state between renders.
 const slots = [];   // React's memory for this component, one slot per hook call
@@ -70,12 +76,25 @@ render(Counter);   // first render
 onClick();         // one click queues three updates
 render(Counter);   // React applies them, then renders once
   </textarea>
-  <p>Notice the slots: <code>count</code> lives in slot 0 and <code>name</code> in slot 1, only because of the order of the calls. That is the reason for the first rule of hooks.</p>
+  <p>Notice the slots: <code>count</code> is in slot 0 and <code>name</code> in slot 1, only because of the call order. That is why hooks must not sit inside an <code>if</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You work on a quick-commerce app. A "+3 combo" button should add 3 packs of Maggi to the cart.</p>
+  <ol class="steps">
+    <li>The button runs <code>setQty(qty + 1)</code> three times. The cart has 2 packs.</li>
+    <li>Customers expect 5 but see 3. All three calls used the snapshot 2, so each asked for 2 + 1.</li>
+    <li>You change each line to <code>setQty(q =&gt; q + 1)</code>.</li>
+    <li>React now runs 2 → 3 → 4 → 5, and the cart shows 5 packs.</li>
+  </ol>
+  <p><b>The lesson.</b> A setter sees this render's snapshot. To build on the latest value, pass a function.</p>
 </section>
 
 <section class="part">
   <h3>useEffect: work that happens after rendering</h3>
-  <p>Rendering should only calculate what the screen looks like. Anything that reaches outside the component is a <b>side effect</b>: fetching data, starting a timer, changing the page title, listening to window events. You put side effects in <code>useEffect</code>, and React runs them after the screen has been updated.</p>
+  <p>Rendering should only work out what the screen looks like. Anything that reaches outside is a <b>side effect</b>: fetching data, starting a timer, changing the page title.</p>
+  <p>Side effects go in <code>useEffect</code>. React runs them after the screen is updated.</p>
   <pre data-snip="javascript" data-name="Clock.jsx">import { useEffect, useState } from "react";
 
 function Clock() {
@@ -99,9 +118,9 @@ function Clock() {
     <tr><td><code>useEffect(fn, [])</code></td><td>once, after the first render</td><td>start a timer, add a window listener</td></tr>
     <tr><td><code>useEffect(fn, [userId])</code></td><td>after the first render, and again whenever <code>userId</code> changes</td><td>fetch the data for this user</td></tr>
   </table>
-  <p>The function you return is the <b>cleanup</b>. React runs it before running the effect again, and when the component is removed from the screen. Without the cleanup above, every visit to this page would start another interval that never stops.</p>
-  <p>The rule for the array is simple: list every value from the component (props, state, and things made from them) that the effect reads. The React lint rule <code>react-hooks/exhaustive-deps</code> checks this for you.</p>
-  <div class="callout note"><b>Why does my effect run twice?</b> In development, inside <code>&lt;StrictMode&gt;</code>, React deliberately mounts each component, removes it and mounts it again, so effects run setup, cleanup, setup. It does this to expose effects with missing cleanup. It does not happen in the production build. If running twice breaks something, the fix is usually a proper cleanup, not removing StrictMode.</div>
+  <p>The function you return is the <b>cleanup</b>. React runs it before the effect runs again, and when the component is removed. Without it, every visit would start another interval that never stops.</p>
+  <p>The rule for the array: list every prop and state value the effect reads. The lint rule <code>react-hooks/exhaustive-deps</code> checks this for you.</p>
+  <div class="callout note"><b>Why does my effect run twice?</b> In development, inside <code>&lt;StrictMode&gt;</code>, React mounts, removes and mounts each component again: setup, cleanup, setup. This exposes missing cleanups. It does not happen in production. The fix is a proper cleanup.</div>
 </section>
 
 <section class="part">
@@ -113,8 +132,18 @@ function Clock() {
   }, 1000);
   return () =&gt; clearInterval(id);
 }, []);</pre>
-  <p>The screen shows 1 and stays at 1. The effect ran once, in the first render, so the interval's function is a <b>closure</b> (see <a href="#lesson-js-functions">Functions and Closures</a>) that captured the first render's <code>count</code>, which is 0, forever. Each tick asks for 0 + 1. A closure holding an old snapshot is called a <b>stale closure</b>.</p>
-  <p>Two fixes: use the updater form <code>setCount(c =&gt; c + 1)</code>, which does not need to read <code>count</code> at all; or list <code>count</code> in the dependencies so the effect restarts with fresh values. The playground shows both behaviours, with one loop step standing for one second.</p>
+  <p>The screen shows 1 and stays at 1. Why:</p>
+  <ol class="steps">
+    <li>The effect ran once, in the first render, where <code>count</code> is 0.</li>
+    <li>The interval's function is a <b>closure</b> (see <a href="#lesson-js-functions">Functions and Closures</a>). It keeps that 0 forever.</li>
+    <li>Each tick asks for 0 + 1. A closure holding an old snapshot is a <b>stale closure</b>.</li>
+  </ol>
+  <p>Two fixes:</p>
+  <ul>
+    <li>Use the updater form <code>setCount(c =&gt; c + 1)</code>, which never reads <code>count</code>.</li>
+    <li>Or list <code>count</code> in the dependencies, so the effect restarts with fresh values.</li>
+  </ul>
+  <p>The playground shows both, with one loop step standing for one second.</p>
   <textarea data-play="js" data-name="Try it: a stale closure">
 // React stores the state. Each render reads a snapshot of it.
 let stored = 0;
@@ -145,11 +174,12 @@ for (let second = 1; second <= 3; second++) {
   console.log(`after ${second} s with c => c + 1: count = ${stored}`);
 }
   </textarea>
+  <div class="desi"><b>Hinglish mein</b> Effect sirf pehle render mein chala, jab <code>count</code> 0 tha. Timer ka function wahi purana 0 pakad ke baitha hai, isliye har second 0 + 1 = 1 hi banta hai. <code>c =&gt; c + 1</code> likho, toh React har baar latest value deta hai.</div>
 </section>
 
 <section class="part">
   <h3>Fetching data: loading, error and data</h3>
-  <p>Data from a server takes time to arrive and can fail, so a screen that loads data has three states: <b>loading</b>, <b>error</b> and <b>success</b>. Keep all three in state and show the right one.</p>
+  <p>Server data takes time and can fail. So a loading screen has three states: <b>loading</b>, <b>error</b> and <b>success</b>. Keep all three in state and show the right one.</p>
   <pre data-snip="javascript" data-name="UserCard.jsx">import { useEffect, useState } from "react";
 
 function UserCard({ userId }) {
@@ -186,8 +216,12 @@ function UserCard({ userId }) {
   if (error) return &lt;p&gt;Could not load the user: {error}&lt;/p&gt;;
   return &lt;h2&gt;{user.name}&lt;/h2&gt;;
 }</pre>
-  <p>Read it top to bottom. The effect depends on <code>userId</code>, so it runs on the first render and whenever the user changes. <code>res.ok</code> is true only for status codes 200 to 299 (see <a href="#lesson-http-rest">HTTP and REST</a>). The cleanup cancels a request that is no longer wanted.</p>
-  <p>The playground fakes the network with a Promise and <code>setTimeout</code>, so it runs offline. It prints what the screen would show at each moment, for a user who exists and one who does not. Try changing <code>loadUser(99, 200)</code> to <code>loadUser(2, 200)</code>.</p>
+  <ul>
+    <li>The effect depends on <code>userId</code>, so it runs first and again whenever the user changes.</li>
+    <li><code>res.ok</code> is true only for status 200 to 299 (see <a href="#lesson-http-rest">HTTP and REST</a>).</li>
+    <li>The cleanup cancels a request that is no longer wanted.</li>
+  </ul>
+  <p>The playground fakes the network, so it runs offline. It prints the screen for a user who exists and one who does not. Try <code>loadUser(2, 200)</code> instead of <code>loadUser(99, 200)</code>.</p>
   <textarea data-play="js" data-name="Try it: a fake fetch with loading and error">
 const fakeDb = { 1: { id: 1, name: "Asha" }, 2: { id: 2, name: "Ravi" } };
 
@@ -233,7 +267,13 @@ async function loadUser(id, delay) {
   await loadUser(99, 200);
 })();
   </textarea>
-  <p>Now the reason for the cleanup. The user opens user 1, whose answer is slow, then quickly switches to user 2, whose answer is fast. Without a cleanup, the slow answer arrives last and overwrites the screen with the wrong person. This is called a <b>race condition</b>. Run it and read both endings.</p>
+  <p>Now the reason for the cleanup:</p>
+  <ol class="steps">
+    <li>The user opens user 1, whose answer is slow (400 ms).</li>
+    <li>After 50 ms they switch to user 2, whose answer is fast (100 ms).</li>
+    <li>Without a cleanup, the slow answer arrives last and shows the wrong person.</li>
+  </ol>
+  <p>This is a <b>race condition</b>: the result depends on which answer arrives first. Run it and read both endings.</p>
   <textarea data-play="js" data-name="Try it: the race that cleanup prevents">
 const names = { 1: "Asha", 2: "Ravi" };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -266,12 +306,13 @@ async function demo(withCleanup) {
 
 demo(false).then(() => demo(true));
   </textarea>
-  <div class="callout note"><b>A first look: data-fetching libraries</b> Writing loading, error, cancelling, caching and retrying by hand in every component gets repetitive. Bigger apps often use a library such as TanStack Query (React Query) or SWR. You write <code>useQuery</code> with a key and a fetch function, and the library handles the three states, caches answers so a second visit is instant, and refetches when data may be stale. It is worth knowing the hand-written version first, as above, so you know what the library does for you.</div>
+  <div class="desi"><b>Hinglish mein</b> User ne pehle user 1 khola, phir jaldi se user 2. Agar user 1 ka slow answer baad mein aaya, toh screen pe galat naam aa jaayega. Cleanup purane request ko ignore kar deta hai, toh screen pe wahi dikhta hai jo user ne abhi maanga.</div>
+  <div class="callout note"><b>A first look: data-fetching libraries</b> Bigger apps often use TanStack Query (React Query) or SWR. You call <code>useQuery</code> with a key and a fetch function. The library handles the three states, caches answers and refetches stale data. Learn the hand-written version first, so you know what it does for you.</div>
 </section>
 
 <section class="part">
   <h3>Custom hooks: reuse logic, not just markup</h3>
-  <p>A <b>custom hook</b> is your own function whose name starts with <code>use</code> and which calls other hooks. It lets several components share a piece of logic. Here is one that tracks the window width, with its listener and cleanup tucked inside:</p>
+  <p>A <b>custom hook</b> is your own function, named <code>use…</code>, that calls other hooks. It lets components share logic. This one tracks the window width, with its listener and cleanup inside:</p>
   <pre data-snip="javascript" data-name="useWindowWidth.js">import { useEffect, useState } from "react";
 
 function useWindowWidth() {
@@ -290,13 +331,13 @@ function Menu() {
   const width = useWindowWidth();
   return width &lt; 600 ? &lt;p&gt;☰ Menu&lt;/p&gt; : &lt;nav&gt;Home · Shop · Cart&lt;/nav&gt;;
 }</pre>
-  <p>The fetching code from <code>UserCard</code> is a perfect custom hook too: move the three <code>useState</code> calls and the effect into <code>function useFetch(url)</code>, and return <code>{ data, loading, error }</code>. Then any component can write <code>const { data, loading, error } = useFetch("/api/products")</code>.</p>
-  <p>Each component that calls a custom hook gets its <b>own</b> state. Two components calling <code>useFetch</code> do not share data; they share only the code.</p>
+  <p>The <code>UserCard</code> fetching code fits too. Move its state and effect into <code>useFetch(url)</code> returning <code>{ data, loading, error }</code>. Then any component can call <code>useFetch("/api/products")</code>.</p>
+  <p>Each component that calls a custom hook gets its <b>own</b> state. They share the code, not the data.</p>
 </section>
 
 <section class="part">
   <h3>useRef: a box that survives renders</h3>
-  <p><code>useRef(initial)</code> returns an object <code>{ current: initial }</code>. React gives you the same object on every render, and changing <code>.current</code> does <b>not</b> cause a re-render. It has two common jobs.</p>
+  <p><code>useRef(initial)</code> returns <code>{ current: initial }</code>. You get the same object on every render, and changing <code>.current</code> does <b>not</b> re-render. It has two common jobs.</p>
   <p><b>1. Reaching a real DOM element</b>, for example to focus an input:</p>
   <pre data-snip="javascript" data-name="SearchBar.jsx">import { useRef } from "react";
 
@@ -346,7 +387,7 @@ function Stopwatch() {
 
 <section class="part">
   <h3>Forms: controlled inputs</h3>
-  <p>In React a form input is usually <b>controlled</b>: its value comes from state, and every keystroke updates that state through <code>onChange</code>. The state is the single source of truth, so validating, formatting or clearing the field is just a state change.</p>
+  <p>A React input is usually <b>controlled</b>: its value comes from state, and each keystroke updates that state through <code>onChange</code>. So checking or clearing the field is just a state change.</p>
   <pre data-snip="javascript" data-name="SignupForm.jsx">import { useState } from "react";
 
 function SignupForm() {
@@ -376,8 +417,8 @@ function SignupForm() {
     &lt;/form&gt;
   );
 }</pre>
-  <p>Checkboxes use <code>checked</code> and <code>e.target.checked</code> instead of <code>value</code>. The opposite style, an <b>uncontrolled</b> input, lets the browser keep the value and you read it with a ref when needed; it is simpler for a quick form but harder to validate as the user types.</p>
-  <p>The playground does the controlled pattern in plain JavaScript. The box only shows what the state says, and the state keeps digits only, at most 6. Type letters or a seventh digit and watch them refuse to appear.</p>
+  <p>Checkboxes use <code>checked</code> and <code>e.target.checked</code>. An <b>uncontrolled</b> input lets the browser keep the value, and you read it with a ref. It is simpler, but harder to check while typing.</p>
+  <p>The playground is a controlled box in plain JavaScript. The state keeps digits only, at most 6. Type letters or a seventh digit and watch them refuse to appear.</p>
   <textarea data-play="html" data-name="Try it: a controlled PIN code box">
 <style>
   body { font-family: sans-serif; padding: 8px; }
@@ -418,7 +459,7 @@ function SignupForm() {
 
 <section class="part">
   <h3>React Router basics</h3>
-  <p>A React app is usually one HTML page. <b>Client-side routing</b> shows different components for different URLs without asking the server for a new page: the URL changes, React swaps the component, and nothing reloads. React Router is the most common library for this.</p>
+  <p>A React app is usually one HTML page. <b>Client-side routing</b> shows a different component for each URL without a reload. React Router is the most common library for this.</p>
   <pre data-snip="javascript" data-name="App.jsx">import { BrowserRouter, Routes, Route, Link, useParams } from "react-router-dom";
 
 function App() {
@@ -445,33 +486,63 @@ function Product() {
   return &lt;h2&gt;Product {id}&lt;/h2&gt;;
 }</pre>
   <ul>
-    <li><code>&lt;Link to="…"&gt;</code> changes the URL without a reload. A plain <code>&lt;a href&gt;</code> would reload the whole app and lose its state.</li>
-    <li><code>:id</code> in a path is a URL parameter, read with <code>useParams()</code>.</li>
-    <li>To move in code, for example after a login, use <code>const navigate = useNavigate()</code> and call <code>navigate("/dashboard")</code>.</li>
-    <li>In the newest versions the same names can also be imported from <code>react-router</code>; the ideas are the same.</li>
+    <li><code>&lt;Link to="…"&gt;</code> changes the URL without a reload. A plain <code>&lt;a href&gt;</code> reloads the app and loses its state.</li>
+    <li><code>:id</code> is a URL parameter, read with <code>useParams()</code>.</li>
+    <li>To move in code, such as after login: <code>const navigate = useNavigate()</code>, then <code>navigate("/dashboard")</code>.</li>
+    <li>Newest versions also export these from <code>react-router</code>.</li>
   </ul>
-  <p>One deployment gotcha: if a user refreshes on <code>/products/42</code>, the browser asks the server for that path. The server must answer with the app's <code>index.html</code> for every such path, or the user sees a 404.</p>
+  <p>One deployment gotcha: a refresh on <code>/products/42</code> asks the server for that path. The server must answer with <code>index.html</code>, or the user sees a 404.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: when does this effect run?</b> A weather widget has <code>useEffect(() =&gt; { load(city); return cleanup; }, [city])</code>.</p>
+  <table class="mini">
+    <tr><th>What happens</th><th>React runs</th></tr>
+    <tr><td>first render, city = Pune</td><td>setup for Pune</td></tr>
+    <tr><td>re-render, city still Pune</td><td>nothing</td></tr>
+    <tr><td>city changes to Delhi</td><td>cleanup for Pune, then setup for Delhi</td></tr>
+    <tr><td>widget removed</td><td>cleanup for Delhi</td></tr>
+  </table>
+  <p>Answer: setup runs 2 times and cleanup 2 times (in the production build).</p>
+  <p><b>Example 2: which hook?</b> A food-delivery restaurant page needs these.</p>
+  <table class="mini">
+    <tr><th>Need</th><th>Hook</th></tr>
+    <tr><td>show "Loading…" until the menu arrives</td><td><code>useState</code> (it is shown)</td></tr>
+    <tr><td>fetch the menu when the restaurant id changes</td><td><code>useEffect</code> with <code>[restaurantId]</code></td></tr>
+    <tr><td>keep a <code>setInterval</code> id for a Stop button</td><td><code>useRef</code> (not shown)</td></tr>
+    <tr><td>focus the search box on a button click</td><td><code>useRef</code> on the input</td></tr>
+  </table>
+  <p>Answer: shown on screen means state; remembered quietly means ref; work after drawing means effect.</p>
+  <p><b>Example 3 (interview): fix the OTP countdown.</b> It should go 30, 29, 28 … but stays at 29.</p>
+  <pre data-snip="javascript">useEffect(() =&gt; {
+  const id = setInterval(() =&gt; setSeconds(seconds - 1), 1000);  // bug
+  return () =&gt; clearInterval(id);
+}, []);
+
+// fix: setSeconds(s =&gt; (s &gt; 0 ? s - 1 : 0))</pre>
+  <p>Answer: the interval keeps the first snapshot, 30, so every tick sets 30 − 1 = 29. The updater form reads the latest value and stops at 0.</p>
 </section>
 
 <section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"Explain the dependency array."</b> None: every render. Empty: once after mount. With values: after mount and whenever one of them changes. Mention the cleanup and when it runs.</li>
-    <li><b>"What is a stale closure in React?"</b> An effect or callback that captured an old render's values. Show the interval bug and the two fixes (updater form, or correct dependencies).</li>
-    <li><b>"How do you fetch data in a component?"</b> Three states (loading, error, data), check <code>res.ok</code>, cancel or ignore stale answers in the cleanup. Mention that libraries such as TanStack Query handle caching in real apps.</li>
-    <li><b>"useState vs useRef? Controlled vs uncontrolled?"</b> Re-render or not; state as the single source of truth for an input versus the DOM keeping the value.</li>
+    <li><b>"Explain the dependency array."</b> None: every render. Empty: once after mount. With values: after mount and when one changes. Say when the cleanup runs.</li>
+    <li><b>"What is a stale closure?"</b> A callback holding an old render's values. Show the interval bug and both fixes.</li>
+    <li><b>"How do you fetch data?"</b> Three states, check <code>res.ok</code>, ignore stale answers in the cleanup. Real apps often use TanStack Query.</li>
+    <li><b>"useState vs useRef? Controlled vs uncontrolled?"</b> Re-render or not; state owns the input value, or the DOM does.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Missing dependencies.</b> An effect reads <code>userId</code> but has <code>[]</code>, so it never refetches when the user changes. List everything the effect reads.</li>
-    <li><b>An object or function made during render in the dependency array.</b> It is a new object every render, so the effect runs every render, and if it sets state, it loops forever. Move it inside the effect, or keep it stable with <code>useMemo</code> or <code>useCallback</code>.</li>
-    <li><b>Making the effect function async.</b> <code>useEffect(async () =&gt; …)</code> returns a Promise instead of a cleanup. Put the async function inside the effect and call it.</li>
-    <li><b>Trusting fetch to throw.</b> A 404 or 500 does not reach <code>.catch</code>. Check <code>res.ok</code>.</li>
-    <li><b>Forgetting the cleanup.</b> Timers, listeners and subscriptions pile up each time the component appears, and old requests overwrite new data.</li>
-    <li><b>Hooks inside conditions.</b> <code>if (loggedIn) useState(…)</code> shifts every later hook into the wrong slot. Call hooks at the top, and put the condition inside.</li>
+    <li><b>Missing dependencies.</b> The effect reads <code>userId</code> but has <code>[]</code>, so it never refetches.</li>
+    <li><b>A new object in the array.</b> An object made during render is new every time, so the effect runs every render and can loop forever.</li>
+    <li><b>An async effect function.</b> <code>useEffect(async () =&gt; …)</code> returns a Promise, not a cleanup. Call an async function inside.</li>
+    <li><b>Trusting fetch to throw.</b> A 404 does not reach <code>.catch</code>. Check <code>res.ok</code>.</li>
+    <li><b>No cleanup.</b> Timers pile up; old answers overwrite new data.</li>
+    <li><b>Hooks inside conditions.</b> Later hooks shift slots.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "State redraws, refs remember quietly, effects run after the paint and clean up before the next run."</div>
 </section>

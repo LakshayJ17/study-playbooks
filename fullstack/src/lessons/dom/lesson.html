@@ -1,11 +1,12 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">When the browser reads your HTML, it builds a tree of objects called the <b>DOM</b>. JavaScript can find any part of that tree, change it, add to it, and listen for clicks and typing, and the page on screen updates to match.</p>
+  <p class="lede">When the browser reads your HTML, it builds a tree of objects, the <b>DOM</b>. JavaScript can find any part of it, change it, add to it, and listen for clicks and typing. The screen updates to match.</p>
+  <div class="desi"><b>Hinglish mein</b> Browser HTML padh ke ek tree banata hai, jise DOM kehte hain. JavaScript is tree mein kuch bhi dhoondh sakta hai, badal sakta hai, aur click ya typing sun sakta hai. Tree badla, toh screen bhi badal jaati hai.</div>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Think of a family tree. Every person has one parent, may have children, and may have brothers and sisters. The DOM is the same idea for a web page. Take this small page:</p>
+  <p>Think of a family tree: each person has one parent and may have children and siblings. The DOM is the same idea for a page:</p>
   <pre data-snip="xml" data-name="index.html">&lt;html&gt;
   &lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;
   &lt;body&gt;
@@ -50,12 +51,16 @@
     <text class="d-muted" x="533" y="286">"Bag"</text>
     <text class="d-muted" x="20" y="286">Boxes are elements; words in quotes are text nodes.</text>
   </svg>
-  <p>Each box is a <b>node</b>. Nodes made from tags are <b>elements</b>; the words inside them are <b>text nodes</b>. <code>body</code> is the <b>parent</b> of <code>h1</code> and <code>ul</code>; the two <code>li</code> are <b>children</b> of <code>ul</code> and <b>siblings</b> of each other. At the top sits <code>document</code>, the object your JavaScript starts from.</p>
+  <ul>
+    <li>Each box is a <b>node</b>: <b>elements</b> come from tags, <b>text nodes</b> hold the words.</li>
+    <li><code>body</code> is the <b>parent</b> of <code>h1</code> and <code>ul</code>. The two <code>li</code> are <b>children</b> of <code>ul</code> and <b>siblings</b> of each other.</li>
+    <li><code>document</code> sits at the top. Your JavaScript starts there.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Selecting elements</h3>
-  <p>Before you can change something, you find it. The modern methods take the same <b>CSS selectors</b> you write in a stylesheet.</p>
+  <p>Before you change something, you find it. The modern methods take the same <b>CSS selectors</b> you write in a stylesheet.</p>
   <table class="mini">
     <tr><th>Method</th><th>Returns</th><th>Example</th></tr>
     <tr><td><code>document.querySelector(sel)</code></td><td>the first match, or <code>null</code></td><td><code>querySelector('#cart .total')</code></td></tr>
@@ -63,7 +68,20 @@
     <tr><td><code>document.getElementById(id)</code></td><td>one element, or <code>null</code></td><td><code>getElementById('cart')</code> (no <code>#</code>)</td></tr>
     <tr><td><code>el.closest(sel)</code></td><td>the nearest match going <b>up</b> from <code>el</code>, itself included</td><td><code>button.closest('li')</code></td></tr>
   </table>
-  <p>You can also call <code>querySelector</code> on any element to search only inside it, such as <code>card.querySelector('.price')</code>.</p>
+  <p>You can call <code>querySelector</code> on any element to search only inside it: <code>card.querySelector('.price')</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work on an exam results site. The marks page has 5 subjects, each with a "Download" button with <code>class="download"</code>.</p>
+  <ol class="steps">
+    <li>You write <code>document.querySelector('.download').addEventListener('click', ...)</code>.</li>
+    <li>Only the Maths button works. <code>querySelector</code> returns just the first match.</li>
+    <li>Students tap the other 4 buttons, nothing happens, and 300 complaints arrive by noon.</li>
+    <li>You switch to <code>querySelectorAll('.download')</code> and add a listener to each one.</li>
+    <li>All 5 buttons now work. (Later, one listener on the parent does it more simply.)</li>
+  </ol>
+  <p><b>The lesson.</b> <code>querySelector</code> finds one element; <code>querySelectorAll</code> finds all. Check which one you need.</p>
 </section>
 
 <section class="part">
@@ -71,10 +89,10 @@
   <ul>
     <li><code>el.textContent = 'Sold out'</code> replaces the text. Safe: any tags in the string are shown as plain text.</li>
     <li><code>el.innerHTML = '&lt;b&gt;New&lt;/b&gt;'</code> replaces the HTML inside, so tags become real elements.</li>
-    <li><code>el.classList.add('done')</code>, <code>.remove()</code>, <code>.toggle()</code> and <code>.contains()</code> manage classes. Changing a class is the clean way to change the look, because the styles stay in your CSS.</li>
+    <li><code>el.classList.add('done')</code>, <code>.remove()</code>, <code>.toggle()</code> and <code>.contains()</code> manage classes. Changing a class is the clean way to change the look; the styles stay in your CSS.</li>
     <li><code>el.setAttribute('href', '/cart')</code> and <code>el.getAttribute(...)</code> handle attributes. <code>el.dataset.id = '42'</code> sets <code>data-id="42"</code>.</li>
   </ul>
-  <p>The frame below is a real small page. Run it, then change <code>'₹399'</code> or remove the <code>classList.add</code> line and run again.</p>
+  <p>The frame below is a real small page. Run it, then change <code>'₹399'</code> or remove the <code>classList.add</code> line.</p>
   <textarea data-play="html" data-name="Try it: select and change">
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
@@ -105,13 +123,18 @@
   console.log('paragraphs on the page:', document.querySelectorAll('p').length);
 </script>
 </textarea>
-  <div class="callout warn"><b>A first look: why innerHTML can be dangerous</b> If text typed by a user is put into <code>innerHTML</code>, the browser builds whatever tags it contains. An attacker can type an <code>&lt;img&gt;</code> tag with an <code>onerror</code> attribute, and their JavaScript runs on your page for every visitor. This attack is called <b>XSS</b> (cross-site scripting). Use <code>textContent</code> for anything a user typed. More in <a href="#lesson-web-security">Web Security Basics</a>.</div>
+  <div class="callout warn"><b>A first look: why innerHTML can be dangerous</b> If user-typed text goes into <code>innerHTML</code>, the browser builds whatever tags it contains. An attacker can type an <code>&lt;img&gt;</code> tag with an <code>onerror</code> attribute, and their JavaScript runs for every visitor. This is <b>XSS</b> (cross-site scripting). Use <code>textContent</code> for anything a user typed. See <a href="#lesson-web-security">Web Security Basics</a>.</div>
 </section>
 
 <section class="part">
   <h3>Creating and removing elements</h3>
-  <p>Three steps add something new: <b>make</b> it with <code>document.createElement('li')</code>, <b>fill</b> it with <code>textContent</code> or classes, then <b>attach</b> it with <code>parent.append(child)</code>. Until you attach it, it exists only in memory and is not on screen. <code>el.remove()</code> takes an element out.</p>
-  <p>Here a list is built from an array, the way real pages show data from a server. Add a dish to the array and run again.</p>
+  <p>Three steps add something new:</p>
+  <ol class="steps">
+    <li><b>Make</b> it: <code>document.createElement('li')</code>.</li>
+    <li><b>Fill</b> it: <code>textContent</code>, classes.</li>
+    <li><b>Attach</b> it: <code>parent.append(child)</code>. Until then it lives only in memory, not on screen.</li>
+  </ol>
+  <p><code>el.remove()</code> takes an element out. Below, a list is built from an array, as real pages show server data. Add a dish and run again.</p>
   <textarea data-play="html" data-name="Try it: build a list from data">
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
@@ -140,16 +163,22 @@
   console.log('first item:', list.firstElementChild.textContent);
 </script>
 </textarea>
-  <div class="callout note"><b>A first look: why frameworks exist</b> Every change to the DOM can make the browser work out the layout again, which is slow if you touch it thousands of times. Building pages by hand like this also gets messy as an app grows. <a href="#lesson-react">React</a> lets you describe what the page should look like for your data, and it works out the smallest set of DOM changes for you.</div>
+  <div class="callout note"><b>A first look: why frameworks exist</b> Each DOM change can make the browser redo the layout, which is slow thousands of times over. Hand-built pages also get messy as an app grows. <a href="#lesson-react">React</a> lets you describe the page for your data, and works out the smallest DOM changes for you.</div>
 </section>
 
 <section class="part">
   <h3>Events and listeners</h3>
-  <p>An <b>event</b> is a signal that something happened: a click, a key press, typing in a box, a form being sent. You react with a <b>listener</b>, a function the browser calls each time:</p>
+  <p>An <b>event</b> is a signal that something happened: a click, a key press, typing, a form being sent. You react with a <b>listener</b>, a function the browser calls each time:</p>
   <pre data-snip="javascript">button.addEventListener('click', (event) =&gt; {
   console.log('clicked', event.target);
 });</pre>
-  <p>The browser passes an <b>event object</b> with details: <code>event.type</code> (such as "click"), <code>event.target</code> (the element where it happened) and, for keys, <code>event.key</code>. Prefer <code>addEventListener</code> over an <code>onclick</code> attribute written in the HTML: it keeps JavaScript out of your markup and allows several listeners on one element.</p>
+  <p>The browser passes an <b>event object</b> with details:</p>
+  <ul>
+    <li><code>event.type</code>, such as "click",</li>
+    <li><code>event.target</code>, the element where it happened,</li>
+    <li><code>event.key</code>, for key presses.</li>
+  </ul>
+  <p>Prefer <code>addEventListener</code> to an <code>onclick</code> attribute: it keeps JavaScript out of the HTML and allows several listeners.</p>
   <table class="mini">
     <tr><th>Event</th><th>Fires when</th></tr>
     <tr><td><code>click</code></td><td>the element is clicked or tapped</td></tr>
@@ -159,7 +188,7 @@
     <tr><td><code>keydown</code></td><td>a key goes down</td></tr>
     <tr><td><code>DOMContentLoaded</code></td><td>the HTML has been read and the tree is ready</td></tr>
   </table>
-  <p>Press the button a few times and type in the box. Notice that <code>likes</code> survives between clicks: the listener is a closure from <a href="#lesson-js-functions">the functions lesson</a>.</p>
+  <p>Press the button a few times and type in the box. <code>likes</code> survives between clicks: the listener is a closure from <a href="#lesson-js-functions">the functions lesson</a>.</p>
   <textarea data-play="html" data-name="Try it: click and input events">
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
@@ -191,7 +220,7 @@
 
 <section class="part">
   <h3>Bubbling and delegation</h3>
-  <p>When you click a button inside a list item, the click does not stay on the button. After the button's listeners run, the same event goes to its parent <code>li</code>, then the <code>ul</code>, then <code>body</code>, and up to <code>document</code>. This is called <b>bubbling</b>.</p>
+  <p>Click a button inside a list item, and the click does not stay on the button. It goes to the parent <code>li</code>, then the <code>ul</code>, then <code>body</code>, up to <code>document</code>. This is <b>bubbling</b>.</p>
   <svg viewBox="0 0 600 130" width="100%" role="img" aria-label="A click on a button bubbles up through li, ul, body and document, one parent at a time. The button is the target. The listener sits on the ul.">
     <text class="d-muted" x="20" y="18">a click travels up, one parent at a time</text>
     <rect class="d-amber" x="20" y="34" width="90" height="38" rx="8"/>
@@ -217,9 +246,16 @@
     <text class="d-muted" x="250" y="96">one listener here</text>
     <text class="d-muted" x="250" y="112">(event.currentTarget)</text>
   </svg>
-  <p>Bubbling makes a neat trick possible, called <b>event delegation</b>: instead of one listener on every row, put <b>one</b> listener on the parent list. Inside it, <code>event.target</code> is what was actually clicked, and <code>event.target.closest('li')</code> finds the row. It saves listeners, and it works for rows added later, which per-row listeners would miss.</p>
-  <p>Two names to keep apart: <b><code>event.target</code></b> is where the event began, and <b><code>event.currentTarget</code></b> is the element whose listener is running now. If you ever need to stop the event going further up, call <code>event.stopPropagation()</code>, but use it rarely, because other code may be listening higher up.</p>
-  <p>Click a task to mark it done, press x to delete one, and add new tasks. Watch the console: every click is handled by the single listener on the list.</p>
+  <p>Bubbling allows a neat trick, <b>event delegation</b>: put <b>one</b> listener on the parent list, not one on every row.</p>
+  <ul>
+    <li>Inside it, <code>event.target</code> is what was clicked.</li>
+    <li><code>event.target.closest('li')</code> finds the row.</li>
+    <li>It also works for rows added later, which per-row listeners would miss.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> Click button pe hota hai, par event upar parent tak jaata hai: li, ul, body, document. Isko bubbling kehte hain. Isi wajah se har row pe listener lagane ki zaroorat nahi, ek listener parent pe kaafi hai.</div>
+  <p>Two names to keep apart: <b><code>event.target</code></b> is where the event began; <b><code>event.currentTarget</code></b> is the element whose listener is running now.</p>
+  <p><code>event.stopPropagation()</code> stops the trip upwards. Use it rarely: other code may be listening higher up.</p>
+  <p>Click a task to mark it done, press x to delete, add tasks. One listener on the list handles every click.</p>
   <textarea data-play="html" data-name="Try it: a to-do list with event delegation">
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
@@ -274,8 +310,9 @@
 
 <section class="part">
   <h3>Forms and preventDefault</h3>
-  <p>Many events come with a <b>default action</b>: a link opens its page, and a form <b>submit</b> sends the data and reloads the page. In a modern app you usually want to check the input and send it yourself with <code>fetch</code>, without a reload. <code>event.preventDefault()</code> cancels the default action.</p>
-  <p>Listen for <code>submit</code> on the <b>form</b>, not <code>click</code> on the button: submit fires for every way the form can be sent, including pressing Enter in a box. Press Sign up with the boxes empty, then fill them in.</p>
+  <p>Many events have a <b>default action</b>: a link opens its page, and a form <b>submit</b> sends the data and reloads the page.</p>
+  <p>Modern apps usually check the input and send it with <code>fetch</code>, with no reload. <code>event.preventDefault()</code> cancels the default action.</p>
+  <p>Listen for <code>submit</code> on the <b>form</b>, not <code>click</code> on the button: submit fires for every way of sending, including Enter. Press Sign up with the boxes empty, then fill them in.</p>
   <textarea data-play="html" data-name="Try it: a form that checks before sending">
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
@@ -315,36 +352,86 @@
   console.log('Press Sign up with the boxes empty first.');
 </script>
 </textarea>
-  <p class="why">Checking in the browser is for the user's comfort: quick messages, no wasted trip. It is not security. Anyone can skip your JavaScript and send data straight to the server, so the server must check everything again.</p>
+  <div class="desi"><b>Hinglish mein</b> Form submit hote hi browser page reload kar deta hai. event.preventDefault() woh default kaam rok deta hai, taaki aap khud check karke data bhejo. Listener form ke submit pe lagao, button ke click pe nahi.</div>
+  <p class="why">Browser checks are for the user's comfort, not security. Anyone can skip your JavaScript and send data straight to the server, so the server must check everything again.</p>
 </section>
 
 <section class="part">
   <h3>Where the script goes</h3>
-  <p>A script in the <code>&lt;head&gt;</code> runs as soon as the browser reaches it, before the body has been read. <code>document.querySelector('#buy')</code> then returns <code>null</code>, and the next line fails. The usual fix is the <code>defer</code> attribute: the file downloads in the background and runs once the whole tree is ready.</p>
+  <p>A script in the <code>&lt;head&gt;</code> runs before the body has been read. So <code>document.querySelector('#buy')</code> returns <code>null</code>, and the next line fails.</p>
+  <p>The usual fix is <code>defer</code>: the file downloads in the background and runs once the whole tree is ready.</p>
   <pre data-snip="xml">&lt;head&gt;
   &lt;script src="app.js" defer&gt;&lt;/script&gt;
 &lt;/head&gt;</pre>
 </section>
 
 <section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: walk the tree.</b> The page has <code>&lt;ul id="cart"&gt;&lt;li&gt;Pen&lt;/li&gt;&lt;li&gt;Bag&lt;/li&gt;&lt;li&gt;Ink&lt;/li&gt;&lt;/ul&gt;</code>, and <code>cart</code> is that <code>ul</code>.</p>
+  <table class="mini">
+    <tr><th>Expression</th><th>Gives</th></tr>
+    <tr><td><code>cart.children.length</code></td><td>3</td></tr>
+    <tr><td><code>cart.firstElementChild.textContent</code></td><td>'Pen'</td></tr>
+    <tr><td><code>cart.lastElementChild.previousElementSibling.textContent</code></td><td>'Bag'</td></tr>
+    <tr><td><code>document.querySelector('#cart li:nth-child(3)').textContent</code></td><td>'Ink'</td></tr>
+  </table>
+  <p><b>Answer:</b> think parent, child, sibling.</p>
+
+  <p><b>Example 2: a live cart total.</b> One <code>input</code> listener on the cart box updates the total as you type. It starts at 20 × 2 + 60 × 1 = ₹100. Predict the total for 5 pens.</p>
+  <textarea data-play="html" data-name="Try it: a cart total that updates as you type">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 12px; color: #333; }
+  input { font: inherit; width: 48px; padding: 3px 6px; border: 1px solid #bbb; border-radius: 5px; }
+</style>
+<div id="cart">
+  <p>Pen ₹20 × <input data-price="20" value="2" inputmode="numeric"></p>
+  <p>Notebook ₹60 × <input data-price="60" value="1" inputmode="numeric"></p>
+</div>
+<p id="total"></p>
+<script>
+  function update() {
+    let total = 0;
+    for (const box of document.querySelectorAll('#cart input')) {
+      total += Number(box.dataset.price) * Number(box.value || 0);
+    }
+    document.querySelector('#total').textContent = 'Total: ₹' + total;
+    console.log('total is now', total);
+  }
+  document.querySelector('#cart').addEventListener('input', update);  // one listener, bubbling
+  update();
+</script>
+</textarea>
+  <p><b>Answer:</b> with 5 pens, 20 × 5 + 60 × 1 = ₹160.</p>
+
+  <p><b>Example 3: who hears the click? (interview style)</b> Listeners on a <code>button</code>, its <code>li</code> and its <code>ul</code> each log their name. You click the button.</p>
+  <table class="mini">
+    <tr><th>Case</th><th>Printed</th></tr>
+    <tr><td>no stopPropagation</td><td>button, li, ul</td></tr>
+    <tr><td>the li listener calls <code>event.stopPropagation()</code></td><td>button, li</td></tr>
+    <tr><td>in the ul listener: <code>event.target</code> / <code>event.currentTarget</code></td><td>the button / the ul</td></tr>
+  </table>
+  <p><b>Answer:</b> events bubble from the target upwards. stopPropagation ends the trip at that element.</p>
+</section>
+
+<section class="part">
   <h3>Interview angle</h3>
   <ul>
-    <li><b>"What is the DOM?"</b> The browser's tree of objects built from the HTML. JavaScript reads and changes it, and the screen follows. It is not the HTML file itself: after your script runs, the DOM can differ from the source.</li>
-    <li><b>"Explain bubbling and event delegation."</b> Events travel up from the target through each parent. Delegation puts one listener on a parent and uses <code>event.target.closest(...)</code>. Give the to-do list example and say why it also covers new rows.</li>
-    <li><b>"target versus currentTarget; preventDefault versus stopPropagation?"</b> Where it began versus whose listener is running. Cancel the browser's default action versus stop the trip upwards.</li>
-    <li><b>"textContent or innerHTML?"</b> textContent for text, especially anything a user typed; innerHTML only for HTML you control, because of XSS.</li>
+    <li><b>"What is the DOM?"</b> The browser's tree of objects built from the HTML. JavaScript reads and changes it, and the screen follows. After scripts run, it can differ from the HTML file.</li>
+    <li><b>"Bubbling and event delegation?"</b> Events travel up from the target through each parent. Delegation puts one listener on a parent and uses <code>event.target.closest(...)</code>; it also covers new rows.</li>
+    <li><b>"target versus currentTarget; preventDefault versus stopPropagation?"</b> Where it began versus whose listener runs. Cancel the browser's default action versus stop the trip upwards.</li>
+    <li><b>"textContent or innerHTML?"</b> textContent for text, especially user input; innerHTML only for HTML you control, because of XSS.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Running before the element exists.</b> A script in the head finds nothing. Use <code>defer</code> or put the script at the end of the body.</li>
-    <li><b>Calling the function instead of passing it.</b> <code>btn.addEventListener('click', save())</code> runs <code>save</code> at once and passes its result. Write <code>save</code> without brackets, or <code>() =&gt; save(id)</code>.</li>
-    <li><b>Treating a NodeList as an array.</b> <code>querySelectorAll</code> has <code>forEach</code> but no <code>map</code> or <code>filter</code>. Use <code>Array.from(list)</code> or <code>[...list]</code>.</li>
-    <li><b>Forgetting preventDefault on a form.</b> The page reloads and your console messages vanish.</li>
-    <li><b>Listening for click on the submit button.</b> A form can be sent in ways that never click that button, and the click fires even when the browser's own checks fail. Listen for <code>submit</code> on the form.</li>
-    <li><b>Putting user text in innerHTML.</b> An open door for XSS. Use <code>textContent</code>.</li>
+    <li><b>Running before the element exists.</b> Use <code>defer</code>, or put the script at the end of the body.</li>
+    <li><b>Calling instead of passing.</b> <code>addEventListener('click', save())</code> runs <code>save</code> at once. Write <code>save</code>, or <code>() =&gt; save(id)</code>.</li>
+    <li><b>Treating a NodeList as an array.</b> No <code>map</code> or <code>filter</code>. Use <code>[...list]</code>.</li>
+    <li><b>No preventDefault on a form.</b> The page reloads and your messages vanish.</li>
+    <li><b>Click on the submit button.</b> Listen for <code>submit</code> on the form instead.</li>
+    <li><b>User text in innerHTML.</b> An open door for XSS. Use <code>textContent</code>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Find it, change it, listen to it. Events bubble up, so listen once at the parent."</div>
 </section>

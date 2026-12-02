@@ -7,14 +7,15 @@
   "short": "How each token looks at the other tokens and mixes in what matters, worked with 2-number vectors, and how attention builds the transformer.",
   "labs": ["08_attention"],
   "revise": {
-    "idea": "Attention: score = query · key for every earlier token, divide by √d, softmax into weights, output = weighted sum of the values. A transformer block is attention plus a small feed-forward network, with residual connections and normalisation; models stack many blocks.",
-    "remember": "\"bank\" in \"the river bank\": scores 1, 5, 3; scaled 0.707, 3.536, 2.121; weights 0.045, 0.768, 0.187; output [0.955, 0.187], leaning towards water. Cost grows with n²: 1,000 tokens means 1,000,000 pairs."
+    "idea": "Attention: score = query · key for each earlier token, divide by √d, softmax into weights, then blend the values. A transformer block is attention plus a small feed-forward network; models stack many blocks.",
+    "remember": "\"bank\" in \"the river bank\": scores 1, 5, 3 → weights 0.045, 0.768, 0.187 → output [0.955, 0.187], leaning to water. Work grows with n²: 1,000 tokens = 10 lakh pairs."
   },
   "quiz": [
     {"q": "The query is [2, 1] and a key is [3, 0]. What is the score before scaling? And after dividing by √2?", "a": "2×3 + 1×0 = <b>6</b>. 6 ÷ 1.414 ≈ <b>4.243</b>."},
     {"q": "Why divide the scores by √d?", "a": "With vectors of many numbers, dot products get large. Softmax of large numbers puts almost all the weight on one token, and the model learns badly. Dividing by √d keeps the scores in a gentle range."},
     {"q": "In \"the river bank\" with a causal mask, which tokens may \"river\" look at?", "a": "Only <b>the</b> and <b>river</b> itself. \"bank\" comes later, so its score is set to minus infinity and its weight is 0."},
     {"q": "A prompt grows from 2,000 to 4,000 tokens. How do the attention pairs change?", "a": "2,000² = 4 million; 4,000² = 16 million. Doubling the length makes the pairs <b>4 times</b> as many."},
-    {"q": "Why did transformers replace RNNs for language?", "a": "An RNN must read token 5 after token 4, one step at a time. A transformer handles all tokens of a text at once, which suits GPUs and lets models train on far more text."}
+    {"q": "Why did transformers replace RNNs for language?", "a": "An RNN must read token 5 after token 4, one step at a time. A transformer handles all tokens of a text at once, which suits GPUs and lets models train on far more text."},
+    {"q": "A support chat resends the whole conversation. The prompt grows from 2,000 to 8,000 tokens. How much more attention work is that?", "a": "2,000² = 4 million pairs; 8,000² = 64 million. The text grew 4 times, the attention work <b>16 times</b>."}
   ]
 }
