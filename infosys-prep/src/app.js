@@ -670,6 +670,13 @@
     const body = $('.p-body', f);
     body.style.display = 'flex'; body.style.flexDirection = 'column'; body.style.gap = '28px';
     const parts = $$('section.part', body);
+    if (parts[0] && $('mark.clue', parts[0])) {
+      const h = $('h3', parts[0]);
+      const legend = el(`<p class="clue-legend"><span>Underlined words are <b>clue words</b>: they point to the pattern. Tap one to see what it suggests.</span>
+        <label class="toggle"><input type="checkbox" class="clue-switch" ${store.clues === false ? '' : 'checked'}> Show clues</label></p>`);
+      if (h) h.after(legend); else parts[0].prepend(legend);
+      $('.clue-switch', parts[0]).addEventListener('change', e => { store.clues = e.target.checked; save(); applyClues(); });
+    }
     $('#jump', f).innerHTML = parts.map((s, k) => { const h = $('h3', s); const t = h ? h.textContent.trim() : 'Part ' + (k + 1); return `<button type="button" data-k="${k}">${esc(PART_NAMES[t] || t)}</button>`; }).join('');
     $$('#jump button', f).forEach(b => b.addEventListener('click', () => {
       const s = $$('.p-body section.part', main)[Number(b.dataset.k)];
@@ -880,6 +887,29 @@
   document.addEventListener('focusin', e => { const r = e.target.closest('[data-tip]'); if (r) { const b = e.target.getBoundingClientRect(); tip.textContent = r.dataset.tip; tip.hidden = false; tip.style.left = Math.min(b.left, window.innerWidth - 270) + 'px'; tip.style.top = (b.bottom + 6) + 'px'; } });
   document.addEventListener('focusout', () => { tip.hidden = true; });
 
+  /* ---------------- clue words: tap a highlighted word in a question to see the pattern it points to ---------------- */
+  function applyClues() {
+    if (store.clues === false) document.documentElement.setAttribute('data-clues', 'off');
+    else document.documentElement.removeAttribute('data-clues');
+    cluePop.hidden = true;
+  }
+  const cluePop = document.createElement('div'); cluePop.className = 'clue-pop'; cluePop.hidden = true; cluePop.setAttribute('role', 'status');
+  document.body.appendChild(cluePop);
+  document.addEventListener('click', e => {
+    const m = e.target.closest('mark.clue');
+    if (!m || store.clues === false) { cluePop.hidden = true; return; }
+    const r = m.getBoundingClientRect();
+    cluePop.innerHTML = `<b>${esc(m.textContent.trim())}</b> ${esc(m.dataset.hint || '')}`;
+    cluePop.hidden = false;
+    const w = Math.min(300, window.innerWidth - 24);
+    cluePop.style.maxWidth = w + 'px';
+    cluePop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+    cluePop.style.top = (r.bottom + 8) + 'px';
+  });
+  window.addEventListener('scroll', () => { cluePop.hidden = true; }, { passive: true });
+  window.addEventListener('hashchange', () => { cluePop.hidden = true; });
+  applyClues();
+
   /* ---------------- 21-day plan ---------------- */
   const PLAN = [
     { day: 1, title: 'Speed limits and fast input', c: 'complexity', p: ['odd-even-diff', 'first-unique-char', 'reverse-words', 'second-largest'], t: 'Learn the constraints table by heart. Type the fast-input template from memory in your exam language.' },
@@ -984,6 +1014,7 @@
   function firstPart(p) {
     const t = document.createElement('template'); t.innerHTML = p.html;
     const s = t.content.querySelector('section.part');
+    if (s) s.querySelectorAll('mark.clue').forEach(m => m.replaceWith(...m.childNodes));   // a mock test gives no hints
     return s ? s.outerHTML : '';
   }
   function viewMock() {

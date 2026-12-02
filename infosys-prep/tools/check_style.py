@@ -26,7 +26,7 @@ def words(fragment):
     t = re.sub(r'<(svg|table|pre|div class="formula"|div data-[a-z]+)[^>]*>.*?</\1>', ' ', fragment, flags=re.S)
     t = re.sub(r'<div data-[a-z-]+(="[^"]*")?></div>', ' ', t)
     t = html.unescape(re.sub(r'<[^>]+>', ' ', t))
-    return len(t.split())
+    return len([w for w in t.split() if re.search(r'\w', w)])   # a lone "." left by a closing tag is not a word
 
 
 def check(folder):
@@ -42,7 +42,7 @@ def check(folder):
         body = sec[m.end():] if m else sec
         noblocks = re.sub(r'<(table|pre|svg)[^>]*>.*?</\1>', ' ', body, flags=re.S)
         for p in re.findall(r'<p[^>]*>(.*?)</p>', noblocks, re.S):
-            n = len(html.unescape(re.sub(r'<[^>]+>', ' ', p)).split())
+            n = len([w for w in html.unescape(re.sub(r'<[^>]+>', ' ', p)).split() if re.search(r'\w', w)])
             if n > MAX_P:
                 errs.append(f'"{title}": a paragraph has {n} words (max {MAX_P}): "{html.unescape(re.sub(r"<[^>]+>", "", p)).strip()[:70]}..."')
         if title in BUDGET and words(body) > BUDGET[title]:
@@ -51,6 +51,15 @@ def check(folder):
             ways = max(1, len(re.findall(r'<b>Way \d', body)))
             if words(body) > PER_WAY * ways:
                 errs.append(f'"{title}": {words(body)} words for {ways} way(s) (budget {PER_WAY} each)')
+        if kind == 'problems' and title == 'The question in simple words':
+            marks = re.findall(r'<mark class="clue" data-hint="([^"]*)">(.*?)</mark>', body, re.S)
+            if not 2 <= len(marks) <= 4:
+                errs.append(f'"{title}": {len(marks)} clue marks (want 2 to 4 <mark class="clue" data-hint="...">)')
+            for hint, words_ in marks:
+                if not hint.strip() or len(hint.split()) > 16:
+                    errs.append(f'"{title}": clue "{words_[:30]}" needs a hint of 1 to 16 words')
+            if re.search(r'<pre[^>]*>[^<]*<mark', body):
+                errs.append(f'"{title}": no clue marks inside the sample')
         if kind == 'problems' and title.startswith('Brute force') and 'data-brute' not in body:
             errs.append('"Brute force first" has no <div data-brute></div>')
     if kind == 'problems':
