@@ -129,7 +129,7 @@ def main():
     return 1 if fails else 0
 
 
-PROVIDERS = [('groq', 'Groq', 'GROQ_API_KEY', 'llama-3.3-70b-versatile'),
+PROVIDERS = [('groq', 'Groq', 'GROQ_API_KEY', 'openai/gpt-oss-120b'),
              ('gemini', 'Google Gemini', 'GEMINI_API_KEY', 'gemini-3.8-flash'),
              ('openrouter', 'OpenRouter', 'OPENROUTER_API_KEY', 'google/gemma-4-31b-it:free')]
 # The cloud path has no thinking block and its own cost wording; the rest of each .expect file must match.

@@ -33,7 +33,7 @@ CLAUDE_MODEL = "claude-opus-5-5"  # paid. "claude-haiku-5-5" costs about 40 time
 CLOUD = {
     # https://console.groq.com/docs/openai and https://console.groq.com/docs/tool-use
     "groq": {"name": "Groq", "url": "https://api.groq.com/openai/v1", "key": "GROQ_API_KEY",
-             "model": "llama-3.3-70b-versatile", "keys_page": "https://console.groq.com/keys",
+             "model": "openai/gpt-oss-120b", "keys_page": "https://console.groq.com/keys",
              "models_page": "https://console.groq.com/docs/models"},
     # https://aistudio.google.com/docs/openai and https://aistudio.google.com/docs/models/gemini-3.8-flash
     "gemini": {"name": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai",

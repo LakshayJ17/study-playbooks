@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mock_claude
 
 KEY = 'mock-key'
-MODELS = {'llama-3.3-70b-versatile', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free', 'mock-rate-limited'}
+MODELS = {'openai/gpt-oss-120b', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free', 'mock-rate-limited'}
 REQUESTS = []          # every request (path, body, authorization header), for tests to inspect
 _lock = threading.Lock()
 
