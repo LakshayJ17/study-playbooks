@@ -18,7 +18,7 @@ except ImportError:
     sys.exit("The anthropic package is not installed. Activate your virtual environment, then run: "
              "python -m pip install -r requirements.txt (see the Set up page).")
 
-LOCAL_MODEL = "qwen2.5:7b"        # free. With only 8 GB of memory, try the smaller "qwen2.5:3b"
+LOCAL_MODEL = os.environ.get("LOCAL_LLM_MODEL", "qwen2.5:7b")   # free. Smaller laptops: set LOCAL_LLM_MODEL=qwen2.5:3b (8 GB) or qwen2.5:1.5b (4 GB)
 LOCAL_URL = os.environ.get("LOCAL_LLM_URL", "http://localhost:11434")   # where Ollama listens
 CLAUDE_MODEL = "claude-opus-5-5"  # paid. "claude-haiku-5-5" costs about 40 times less
 
