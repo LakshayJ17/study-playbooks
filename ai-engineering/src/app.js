@@ -449,6 +449,7 @@
       <section class="part"><h3>With a local model (${api.length})</h3><div class="plist">${api.map(row).join('') || '<div class="empty">None yet.</div>'}</div></section>
     </div>`);
   }
+  const COLAB_URL = 'https://colab.research.google.com/github/LakshayJ17/study-playbooks/blob/main/ai-engineering/colab/run_labs.ipynb';
   function viewLab(id) {
     const lab = LAB[id];
     if (!lab) return notFound();
@@ -460,7 +461,8 @@
         <p class="lead">${esc(lab.shows)}</p>
         <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Local model, free (add --claude for the paid Claude API)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
       <section class="part"><h3>Run it</h3>${runLine(lab)}
-        ${lab.offline ? '' : '<p>Before the first model lab, finish steps 4 to 6 on <a href="#setup">Set up your laptop</a>: install the <code>anthropic</code> package, Ollama and the free model. No key, no cost.</p>'}</section>
+        ${lab.offline ? '' : '<p>Before the first model lab, finish the steps on <a href="#setup">Set up your laptop</a>: install the libraries, then either Ollama with a free model or a free Groq or Gemini key. No cost.</p>'}
+        <p><b>No laptop, or a weak one?</b> Run it in the cloud with Google Colab, free, even from a phone: <a href="${COLAB_URL}" target="_blank" rel="noopener">open the labs notebook in Colab</a>, press play on each step, and in the last step write <code>%run ${esc(lab.id)}.py</code>.</p></section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
       <nav class="pager" aria-label="Labs">
