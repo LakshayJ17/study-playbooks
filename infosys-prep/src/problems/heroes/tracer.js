@@ -17,7 +17,7 @@ TRACE.register('heroes', {
     const frames = [];
     let remaining = villains.reduce((total, villain) => total + villain, 0);
     frames.push({
-      note: `The heroes share one pool of health: <b>hero_total</b> (Java: heroTotal) = m &times; health = ${m} &times; ${health} = <b>${heroTotal}</b>. All villains together have <b>remaining</b> = ${remaining}. In every fight both sides lose the same amount, so the heroes win only if remaining is at most ${heroTotal}.`,
+      note: `There ${m === 1 ? 'is 1 hero' : 'are ' + m + ' heroes'}, each starting with health ${health}, so the heroes have ${m} &times; ${health} = <b>${heroTotal}</b> health in total (hero_total). The villains have <b>${remaining}</b> health in total (remaining). Every fight takes the same amount from both sides, so every villain can die only if remaining is at most ${heroTotal}.`,
       arrays: [{ label: 'villains', values: [...villains] }],
       vars: { hero_total: heroTotal, remaining, removed: 0 }
     });

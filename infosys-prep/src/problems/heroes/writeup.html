@@ -8,7 +8,7 @@
   </ul>
   <p>First you may <mark class="clue" data-hint="→ Remove from the front: the rest is an end part; track its total.">remove villains from the <b>front</b></mark>. <mark class="clue" data-hint="→ Fewest removals: stop at the first end part that works.">Print the fewest removals</mark> so that every villain dies.</p>
   <ul>
-    <li><b>Input:</b> line 1 has <code>n m health</code>. Line 2 has the <code>n</code> villain healths.</li>
+    <li><b>Input:</b> line 1 has three numbers: <code>n</code> (how many villains), <code>m</code> (how many heroes) and <code>health</code> (each hero&rsquo;s starting health). Line 2 has the health of each villain, in fighting order.</li>
     <li><b>Limits:</b> <mark class="clue" data-hint="→ 2 lakh villains: fighting again for every cut is too slow."><code>n</code>, <code>m</code> up to 2 &times; 10<sup>5</sup></mark>; <code>health</code> up to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
@@ -16,79 +16,101 @@
 1 2 3 1 3</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
+  <table class="mini">
+    <tr><th>Reading the sample input</th><th>Name</th><th>Meaning</th></tr>
+    <tr><td>5</td><td><code>n</code></td><td>5 villains</td></tr>
+    <tr><td>1</td><td><code>m</code></td><td>1 hero</td></tr>
+    <tr><td>4</td><td><code>health</code></td><td>the hero starts with health 4</td></tr>
+    <tr><td>1 2 3 1 3</td><td>villain healths</td><td>the 1st villain has 1, the 2nd has 2, and so on</td></tr>
+  </table>
   <p class="why"><b>Why 3?</b> There is only 1 hero (<code>m = 1</code>), and it gets <b>weaker after every fight</b>: it keeps only the difference. Try 0, 1, 2 and 3 removals:</p>
   <table class="mini">
-    <tr><th>Removed</th><th>Villains left</th><th>The fights (hero starts with 4)</th><th>All dead?</th></tr>
-    <tr><td>0</td><td>1 2 3 1 3</td><td>beats 1 (keeps 3), beats 2 (keeps 1), loses to 3 (the villain keeps 2)</td><td>No: 2, 1 and 3 are alive</td></tr>
-    <tr><td>1</td><td>2 3 1 3</td><td>beats 2 (keeps 2), loses to 3 (the villain keeps 1)</td><td>No</td></tr>
-    <tr><td>2</td><td>3 1 3</td><td>beats 3 (keeps 1), draws with 1 (both die)</td><td>No: the last 3 is alive</td></tr>
-    <tr><td>3</td><td>1 3</td><td>beats 1 (keeps 3), draws with 3 (both die)</td><td>Yes</td></tr>
+    <tr><th>Removed</th><th>Villains left (front first)</th><th>What happens to the one hero (starts with health 4)</th><th>All dead?</th></tr>
+    <tr><td>0</td><td>1 2 3 1 3</td><td>Beats the villain with 1: the hero now has 3. Beats the villain with 2: the hero now has 1. Loses to the villain with 3, which is left with 2.</td><td>No: villains with 2, 1 and 3 are still alive</td></tr>
+    <tr><td>1</td><td>2 3 1 3</td><td>Beats the villain with 2: the hero now has 2. Loses to the villain with 3, which is left with 1.</td><td>No</td></tr>
+    <tr><td>2</td><td>3 1 3</td><td>Beats the villain with 3: the hero now has 1. Ties with the villain with 1: both die.</td><td>No: the last villain (3) is alive</td></tr>
+    <tr><td>3</td><td>1 3</td><td>Beats the villain with 1: the hero now has 3. Ties with the villain with 3: both die.</td><td>Yes</td></tr>
   </table>
   <p>So 3 removals is the fewest that works.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Look at one fight: a hero with 4 against a villain with 1. The villain dies and the hero keeps 3. Both sides lost 1, the smaller health.</p>
-  <p>Every fight works like this. So killing all villains costs the heroes exactly the villains' total health, in any order.</p>
+  <p>Before any trick, make sure the three fight rules are clear. Here is one fight of each kind:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td><code>m</code> heroes with <code>health</code> each</td><td>one pool: <code>hero_total = m &times; health</code> (Java: <code>heroTotal</code>)</td></tr>
-    <tr><td>every villain dies</td><td>total health of the villains left &le; <code>hero_total</code></td></tr>
-    <tr><td>remove from the front</td><td>keep only the end part of the line</td></tr>
+    <tr><th>The fight</th><th>Who is stronger</th><th>What happens</th></tr>
+    <tr><td>A hero with health 4 against a villain with health 1</td><td>the hero</td><td>The villain dies. The hero goes on with 4 &minus; 1 = 3 health.</td></tr>
+    <tr><td>A hero with health 1 against a villain with health 3</td><td>the villain</td><td>The hero dies. The villain stays in the line with 3 &minus; 1 = 2 health.</td></tr>
+    <tr><td>A hero with health 3 against a villain with health 3</td><td>neither</td><td>Both die.</td></tr>
   </table>
+  <p>When a hero dies, the next hero steps in with full health and fights whoever is at the front of the line now.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"remove from the front"</span><span class="tech">keep the end part of the line; track its total</span></li>
-    <li><span class="clue">both sides lose the same</span><span class="tech">only totals matter: <a href="#concept-prefix-sum">Prefix Sums</a></span></li>
-    <li><span class="clue">"fewest removals"</span><span class="tech">stop at the first line that fits</span></li>
+    <li><span class="clue">"remove villains from the front"</span><span class="tech">what stays is the back part of the line; keep a running total of its health</span></li>
+    <li><span class="clue">both sides lose the same amount in a fight</span><span class="tech">only the totals matter, not the order of the fights (<a href="#concept-prefix-sum">Prefix Sums</a>)</span></li>
+    <li><span class="clue">"fewest removals"</span><span class="tech">remove one at a time and stop at the first count that works</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
+  <p>The simplest plan is exactly what the "Why 3?" table did by hand.</p>
   <ol class="steps">
-    <li>Try <code>removed</code> = 0, 1, 2, ... in that order. <code>removed</code> is how many villains we take from the front.</li>
-    <li>For each value, play the whole battle fight by fight, with the three rules.</li>
-    <li>The first <code>removed</code> where every villain dies is the answer. We try small values first, so it is the fewest.</li>
+    <li>Try 0 removals: play every fight, one after another, with the three rules. Check if every villain ends up dead.</li>
+    <li>If not, try 1 removal (drop the front villain) and play every fight again from the start.</li>
+    <li>Keep going with 2, 3, ... removals. The first count where every villain dies is the answer. We try small counts first, so it is the fewest.</li>
   </ol>
-  <table class="mini">
-    <tr><th>Villains removed</th><th>Line left</th><th>Hero's health, fight by fight</th><th>Every villain dies?</th></tr>
-    <tr><td>0</td><td>1 2 3 1 3</td><td>4 &rarr; 3 &rarr; 1, then loses to 3</td><td>no</td></tr>
-    <tr><td>1</td><td>2 3 1 3</td><td>4 &rarr; 2, then loses to 3</td><td>no</td></tr>
-    <tr><td>2</td><td>3 1 3</td><td>4 &rarr; 1, then draws with 1; the last 3 is still alive</td><td>no</td></tr>
-    <tr><td>3</td><td>1 3</td><td>4 &rarr; 3, then draws with 3</td><td><b>yes</b></td></tr>
-  </table>
-  <p>Total: the first win comes at 3 removals, so the answer is 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n &times; (n + m))</span><span>Space: O(n)</span></p>
-  <p>Too slow for the limits: with n = m = 2 &times; 10<sup>5</sup>, up to 2 &times; 10<sup>5</sup> battles of 4 &times; 10<sup>5</sup> fights is about 10<sup>11</sup> steps: around 1,000 seconds in Java.</p>
+  <p>Too slow for the limits: there can be 2 lakh villains and 2 lakh heroes. Replaying up to 2 lakh battles of up to 4 lakh fights each is about 10<sup>11</sup> steps.</p>
+  <p>Java does about 10<sup>8</sup> steps a second, so that is around 1,000 seconds.</p>
   <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>The key question:</b> do we need to play the fights at all? The brute force replays the whole battle for every number of removals.</p>
-  <p>We do not. The heroes win exactly when the villains' total health is at most the heroes' total health. So we only keep a running total and drop villains from the front.</p>
+  <p>The brute force replays every fight again and again. The smart idea is to stop replaying fights and look only at totals. Here is how you can discover that, using the sample.</p>
+
+  <p><b>Step 1. Look at how much each side loses in one fight.</b> These are the three fights from the sample with no removals (one hero, starting with health 4):</p>
+  <table class="mini">
+    <tr><th>Fight</th><th>Hero's health before</th><th>Villain's health before</th><th>Hero loses</th><th>Villain loses</th></tr>
+    <tr><td>1st</td><td>4</td><td>1</td><td>1</td><td>1 (dies)</td></tr>
+    <tr><td>2nd</td><td>3</td><td>2</td><td>2</td><td>2 (dies)</td></tr>
+    <tr><td>3rd</td><td>1</td><td>3</td><td>1 (dies)</td><td>1 (left with 2)</td></tr>
+  </table>
+  <p>Look at the last two columns: they are always equal. In every fight, the hero and the villain lose the <b>same amount</b>: the smaller of their two healths.</p>
+
+  <p><b>Step 2. Add it up over the whole battle.</b> Since every fight takes the same amount from both sides, the heroes together lose exactly as much health as the villains together lose.</p>
+  <ul>
+    <li>To kill <b>every</b> villain, the villains must lose all of their health: 1 + 2 + 3 + 1 + 3 = 10.</li>
+    <li>So the heroes would also have to lose 10.</li>
+    <li>But the heroes only have 1 hero &times; 4 health = 4 in total. They run out long before that.</li>
+  </ul>
+
+  <p><b>Step 3. The rule.</b> Every villain dies exactly when:</p>
+  <div class="formula">villains' total health  &le;  heroes' total health  (= m &times; health)</div>
+  <p>It is "at most", not "less than", because a tie at the end is fine: the last hero and the last villain die together, and every villain is dead.</p>
+
+  <p><b>Step 4. What a removal does.</b> Removing the front villain takes its health out of the villains' total. So keep removing front villains until the total is small enough.</p>
   <ol class="steps">
-    <li>Work out the heroes' total health: <code>hero_total = m &times; health</code>. On the sample: 1 &times; 4 = 4.</li>
-    <li>Add up all villain healths. Call it <code>remaining</code>: the total health of the villains still in the line. On the sample: 1 + 2 + 3 + 1 + 3 = 10.</li>
-    <li><code>removed</code> starts at 0. It counts the villains taken from the front, so the front villain is always <code>villains[removed]</code>.</li>
-    <li>While <code>remaining &gt; hero_total</code>, the villains are too strong. Remove the front villain: subtract <code>villains[removed]</code> from <code>remaining</code>, then add 1 to <code>removed</code>.</li>
+    <li>Work out the heroes' total health: <code>hero_total = m &times; health</code> (Java: <code>heroTotal</code>). On the sample: 1 &times; 4 = 4.</li>
+    <li>Add up the health of all the villains. Call it <code>remaining</code>: the total health of the villains still in the line. On the sample: 10.</li>
+    <li>Set <code>removed = 0</code>. It counts the villains taken from the front, so the villain now at the front is always <code>villains[removed]</code>.</li>
+    <li>While <code>remaining</code> is more than <code>hero_total</code>, the villains are too strong: subtract the front villain's health from <code>remaining</code>, and add 1 to <code>removed</code>.</li>
     <li>When <code>remaining</code> is at most <code>hero_total</code>, stop and print <code>removed</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>Villain removed</th><th>Its health</th><th><code>remaining</code> after (10 at the start)</th><th>Still more than 4?</th><th><code>removed</code> after</th></tr>
-    <tr><td>position 0</td><td>1</td><td>10 &minus; 1 = 9</td><td>yes</td><td>1</td></tr>
-    <tr><td>position 1</td><td>2</td><td>9 &minus; 2 = 7</td><td>yes</td><td>2</td></tr>
-    <tr><td>position 2</td><td>3</td><td>7 &minus; 3 = 4</td><td>no: stop</td><td><b>3</b></td></tr>
+    <tr><th>Villain we remove</th><th>Its health</th><th><code>remaining</code> after (starts at 10)</th><th>Still more than 4?</th><th><code>removed</code> after</th></tr>
+    <tr><td>the 1st in line</td><td>1</td><td>10 &minus; 1 = 9</td><td>yes, keep removing</td><td>1</td></tr>
+    <tr><td>the 2nd in line</td><td>2</td><td>9 &minus; 2 = 7</td><td>yes, keep removing</td><td>2</td></tr>
+    <tr><td>the 3rd in line</td><td>3</td><td>7 &minus; 3 = 4</td><td>no: stop</td><td><b>3</b></td></tr>
   </table>
-  <p>The answer is 3, the same as the brute force.</p>
-  <div class="callout tip"><b>Why a draw still counts as a win</b> After 3 removals, <code>remaining</code> = 4 and <code>hero_total</code> = 4. The hero beats 1 (keeps 3), then draws with 3. Both die together, so every villain is dead. That is why the loop tests <code>&gt;</code>, not <code>&ge;</code>.</div>
-  <div class="callout note"><b>Why the first fit is the fewest</b> Each removal only makes <code>remaining</code> smaller. We stop at the first number of removals that fits, and every smaller number did not fit.</div>
+  <p>The answer is 3, the same as playing every fight by hand.</p>
+
+  <div class="callout note"><b>With more than one hero</b> Say there are 2 heroes with health 4 each, so the heroes have 2 &times; 4 = 8 in total. The villains total 10, which is more than 8. Remove the 1st villain: 9, still more. Remove the 2nd: 7, which fits. The answer would be 2. You can check it by hand: the first hero beats the villain with 3 (now has 1) and ties with the villain with 1. The second hero beats the last villain with 3.</div>
 </section>
 
 <section class="part">
@@ -103,32 +125,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: prefix sums and binary search.</b> <code>prefix[i]</code> means the total health of the first <code>i</code> villains. After <code>i</code> removals, the villains left have <code>prefix[n] &minus; prefix[i]</code> health.</p>
-  <p>As removals grow, "the rest fits" reads no, no, ..., yes, yes. A binary search finds the first yes.</p>
+  <p><b>Way 2: prefix sums and binary search (advanced, optional).</b> First make a list <code>prefix</code>, where <code>prefix[i]</code> is the total health of the first <code>i</code> villains. After <code>i</code> removals, the health left is the total minus <code>prefix[i]</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>Removals <code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th><code>prefix[i]</code></th><td>0</td><td>1</td><td>3</td><td>6</td><td>7</td><td>10</td></tr>
     <tr><th>Health left (10 &minus; <code>prefix[i]</code>)</th><td>10</td><td>9</td><td>7</td><td>4</td><td>3</td><td>0</td></tr>
-    <tr><th>Fits in 4?</th><td>no</td><td>no</td><td>no</td><td><b>yes</b></td><td>yes</td><td>yes</td></tr>
+    <tr><th>At most 4?</th><td>no</td><td>no</td><td>no</td><td><b>yes</b></td><td>yes</td><td>yes</td></tr>
   </table>
-  <p>The first yes is at 3 removals. This helps when many hero teams face one line: build <code>prefix</code> once, then answer each team in O(log n).</p>
+  <p>The answers go no, no, no, then yes from then on, so a binary search can find the first yes.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the order of the fights not matter?</b> Every fight takes the same amount from both sides. Hero 4 against villain 1: both lose 1. So the heroes always lose exactly the villains' total.</p>
-  <p><b>Why does <code>villains[removed]</code> pick the front villain?</b> After 2 removals, positions 0 and 1 are gone. The next in line is position 2, which is <code>villains[removed]</code>.</p>
-  <p><b>Can the loop run past the end of the line?</b> No. With every villain removed, <code>remaining</code> is 0, and 0 &gt; <code>hero_total</code> is false.</p>
+  <p><b>Why does the order of the fights not matter?</b> Every fight takes the same amount from both sides. For example, a hero with health 4 against a villain with health 1: both lose 1.</p>
+  <p>So the heroes always lose exactly what the villains lose, in any order.</p>
+  <p><b>Why does <code>villains[removed]</code> pick the villain at the front?</b> After 2 removals, the villains at positions 0 and 1 are gone. The one now at the front is at position 2, and <code>removed</code> is 2.</p>
+  <p><b>Can the loop run past the end of the line?</b> No. If every villain were removed, <code>remaining</code> would be 0, and 0 is never more than <code>hero_total</code>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Overflow: <code>m &times; health</code> can reach 2 &times; 10<sup>5</sup> &times; 10<sup>9</sup> = 2 &times; 10<sup>14</sup>. In Java use <code>long</code>.</li>
-    <li>Using <code>&ge;</code> in the loop: on the sample it also removes the 1 at position 3 and prints 4, but a final draw already wins at 3.</li>
-    <li>Removing from the middle: dropping only the two 3s would fit, but only front removals are allowed.</li>
-    <li>Simulating fight by fight: correct, but far too slow for 2 &times; 10<sup>5</sup> villains.</li>
+    <li>Overflow: <code>m &times; health</code> can reach 2 lakh &times; 10<sup>9</sup> = 2 &times; 10<sup>14</sup>. In Java use <code>long</code>.</li>
+    <li>Stopping only when <code>remaining</code> is less than <code>hero_total</code>: on the sample that removes one villain too many and prints 4, but a final tie already wins at 3.</li>
+    <li>Removing from the middle: dropping only the two villains with 3 would make the total fit, but the question allows removals from the front only.</li>
   </ul>
 </section>
