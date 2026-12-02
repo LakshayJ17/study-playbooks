@@ -1,0 +1,25 @@
+{
+  "id": "agent-reliability",
+  "title": "Making Agents Reliable",
+  "part": "agents",
+  "order": 206,
+  "minutes": 40,
+  "short": "The brakes and the dashcam of an agent: input and output guardrails, step and cost limits, retries with backoff, human approval for risky tools, and a trace of every step.",
+  "labs": ["28_reliable_agent"],
+  "revise": {
+    "idea": "Put every safety rule in code around the model: check input, allow only listed tools, ask a person before risky ones, retry flaky calls with growing waits, stop at a step or cost limit, check the output, and record a trace with one span per step.",
+    "remember": "Backoff 1, 2, 4 s: 7 s of waiting over 4 tries. Costs 0.004, 0.006, 0.008, 0.010: total $0.028 passes a $0.025 limit after step 4, so step 5 never runs."
+  },
+  "quiz": [
+    {"q": "A retry waits 1 s and doubles each time. How long does it wait in total before the 5th try?", "a": "1 + 2 + 4 + 8 = <b>15 s</b>, over four waits."},
+    {"q": "Steps cost $0.005, $0.007 and $0.009. The cost limit is $0.010. After which step does the loop stop?", "a": "After step 2: 0.005 + 0.007 = <b>$0.012</b>, which is over $0.010, so step 3 never runs."},
+    {"q": "Why is the allow-list checked in your code, even though the model only sees certain tools?", "a": "The model can still ask for a tool by name, for example after a prompt injection. A code check blocks it whatever the model asks."},
+    {"q": "In lab 28, what happens to the approval question when there is no keyboard input (stdin has ended)?", "a": "<code>input()</code> raises <code>EOFError</code>, the code treats it as <b>no</b>, and the refund is not made."},
+    {"q": "Why add random jitter to backoff waits?", "a": "If many clients fail at the same moment, equal waits make them all retry together and overload the server again. Random waits spread them out."},
+    {"q": "Interview: what is a trace, and what is a span?", "a": "A trace is the record of one whole request. A span is one timed piece of work inside it, like one model call or one tool call, with a name, start and end time, a parent and some attributes."},
+    {"q": "Interview: how would you stop an agent from running up a big bill?", "a": "A step limit and a cost limit in the loop, added up from the token usage after every call. I would also set a spend limit on the API account and alert on unusual cost."},
+    {"q": "Interview: which errors should you retry, and which not?", "a": "Retry temporary ones: timeouts, 429 rate limits, 5xx and 529 overloaded. Do not retry a 400 bad request or 401 bad key; the same request fails again."},
+    {"q": "Interview: which actions need human approval in an agent?", "a": "Anything hard to undo or that affects money or people: payments, refunds, sending messages, deleting data, publishing. The person should see the exact action and values before saying yes."},
+    {"q": "Interview: how do you debug an agent that gave a wrong answer in production?", "a": "Open its trace, walk the spans in order, and find the first step where the input, tool result or model choice went wrong. Then add that case to my eval set."}
+  ]
+}

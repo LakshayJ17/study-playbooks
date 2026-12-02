@@ -21,6 +21,7 @@
     ['maths', 'The maths, gently', 'Vectors, probabilities and how a model learns, with real numbers'],
     ['llms', 'How LLMs work', 'Tokens, embeddings, attention and how text is generated'],
     ['build', 'Build with LLMs', 'API calls, prompts, JSON, tools, RAG, agents and evals'],
+    ['agents', 'Build agents', 'Agent patterns, MCP, frameworks, memory, multi-agent systems, reliability and shipping'],
     ['ship', 'Ship it and get hired', 'Fine-tuning, production, and your portfolio']
   ];
   const PART = Object.fromEntries(PARTS.map(p => [p[0], p]));

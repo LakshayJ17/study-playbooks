@@ -1,0 +1,24 @@
+{
+  "id": "ship-ai-app",
+  "title": "Shipping an AI App",
+  "part": "agents",
+  "order": 207,
+  "minutes": 35,
+  "short": "Put a small backend between users and the model: it keeps the key secret, streams answers, caches repeats, limits each user, logs cost, and goes online on a free tier for a demo.",
+  "labs": ["29_ai_api_server"],
+  "revise": {
+    "idea": "Users call your backend, never the model directly. The backend checks input, applies a rate limit, answers repeats from a cache, streams long answers, logs tokens and cost, and holds the API key in an environment variable.",
+    "remember": "1,000 questions a day at 500 in + 200 out on Opus 5.5 cost $6.00; with 30% answered from the cache, $4.20, saving $54 in a 30-day month."
+  },
+  "quiz": [
+    {"q": "Each call costs $0.006. You get 2,000 questions a day and 25% are repeats served from the cache. What is the daily cost?", "a": "Only 75% reach the model: 2,000 × 0.75 = 1,500 calls × $0.006 = <b>$9.00</b> a day, instead of $12.00."},
+    {"q": "The limit is 4 requests a minute per user. A user sends 6 in 30 seconds. What happens?", "a": "Requests 1 to 4 are served; requests 5 and 6 get <b>429 Too Many Requests</b>, with a Retry-After header saying when to try again."},
+    {"q": "Why should a web page call your backend instead of the model API directly?", "a": "The page's code is visible to anyone, so the key would leak. The backend keeps the key and adds limits, a cache and logs."},
+    {"q": "In lab 29, why do \"What is RAG?\" and \"  what is rag? \" share one cache entry?", "a": "The cache key is normalised: lower case and single spaces. Without that, small typing differences would miss the cache."},
+    {"q": "Interview: what does streaming improve, and what does it not change?", "a": "It shows the first words sooner, so the app feels faster. The total time and the token cost stay about the same."},
+    {"q": "Interview: how do you keep an API key secret in a deployed app?", "a": "Read it from an environment variable or the host's secrets setting, never put it in code or git, never send it to the browser, and never log it."},
+    {"q": "Interview: when is caching model answers a bad idea?", "a": "When answers depend on the user or on fresh data, like account balances or today's orders. Then a cached answer can be wrong or leak one user's data to another."},
+    {"q": "Interview: what would you log for each model request?", "a": "Time, route, model, input and output tokens, cost, latency, cache hit or miss and the status code, with personal data masked. That lets me track spend and find slow or failing calls."},
+    {"q": "Interview: how would you put a demo online for free?", "a": "Use a free tier such as Streamlit Community Cloud, a Hugging Face Space, or a temporary Gradio share link from my laptop. I check the current limits first and set a spend limit if a paid model is behind it."}
+  ]
+}

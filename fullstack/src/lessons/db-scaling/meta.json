@@ -36,6 +36,22 @@
     {
       "q": "Why are timestamps a bad shard key for range partitioning?",
       "a": "New rows always have the newest timestamps, so every write lands on the last range: one <b>hot partition</b> while the others sit idle."
+    },
+    {
+      "q": "When would you add read replicas, and when would you shard?",
+      "a": "Replicas when <b>reads</b> are the bottleneck and the data still fits on one machine. Shard when <b>writes</b> or data size outgrow one leader. Try indexes, caching and a bigger machine first, because sharding makes joins and transactions across shards hard."
+    },
+    {
+      "q": "How does consistent hashing cut data movement when you add a node?",
+      "a": "Nodes and keys sit on a ring, and each key goes to the next node clockwise. A new node takes keys only from its neighbour, about 1/N of the data, instead of almost every key moving as with <code>id % N</code>. Virtual nodes spread the load more evenly."
+    },
+    {
+      "q": "What can go wrong during automatic failover?",
+      "a": "With asynchronous replication, writes the follower had not received are lost. If the old leader comes back still thinking it leads, you get two leaders (split brain); fencing and a quorum vote prevent that."
+    },
+    {
+      "q": "What does PACELC add to CAP?",
+      "a": "CAP only covers a network partition. PACELC adds: Else, when nothing is broken, you still choose between <b>latency</b> and <b>consistency</b>, because waiting for replicas takes time."
     }
   ]
 }

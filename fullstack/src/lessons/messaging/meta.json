@@ -34,6 +34,22 @@
     {
       "q": "SMS consumers handle 500 messages a second, but 900 arrive a second for 20 minutes. How big is the backlog at the end, and how long does a new message wait?",
       "a": "It grows by 400 a second: 400 × 1,200 = <b>480,000</b> messages. At 500 a second, a new message waits about <b>960 s (16 minutes)</b>. Alert on lag and scale consumers up to the partition count."
+    },
+    {
+      "q": "At-most-once, at-least-once or exactly-once: which do you design for?",
+      "a": "Usually <b>at-least-once</b>: commit the offset after the work so nothing is lost, and make the consumer idempotent so a repeat does no harm. \"Exactly once\" in practice comes from that idempotency."
+    },
+    {
+      "q": "How do you make a consumer idempotent?",
+      "a": "Give each message a unique id and record processed ids, for example in a table with a unique key, in the same transaction as the work. If the id is already there, skip the message."
+    },
+    {
+      "q": "What happens if you add partitions to a topic?",
+      "a": "More consumers can work in parallel, but the key-to-partition mapping changes, so new events for a key may land on a different partition and per-key order breaks across the change. Plan the partition count up front."
+    },
+    {
+      "q": "When would you use a queue instead of a direct HTTP call?",
+      "a": "When the caller does not need the answer right away, such as sending an email after an order, when traffic comes in spikes, or when several services must react to one event. The caller stays fast and the work survives a slow consumer."
     }
   ]
 }

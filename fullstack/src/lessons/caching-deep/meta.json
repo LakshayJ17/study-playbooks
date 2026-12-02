@@ -36,6 +36,22 @@
     {
       "q": "Requests for product ids that do not exist keep reaching the database. What is this called and how do you stop it?",
       "a": "<b>Cache penetration.</b> Cache the \"not found\" result with a short TTL, or check a Bloom filter of existing ids before querying."
+    },
+    {
+      "q": "How would you prevent a cache stampede on a hot key?",
+      "a": "Let only <b>one</b> request rebuild the key (a lock or single-flight) while the others wait or get the old value. Refresh very popular keys before they expire, and add random jitter to TTLs so keys do not all expire together."
+    },
+    {
+      "q": "Cache-aside, write-through and write-behind: how do they differ, and which is your default?",
+      "a": "<b>Cache-aside</b>: the app reads the cache, loads from the database on a miss and deletes the key on a write. <b>Write-through</b> writes the cache and the database together; <b>write-behind</b> writes the cache first and the database later, which is fast but can lose data. Default to cache-aside."
+    },
+    {
+      "q": "What is a cache avalanche, and how is it different from a stampede?",
+      "a": "A stampede is many requests missing on <b>one</b> hot key at once. An avalanche is <b>many keys</b> expiring together, or the whole cache going down, so the database gets the full load. Jittered TTLs, warming the cache and limiting the database path help."
+    },
+    {
+      "q": "When would you choose LFU over LRU?",
+      "a": "LRU keeps what was used recently, so one big scan can push out the popular keys. LFU keeps what is used often, which suits steady favourites like top products, but it is slow to forget items that were popular yesterday."
     }
   ]
 }

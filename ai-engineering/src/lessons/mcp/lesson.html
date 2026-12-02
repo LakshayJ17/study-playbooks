@@ -1,0 +1,161 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">The <b>Model Context Protocol (MCP)</b> is an open standard for connecting AI apps to tools and data. You write a tool once as an MCP server, and any app that speaks MCP can use it.</p>
+  <div class="desi"><b>Hinglish mein</b> MCP ek common plug jaisa hai. Tool ek baar MCP server bana ke likho, phir koi bhi AI app jo MCP samajhta hai, use use kar sakta hai. Har app ke liye alag code nahi likhna padta.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of UPI. Before it, each payment app needed its own deal with each bank.</p>
+  <p>With UPI, a bank joins once and an app joins once. Then every app can pay into every bank.</p>
+  <p>MCP does the same for AI apps and tools. The official site compares it to a USB-C port: one standard plug for many devices.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Your company has <b>3 AI apps</b> (a chat app, a code editor, a support bot) and <b>5 tools</b> (files, a database, the calendar, tickets, a search engine).</p>
+  <table class="mini">
+    <tr><th></th><th>Without a standard</th><th>With MCP</th></tr>
+    <tr><td>What you build</td><td>glue code for every app and tool pair</td><td>one MCP client per app, one MCP server per tool</td></tr>
+    <tr><td>Count</td><td>3 × 5 = <b>15</b></td><td>3 + 5 = <b>8</b></td></tr>
+    <tr><td>Add a 6th tool</td><td>3 more pieces (18)</td><td>1 more server (9)</td></tr>
+  </table>
+  <p>The gap grows fast. With 10 apps and 20 tools it is 200 against 30. This is the "many tools, many apps" problem MCP solves.</p>
+  <p>Now one tool call, step by step. A student asks the help-desk app, "How much fee do I owe?"</p>
+  <ol class="steps">
+    <li>The app's MCP client sends <code>tools/list</code> to the server and gets back <code>get_fee_due</code> with its input schema.</li>
+    <li>The app gives that tool to the model. The model asks for <code>get_fee_due</code> with <code>{"student_id": "S102"}</code>.</li>
+    <li>The client sends <code>tools/call</code> to the server with that name and those arguments.</li>
+    <li>The server replies with text: "Student S102 owes Rs 12,500." The app passes it to the model, which answers.</li>
+  </ol>
+  <div class="desi"><b>Hinglish mein</b> Bina standard ke 3 apps aur 5 tools matlab 15 alag connections. MCP ke saath sirf 8 pieces: har app ek baar, har tool ek baar. Naya tool aaya to bas ek server aur.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a quick-commerce startup. The team wants its order database usable from a code editor, a chat app and an internal support bot.</p>
+  <ol class="steps">
+    <li>Plan A: write three plugins, one per app. Each breaks when that app changes.</li>
+    <li>Plan B: write one MCP server with tools like <code>get_order</code> and <code>list_late_orders</code>.</li>
+    <li>Each app that speaks MCP adds the server in its settings. No new code in the apps.</li>
+    <li>The server only reads orders. Refunds stay out of it, so a fooled model cannot pay anyone.</li>
+  </ol>
+  <p><b>The lesson.</b> Build the tool once as a server, and keep its powers small.</p>
+</section>
+
+<section class="part">
+  <h3>Hosts, clients and servers</h3>
+  <p>MCP has three roles. Learn them with one example: a code editor that talks to a files server and a database server.</p>
+  <table class="mini">
+    <tr><th>Role</th><th>Plain meaning</th><th>In the example</th></tr>
+    <tr><td><b>Host</b></td><td>The AI app the user sees</td><td>The code editor</td></tr>
+    <tr><td><b>Client</b></td><td>A connector inside the host; one per server</td><td>Two clients: one for files, one for the database</td></tr>
+    <tr><td><b>Server</b></td><td>A program that offers tools or data</td><td>The files server and the database server</td></tr>
+  </table>
+  <p>A server can run on your laptop and talk through <b>stdio</b> (standard input and output of a process). Or it runs remotely and talks over HTTP.</p>
+</section>
+
+<section class="part">
+  <h3>Tools, resources and prompts</h3>
+  <p>A server can offer three kinds of things, called <b>primitives</b>:</p>
+  <table class="mini">
+    <tr><th>Primitive</th><th>What it is</th><th>Example on a college server</th><th>Methods</th></tr>
+    <tr><td><b>Tools</b></td><td>Functions the model can ask to run</td><td><code>get_fee_due(student_id)</code></td><td><code>tools/list</code>, <code>tools/call</code></td></tr>
+    <tr><td><b>Resources</b></td><td>Data the app can read</td><td>the fee rules document</td><td><code>resources/list</code>, <code>resources/read</code></td></tr>
+    <tr><td><b>Prompts</b></td><td>Ready-made templates</td><td>"Draft a fee reminder for a student"</td><td><code>prompts/list</code>, <code>prompts/get</code></td></tr>
+  </table>
+  <p>The model chooses when to call tools. Resources and prompts are usually picked by the app or the user.</p>
+</section>
+
+<section class="part">
+  <h3>The messages on the wire</h3>
+  <p>Every MCP message is <b>JSON-RPC 2.0</b>: a small JSON request with an <code>id</code> and a <code>method</code>, and a reply with the same <code>id</code>. Here is the call from the worked example:</p>
+  <pre data-snip="json">{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+ "params": {"name": "get_fee_due", "arguments": {"student_id": "S102"}}}</pre>
+  <pre data-snip="json">{"jsonrpc": "2.0", "id": 3, "result": {"resultType": "complete",
+ "content": [{"type": "text", "text": "Student S102 owes Rs 12,500."}], "isError": false}}</pre>
+  <p>In the current spec (version 2026-07-28), every request also carries the protocol version in a <code>_meta</code> field. A client may first send <code>server/discover</code> to learn what the server supports.</p>
+  <p>There are two kinds of failure, and the difference matters:</p>
+  <ul>
+    <li><b>Tool error</b>: the tool ran but failed, for example "No exam for 'chemistry'". It comes back as a normal result with <code>"isError": true</code>, so the model can read it and retry.</li>
+    <li><b>Protocol error</b>: the request was wrong, for example an unknown tool name. It comes back as a JSON-RPC <code>error</code> with a code such as -32602.</li>
+  </ul>
+  <div class="desi"><b>Hinglish mein</b> Tool chala par kaam nahi hua, to normal result mein isError true aata hai, taaki model galti sudhaar sake. Request hi galat thi, jaise tool ka naam galat, to JSON-RPC error aata hai.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: count the pieces.</b> 4 apps and 6 tools.</p>
+  <div class="formula">without a standard:  4 × 6 = 24 pieces of glue code
+with MCP:            4 + 6 = 10 pieces
+add 2 more apps:     6 × 6 = 36   versus   6 + 6 = 12</div>
+  <p>Answer: <b>24 against 10</b>, and the gap keeps growing.</p>
+  <p><b>Example 2: host, client or server?</b></p>
+  <table class="mini">
+    <tr><th>Thing</th><th>Role</th></tr>
+    <tr><td>A desktop chat app that the user types into</td><td>Host</td></tr>
+    <tr><td>The connector object it creates for one GitHub server</td><td>Client</td></tr>
+    <tr><td>A small Python program that exposes <code>search_notes</code></td><td>Server</td></tr>
+  </table>
+  <p><b>Example 3 (interview style): an MCP server for a bank.</b> What tools would you expose?</p>
+  <ol class="steps">
+    <li>Read-only tools first: <code>get_balance</code>, <code>list_transactions</code>.</li>
+    <li>Any money movement needs a person's approval in the host, as the spec advises.</li>
+    <li>The server checks every input and the caller's permissions itself; it never trusts the model.</li>
+  </ol>
+  <p>Answer: <b>small read-only tools, approval for risky ones, and checks inside the server</b>.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 24 plays both sides in plain Python, with no extra installs. It prints each JSON-RPC message, then lets a model choose the tools while the client calls the server.</p>
+  <div data-lab="24_mcp_tools"></div>
+  <p>A real server uses the official Python SDK (<code>pip install "mcp[cli]"</code>). The SDK reads the type hints and docstring to build the tool schema:</p>
+  <pre data-snip="python">from mcp.server import MCPServer
+
+mcp = MCPServer("college-helpdesk")
+
+@mcp.tool()
+def get_fee_due(student_id: str) -> str:
+    """Fee still due for one student, in rupees."""
+    return f"Student {student_id} owes Rs 12,500."
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")</pre>
+  <p>Claude Desktop, Claude Code, VS Code and many other hosts can then start this server and use its tool.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Internal tools.</b> Wrap a company database or ticket system once, use it from every AI app.</li>
+    <li><b>Coding agents.</b> Connect Git hosting, error trackers and docs to the editor.</li>
+    <li><b>Agent frameworks.</b> Most can load MCP servers as tools; see <a href="#lesson-agent-frameworks">Agent Frameworks</a>.</li>
+    <li><b>Products.</b> Ship an MCP server so customers' AI apps can use your service.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Too much power.</b> A server that can delete or pay invites trouble. Start read-only.</li>
+    <li><b>Trusting any server.</b> A third-party server's tool text reaches your model. Install only ones you trust.</li>
+    <li><b>Hiding tool errors.</b> Return <code>isError: true</code> with a helpful message.</li>
+    <li><b>Vague tool names.</b> <code>get_fee_due</code> beats <code>do_query</code>.</li>
+    <li><b>Printing to stdout in a stdio server.</b> It breaks the messages; log to stderr.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Write the tool once, plug it in everywhere, give it little power."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">What is the Model Context Protocol?</a> (modelcontextprotocol.io) - the USB-C comparison and a simple diagram of apps, MCP and tools.</li>
+    <li><a href="https://modelcontextprotocol.io/docs/learn/architecture">Architecture overview</a> (modelcontextprotocol.io) - the diagram of one host with several clients and servers, and full JSON for discovery, tools/list and tools/call.</li>
+    <li><a href="https://modelcontextprotocol.io/specification/latest">The MCP specification</a> (modelcontextprotocol.io) - the exact rules; in its Server, Tools page, read "Error Handling" and "Security Considerations".</li>
+    <li><a href="https://modelcontextprotocol.io/docs/develop/build-server">Build an MCP server</a> (modelcontextprotocol.io) - a step-by-step weather server in Python and other languages, connected to Claude Desktop.</li>
+    <li><a href="https://github.com/modelcontextprotocol/python-sdk">MCP Python SDK</a> (GitHub) - the README's quickstart and examples of tools, resources and prompts.</li>
+    <li><a href="https://www.anthropic.com/news/model-context-protocol">Introducing the Model Context Protocol</a> (Anthropic, November 2024) - why it was created: every new data source needed its own custom code.</li>
+    <li><a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0 specification</a> (jsonrpc.org) - the short message format MCP is built on, including error codes.</li>
+  </ul>
+</section>

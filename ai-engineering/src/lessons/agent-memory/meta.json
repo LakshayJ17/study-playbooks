@@ -1,0 +1,24 @@
+{
+  "id": "agent-memory",
+  "title": "Memory and State for Agents",
+  "part": "agents",
+  "order": 204,
+  "minutes": 30,
+  "short": "The context window as short-term memory, summaries of old turns, long-term facts in a vector store, and what to store or forget.",
+  "labs": ["26_memory_summary"],
+  "revise": {
+    "idea": "A model remembers only what each call sends. Keep recent turns in full, fold older ones into a summary when a token budget is passed, and keep lasting facts in a searchable long-term store.",
+    "remember": "Budget 400, turns of 120, summary 60, keep last 2: history stays at 300 from turn 4. Over 8 turns: 4,320 tokens re-sent without summaries, 2,220 with."
+  },
+  "quiz": [
+    {"q": "Budget 500 tokens, each turn 150, summary 75, keep the last 2 turns. At which turn does the first fold happen, and what is the size after it?", "a": "Turn 4: 600 &gt; 500 (turn 3 is 450, not over). After folding turns 1-2: 75 + 150 + 150 = <b>375 tokens</b>."},
+    {"q": "Without summaries, turns of 120 tokens: how much history is re-sent in total over 5 turns?", "a": "120 + 240 + 360 + 480 + 600 = <b>1,800 tokens</b>."},
+    {"q": "A memory scores recency 0.6, importance 0.9, relevance 0.7. Another scores 0.9, 0.3, 0.4. Which is fetched first, using the sum?", "a": "First: 0.6 + 0.9 + 0.7 = <b>2.2</b>. Second: 0.9 + 0.3 + 0.4 = 1.6. The first one."},
+    {"q": "Why does Lab 26 put the summary in the system prompt instead of as a message?", "a": "Messages must alternate user and assistant. The system prompt can hold the summary without breaking that order."},
+    {"q": "The fest fee changes from Rs 200 to Rs 250. What should the long-term store do?", "a": "<b>Replace</b> the old fact. If both stay, retrieval may return the old fee."},
+    {"q": "Interview: how does an LLM agent remember things between calls?", "a": "The model itself remembers nothing. My code re-sends what it needs each call: recent messages, a summary of older ones, and facts fetched from a long-term store."},
+    {"q": "Interview: what is context rot, and why not just use a huge context window?", "a": "Context rot means the model recalls details less well as the window fills. Huge contexts also cost more on every call, so sending less, well-chosen text is often better."},
+    {"q": "Interview: what would you never store in an agent's memory?", "a": "Secrets like passwords, OTPs and full card or ID numbers, plus small talk and unconfirmed guesses. Users should also be able to see and delete what is stored."},
+    {"q": "Interview: short-term versus long-term memory for agents?", "a": "Short-term memory is what is in the context window for this conversation. Long-term memory is stored outside, like files or a vector store, and lasts across sessions."}
+  ]
+}

@@ -1,0 +1,152 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A model remembers nothing between calls. An agent's <b>memory</b> is whatever your code chooses to send back each time: recent messages, a summary of older ones, and facts fetched from a long-term store.</p>
+  <div class="desi"><b>Hinglish mein</b> Model ko pichhli baat yaad nahi rehti. Jo aap har call mein wapas bhejte ho, wahi uski memory hai. Isliye kya bhejna hai, kya chhota karna hai aur kya bhool jaana hai, yeh aapka code decide karta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a kirana shop owner.</p>
+  <ul>
+    <li>Today's customers are in his head: <b>short-term memory</b>.</li>
+    <li>Last month's sales are one line in his notebook: "March: Rs 1.2 lakh, sugar ran out twice". That is a <b>summary</b>.</li>
+    <li>The udhaar (credit) book, searched by customer name, is <b>long-term memory</b>.</li>
+  </ul>
+  <p>He does not remember every sale. He keeps what helps and lets the rest go.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>A chat keeps a <b>budget</b> of 400 tokens for its history. Each turn (one question plus one answer) is about 120 tokens. A summary of old turns is about 60 tokens.</p>
+  <p>The rule: when the history passes 400, fold everything except the last 2 turns into the summary.</p>
+  <table class="mini">
+    <tr><th>Turn</th><th>Without a summary</th><th>With a summary</th><th>What happened</th></tr>
+    <tr><td>1</td><td>120</td><td>120</td><td></td></tr>
+    <tr><td>2</td><td>240</td><td>240</td><td></td></tr>
+    <tr><td>3</td><td>360</td><td>360</td><td></td></tr>
+    <tr><td>4</td><td>480</td><td>300</td><td>480 &gt; 400: turns 1-2 become a 60-token summary; 60 + 120 + 120 = 300</td></tr>
+    <tr><td>5</td><td>600</td><td>300</td><td>420 &gt; 400: fold again; 60 + 240 = 300</td></tr>
+    <tr><td>6 to 8</td><td>720, 840, 960</td><td>300 each</td><td>the same fold every turn</td></tr>
+  </table>
+  <p>Over 8 turns the history re-sent adds up to:</p>
+  <div class="formula">without: 120 + 240 + 360 + 480 + 600 + 720 + 840 + 960 = 4,320 tokens
+with:    120 + 240 + 360 + 300 × 5                      = 2,220 tokens</div>
+  <p>That is about half. Each fold is one extra small model call, so the real saving is a little less. Lab 26 prints this same table.</p>
+  <div class="desi"><b>Hinglish mein</b> Purani baatein ek chhote summary mein band kar do, aur sirf last 2 turns poore rakho. History 960 tak badhne ke bajaye 300 pe ruk jaati hai. Bas summary banane ki ek chhoti call extra lagti hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build a maths tutor bot that runs on a local model. Students chat for an hour.</p>
+  <ol class="steps">
+    <li>60 turns × 150 tokens = 9,000 tokens of history. Ollama's default context window is 4,096 tokens.</li>
+    <li>Near the end, the bot forgets that the student is in class 10, CBSE, and weak in trigonometry.</li>
+    <li>Fix 1: keep the last 6 turns word for word, and fold older ones into a summary.</li>
+    <li>Fix 2: save stable facts (class, board, weak topics) in a small profile store, and add them to every call.</li>
+    <li>Now each call stays under about 2,000 tokens, and the key facts never drop out.</li>
+  </ol>
+  <p><b>The lesson.</b> Summaries keep the flow; a long-term store keeps the facts that must survive.</p>
+</section>
+
+<section class="part">
+  <h3>Short-term memory: the context window</h3>
+  <p>The <b>context window</b> is the most text a model can read in one call. Everything in it is short-term memory: the system prompt, tools, messages and tool results.</p>
+  <ul>
+    <li>It is limited. Claude models here take 1 million tokens; a local Ollama model, 4,096 by default.</li>
+    <li>It is paid for again on every call, as you saw in <a href="#lesson-agents">Agents and Workflows</a>.</li>
+    <li>Long contexts can also get worse. Anthropic's context-engineering guide calls this <b>context rot</b>: recall gets weaker as the window fills.</li>
+  </ul>
+  <p>So even with a huge window, sending less is often better.</p>
+</section>
+
+<section class="part">
+  <h3>Three ways to keep more than fits</h3>
+  <ol class="steps">
+    <li><b>Summaries (compaction).</b> Replace old turns with a short summary, as in Lab 26. The Claude API and the Claude Agent SDK can do this automatically and call it <b>compaction</b>.</li>
+    <li><b>Notes or files.</b> The agent writes facts and progress to files and reads them later. Claude's <b>memory tool</b> works this way: your code stores the files.</li>
+    <li><b>A long-term store with search.</b> Save each fact as an embedding in a vector store. On each turn, fetch the few facts most similar to the question. This is <a href="#lesson-rag">RAG</a> over the agent's own past.</li>
+  </ol>
+  <p>Many agents use all three: recent turns word for word, a summary of the rest, and a few retrieved facts.</p>
+  <div class="desi"><b>Hinglish mein</b> Teen tareeke hain: purani baaton ka summary, ek notes file, aur vector store jahan se zaroori facts search karke laaye jaate hain. Achhe agents teeno ko milaake use karte hain.</div>
+</section>
+
+<section class="part">
+  <h3>What to store, and what to forget</h3>
+  <table class="mini">
+    <tr><th>Store</th><th>Do not store</th></tr>
+    <tr><td>Stable facts: name, class, city, plan</td><td>Secrets: passwords, OTPs, full card or ID numbers</td></tr>
+    <tr><td>Preferences: "reply in Hindi", "no calls after 9 pm"</td><td>Small talk: "ok", "thanks"</td></tr>
+    <tr><td>Decisions: "fest fee fixed at Rs 200"</td><td>Guesses the model made that nobody confirmed</td></tr>
+  </table>
+  <ul>
+    <li><b>Update, do not pile up.</b> If the fee changes to Rs 250, replace the old fact, or retrieval may return both.</li>
+    <li><b>Expire old memories.</b> Delete facts that nobody used for a long time.</li>
+    <li><b>Let users see and delete</b> what is stored about them.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: a smaller budget.</b> Budget 300, turns of 100 tokens, summary 50, keep the last 2 turns.</p>
+  <div class="formula">turn 1: 100    turn 2: 200    turn 3: 300 (not over)
+turn 4: 400 &gt; 300  -&gt; fold turns 1-2:  50 + 100 + 100 = 250
+turn 5: 350 &gt; 300  -&gt; fold again:       50 + 200       = 250</div>
+  <p>Answer: from turn 4 on, the history stays at <b>250 tokens</b>.</p>
+  <p><b>Example 2: which memories to fetch.</b> The paper "Generative Agents" scores each memory by recency + importance + relevance. Suppose each part is a number from 0 to 1. The question is "When is the fest?"</p>
+  <table class="mini">
+    <tr><th>Memory</th><th>Recency</th><th>Importance</th><th>Relevance</th><th>Score</th></tr>
+    <tr><td>Fest is on 14 Feb</td><td>0.9</td><td>0.8</td><td>0.9</td><td>2.6</td></tr>
+    <tr><td>Entry fee is Rs 200</td><td>0.7</td><td>0.7</td><td>0.6</td><td>2.0</td></tr>
+    <tr><td>Asha likes cutting chai</td><td>0.5</td><td>0.2</td><td>0.1</td><td>0.8</td></tr>
+  </table>
+  <p>Answer: fetch the top 2, the date (2.6) and the fee (2.0). The chai fact stays out.</p>
+  <p><b>Example 3 (interview style): "The bot forgot the user's name after an hour."</b></p>
+  <ol class="steps">
+    <li>Check whether old turns were cut off by the context limit.</li>
+    <li>Summarise old turns instead of dropping them.</li>
+    <li>Keep must-not-lose facts in a profile added to every call.</li>
+  </ol>
+  <p>Answer: <b>summary plus a pinned profile</b>, not just a bigger window.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 26 first prints the table above. Then it runs a 5-turn chat about a college fest with a 150-token budget.</p>
+  <p>Past the budget, it folds old turns into a summary. The last question checks if the fee and date survived.</p>
+  <div data-lab="26_memory_summary"></div>
+  <p>Real projects count tokens with the API instead of characters ÷ 4. They often use built-in compaction, the memory tool, or a vector database (see <a href="#lesson-vector-search">Vector Databases</a>).</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Support chats.</b> Summaries keep long chats cheap; a profile keeps account details.</li>
+    <li><b>Coding agents.</b> Progress notes in files let work continue across sessions.</li>
+    <li><b>Personal assistants.</b> A long-term store of preferences, with an option to delete.</li>
+    <li><b>Long agent runs.</b> Compaction stops the context from filling up.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Sending everything forever.</b> Cost and errors grow with every turn.</li>
+    <li><b>Dropping old turns silently.</b> Summarise them instead.</li>
+    <li><b>Summaries that lose numbers.</b> Ask the summary to keep names, numbers, dates and decisions.</li>
+    <li><b>Storing secrets.</b> Never keep passwords, OTPs or full ID numbers.</li>
+    <li><b>Never forgetting.</b> Update changed facts and expire stale ones.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Recent in full, old in summary, facts in the store, secrets nowhere."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> (Anthropic) - context rot, and under "Context engineering for long-horizon tasks": compaction, structured note-taking and sub-agents.</li>
+    <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a> (Claude docs) - how Claude reads and writes memory files that your code stores, plus security advice.</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction">Compaction</a> (Claude docs) - server-side summaries when a conversation nears the context limit.</li>
+    <li><a href="https://docs.langchain.com/oss/python/concepts/memory">Memory overview</a> (LangChain docs) - short-term versus long-term memory, with a "short vs long" figure, and semantic, episodic and procedural memory.</li>
+    <li><a href="https://arxiv.org/abs/2304.03442">Generative Agents: Interactive Simulacra of Human Behavior</a> (Park and others, 2023) - Section 4.1, "Memory and Retrieval": scoring memories by recency, importance and relevance.</li>
+    <li><a href="https://arxiv.org/abs/2310.08560">MemGPT: Towards LLMs as Operating Systems</a> (Packer and others, 2023) - Section 2: moving information between a small main context and outside storage, like an operating system's memory.</li>
+  </ul>
+</section>

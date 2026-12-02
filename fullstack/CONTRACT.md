@@ -45,7 +45,7 @@ meta.json (valid JSON, no comments):
   "quiz": [{"q": "Question?", "a": "Short answer; <b> and <code> allowed."}]
 }
 ```
-3 to 6 quiz items; mostly small "what does this print / which rows / why" questions.
+8 to 10 items, about half interview-style; the rest small "what does this print / which rows / why" questions.
 
 ## 3. lesson.html
 

@@ -1,0 +1,165 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A <b>multi-agent system</b> splits one job between several model calls with different roles: an <b>orchestrator</b> plans and hands out parts, <b>workers</b> do them, and the results are merged.</p>
+  <div class="desi"><b>Hinglish mein</b> Ek bada kaam ek hi agent se karwane ke bajaye, ek manager agent kaam baant-ta hai aur do-teen worker agents apna apna hissa karte hain. Phir manager sab jod deta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a family wedding. One cousin is the <b>planner</b>. She does not cook or decorate herself.</p>
+  <p>She gives the caterer a clear note: 300 guests, veg only, lunch at 1 pm. She gives the decorator a different note. Both work at the same time.</p>
+  <p>Everyone checks one shared notebook for the date and guest count. At the end, the planner checks that food and decoration fit together.</p>
+  <svg viewBox="0 0 640 220" width="100%" role="img" aria-label="An orchestrator sends a brief to two workers, who work in parallel. Both read the shared board of facts. A merge step joins their drafts into one answer.">
+    <rect class="d-hl" x="20" y="80" width="150" height="56" rx="8"/>
+    <text class="d-text" x="95" y="104" text-anchor="middle">Orchestrator</text>
+    <text class="d-muted" x="95" y="122" text-anchor="middle">writes two briefs</text>
+    <rect class="d-box" x="245" y="20" width="150" height="56" rx="8"/>
+    <text class="d-text" x="320" y="44" text-anchor="middle">Worker 1</text>
+    <text class="d-muted" x="320" y="62" text-anchor="middle">schedule part</text>
+    <rect class="d-box" x="245" y="140" width="150" height="56" rx="8"/>
+    <text class="d-text" x="320" y="164" text-anchor="middle">Worker 2</text>
+    <text class="d-muted" x="320" y="182" text-anchor="middle">rules part</text>
+    <rect class="d-ok" x="470" y="80" width="150" height="56" rx="8"/>
+    <text class="d-text" x="545" y="104" text-anchor="middle">Merge</text>
+    <text class="d-muted" x="545" y="122" text-anchor="middle">one final notice</text>
+    <line class="d-arrow" x1="171" y1="100" x2="243" y2="52"/>
+    <line class="d-arrow" x1="171" y1="116" x2="243" y2="164"/>
+    <line class="d-arrow" x1="396" y1="52" x2="468" y2="100"/>
+    <line class="d-arrow" x1="396" y1="164" x2="468" y2="116"/>
+    <text class="d-muted" x="320" y="112" text-anchor="middle">shared board of facts</text>
+  </svg>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>The job: write a WhatsApp notice for a college tech fest. It needs the day's <b>schedule</b> and the <b>registration rules</b>. The facts (times, fee ₹100, last date) sit on a shared board.</p>
+  <p>The multi-agent run makes four calls. Example sizes and times:</p>
+  <table class="mini">
+    <tr><th>Call</th><th>Role</th><th>Input</th><th>Output</th><th>Time</th></tr>
+    <tr><td>1</td><td>Orchestrator: write two briefs</td><td>300</td><td>60</td><td>2 s</td></tr>
+    <tr><td>2</td><td>Worker 1: schedule part</td><td>350</td><td>120</td><td>3 s</td></tr>
+    <tr><td>3</td><td>Worker 2: rules part</td><td>350</td><td>120</td><td>3 s</td></tr>
+    <tr><td>4</td><td>Merge the two drafts</td><td>500</td><td>150</td><td>3 s</td></tr>
+    <tr><td></td><td><b>Total</b></td><td><b>1,500</b></td><td><b>450</b></td><td></td></tr>
+  </table>
+  <div class="formula">multi-agent on claude-opus-5-5 ($4 in, $20 out per million):
+  1,500 × 4 ÷ 1,000,000 = $0.0060
+    450 × 20 ÷ 1,000,000 = $0.0090
+  total                  = $0.0150
+
+one single call: 400 in, 200 out
+  400 × 4 ÷ 1,000,000 + 200 × 20 ÷ 1,000,000 = $0.0016 + $0.0040 = $0.0056
+
+ratio: 0.0150 ÷ 0.0056 ≈ 2.7 times</div>
+  <p><b>Time.</b> Workers 1 and 2 run at the same time, so you wait only for the slower one.</p>
+  <div class="formula">parallel:        2 + max(3, 3) + 3 = 8 s
+one after other: 2 + 3 + 3 + 3     = 11 s
+single call:                         4 s</div>
+  <p>For a short notice, the single call is cheaper and faster. The split only pays when the parts are big and truly independent.</p>
+  <div class="desi"><b>Hinglish mein</b> Chaar agents matlab chaar bills. Yahan multi-agent run ek single call se lagbhag 2.7 guna mehenga hai. Parallel workers time bachaate hain, par chhote kaam ke liye ek call hi kaafi hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build a research assistant for a college placement cell. A student asks: "Compare the hiring process of 5 IT companies."</p>
+  <ol class="steps">
+    <li>One agent reads about 8,000 tokens of pages per company. By company 5 its context holds 40,000 tokens, and it mixes up details.</li>
+    <li>You switch to an orchestrator with 5 workers, one per company, running in parallel.</li>
+    <li>First run: briefs say only "research company X". Two workers both research the same aptitude test site.</li>
+    <li>Fix: each brief names the goal, the output format (a 100-word summary with sources) and what to skip.</li>
+    <li>Each worker now returns 100 words. The merge call reads 5 × 100 = 500 words, not 40,000 tokens.</li>
+  </ol>
+  <p><b>The lesson.</b> Several agents help with wide, independent research. Clear briefs decide whether they help or repeat each other.</p>
+</section>
+
+<section class="part">
+  <h3>Three ways agents work together</h3>
+  <table class="mini">
+    <tr><th>Pattern</th><th>How it works</th><th>Example</th></tr>
+    <tr><td>Orchestrator and workers</td><td>The orchestrator calls workers like tools and gets each result back. It stays in charge.</td><td>The fest notice; the 5-company research</td></tr>
+    <tr><td>Handoff</td><td>One agent passes the conversation to another, which then talks to the user itself.</td><td>A help-desk agent hands a refund question to the refund agent</td></tr>
+    <tr><td>Shared state</td><td>Agents read and write one common store: a board, a file or a database table.</td><td>Workers read the fest facts; each writes its draft in its own slot</td></tr>
+  </table>
+  <p><b>Handoffs in a real SDK.</b> The OpenAI Agents SDK shows a handoff to the model as a tool. A handoff to "Refund Agent" appears as a tool named <code>transfer_to_refund_agent</code>.</p>
+  <p><b>What travels in a handoff.</b> Send what the next agent needs: the goal, the facts and the expected output. Too little and it guesses; too much and it gets slow, costly and confused.</p>
+  <p><b>Shared state rules.</b> Give each agent its own slot to write in. Check what it wrote before others use it, as the lab checks the orchestrator's plan.</p>
+</section>
+
+<section class="part">
+  <h3>When several agents help, and when they hurt</h3>
+  <ul class="clues">
+    <li><span class="clue">Many independent parts (5 companies, 20 files to read)</span><span class="tech">workers in parallel can help</span></li>
+    <li><span class="clue">Each part needs its own tools or instructions</span><span class="tech">separate workers keep prompts short</span></li>
+    <li><span class="clue">Parts depend on each other's decisions (one story, one code change)</span><span class="tech">one agent</span></li>
+    <li><span class="clue">A small job, or the answer is worth little</span><span class="tech">one call</span></li>
+  </ul>
+  <p>Anthropic reports that in its data, multi-agent systems used about 15 times more tokens than chat. Its research system pays off for broad research, and it names most coding tasks as a poorer fit.</p>
+  <p>Cognition's post "Don't Build Multi-Agents" argues the other side: agents that do not share full context make choices that clash.</p>
+  <p>A study of failed multi-agent runs (the MAST paper) groups failures into three kinds: poor system design, agents misaligned with each other, and weak checking of the result.</p>
+  <div class="desi"><b>Hinglish mein</b> Kaam ke hisse sach mein alag ho, jaise paanch companies ki research, tab multi-agent kaam aata hai. Hisse ek doosre pe depend karte ho, toh ek hi agent behtar hai.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: one agent or several?</b></p>
+  <table class="mini">
+    <tr><th>Job</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Summarise 30 student feedback forms by department</td><td>Workers in parallel</td><td>Each department is independent</td></tr>
+    <tr><td>Write one cover letter</td><td>One call</td><td>Small, one voice</td></tr>
+    <tr><td>Fix a bug that touches 3 linked files</td><td>One agent</td><td>Each change depends on the others</td></tr>
+    <tr><td>Help desk with fees, exams and hostel experts</td><td>Handoffs</td><td>Each expert then talks to the student</td></tr>
+  </table>
+  <p><b>Example 2: three workers.</b> Orchestrator 2 s and $0.003. Three workers take 4 s, 6 s and 5 s, each $0.004. Merge 3 s and $0.005.</p>
+  <div class="formula">time, parallel:   2 + max(4, 6, 5) + 3 = 11 s
+time, one by one: 2 + 4 + 6 + 5 + 3   = 20 s
+cost:             0.003 + 3 × 0.004 + 0.005 = $0.020</div>
+  <p>Answer: parallel saves 9 seconds; the cost is the same either way.</p>
+  <p><b>Example 3 (interview style): orchestrator or handoff?</b> A banking app has a triage agent and a loan agent. The loan agent must ask the customer follow-up questions.</p>
+  <ol class="steps">
+    <li>The loan agent needs to talk to the customer directly.</li>
+    <li>So the triage agent hands off control, instead of waiting for a result.</li>
+    <li>The handoff carries the customer's question and account type, not the whole chat.</li>
+  </ol>
+  <p>Answer: a <b>handoff</b>.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab runs an orchestrator, two workers in parallel threads and a merge call, all sharing one board. Then it runs the same job as one call and compares tokens.</p>
+  <div data-lab="27_multi_agent"></div>
+  <p>Frameworks such as the OpenAI Agents SDK (handoffs) and LangChain (subagents, handoffs, routers) give these patterns ready-made, but the idea is the same few calls.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Research tools.</b> Workers search different sources in parallel; a lead agent writes the report.</li>
+    <li><b>Help desks.</b> A triage agent hands off to expert agents.</li>
+    <li><b>Review steps.</b> A second agent checks the first one's work, like the evaluator in <a href="#lesson-agents">Agents and Workflows</a>.</li>
+    <li><b>Testing.</b> Score the whole system, not each agent; see <a href="#lesson-evals">Evals</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Many agents for a small job.</b> Each one adds calls, cost and a chance to fail.</li>
+    <li><b>Vague briefs.</b> Workers repeat each other or leave gaps.</li>
+    <li><b>Trusting the plan.</b> Check the orchestrator's output before using it.</li>
+    <li><b>No final check.</b> Someone must verify the merged result.</li>
+    <li><b>One shared slot.</b> Agents overwrite each other's work.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Split only what is truly separate; brief clearly; check the join."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/research/multi-agent-research-system">How we built our multi-agent research system</a> (Anthropic) - see the architecture diagram of the lead agent and subagents, and the section "Teach the orchestrator how to delegate".</li>
+    <li><a href="https://www.anthropic.com/research/building-effective-agents">Building effective agents</a> (Anthropic) - see the diagram in "Workflow: Orchestrator-workers".</li>
+    <li><a href="https://openai.github.io/openai-agents-python/handoffs/">Handoffs</a> (OpenAI Agents SDK docs) - how a handoff becomes a <code>transfer_to_...</code> tool, and input filters.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent">Multi-agent</a> (LangChain docs) - the patterns side by side, with advice on when one agent is enough.</li>
+    <li><a href="https://cognition.com/blog/dont-build-multi-agents">Don't Build Multi-Agents</a> (Cognition blog) - the case against, built on two principles: share context, and actions carry implicit decisions.</li>
+    <li><a href="https://arxiv.org/abs/2503.13657">Why Do Multi-Agent LLM Systems Fail?</a> (Cemri et al., paper) - read section 4, "The Multi-Agent System Failure Taxonomy": 14 failure modes in 3 groups.</li>
+  </ul>
+</section>

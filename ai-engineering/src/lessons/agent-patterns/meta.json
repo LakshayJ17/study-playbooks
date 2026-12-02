@@ -1,0 +1,24 @@
+{
+  "id": "agent-patterns",
+  "title": "Agent Design Patterns",
+  "part": "agents",
+  "order": 201,
+  "minutes": 35,
+  "short": "The five workflow shapes (chaining, routing, parallelisation, orchestrator-workers, evaluator-optimiser) and the think, act, observe loop of a real agent.",
+  "labs": ["23_router_and_chain"],
+  "revise": {
+    "idea": "In a workflow your code fixes the path of model calls; in an agent the model picks each next step in a think, act, observe (ReAct) loop. Start with the simplest pattern that works.",
+    "remember": "Routing 1,000 tickets: all on Opus $5.60 a day; Haiku router + 700 easy on Haiku + 300 hard on Opus = $1.8255, about 3.07 times cheaper."
+  },
+  "quiz": [
+    {"q": "One ticket uses 400 input and 200 output tokens. What does it cost on claude-opus-5-5 ($4 in, $20 out per million)?", "a": "400 × 4 ÷ 1,000,000 + 200 × 20 ÷ 1,000,000 = $0.0016 + $0.0040 = <b>$0.0056</b>."},
+    {"q": "A router on Haiku costs $0.0475 for 1,000 tickets. 700 easy tickets cost $0.098 on Haiku and 300 hard ones $1.68 on Opus. Total, and how much cheaper than $5.60?", "a": "$0.0475 + $0.098 + $1.68 = <b>$1.8255</b>. $5.60 ÷ $1.8255 ≈ <b>3.07 times</b> cheaper."},
+    {"q": "Parallel voting runs a $0.0032 call three times. What is the cost, and why does the waiting time not triple?", "a": "<b>$0.0096</b>. The three calls run at the same time, so you wait about as long as for one."},
+    {"q": "The router replies \"Probably exams, maybe fees\". What should your code do?", "a": "Two known labels appear, so the reply is not one clear label. Send the ticket to a safe <b>general</b> queue instead of guessing."},
+    {"q": "Why put a gate between the two calls of a chain?", "a": "A cheap check in code catches a bad first output early. You then skip the second call instead of paying for a reply built on a bad outline."},
+    {"q": "Interview: what is the difference between a workflow and an agent?", "a": "In a workflow, my code decides the order of model calls in a fixed path. In an agent, the model decides the next step each time, by calling tools in a loop until it is done."},
+    {"q": "Interview: explain the ReAct pattern.", "a": "The model thinks (writes a short reason), acts (calls a tool), then observes (reads the tool result). It repeats this until it can answer. It comes from the 2022 ReAct paper by Yao and others."},
+    {"q": "Interview: how would you stop an evaluator-optimiser loop from running forever?", "a": "Give the grader clear pass rules, and cap the number of rounds in code, say 3. After the cap, keep the best draft or send it to a person."},
+    {"q": "Interview: when would you choose orchestrator-workers over a simple chain?", "a": "When the parts of the job are only known at run time, for example how many files need changing. A chain needs the stages fixed in advance."}
+  ]
+}

@@ -34,6 +34,22 @@
     {
       "q": "Ops wants cities with more than 500 cancelled orders yesterday. Which clause keeps only cancelled rows, and which keeps cities over 500?",
       "a": "<code>WHERE status = 'cancelled'</code> filters rows before grouping. <code>HAVING COUNT(*) &gt; 500</code> filters the city groups after <code>GROUP BY city</code>."
+    },
+    {
+      "q": "How do you find the second highest salary?",
+      "a": "Rank with <code>DENSE_RANK() OVER (ORDER BY salary DESC)</code> in a CTE and keep rank 2, so ties are handled. Another way: <code>SELECT MAX(salary) FROM employees WHERE salary &lt; (SELECT MAX(salary) FROM employees)</code>."
+    },
+    {
+      "q": "How do you find duplicate emails in a table?",
+      "a": "<code>SELECT email, COUNT(*) FROM customers GROUP BY email HAVING COUNT(*) &gt; 1</code>. Group the rows by email and keep only groups with more than one row."
+    },
+    {
+      "q": "How do you get the top 3 earners in each department?",
+      "a": "<code>ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) AS rn</code> in a CTE, then <code>WHERE rn &lt;= 3</code> outside it. Use <code>DENSE_RANK</code> instead if ties should all count."
+    },
+    {
+      "q": "What is the difference between a window function and GROUP BY?",
+      "a": "GROUP BY folds each group into one row. A window function keeps every row and adds a value worked out over its group, like a rank or a running total."
     }
   ]
 }

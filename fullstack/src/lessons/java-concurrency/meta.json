@@ -36,6 +36,22 @@
     {
       "q": "A promo runs <code>if (used &lt; 1000) { used++; applyDiscount(); }</code> on a shared int from 200 threads. Why do more than 1,000 people get the discount, and what is the fix?",
       "a": "Check-then-act is a race: many threads read 999 together and all pass the check. Make it one atomic step, <code>if (used.incrementAndGet() &lt;= 1000)</code> with an <code>AtomicInteger</code>; across several servers, use Redis <code>INCR</code> or a database row."
+    },
+    {
+      "q": "What is the difference between <code>synchronized</code> and <code>volatile</code>?",
+      "a": "<code>synchronized</code> gives one-thread-at-a-time <b>and</b> visibility. <code>volatile</code> gives visibility only, so it suits a stop flag read by many threads but not <code>count++</code>."
+    },
+    {
+      "q": "How does <code>AtomicInteger</code> add one without a lock?",
+      "a": "Compare-and-set: read the value, work out the new one, and write it only if the value is still what was read; otherwise read again and retry. The CPU does that check-and-write as one step."
+    },
+    {
+      "q": "How would you size a thread pool?",
+      "a": "For CPU-heavy work, about the number of cores. For work that mostly waits on I/O, more threads, roughly cores times (1 + wait time / compute time). Then measure under load."
+    },
+    {
+      "q": "Why is ConcurrentHashMap better than a synchronised HashMap?",
+      "a": "It does not lock the whole map on every call, so threads can work on different keys at once. It also has atomic helpers such as <code>computeIfAbsent</code> and <code>merge</code>."
     }
   ]
 }

@@ -1,0 +1,149 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An <b>agent framework</b> is a library that runs the agent loop for you, with tools, limits, memory and logs built in. Learn the plain loop first, then pick a framework for what it saves you.</p>
+  <div class="desi"><b>Hinglish mein</b> Framework woh library hai jo agent ka loop, tools aur logs aapke liye chalati hai. Pehle bina framework ke loop khud likho, tab samajh aayega ki framework asal mein kya bacha raha hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>You can cook dal from scratch, or use a pressure cooker.</p>
+  <p>The cooker does the timing and the safety valve for you. But if you never learnt how dal cooks, you cannot fix it when it burns.</p>
+  <p>A framework is the cooker. The plain loop is cooking from scratch.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Lab 25 runs one small trip-planning agent with no framework. On the test server it makes 3 tool calls, then answers.</p>
+  <p>Count the messages in its <b>session</b> (the list of messages the loop keeps):</p>
+  <div class="formula">start:              1 message   (the task)
+each tool step:    +2 messages  (the model's tool call, your tool result)
+final answer:      +1 message
+
+total = 1 + 3 × 2 + 1 = 8 messages, in 4 model calls</div>
+  <p>Your code had to do five jobs to get there:</p>
+  <table class="mini">
+    <tr><th>Job</th><th>In the plain loop</th><th>A framework calls it</th></tr>
+    <tr><td>Turn functions into tool schemas</td><td>a <code>@tool</code> decorator using <code>inspect</code></td><td>function tools, decorators</td></tr>
+    <tr><td>Run the loop with a limit</td><td><code>for step in range(5)</code></td><td>max turns, budgets</td></tr>
+    <tr><td>Block risky tools</td><td><code>before_tool()</code></td><td>hooks, guardrails, permissions</td></tr>
+    <tr><td>Keep the messages</td><td>a <code>session</code> list</td><td>sessions, memory</td></tr>
+    <tr><td>Record what happened</td><td>a <code>trace</code> list</td><td>tracing, observability</td></tr>
+  </table>
+  <p>In the Claude Agent SDK, this run is <b>4 turns</b>: 3 with tool calls plus 1 final answer. So <code>max_turns=3</code> would stop it before the answer.</p>
+  <div class="desi"><b>Hinglish mein</b> Har tool step session mein 2 messages jodta hai. 3 tool calls ke baad answer aaya, to 1 + 6 + 1 = 8 messages. Framework yeh hisaab kitaab khud rakhta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose your team at an ed-tech startup must build a doubt-solving agent in two weeks. A senior asks, "Which framework?"</p>
+  <ol class="steps">
+    <li>First you write the plain loop (about 100 lines, like Lab 25). It works with 3 tools.</li>
+    <li>Then product asks for resumable chats, a human approval step and a dashboard of every step.</li>
+    <li>Writing those by hand would take days. A framework gives sessions, hooks and tracing.</li>
+    <li>You pick the one that matches your model provider and language, and keep the plain loop as a test.</li>
+  </ol>
+  <p><b>The lesson.</b> Start plain; adopt a framework when you need what it gives, not before.</p>
+</section>
+
+<section class="part">
+  <h3>The main frameworks, side by side</h3>
+  <p>Each row is based on the framework's own documentation (checked in late 2026). Names and features change, so read the current docs before you choose.</p>
+  <table class="mini">
+    <tr><th>Framework</th><th>How it models an agent</th><th>Good at</th></tr>
+    <tr><td><b>No framework</b> (a plain loop)</td><td>Your own <code>while</code> loop over the Messages API</td><td>Learning, small agents, full control; nothing hidden</td></tr>
+    <tr><td><b>Claude Agent SDK</b> (Python, TypeScript)</td><td>The same agent loop that powers Claude Code, as a library</td><td>Agents that read and edit files, run commands and search the web; hooks, subagents, MCP, permissions, sessions</td></tr>
+    <tr><td><b>OpenAI Agents SDK</b> (Python, TypeScript)</td><td>Agents with instructions and tools, which can hand off to other agents</td><td>A small set of parts: agents, handoffs, guardrails, plus sessions and tracing</td></tr>
+    <tr><td><b>LangGraph</b> (Python, JavaScript)</td><td>A graph: shared state, nodes (steps) and edges (what runs next)</td><td>Long-running, stateful flows; pausing for a human; resuming after a crash</td></tr>
+    <tr><td><b>CrewAI</b> (Python)</td><td>Agents with a role, goal and backstory, working as a crew on tasks; flows for control</td><td>Team-style multi-agent setups, run in sequence or with a manager</td></tr>
+    <tr><td><b>Microsoft Agent Framework</b> (.NET, Python; Go in preview)</td><td>Agents plus graph-based workflows</td><td>Enterprise apps: state, middleware, telemetry; the successor to AutoGen and Semantic Kernel</td></tr>
+  </table>
+  <p><b>AutoGen</b>, Microsoft's earlier multi-agent library, is now in maintenance mode. Its README points new projects to Microsoft Agent Framework.</p>
+</section>
+
+<section class="part">
+  <h3>How to choose</h3>
+  <ul class="clues">
+    <li><span class="clue">Learning, or a small agent with 2 to 5 tools</span><span class="tech">no framework</span></li>
+    <li><span class="clue">An agent that works on files, code or a terminal, on Claude</span><span class="tech">Claude Agent SDK</span></li>
+    <li><span class="clue">Several specialist agents handing work to each other</span><span class="tech">OpenAI Agents SDK or CrewAI</span></li>
+    <li><span class="clue">Explicit control of every step, pauses and resumes</span><span class="tech">LangGraph or Microsoft Agent Framework workflows</span></li>
+    <li><span class="clue">A .NET company already on Azure</span><span class="tech">Microsoft Agent Framework</span></li>
+  </ul>
+  <p>Anthropic's "Building effective agents" advises starting with the model API directly. If you use a framework, make sure you understand the code underneath.</p>
+  <div class="desi"><b>Hinglish mein</b> Framework chunne se pehle socho: kaunsa model, kaunsi language, aur kya chahiye, jaise resume, approval ya dashboard. Chhote kaam ke liye plain loop hi kaafi hai.</div>
+</section>
+
+<section class="part">
+  <h3>The cost of a framework</h3>
+  <ul>
+    <li><b>Hidden prompts.</b> Extra layers can hide the exact prompt and reply, which makes bugs harder to find.</li>
+    <li><b>Lock-in.</b> Each framework has its own words and classes. Moving later means rewriting.</li>
+    <li><b>Fast change.</b> These libraries change often. Pin versions and read the changelog.</li>
+  </ul>
+  <p>Many frameworks can use MCP servers as tools, which keeps your tools portable. See <a href="#lesson-mcp">MCP</a>.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: count the session.</b> An agent makes 5 tool calls, one per step, then answers.</p>
+  <div class="formula">messages = 1 + 5 × 2 + 1 = 12
+turns    = 5 tool turns + 1 final = 6</div>
+  <p>Answer: <b>12 messages, 6 turns</b>. A turn limit of 5 would stop it without an answer.</p>
+  <p><b>Example 2: pick a tool for the job.</b></p>
+  <table class="mini">
+    <tr><th>Job</th><th>A sensible choice</th></tr>
+    <tr><td>A bot that answers from 3 internal APIs</td><td>Plain loop</td></tr>
+    <tr><td>A coding helper that edits files and runs tests</td><td>Claude Agent SDK</td></tr>
+    <tr><td>Loan approval that must pause for a manager and resume next day</td><td>LangGraph</td></tr>
+    <tr><td>A research "crew": a searcher, a writer and an editor</td><td>CrewAI</td></tr>
+  </table>
+  <p><b>Example 3 (interview style): "Why not always use a framework?"</b></p>
+  <ol class="steps">
+    <li>For a small agent, the loop is about 100 lines; a framework adds layers and lock-in.</li>
+    <li>Debugging is easier when you see every prompt.</li>
+    <li>Use one when you need sessions, durable resume, approvals or tracing.</li>
+  </ol>
+  <p>Answer: <b>it depends on what you need</b>; knowing the plain loop lets you judge.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 25 is one agent with no framework: a tool registry built from functions, a step budget, a hook that blocks a paid tool, a session and a trace. It ends by naming the framework feature for each part.</p>
+  <div data-lab="25_plain_agent_loop"></div>
+  <p>To try a framework after this, follow its quickstart from the links below. Each is free to install; the model calls cost money unless you point them at a local model.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Prototypes.</b> A plain loop or a light SDK to test an idea in a day.</li>
+    <li><b>Coding and ops agents.</b> SDKs with file and shell tools and permission rules.</li>
+    <li><b>Business processes.</b> Graph workflows that pause for approval and resume.</li>
+    <li><b>Interviews.</b> "Which framework and why" is a common question.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Framework first.</b> Learn the loop, or you cannot debug the framework.</li>
+    <li><b>No turn or cost limit.</b> Some defaults have none, such as the Claude Agent SDK's <code>max_turns</code>. Set one.</li>
+    <li><b>Old tutorials.</b> APIs change fast; check the current docs and pin versions.</li>
+    <li><b>Choosing by popularity.</b> Choose by your model, language and needs.</li>
+    <li><b>Tools tied to one framework.</b> Prefer MCP servers or plain functions.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Cook from scratch once; then buy the cooker you actually need."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> (Anthropic) - read the section "When and how to use frameworks".</li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK overview</a> (Claude Code docs) - what the Claude Agent SDK includes, and how it compares with the CLI, the Client SDK and Managed Agents.</li>
+    <li><a href="https://openai.github.io/openai-agents-python/">OpenAI Agents SDK</a> (OpenAI) - its primitives: agents, handoffs and guardrails, plus sessions and tracing.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a> (LangChain docs) - the graph model and its runtime features: durable execution, human-in-the-loop, memory.</li>
+    <li><a href="https://docs.crewai.com/">CrewAI documentation</a> (CrewAI) - agents, crews, tasks and flows.</li>
+    <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/">Microsoft Agent Framework overview</a> (Microsoft Learn) - agents, workflows, and why it succeeds AutoGen and Semantic Kernel.</li>
+    <li><a href="https://azure.microsoft.com/en-us/blog/agent-factory-the-new-era-of-agentic-ai-common-use-cases-and-design-patterns/">Agent Factory blog series</a> (Microsoft Azure blog) - part 1 on agent patterns; it links the later parts on tools, observability, MCP and security.</li>
+  </ul>
+</section>

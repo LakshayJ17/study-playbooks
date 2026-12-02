@@ -1,0 +1,165 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Most "AI agents" in real products are a few model calls joined by your code in a known shape. Learn the five shapes, and the <b>think, act, observe</b> loop that real agents add on top.</p>
+  <div class="desi"><b>Hinglish mein</b> Har kaam ke liye full agent nahi chahiye. Zyada tar kaam paanch simple patterns se ho jaate hain, jahan steps aapka code decide karta hai. Agent tab lao jab steps pehle se pata hi na hon.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a busy railway enquiry counter.</p>
+  <ul>
+    <li>A clerk at the door asks "reservation, refund or lost luggage?" and sends you to the right window. That is <b>routing</b>.</li>
+    <li>At the refund window, one clerk fills the form, a second checks it, a third pays. That is a <b>chain</b>.</li>
+    <li>A senior officer with a phone, who decides whom to call next, is an <b>agent</b>.</li>
+  </ul>
+  <p>The counter runs on the first two. The officer handles only the odd cases.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>A college help desk gets <b>1,000 tickets a day</b>. Each answer needs about 400 input tokens and 200 output tokens. Seven in ten tickets are easy.</p>
+  <p><b>Plan A: one big model for everything.</b> Prices are per million tokens: <code>claude-opus-5-5</code> costs $4 in and $20 out.</p>
+  <div class="formula">one ticket on opus:  400 × 4 ÷ 1,000,000 + 200 × 20 ÷ 1,000,000
+                  =  $0.0016 + $0.0040 = $0.0056
+1,000 tickets:       1,000 × $0.0056   = $5.60 a day</div>
+  <p><b>Plan B: a router first.</b> A cheap model (<code>claude-haiku-5-5</code>, $0.10 in, $0.50 out) reads each ticket and writes one word. Easy tickets stay on Haiku; hard ones go to Opus.</p>
+  <div class="formula">router, all 1,000:   1,000 × (450 × 0.10 + 5 × 0.50) ÷ 1,000,000 = $0.0475
+700 easy on haiku:     700 × (400 × 0.10 + 200 × 0.50) ÷ 1,000,000 = $0.0980
+300 hard on opus:      300 × $0.0056                               = $1.6800
+total                                                              = $1.8255</div>
+  <p>Routing costs <b>$1.83 instead of $5.60</b> a day, about 3.07 times cheaper. Lab 23 prints these same numbers.</p>
+  <div class="desi"><b>Hinglish mein</b> Router ek chhota, sasta model hai jo sirf label lagata hai. Aasaan tickets sasta model sambhalta hai, mushkil wale bada model. Isse roz ka bill lagbhag teen guna kam ho gaya.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build the help desk above. In week one the router sends a hall-ticket complaint to the hostel team.</p>
+  <ol class="steps">
+    <li>The prompt said only "Reply with one word: fees, exams or hostel." A small model guessed.</li>
+    <li>You add one line per label: "exams = hall tickets, exam dates, marks, results".</li>
+    <li>You also check the reply in code. If it is not exactly one known label, the ticket goes to a "general" queue.</li>
+    <li>In Lab 23, the same 7B local model now sorts all three sample tickets correctly.</li>
+  </ol>
+  <p><b>The lesson.</b> Describe every label, and never trust the label without checking it in code.</p>
+</section>
+
+<section class="part">
+  <h3>Workflows and agents</h3>
+  <p>Anthropic's guide "Building effective agents" splits these systems into two kinds.</p>
+  <table class="mini">
+    <tr><th></th><th>Workflow</th><th>Agent</th></tr>
+    <tr><td>Who picks the next step</td><td>Your code, in a fixed path</td><td>The model, one step at a time</td></tr>
+    <tr><td>Number of calls</td><td>Known in advance</td><td>Unknown</td></tr>
+    <tr><td>Cost and speed</td><td>Predictable</td><td>Varies per task</td></tr>
+    <tr><td>Good for</td><td>Repeated jobs with known steps</td><td>Open-ended jobs, like fixing a bug</td></tr>
+  </table>
+  <p>The guide's advice: start with the simplest thing that works. Add steps or autonomy only when tests show they help.</p>
+</section>
+
+<section class="part">
+  <h3>The five workflow patterns</h3>
+  <p>Each pattern is a fixed shape for calls. Here each one is shown on the same college help desk.</p>
+  <ol class="steps">
+    <li><b>Prompt chaining.</b> Call 1 writes an outline. Your code checks it (a <b>gate</b>, a pass/fail check). Call 2 writes the reply. A failed gate stops early, so you never pay for a bad second call.</li>
+    <li><b>Routing.</b> Call 1 picks a label. Your code sends the ticket to the matching prompt, team or model.</li>
+    <li><b>Parallelisation.</b> Several calls run at the same time. Either each checks one thing (tone, facts, safety), or the same question runs three times and the answers vote.</li>
+    <li><b>Orchestrator-workers.</b> One call splits a big job into parts at run time, for example "update 12 notice pages". Worker calls do one part each. A last call joins the results.</li>
+    <li><b>Evaluator-optimiser.</b> Call 1 writes a Hindi translation of a notice. Call 2 grades it against clear rules and gives feedback. Repeat until it passes, with a limit of, say, 3 rounds.</li>
+  </ol>
+  <p class="why">Orchestrator-workers looks like an agent, but the shape is still fixed: split, do, join. In an agent, the model may do anything next.</p>
+</section>
+
+<section class="part">
+  <h3>The ReAct loop: think, act, observe</h3>
+  <p>A real agent runs a loop. The 2022 paper "ReAct" named its three moves:</p>
+  <ul>
+    <li><b>Think</b>: the model writes a short reason, such as "I need the fee amount first".</li>
+    <li><b>Act</b>: it calls a tool, such as <code>get_fee_due("S102")</code>.</li>
+    <li><b>Observe</b>: your code runs the tool and sends back the result, "S102 owes Rs 12,500".</li>
+  </ul>
+  <p>Then it thinks again with the new fact. A sample run for "Can S102 sit the maths exam?":</p>
+  <table class="mini">
+    <tr><th>Round</th><th>Think</th><th>Act</th><th>Observe</th></tr>
+    <tr><td>1</td><td>Exams need fees paid. Check fees.</td><td><code>get_fee_due("S102")</code></td><td>owes Rs 12,500</td></tr>
+    <tr><td>2</td><td>Is there a late-fee rule?</td><td><code>search_rules("unpaid fee exam")</code></td><td>"may sit if half is paid"</td></tr>
+    <tr><td>3</td><td>I can answer now.</td><td>final answer</td><td>loop ends</td></tr>
+  </table>
+  <p>With today's APIs, "act" is a <code>tool_use</code> block and "observe" is a <code>tool_result</code>. That is the loop you built in <a href="#lesson-agents">Agents and Workflows</a>.</p>
+  <div class="desi"><b>Hinglish mein</b> ReAct matlab pehle socho, phir kuch karo, phir dekho kya hua. Naya result aaya to dobara socho. Yeh loop tab tak chalta hai jab tak jawab na mil jaaye ya budget khatam na ho.</div>
+</section>
+
+<section class="part">
+  <h3>Choosing a pattern</h3>
+  <ul class="clues">
+    <li><span class="clue">Inputs come in a few clear types</span><span class="tech">routing</span></li>
+    <li><span class="clue">A job splits into fixed stages you can check</span><span class="tech">prompt chaining with gates</span></li>
+    <li><span class="clue">Independent checks, or you want a vote</span><span class="tech">parallelisation</span></li>
+    <li><span class="clue">The parts are only known at run time</span><span class="tech">orchestrator-workers</span></li>
+    <li><span class="clue">Clear quality rules and room to improve</span><span class="tech">evaluator-optimiser</span></li>
+    <li><span class="clue">Nobody can list the steps in advance</span><span class="tech">an agent (ReAct loop) with a budget</span></li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: name the pattern.</b> Four jobs at a food-delivery startup:</p>
+  <table class="mini">
+    <tr><th>Job</th><th>Pattern</th></tr>
+    <tr><td>Sort complaints into late, missing item, refund</td><td>Routing</td></tr>
+    <tr><td>Check one review reply for tone, facts and rudeness at once</td><td>Parallelisation</td></tr>
+    <tr><td>Write a menu description, then check it is under 30 words, then translate it</td><td>Prompt chaining</td></tr>
+    <tr><td>Find out why some orders show the wrong price</td><td>Agent</td></tr>
+  </table>
+  <p>Answer: only the open-ended debugging job needs an agent.</p>
+  <p><b>Example 2: the cost of a vote.</b> Parallel voting runs the same 300-in, 100-out call 3 times on Opus.</p>
+  <div class="formula">one call:   300 × 4 ÷ 1,000,000 + 100 × 20 ÷ 1,000,000 = $0.0012 + $0.0020 = $0.0032
+three:      3 × $0.0032 = $0.0096</div>
+  <p>Answer: <b>$0.0096</b>, three times the cost. The waiting time stays about the same, because the calls run at once.</p>
+  <p><b>Example 3 (interview style): an evaluator loop that never ends.</b> The grader keeps saying "could be better".</p>
+  <ol class="steps">
+    <li>Give the grader clear pass rules, such as "all 5 dates present, under 120 words".</li>
+    <li>Cap the rounds in code, for example 3.</li>
+    <li>After the cap, keep the best draft so far, or send it to a person.</li>
+  </ol>
+  <p>Answer: <b>clear criteria plus a round limit</b> in code.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 23 prints the routing cost sum, routes three tickets with a checked label, then runs a two-call chain with a gate in between. It runs free on a local model; add <code>--claude</code> for Claude.</p>
+  <div data-lab="23_router_and_chain"></div>
+  <p>Real projects write these patterns as plain functions like this. Parallel calls often use Python's <code>asyncio</code> or a thread pool.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Support desks.</b> Routing by topic and by difficulty, to save money.</li>
+    <li><b>Content checks.</b> Parallel calls for safety, tone and facts before anything is published.</li>
+    <li><b>Document jobs.</b> Chains: extract, check, summarise, translate.</li>
+    <li><b>Coding tools.</b> Orchestrator-workers to change many files; a full agent loop to debug.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>An agent for a fixed job.</b> If you can list the steps, write a workflow.</li>
+    <li><b>Trusting the router's word.</b> Check the label is one you know; else use a safe default.</li>
+    <li><b>Chains with no gates.</b> One bad step spoils every later step.</li>
+    <li><b>Endless evaluator loops.</b> Cap the rounds in code.</li>
+    <li><b>Vague label names.</b> Describe each label with examples.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Route, chain, fan out, split, grade. Only then: think, act, observe."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> (Anthropic) - the source of the five patterns; see the small diagram under each "Workflow:" heading.</li>
+    <li><a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models</a> (Yao and others, ICLR 2023) - read Section 2, "ReAct: Synergizing Reasoning + Acting", and Figure 1, which compares standard, chain-of-thought, act-only and ReAct prompting on the same question.</li>
+    <li><a href="https://azure.microsoft.com/en-us/blog/agent-factory-the-new-era-of-agentic-ai-common-use-cases-and-design-patterns/">Agent Factory: common use cases and design patterns</a> (Microsoft Azure blog) - part 1 of the series: tool use, reflection, planning, multi-agent and ReAct.</li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a> (Claude Agent SDK docs) - a diagram of the loop, plus turn and budget limits.</li>
+    <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/">Microsoft Agent Framework overview</a> (Microsoft Learn) - see the table "When to use agents vs workflows".</li>
+  </ul>
+</section>

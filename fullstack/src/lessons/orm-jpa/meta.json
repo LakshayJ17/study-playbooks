@@ -30,6 +30,26 @@
     {
       "q": "What does <code>LazyInitializationException</code> mean?",
       "a": "Code touched a lazy field after the persistence context (session) had closed, so Hibernate could no longer run the query. Load the data inside the transaction, for example with JOIN FETCH."
+    },
+    {
+      "q": "What is the N+1 problem, and how do you spot it?",
+      "a": "One query loads N parents, then touching a lazy relation on each sends N more. Turn on SQL logging (<code>show-sql</code>) or count queries in a test; one query per row is the sign."
+    },
+    {
+      "q": "JOIN FETCH or batch fetching: when do you use each?",
+      "a": "<b>JOIN FETCH</b> or <code>@EntityGraph</code> loads parents and children in one query, good for one collection. <b>Batch fetching</b> sends a few <code>IN</code> queries, which avoids huge joined results when collections are big or there are several of them."
+    },
+    {
+      "q": "What is the persistence context?",
+      "a": "The set of entities the EntityManager is tracking in this transaction. It returns the same object for the same id, and at commit it compares each with its loaded state and writes UPDATEs for what changed (dirty checking)."
+    },
+    {
+      "q": "When would you skip the ORM and write plain SQL?",
+      "a": "For reports, bulk updates and complex queries with window functions, where SQL is clearer and faster. The ORM is best for loading and saving entities in everyday CRUD."
+    },
+    {
+      "q": "Why keep <code>@OneToMany</code> lazy instead of eager?",
+      "a": "Eager loads the collection every time, even when the page does not need it, and can cause big joins or extra queries. Keep it lazy and fetch it on purpose where it is needed."
     }
   ]
 }

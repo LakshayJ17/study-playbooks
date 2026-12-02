@@ -58,8 +58,8 @@ def load_lessons():
         if not (isinstance(rv, dict) and rv.get('idea') and rv.get('remember')):
             warnings.append(f'lesson {name}: revise needs "idea" and "remember"')
         quiz = meta.get('quiz') or []
-        if not (isinstance(quiz, list) and 3 <= len(quiz) <= 6 and all(isinstance(q, dict) and q.get('q') and q.get('a') for q in quiz)):
-            warnings.append(f'lesson {name}: quiz should be 3 to 6 items of {{"q", "a"}}')
+        if not (isinstance(quiz, list) and 3 <= len(quiz) <= 10 and all(isinstance(q, dict) and q.get('q') and q.get('a') for q in quiz)):
+            warnings.append(f'lesson {name}: quiz should be 3 to 10 items of {{"q", "a"}}')
         meta['html'] = read(html_p)
         tp = os.path.join(d, 'tracer.js')
         if os.path.exists(tp):

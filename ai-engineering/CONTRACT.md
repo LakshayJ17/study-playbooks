@@ -42,7 +42,7 @@ src/data/interview.json        [{"topic", "q", "a"}]
 {
   "id": "vectors",                      // same as the folder name
   "title": "Vectors and Similarity",    // Title Case, short
-  "part": "maths",                      // start | maths | llms | build | ship
+  "part": "maths",                      // start | maths | llms | build | agents | ship
   "order": 30,                          // from the curriculum table below
   "minutes": 40,                        // honest reading + player time, not counting labs
   "short": "One sentence shown under the title.",
@@ -51,7 +51,7 @@ src/data/interview.json        [{"topic", "q", "a"}]
     "idea": "The key idea in one or two sentences, for the Quick revision page.",
     "remember": "One concrete thing to remember, ideally with the lesson's numbers."
   },
-  "quiz": [ {"q": "Question?", "a": "Short answer, may use <b> and <code>."} ]   // 3 to 6 items
+  "quiz": [ {"q": "Question?", "a": "Short answer, may use <b> and <code>."} ]   // 8 to 10 items, about half interview-style
 }
 ```
 Quiz questions should mostly be small calculations or "why" questions, not definitions to recite.

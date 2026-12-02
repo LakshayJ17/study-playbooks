@@ -1,0 +1,146 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">To ship an AI app, put a small <b>backend</b> (your own server) between users and the model, so it can keep the key secret, stream, cache, limit and log every call.</p>
+  <div class="desi"><b>Hinglish mein</b> User seedha model ko call nahi karta. Beech mein aapka chhota server hota hai, jo key chhupa ke rakhta hai, repeat sawaalon ka jawab cache se deta hai, aur har user ko limit mein rakhta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a railway ticket counter. Passengers never walk into the reservation office; they talk to the clerk at the window.</p>
+  <p>The clerk checks the form, serves one person at a time, answers common questions ("platform 4") from memory, and writes every ticket in a register.</p>
+  <p>Your backend is that clerk. The model is the office behind the window.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Suppose your study app gets <b>1,000 questions a day</b>. Each call is about 500 input and 200 output tokens.</p>
+  <div class="formula">one call on claude-opus-5-5 ($4 in, $20 out per million):
+  500 × 4 ÷ 1,000,000  = $0.002
+  200 × 20 ÷ 1,000,000 = $0.004
+  per call             = $0.006
+  per day: 1,000 × $0.006 = $6.00</div>
+  <p><b>Add a cache.</b> A <b>cache</b> stores answers you already have. Say 30% of questions are repeats ("What is RAG?").</p>
+  <div class="formula">calls that reach the model: 1,000 × 0.70 = 700
+per day:  700 × $0.006 = $4.20
+saving:   $6.00 − $4.20 = $1.80 a day, × 30 days = $54 a month</div>
+  <p>On claude-haiku-5-5 the same call costs 500 × 0.10 + 200 × 0.50 = 150 millionths of a dollar: $0.15 for 1,000 questions.</p>
+  <p><b>Add a rate limit.</b> A <b>rate limit</b> caps requests per user. With 4 a minute, a user's 5th request gets status <b>429</b> (too many requests). One user cannot burn your budget.</p>
+  <div class="desi"><b>Hinglish mein</b> Har call ka bill lagta hai. 30% sawaal repeat ho toh cache se jawab do, roz $1.80 bach jaate hain. Rate limit se koi ek user poora budget khatam nahi kar sakta.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build an exam-results helper for your college. On results day, everyone opens it at 10 am.</p>
+  <ol class="steps">
+    <li>Your first version calls the model from the web page. A student opens the page source and finds your API key.</li>
+    <li>Fix: move the call into a backend; the key lives in an environment variable on the server.</li>
+    <li>One student's script sends 2,000 questions in 5 minutes. Fix: 4 requests a minute per user, then 429.</li>
+    <li>"How is CGPA calculated?" is asked 600 times. Fix: cache it; 1 model call instead of 600.</li>
+    <li>Long answers take 8 s to appear. Fix: stream them, so the first words show almost at once.</li>
+  </ol>
+  <p><b>The lesson.</b> The backend turns a demo into something you can safely share.</p>
+</section>
+
+<section class="part">
+  <h3>The backend, piece by piece</h3>
+  <table class="mini">
+    <tr><th>Piece</th><th>What it does</th><th>In lab 29</th></tr>
+    <tr><td>Endpoint</td><td>A URL the app calls, like <code>POST /ask</code></td><td><code>/ask</code> and <code>/ask/stream</code></td></tr>
+    <tr><td>Input check</td><td>Rejects empty or huge input before spending tokens</td><td>400 for an empty question</td></tr>
+    <tr><td>Rate limit</td><td>Caps requests per user</td><td>4 a minute, then 429</td></tr>
+    <tr><td>Cache</td><td>Answers repeats without a model call</td><td>normalised question → answer</td></tr>
+    <tr><td>Streaming</td><td>Sends the answer piece by piece</td><td>pieces written as they arrive</td></tr>
+    <tr><td>Cost log</td><td>One line per call with tokens and cost</td><td>the <code>[server]</code> lines</td></tr>
+  </table>
+  <p><b>Caching with care.</b> Cache only answers that are the same for everyone. "What is my attendance?" depends on the user; caching it would show one student's data to another.</p>
+  <p><b>Streaming.</b> The total time stays about the same, but the first words appear sooner. Users wait more happily when they see text arriving.</p>
+  <p><b>Keys.</b> Read them from environment variables or the host's secrets setting. Never put them in code, git, logs or the browser.</p>
+  <div class="desi"><b>Hinglish mein</b> Streaming se jawab jaldi shuru dikhta hai, total time utna hi rehta hai. API key sirf server pe environment variable mein rakho, code ya browser mein kabhi nahi.</div>
+</section>
+
+<section class="part">
+  <h3>FastAPI and free hosting</h3>
+  <p>The lab uses Python's built-in <code>http.server</code> so you install nothing. Real projects often use <b>FastAPI</b>, a Python web framework. The same endpoint looks like this:</p>
+  <pre data-snip="python">from fastapi import FastAPI
+app = FastAPI()
+@app.post("/ask")
+def ask(body: dict):
+    return {"answer": answer_question(body["question"])}</pre>
+  <pre data-snip="bash">pip install "fastapi[standard]"
+fastapi dev main.py</pre>
+  <p>FastAPI's <code>StreamingResponse</code> takes a generator (a function with <code>yield</code>) and streams what it yields.</p>
+  <p><b>Free ways to put a demo online</b> (check the current limits on each page before you rely on them):</p>
+  <ul>
+    <li><b>Gradio share link.</b> <code>launch(share=True)</code> gives a temporary public link to the app running on your laptop, so it can still use local Ollama.</li>
+    <li><b>Streamlit Community Cloud.</b> Deploys a Streamlit app from your GitHub repository, free.</li>
+    <li><b>Hugging Face Spaces.</b> Static Spaces are free; check the page for which other Space types need a paid plan.</li>
+  </ul>
+  <p class="why">A hosted demo cannot reach Ollama on your laptop. If it calls a paid model, add a rate limit and set a spend limit on your API account.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: cache saving at a bigger scale.</b> 5,000 questions a day, $0.006 each, 40% repeats.</p>
+  <div class="formula">without cache: 5,000 × 0.006 = $30.00 a day
+with cache:    5,000 × 0.60 × 0.006 = 3,000 × 0.006 = $18.00 a day
+saving:        $12.00 a day</div>
+  <p>Answer: <b>$12 a day</b>, $360 in a 30-day month.</p>
+  <p><b>Example 2: which status code?</b></p>
+  <table class="mini">
+    <tr><th>Situation</th><th>Your backend returns</th></tr>
+    <tr><td>Question is empty</td><td>400 bad request</td></tr>
+    <tr><td>5th request this minute</td><td>429 too many requests</td></tr>
+    <tr><td>The model API is down</td><td>502, with a friendly message and no raw error</td></tr>
+    <tr><td>Cached answer</td><td>200, with <code>"cached": true</code></td></tr>
+  </table>
+  <p><b>Example 3 (interview style): design a chat backend for 1 lakh (100,000) students.</b></p>
+  <ol class="steps">
+    <li>Web page → backend → model; the key stays on the backend.</li>
+    <li>Log in users, so the rate limit counts per user, not per IP.</li>
+    <li>Cache common answers; stream long ones.</li>
+    <li>Log tokens and cost per request; alert when daily cost passes a budget.</li>
+  </ol>
+  <p>Answer: these four steps, plus the tracing from <a href="#lesson-agent-reliability">Making Agents Reliable</a>.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab starts a server, sends it five requests (miss, hit, bad input, stream, one too many), prints the server's cost log, and stops by itself.</p>
+  <div data-lab="29_ai_api_server"></div>
+  <p>Real apps use FastAPI or a similar framework, a shared cache such as Redis, and the rate limiter of an API gateway.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Every AI product.</b> A chat page, a RAG bot or an agent sits behind a backend like this.</li>
+    <li><b>Cost control.</b> Caching and limits, with the numbers from <a href="#lesson-production">production</a>.</li>
+    <li><b>Portfolio demos.</b> A free hosted demo with a short README; see <a href="#lesson-portfolio">portfolio</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Key in the frontend.</b> Anyone can read it from the page.</li>
+    <li><b>Key in git.</b> Use environment variables or secrets.</li>
+    <li><b>Caching personal answers.</b> One user sees another's data.</li>
+    <li><b>No rate limit.</b> One script can spend your month's budget.</li>
+    <li><b>Showing raw errors.</b> They can leak details; return a short message and log the rest.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Key on the server, cache the common, limit the greedy, log the cost."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://fastapi.tiangolo.com/tutorial/first-steps/">First Steps</a> (FastAPI docs) - your first endpoint, step by step, and how to run it.</li>
+    <li><a href="https://fastapi.tiangolo.com/advanced/custom-response/">Custom Response</a> (FastAPI docs) - the <code>StreamingResponse</code> section shows streaming from a generator.</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming messages</a> (Claude API docs) - <code>text_stream</code> and the events a stream sends.</li>
+    <li><a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a> (Claude API docs) - the provider's own limits, which your backend must stay under.</li>
+    <li><a href="https://12factor.net/config">III. Config</a> (The Twelve-Factor App) - why settings and keys live in environment variables.</li>
+    <li><a href="https://huggingface.co/docs/hub/spaces-overview">Spaces Overview</a> (Hugging Face docs) - Space types, hardware, and the "Managing secrets" section.</li>
+    <li><a href="https://docs.streamlit.io/deploy/streamlit-community-cloud">Streamlit Community Cloud</a> (Streamlit docs) - deploy an app from GitHub for free.</li>
+    <li><a href="https://www.gradio.app/guides/sharing-your-app">Sharing your app</a> (Gradio docs) - share links, and hosting on Hugging Face Spaces.</li>
+  </ul>
+</section>

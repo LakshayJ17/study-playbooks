@@ -106,6 +106,12 @@ Reply format:
 - If the code is correct, say so, add at most one small style tip (a clearer name, removing unused code), and stop.
 - Judge their own method: a different method that is correct and fast enough is fine. Only report a bug you actually traced.
 - If the student writes in Hindi or Hinglish, answer in the same style. Under 170 words.`,
+    answer: () => `You mark a student's answer to a short quiz question. ${STYLE}
+Compare the student's answer with the reference answer (both are given). Judge the meaning, not the exact words or format; equal numbers written differently are equal.
+- First line: exactly one verdict: "Correct", "Partly correct" or "Not correct".
+- If correct: one short sentence saying what they got right, then stop. No extra hints, no edge cases, no extra questions.
+- If partly correct or not correct: at most 3 short bullets: what is right, what is missing or wrong, and the correct idea in one line.
+- Under 80 words.`,
     explain: () => `You are a patient teacher. ${STYLE}
 The student is reading the material below and is stuck on one part. Explain only what they ask about.
 Use a tiny worked example with real numbers when it helps, show each step, and keep it under 220 words.
@@ -162,7 +168,7 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
   /* opts: {mode: 'coach'|'explain'|'code', title, intro, placeholder, button, context(): {task, reference?, extra?}, setupHref, taskLimit, cls,
            codeCheck: true adds a "My approach | My code" switch; texts: {coach|code: {intro, placeholder, button}}; draftKey} */
   const MORE_LABEL = { coach: 'Give me a bigger hint', code: 'Show me the fix' };
-  const EMPTY_MSG = { coach: 'Write your approach first, even two lines.', code: 'Paste your code first.', explain: 'Write what confuses you first.' };
+  const EMPTY_MSG = { answer: 'Write your answer first.', coach: 'Write your approach first, even two lines.', code: 'Paste your code first.', explain: 'Write what confuses you first.' };
   function panel(opts) {
     const box = document.createElement('section');
     box.className = 'part coach' + (opts.cls ? ' ' + opts.cls : '');
@@ -213,6 +219,8 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
       if (mode === 'coach') {
         user += `\nSTUDENT'S APPROACH:\n${clip(said, 2500)}`;
         if (level > 1 && lastReply) user += `\n\nYOUR EARLIER HINT (give a bigger one now, do not repeat it):\n${clip(lastReply, 800)}`;
+      } else if (mode === 'answer') {
+        user += `\nSTUDENT'S ANSWER:\n${clip(said, 1500)}`;
       } else if (mode === 'code') {
         user += `\nSTUDENT'S CODE:\n${said.slice(0, 8000)}`;
         if (level > 1 && lastReply) user += `\n\nYOUR EARLIER REVIEW (now show the corrected lines):\n${clip(lastReply, 900)}`;
@@ -222,7 +230,7 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
       ask.disabled = true; if (more) more.disabled = true;
       st.textContent = 'Thinking…';
       try {
-        const reply = await call(mode === 'coach' ? PROMPTS.coach(level) : mode === 'code' ? PROMPTS.code(level) : PROMPTS.explain(), user);
+        const reply = await call(mode === 'coach' ? PROMPTS.coach(level) : mode === 'code' ? PROMPTS.code(level) : mode === 'answer' ? PROMPTS.answer() : PROMPTS.explain(), user);
         lastReply = reply;
         out.className = 'coach-out'; out.innerHTML = md(reply); out.hidden = false;
         st.textContent = status();
@@ -248,7 +256,7 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
       item.appendChild(wrap);
       wrap.querySelector('.coach-open').addEventListener('click', () => {
         const p = panel({
-          mode: 'coach', title: 'Your answer', button: 'Check it',
+          mode: 'answer', title: 'Your answer', button: 'Check it',
           placeholder: 'Type your answer in your own words. Two or three lines is enough.',
           setupHref: ctx && ctx.setupHref,
           context: () => ({ task: (ctx && ctx.topic ? ctx.topic + '\n' : '') + 'Question: ' + item.dataset.aiQ, reference: item.dataset.aiRef })

@@ -1,0 +1,24 @@
+{
+  "id": "agent-frameworks",
+  "title": "Agent Frameworks and When to Use Them",
+  "part": "agents",
+  "order": 203,
+  "minutes": 30,
+  "short": "What the Claude Agent SDK, OpenAI Agents SDK, LangGraph, CrewAI and Microsoft Agent Framework each automate, compared with a plain loop you write yourself.",
+  "labs": ["25_plain_agent_loop"],
+  "revise": {
+    "idea": "A framework runs the agent loop for you and adds tool schemas from functions, turn limits, hooks, sessions and tracing. Write the plain loop first; adopt a framework for the features you actually need.",
+    "remember": "Session size: 1 + 2 per tool step + 1. Three tool calls then an answer = 8 messages and 4 turns, so max_turns=3 stops before the answer."
+  },
+  "quiz": [
+    {"q": "An agent makes 4 tool calls, one per step, then answers. How many messages are in its session?", "a": "1 + 4 × 2 + 1 = <b>10 messages</b>."},
+    {"q": "The same run in the Claude Agent SDK: how many turns, and what happens with <code>max_turns=4</code>?", "a": "<b>5 turns</b> (4 with tool calls + 1 final answer). With a limit of 4 it stops with <code>error_max_turns</code> and no final answer."},
+    {"q": "In Lab 25, which part plays the role of a framework's guardrail or permission hook?", "a": "<code>before_tool()</code>: it runs before every tool call and blocks <code>book_tickets</code>, which spends money."},
+    {"q": "Why does Lab 25 build tool schemas from type hints instead of writing JSON by hand?", "a": "So the schema always matches the function. Frameworks and the MCP SDK do the same: name, type hints and docstring become the schema."},
+    {"q": "Which framework models an agent as a graph of state, nodes and edges?", "a": "<b>LangGraph</b>. (Microsoft Agent Framework also has graph-based workflows.)"},
+    {"q": "Interview: when would you not use an agent framework?", "a": "For a small agent with a few tools, a plain loop of about 100 lines is enough. It hides nothing, so it is easier to debug and has no lock-in."},
+    {"q": "Interview: what does an agent framework give you over a plain loop?", "a": "Ready-made tool schemas, turn and cost limits, hooks for approvals, saved sessions, tracing, and often multi-agent handoffs and MCP support."},
+    {"q": "Interview: what happened to AutoGen?", "a": "It is in maintenance mode. Microsoft recommends Microsoft Agent Framework, its successor built by the AutoGen and Semantic Kernel teams, for new projects."},
+    {"q": "Interview: how would you stop an agent from looping forever, with or without a framework?", "a": "Set a turn limit and a cost limit in code, stop when the same call repeats, and return clear tool errors so the model can fix its input."}
+  ]
+}
