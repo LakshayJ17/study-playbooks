@@ -1,60 +1,59 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You have <code>M</code> heroes. Every hero starts with health <code>H</code>. A line of <code>N</code> villains attacks
-  <b>in the given order</b>. Villain <code>i</code> has health <code>V[i]</code>.</p>
-  <p>Heroes fight one at a time, and so do villains. When a hero with health <code>h</code> meets a villain with health <code>v</code>:</p>
+  <p><code>m</code> heroes each start with health <code>h</code>. A line of <code>n</code> villains (health <code>villains[i]</code>) fights them in order: one hero against one villain at a time.</p>
   <ul>
-    <li><code>h &gt; v</code>: the villain dies, and the hero carries on with <code>h - v</code> health.</li>
-    <li><code>h &lt; v</code>: the hero dies, and the villain carries on with <code>v - h</code> health.</li>
-    <li><code>h = v</code>: both die.</li>
+    <li>Hero stronger: the villain dies; the hero keeps the difference.</li>
+    <li>Villain stronger: the hero dies; the villain keeps the difference.</li>
+    <li>Equal: both die.</li>
   </ul>
-  <p>The heroes win if every villain dies. Before the battle you may <b>remove villains from the front</b> of the line.
-  Print the <b>fewest removals</b> that let the heroes win.</p>
-  <p>Input format used by the code: <code>N M H</code>, then the <code>N</code> villain healths. In the code these are <code>n</code>, <code>m</code>, <code>h</code> and the list <code>villains</code>.</p>
+  <p>First you may remove villains from the <b>front</b>. Print the fewest removals so that every villain dies.</p>
+  <ul>
+    <li>Input: <code>n m h</code>, then the <code>n</code> villain healths.</li>
+    <li>Output: one number.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>5 1 4
 1 2 3 1 3</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> One hero with health 4 cannot beat villains totalling 1+2+3+1+3 = 10. Remove the first three villains.
-  The hero then fights 1 (health drops to 3) and then 3 (both die). Every villain is dead, so the heroes win.
-  Other samples: <code>N=4, M=4, H=3, V=[3,1,3,3]</code> gives 0, and <code>N=5, M=3, H=3, V=[1,2,3,1,1]</code> gives 0.</p>
-  <div class="callout note"><b>About the rules</b> The fight rules above are rebuilt from the reported question and match all three
-  reported samples. If your statement words them differently, re-check the key idea below before using this code.</div>
+  <p class="why"><b>Why 3?</b> Remove 1, 2, 3. The hero (4) beats 1 and has 3 left, then draws with 3. Every villain is dead.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Look at any single fight. Whoever is weaker loses <i>all</i> of their health, and the stronger one loses the
-  <i>same amount</i>. So in every fight, <b>both sides lose exactly the same health</b>: the smaller of the two healths, <code>min(hero's health, villain's health)</code>.</p>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>m heroes with health h</td><td>a shared health pool <code>hero_total = m &times; h</code> (Java: <code>heroTotal</code>)</td></tr>
-    <tr><td>a villain must die</td><td>it must lose all <code>villains[i]</code> of its health</td></tr>
-    <tr><td>both sides lose the same in each fight</td><td>heroes lose exactly <code>sum(villains)</code> in total</td></tr>
-    <tr><td>remove villains from the front</td><td>keep a suffix of the line</td></tr>
-  </table>
-  <p>It is like two buckets of water pouring into each other. The heroes win if their bucket holds at least as much as the villains' bucket:
-  <code>remaining &le; hero_total</code>, where <code>remaining</code> is the total health of the villains still in the line.</p>
+  <ul>
+    <li>In every fight both sides lose the same health: the smaller of the two.</li>
+    <li>So the heroes lose exactly <code>sum(villains)</code>, whatever the order. Their pool is <code>hero_total = m &times; h</code> (Java: <code>heroTotal</code>).</li>
+    <li>Heroes win when <code>remaining &le; hero_total</code>. Removing from the front keeps a suffix.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"remove from the front"</span><span class="tech">we keep a suffix; look at suffix sums</span></li>
-    <li><span class="clue">both sides lose the same amount</span><span class="tech">only the totals matter, not the order of fights</span></li>
-    <li><span class="clue">health up to 10<sup>9</sup>, M up to 2&times;10<sup>5</sup></span><span class="tech">m &times; h reaches 2&times;10<sup>14</sup>: use 64-bit numbers</span></li>
-    <li><span class="clue">"fewest removals"</span><span class="tech">stop at the first suffix that is small enough</span></li>
+    <li><span class="clue">"remove from the front"</span><span class="tech">keep a suffix; track its sum</span></li>
+    <li><span class="clue">both sides lose the same</span><span class="tech">only totals matter (<a href="#concept-prefix-sum">Prefix Sums</a>)</span></li>
+    <li><span class="clue">"fewest removals"</span><span class="tech">stop at the first suffix that fits</span></li>
   </ul>
-  <p>Once you see that only totals matter, the problem becomes a running sum, which is the idea behind
-  <a href="#concept-prefix-sum">Prefix Sums</a> (here, sums from the back).</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>For each number of removals <code>r = 0, 1, 2, ...</code>, simulate the whole battle fight by fight and stop at the first r that wins.
-  One battle can take up to n + m fights, so this is O(n &times; (n + m)). That is about 10<sup>11</sup> steps for the largest input,
-  too slow. A simulator is still useful: write one to test your fast idea on small cases.</p>
+  <ol class="steps">
+    <li>Try <code>removed</code> = 0, 1, 2, ... in order.</li>
+    <li>For each, play the battle fight by fight, with the three rules above.</li>
+    <li>The first <code>removed</code> where every villain dies is the answer.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>removed</code></th><th>line left</th><th>hero's health, fight by fight</th><th>win?</th></tr>
+    <tr><td>0</td><td>1 2 3 1 3</td><td>4 &rarr; 3 &rarr; 1, then loses to 3</td><td>no</td></tr>
+    <tr><td>1</td><td>2 3 1 3</td><td>4 &rarr; 2, then loses to 3</td><td>no</td></tr>
+    <tr><td>2</td><td>3 1 3</td><td>4 &rarr; 1, draws with 1; a 3 is still alive</td><td>no</td></tr>
+    <tr><td>3</td><td>1 3</td><td>4 &rarr; 3, draws with 3</td><td><b>yes</b></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n &times; (n + m))</span><span>Space: O(n)</span></p>
+  <p>Too slow: with n = m = 2 &times; 10<sup>5</sup>, up to 2 &times; 10<sup>5</sup> battles of 4 &times; 10<sup>5</sup> fights is about 10<sup>11</sup> steps.</p>
 </section>
 
 <section class="part">
@@ -62,7 +61,7 @@
   <ol class="steps">
     <li>Work out the heroes' total health: <code>hero_total = m &times; h</code>.</li>
     <li>Add up all villain healths: <code>remaining</code>.</li>
-    <li>While <code>remaining &gt; hero_total</code>, remove the front villain: subtract <code>villains[removed]</code> and add 1 to <code>removed</code>.</li>
+    <li>While <code>remaining &gt; hero_total</code>, remove the front villain: subtract <code>villains[removed]</code>, then add 1 to <code>removed</code>.</li>
     <li>Print <code>removed</code>.</li>
   </ol>
   <p>On the sample, <code>hero_total</code> = 1 &times; 4 = 4 and <code>remaining</code> starts at 1 + 2 + 3 + 1 + 3 = 10:</p>
@@ -73,10 +72,7 @@
     <tr><td>2</td><td>7 &gt; 4, yes</td><td><code>villains[2]</code> = 3</td><td>4</td><td>3</td></tr>
     <tr><td>3</td><td>4 &gt; 4, no: stop</td><td></td><td>4</td><td><b>3</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Each fight takes the smaller of the two healths from both sides. A villain stops fighting only
-  when it has lost all <code>villains[i]</code> health, so killing every villain drains exactly <code>sum(villains)</code> from the heroes. That is
-  possible exactly when <code>sum(villains) &le; hero_total</code> (when they are equal, the last fight is a draw and both die, and the heroes still win).
-  Removing a villain only makes the sum smaller, so the first suffix that fits is the answer.</div>
+  <div class="callout tip"><b>Why this works</b> Killing every villain drains exactly <code>sum(villains)</code> from the heroes, so they win exactly when that sum is &le; <code>hero_total</code> (a final draw still counts). Each removal only shrinks the sum, so the first suffix that fits is the answer.</div>
 </section>
 
 <section class="part">
@@ -91,33 +87,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: prefix sums and binary search.</b> Let <code>prefix[r]</code> be the total health of the first <code>r</code> villains, so after <code>r</code> removals the villains left hold <code>prefix[n] - prefix[r]</code>.
-  Removing more never hurts, so "r removals are enough" reads no, no, ..., yes, yes. Binary search finds the first yes without trying every <code>r</code>.</p>
+  <p><b>Way 2: prefix sums and binary search.</b> <code>prefix[r]</code> = health of the first <code>r</code> villains, so <code>r</code> removals leave <code>prefix[n] - prefix[r]</code>. "Enough?" reads no, no, ..., yes, yes, so binary search finds the first yes.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th><code>r</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th><code>prefix[r]</code></th><td>0</td><td>1</td><td>3</td><td>6</td><td>7</td><td>10</td></tr>
-    <tr><th>left: <code>10 - prefix[r]</code></th><td>10</td><td>9</td><td>7</td><td>4</td><td>3</td><td>0</td></tr>
-    <tr><th><code>&le; hero_total</code> (4)?</th><td>no</td><td>no</td><td>no</td><td><b>yes</b></td><td>yes</td><td>yes</td></tr>
+    <tr><th>left (&le; 4?)</th><td>10 no</td><td>9 no</td><td>7 no</td><td><b>4 yes</b></td><td>3 yes</td><td>0 yes</td></tr>
   </table>
-  <p>The search: <code>lo</code> = 0, <code>hi</code> = 5. <code>mid</code> = 2 leaves 7, too much, so <code>lo</code> = 3. <code>mid</code> = 4 leaves 3, fine, so <code>hi</code> = 4. <code>mid</code> = 3 leaves 4, fine, so <code>hi</code> = 3. Now <code>lo</code> = <code>hi</code> = <b>3</b>.</p>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>Building <code>prefix</code> takes n steps and the search only about 18 more for n = 2 &times; 10<sup>5</sup>, so it fits easily. Prefer it when the same line of villains is asked about many times with different <code>m</code> and <code>h</code>: build <code>prefix</code> once and answer each question in O(log n).</p>
+  <p>Handy when many (<code>m</code>, <code>h</code>) questions share one line: build <code>prefix</code> once, answer each in O(log n).</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>villains[removed]</code> pick the front villain?</b> <code>removed</code> counts the villains already gone, and they are exactly <code>villains[0]</code> to <code>villains[removed - 1]</code>. So the next one in line is <code>villains[removed]</code>. In the table above, with <code>removed</code> = 2 the code subtracts <code>villains[2]</code> = 3.</p>
-  <p><b>Can the loop run past the end of the list?</b> No. If every villain were removed, <code>remaining</code> would be 0, and 0 &gt; <code>hero_total</code> is false, so the loop always stops by then. At most <code>n</code> villains are removed.</p>
-  <p><b>Why does the order of the fights not matter?</b> Every fight takes the same amount, the smaller of the two healths, from both sides. So whatever happens fight by fight, the heroes end up losing exactly the villains' total. In the sample after 3 removals, the hero loses 1 and then 3: 4 in all, which is <code>remaining</code>.</p>
-  <p><b>Why is <code>n</code> an <code>int</code> but <code>m</code> and <code>h</code> are <code>long</code> in Java?</b> <code>n</code> is at most 2 &times; 10<sup>5</sup> and is used as an array size. <code>m</code> and <code>h</code> are multiplied: 2 &times; 10<sup>5</sup> &times; 10<sup>9</sup> = 2 &times; 10<sup>14</sup>, far above the <code>int</code> limit of about 2.1 &times; 10<sup>9</sup>.</p>
+  <p><b>Why does the order of the fights not matter?</b> Every fight takes the same amount from both sides. So the heroes always lose exactly the villains' total.</p>
+  <p><b>Why does <code>villains[removed]</code> pick the front villain?</b> <code>removed</code> counts the villains already gone: <code>villains[0]</code> to <code>villains[removed - 1]</code>. So the next in line is <code>villains[removed]</code>.</p>
+  <p><b>Can the loop run past the end of the list?</b> No. With every villain removed, <code>remaining</code> is 0, and 0 &gt; <code>hero_total</code> is false.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Overflow.</b> <code>m &times; h</code> can be 2&times;10<sup>14</sup>. In Java use <code>long</code>, and make sure the multiplication itself is done in 64 bits. The Java code reads <code>m</code> and <code>h</code> as <code>long</code>, so <code>m * h</code> is already 64-bit; if you read them as <code>int</code>, write <code>(long) m * h</code>. Python integers never overflow.</li>
-    <li><b>Using &lt; instead of &le;.</b> A draw in the last fight still kills the last villain. The sample above depends on this.</li>
-    <li><b>Simulating fight by fight.</b> It works but is too slow for big inputs. Use the totals.</li>
+    <li><b>Overflow:</b> <code>m &times; h</code> can reach 2 &times; 10<sup>14</sup>. In Java use <code>long</code> (or <code>(long) m * h</code>).</li>
+    <li><b>&lt; instead of &le;:</b> a draw in the last fight still wins; the sample needs this.</li>
+    <li><b>Simulating fight by fight:</b> correct, but far too slow for big inputs.</li>
   </ul>
 </section>

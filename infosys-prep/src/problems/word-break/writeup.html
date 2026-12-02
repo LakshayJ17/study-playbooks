@@ -1,76 +1,76 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one long word <code>s</code> written with no spaces, and a dictionary of words. Can you put spaces into <code>s</code> so that
-  <b>every piece</b> is a dictionary word? Print <code>Yes</code> or <code>No</code>.</p>
+  <p>You get a word <code>s</code> with no spaces and a dictionary. Can <code>s</code> be cut so that every piece is a dictionary word? Words may repeat.</p>
   <ul>
-    <li>A dictionary word may be used many times, or not at all.</li>
-    <li>The pieces must cover all of <code>s</code>, with no letter left over and no letter used twice.</li>
+    <li><b>Input:</b> <code>s</code>, then <code>n</code>, then the <code>n</code> words.</li>
+    <li><b>Output:</b> <code>Yes</code> or <code>No</code>.</li>
+    <li><b>Limits:</b> length of <code>s</code> &le; 300, n &le; 1000, words of 1 to 20 letters.</li>
   </ul>
-  <p>Input format used by the code: the word <code>s</code> on the first line, the number of dictionary words <code>n</code> on the second line,
-  and the <code>n</code> words on the third line, separated by spaces. Everything is in small letters.
-  Limits: 1 &le; length of <code>s</code> &le; 300, 1 &le; n &le; 1000, each word has 1 to 20 letters.</p>
   <div class="sample">
     <div><b>Input</b><pre>sandwich
 3
 san sand wich</pre></div>
     <div><b>Output</b><pre>Yes</pre></div>
   </div>
-  <p class="why"><b>Why Yes?</b> "sandwich" = "sand" + "wich", and both are in the dictionary. Notice the trap: if you start with "san",
-  the rest is "dwich", and no word starts with "dw". So the first word you happen to see is not always the right one.</p>
+  <p class="why"><b>Why Yes?</b> "sand" + "wich". Starting with "san" fails, because no word starts with "dw".</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>put spaces into the word</td><td>choose cut points inside <code>s</code></td></tr>
-    <tr><td>every piece is a dictionary word</td><td>each piece <code>s[j:i]</code> is in the set <code>words</code></td></tr>
-    <tr><td>a word may be used many times</td><td>after a cut, the same word list is open again</td></tr>
-    <tr><td>can it be done?</td><td>a yes/no answer, not the list of ways</td></tr>
-  </table>
-  <p>Think of an old telegram that arrives with no spaces: "sandwich". You read it from the left and ask, at each place, "could a clean sentence
-  end <i>here</i>?" A clean sentence can end after "san" and after "sand", but not after "sandw". The whole telegram makes sense if a clean
-  sentence can end after the last letter.</p>
-  <p>The code keeps one yes/no answer for each place, in a list called <code>dp</code>. With <code>m = 8</code> letters there are 9 places, from 0 (before
-  the first letter) to 8 (after the last letter):</p>
   <div class="cells"><span class="ok">s</span><span class="ok">a</span><span class="ok">n</span><span class="ok">d</span><span class="win">w</span><span class="win">i</span><span class="win">c</span><span class="win">h</span></div>
   <div class="cells-cap">"sand" (green) ends at place 4, and "wich" (teal) ends at place 8.</div>
+  <ul>
+    <li>Places run from 0 (before the first letter) to <code>m</code> (after the last).</li>
+    <li>Ask at each place: can the letters before it be cut into words?</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"split / segment the string into words"</span><span class="tech">decide where the <b>last</b> word starts</span></li>
-    <li><span class="clue">"from a dictionary", words reusable</span><span class="tech">a set for fast "is this a word?" checks</span></li>
-    <li><span class="clue">"can it be done?" (yes or no)</span><span class="tech">dp of true/false values over prefixes</span></li>
-    <li><span class="clue">the first choice can be a dead end ("san")</span><span class="tech">greedy fails; try every cut, but remember answers</span></li>
+    <li><span class="clue">"split the string into words"</span><span class="tech">where does the last word start?</span></li>
+    <li><span class="clue">"can it be done?"</span><span class="tech">true/false <a href="#concept-dp">DP</a> over prefixes</span></li>
+    <li><span class="clue">first choice can fail ("san")</span><span class="tech">greedy fails; remember answers</span></li>
   </ul>
-  <p>This is <a href="#concept-dp">Dynamic Programming</a> over prefixes. "Can the first <code>i</code> letters be cut?" depends only on smaller
-  prefixes: the part before the last word must itself be cuttable. So we answer the question for <code>i = 1, 2, 3, ...</code> in order and keep each answer.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every dictionary word that matches the start of <code>s</code>, cut it off, and solve the rest the same way (recursion). For short words this
-  is fine and can earn partial marks. But the same leftover is solved again and again. With <code>s</code> = 30 a's followed by a b, and the words
-  a, aa, aaa, the recursion tries every way to cut the 30 a's (more than 50 million ways), and each one fails at the b. It needs a memory.</p>
+  <ol class="steps">
+    <li><code>can(start)</code>: if <code>start == m</code>, every letter is used, so return true.</li>
+    <li>Try each dictionary word <code>w</code> that starts at <code>start</code>.</li>
+    <li>If <code>can(start + len(w))</code> is true, return true. If no word works, return false.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>call</th><th>words that fit here</th><th>result</th></tr>
+    <tr><td><code>can(0)</code></td><td>"san", then "sand"</td><td>tries "san" first</td></tr>
+    <tr><td><code>can(3)</code></td><td>none (the rest is "dwich")</td><td>false: back up, try "sand"</td></tr>
+    <tr><td><code>can(4)</code></td><td>"wich"</td><td><code>can(8)</code> is true: <b>Yes</b></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(2<sup>m</sup>)</span><span>Space: O(m)</span></p>
+  <p>Too slow: 30 a's then a b, with words a, aa, aaa, gives over 50 million cuttings, and each fails at the b.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Put the dictionary words into a set <code>words</code>, so "is this a word?" takes one step.</li>
-    <li>Make a list <code>dp</code> of <code>m + 1</code> values, all false, where <code>m</code> is the length of <code>s</code>. Set <code>dp[0] = True</code>: the empty start needs no words.</li>
-    <li>For each end <code>i</code> from 1 to <code>m</code>, try every start <code>j</code> of the last word, from 0 up to <code>i &minus; 1</code>.</li>
-    <li>If <code>dp[j]</code> is true (the first <code>j</code> letters can be cut) and <code>s[j:i]</code> is in <code>words</code>, then <code>dp[i] = True</code>. Stop trying more <code>j</code>.</li>
-    <li>At the end, print <code>Yes</code> if <code>dp[m]</code> is true, otherwise <code>No</code>.</li>
+    <li>Put the words in a set <code>words</code>, so "is this a word?" takes one step.</li>
+    <li>Make <code>dp</code> of <code>m + 1</code> values, all false. <code>dp[i]</code> = can the first <code>i</code> letters be cut?</li>
+    <li>Set <code>dp[0] = True</code>: the empty start needs no words.</li>
+    <li>For each end <code>i</code> from 1 to <code>m</code>, try each start <code>j</code> of the last word, from 0 to <code>i &minus; 1</code>.</li>
+    <li>If <code>dp[j]</code> is true and <code>s[j:i]</code> is in <code>words</code>, set <code>dp[i] = True</code> and stop.</li>
+    <li>Print <code>Yes</code> if <code>dp[m]</code> is true, else <code>No</code>.</li>
   </ol>
-  <p>On the sample: <code>dp[3]</code> is true ("san"), <code>dp[4]</code> is true ("sand"). For <code>i = 8</code> we try <code>j = 0</code> ("sandwich", not a word),
-  <code>j = 3</code> ("dwich", not a word), then <code>j = 4</code>: <code>dp[4]</code> is true and "wich" is a word, so <code>dp[8]</code> is true.</p>
-  <div class="callout tip"><b>Why this works</b> Any good cutting of the first <code>i</code> letters has a last word, say <code>s[j:i]</code>. What stays in front
-  of it, <code>s[0:j]</code>, is a good cutting of a shorter prefix, so <code>dp[j]</code> is already true when we reach <code>i</code>. We try every
-  <code>j</code>, so we never miss it. And we only set <code>dp[i]</code> to true when we have a real cutting in hand, so we never say Yes by mistake.</div>
-  <div class="callout note"><b>Memory hook</b> "Where can the last word start? Ask the answers you already have."</div>
+  <table class="mini">
+    <tr><th><code>i</code></th><th>prefix</th><th>working last word <code>s[j:i]</code></th><th><code>dp[i]</code></th></tr>
+    <tr><td>1, 2</td><td>s, sa</td><td>none</td><td>F, F</td></tr>
+    <tr><td>3</td><td>san</td><td><code>j = 0</code>: "san"</td><td>T</td></tr>
+    <tr><td>4</td><td>sand</td><td><code>j = 0</code>: "sand"</td><td>T</td></tr>
+    <tr><td>5, 6, 7</td><td>sandw, sandwi, sandwic</td><td>none ("dw", "w", "wic" ... are not words)</td><td>F, F, F</td></tr>
+    <tr><td>8</td><td>sandwich</td><td><code>j = 4</code>: <code>dp[4]</code> is T and "wich" is a word</td><td><b>T</b></td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> Any good cutting of the first <code>i</code> letters has a last word <code>s[j:i]</code>. The part before it is a shorter good cutting, so <code>dp[j]</code> is already true.</div>
 </section>
 
 <section class="part">
@@ -85,45 +85,30 @@ san sand wich</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: jump from stop to stop (BFS).</b> Think of the places 0 to <code>m</code> as bus stops. From stop <code>i</code>, a dictionary word
-  <code>w</code> that starts there (<code>s.startswith(w, i)</code>; in Java <code>s.startsWith(w, i)</code>) is a bus that takes you to stop
-  <code>k = i + len(w)</code>. Start at stop 0 and visit every stop you can reach, each one only once (the list <code>seen</code>). If you reach stop
-  <code>m</code>, print Yes.</p>
-  <table class="mini">
-    <tr><th>take from <code>queue</code></th><th>words that start here</th><th>new stops</th><th><code>queue</code> after</th></tr>
-    <tr><td>0</td><td>"san" (to 3), "sand" (to 4)</td><td>3, 4</td><td>3, 4</td></tr>
-    <tr><td>3</td><td>none: the letters from 3 are "dwich"</td><td>none</td><td>4</td></tr>
-    <tr><td>4</td><td>"wich" (to 8)</td><td>8</td><td>8</td></tr>
-    <tr><td>8</td><td colspan="3">stop 8 is the end of <code>s</code>: print <b>Yes</b></td></tr>
-  </table>
+  <p><b>Way 2: jump from stop to stop (BFS).</b> Places 0 to <code>m</code> are stops. A word <code>w</code> starting at stop <code>i</code> leads to stop <code>i + len(w)</code>. Visit each stop once; if stop <code>m</code> is reached, print Yes.</p>
   <p class="cx"><span>Time: O(m &times; D)</span><span>Space: O(m)</span></p>
-  <p>It fits the limits: at each of at most 301 stops we compare each word, about 300 &times; 20,000 = 6 million letter checks in the worst case.
-  Prefer it when the dictionary is small and <code>s</code> is long, or if you like to think of the problem as a graph. It is the same
-  <a href="#concept-graphs">BFS</a> as on a grid, with stops instead of cells.</p>
+  <table class="mini">
+    <tr><th>stop taken</th><th>words starting here</th><th><code>queue</code> after</th></tr>
+    <tr><td>0</td><td>"san" (to 3), "sand" (to 4)</td><td>3, 4</td></tr>
+    <tr><td>3</td><td>none</td><td>4</td></tr>
+    <tr><td>4</td><td>"wich" (to 8 = <code>m</code>)</td><td>print <b>Yes</b></td></tr>
+  </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>dp</code> have <code>m + 1</code> cells, not <code>m</code>?</b> <code>dp[i]</code> is about the first <code>i</code> letters, and
-  <code>i</code> can be anything from 0 (no letters yet) to 8 (all of "sandwich"). That is 9 values, so the list has 9 cells.</p>
-  <p><b>Why is <code>dp[0]</code> true?</b> It is the starting point for the first word. When <code>i = 3</code> and <code>j = 0</code>, the check reads
-  "<code>dp[0]</code> is true and "san" is a word". If <code>dp[0]</code> were false, no first word could ever be accepted, and every answer would be No.</p>
-  <p><b>Why <code>s[j:i]</code> in Python but <code>s.substring(j, i)</code> in Java?</b> Both mean the letters at places <code>j</code> up to <code>i &minus; 1</code>.
-  The end <code>i</code> is <b>not</b> included. For <code>j = 4</code>, <code>i = 8</code> that is places 4, 5, 6, 7: "wich".</p>
-  <p><b>Why <code>break</code> after the first good <code>j</code>?</b> <code>dp[i]</code> only needs one way. For <code>i = 8</code> we stop at
-  <code>j = 4</code>; trying <code>j = 5, 6, 7</code> could not make <code>dp[8]</code> "more true". It only saves time.</p>
+  <p><b>Why <code>m + 1</code> cells?</b> <code>i</code> runs from 0 (no letters) to 8 (all of "sandwich"): 9 values.</p>
+  <p><b>Why is <code>dp[0]</code> true?</b> The first word needs it. For <code>i = 3</code>, <code>j = 0</code> reads "<code>dp[0]</code> and "san" is a word".</p>
+  <p><b>What does <code>s[j:i]</code> hold?</b> Places <code>j</code> to <code>i &minus; 1</code>; <code>i</code> is not included. <code>s[4:8]</code> is "wich". Java: <code>s.substring(j, i)</code>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Greedy cutting.</b> Taking the first or the longest word that fits can fail. With words "abc ab cd" and <code>s = abcd</code>, the longest
-    first word is "abc", which leaves "d". The right cut is "ab" + "cd".</li>
-    <li><b>Searching a list instead of a set.</b> <code>piece in list</code> checks every word one by one. With 1000 words and 45,000 pieces, that is
-    45 million comparisons. A set (Java <code>HashSet</code>) does it in one step on average.</li>
-    <li><b>Off by one on the piece.</b> The last word of the first <code>i</code> letters is <code>s[j:i]</code>, not <code>s[j:i+1]</code>. Check it on
-    "sand": <code>i = 4</code>, <code>j = 0</code> gives <code>s[0:4]</code> = "sand".</li>
-    <li><b>Printing the wrong words.</b> The answer is exactly <code>Yes</code> or <code>No</code>, with a capital first letter, as the question asks.</li>
+    <li>Greedy cutting: with "abc ab cd", <code>abcd</code> needs "ab" + "cd", not "abc".</li>
+    <li>Searching a list instead of a set: millions of extra comparisons.</li>
+    <li>Off by one: the piece is <code>s[j:i]</code>, not <code>s[j:i+1]</code>.</li>
+    <li>Print exactly <code>Yes</code> or <code>No</code>.</li>
   </ul>
 </section>

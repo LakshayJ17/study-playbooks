@@ -1,12 +1,15 @@
 <section class="part">
   <h3>In one line</h3>
-  <p class="lede">A hash map is a notebook where you write "item → count" (or "item → where I saw it"), so later you can answer "have I seen this?" or "how many times?" in one step instead of searching the whole list again.</p>
+  <p class="lede">A hash map is a notebook of "item → count" (or "item → where I saw it"). It answers "have I seen this?" or "how many times?" in one step, with no re-search.</p>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>A teacher takes attendance for a class vote. She does not re-read every slip each time someone asks "how many votes for Riya?". She keeps a <b>tally sheet</b>: each name with a row of tally marks. When a new slip comes, she finds the name and adds one mark.</p>
-  <p>The tally sheet is the hash map. The name is the <b>key</b>. The number of marks is the <b>value</b>.</p>
+  <p>A teacher counts class votes on a <b>tally sheet</b>: each name with its marks. A new slip adds one mark next to that name.</p>
+  <ul>
+    <li>The tally sheet is the hash map.</li>
+    <li>The name is the <b>key</b>; the number of marks is the <b>value</b>.</li>
+  </ul>
   <svg viewBox="0 0 520 150" width="100%" role="img" aria-label="Votes on the left are counted into a tally sheet on the right">
     <text class="d-muted" x="10" y="18" font-size="13">Slips, one by one</text>
     <rect class="d-box" x="10" y="30" width="54" height="34" rx="6"/><text class="d-text" x="37" y="52" font-size="14" text-anchor="middle">Riya</text>
@@ -22,7 +25,7 @@
     <rect class="d-box" x="300" y="110" width="200" height="34" rx="6"/>
     <text class="d-text" x="312" y="132" font-size="14">Zoya  →  1</text>
   </svg>
-  <p>Finding "Riya" on the sheet takes one look, no matter how many slips there were. That speed is the whole point.</p>
+  <p>Finding "Riya" takes one look, however many slips there were.</p>
 </section>
 
 <section class="part">
@@ -44,11 +47,22 @@
     <tr><td>2</td><td>{4: 2, 2: 2, 7: 1}</td><td>[4, 2, 7]</td></tr>
     <tr><td>4</td><td>{4: 3, 2: 2, 7: 1}</td><td>[4, 2, 7]</td></tr>
   </table>
-  <p>Then the code walks <code>order</code> and prints <code>4 3</code>, <code>2 2</code>, <code>7 1</code>, one per line. Six numbers, six steps. Without a map, counting each number would mean re-scanning the list each time: about n &times; n steps.</p>
-  <div class="callout note"><b>Why is a lookup "O(1)"?</b> The map turns the key into a number (its <i>hash</i>) and uses that number as a shelf position. Going straight to a shelf takes the same time whether the map holds 10 items or 10 lakh items. Sometimes two keys land on the same shelf, which costs a little extra, so we say "O(1) <i>on average</i>".</div>
+  <p>Then the code walks <code>order</code> and prints <code>4 3</code>, <code>2 2</code>, <code>7 1</code>, one per line.</p>
+  <p>Six numbers, six steps. Without a map, each count would re-scan the list: about n &times; n steps.</p>
+  <div class="callout note"><b>Why is a lookup "O(1)"?</b> The map turns the key into a number (its <i>hash</i>) and uses it as a shelf position. Going straight to a shelf takes the same time for 10 items or 10 lakh. Two keys sometimes share a shelf, so we say "O(1) <i>on average</i>".</div>
   <p><b>A set is a map without values.</b> When you only need "have I seen this before?", use a <code>set</code> in Python or a <code>HashSet</code> in Java.</p>
-  <p><b>Two-sum with a map.</b> To find two numbers that add to <code>target</code>: for each number <code>x</code>, check whether <code>target - x</code> is already in the map. If yes, you found the pair. If not, store <code>x</code> with its index and move on. One pass, O(n).</p>
-  <p><b>Counting characters.</b> For strings of lowercase letters, an array of size 26 works like a map: <code>count[ch - 'a']++</code>. Python's <code>collections.Counter</code> does the counting for you.</p>
+  <p><b>Two-sum with a map</b> (two numbers that add to <code>target</code>), in one pass, O(n):</p>
+  <ol class="steps">
+    <li>For each number <code>x</code>, check whether <code>target - x</code> is already in the map.</li>
+    <li>If yes, you found the pair.</li>
+    <li>If not, store <code>x</code> with its index and move on.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>nums = [2, 7, 11, 15], target = 9</th><th>Need</th><th>In map?</th><th>Map after</th></tr>
+    <tr><td>index 0, x = 2</td><td>7</td><td>no</td><td>{2: 0}</td></tr>
+    <tr><td>index 1, x = 7</td><td>2</td><td>yes, at index 0</td><td>pair found: indexes 0 and 1</td></tr>
+  </table>
+  <p><b>Counting characters:</b> for lowercase letters, an array of size 26 works like a map: <code>count[ch - 'a']++</code>. Python's <code>collections.Counter</code> also counts for you.</p>
 </section>
 
 <section class="part">
@@ -66,43 +80,39 @@
 <section class="part">
   <h3>Clue words</h3>
   <ul class="clues">
-    <li><span class="clue">"how many times", "frequency", "count of each"</span><span class="tech">frequency map</span></li>
-    <li><span class="clue">"duplicate", "repeated", "appears more than once"</span><span class="tech">set or count map</span></li>
+    <li><span class="clue">"how many times", "frequency"</span><span class="tech">frequency map</span></li>
+    <li><span class="clue">"duplicate", "repeated"</span><span class="tech">set or count map</span></li>
     <li><span class="clue">"first non-repeating", "unique"</span><span class="tech">count first, then scan again in order</span></li>
-    <li><span class="clue">"pair whose sum is", "two numbers that add up to"</span><span class="tech">map of value → index, look for target − x</span></li>
-    <li><span class="clue">"anagram", "same letters", "rearrange"</span><span class="tech">compare character counts</span></li>
-    <li><span class="clue">"distinct", "number of different"</span><span class="tech">set size</span></li>
-    <li><span class="clue">"group by", "most common"</span><span class="tech">map from key to list or count</span></li>
+    <li><span class="clue">"two numbers that add up to"</span><span class="tech">map of value → index; look for target − x</span></li>
+    <li><span class="clue">"anagram", "same letters"</span><span class="tech">compare character counts</span></li>
   </ul>
-  <p><b>When NOT to use it.</b> If you need the items in sorted order, or "the smallest key bigger than x", a hash map cannot help directly: sort, or use an ordered map (<code>TreeMap</code> in Java). If keys are small integers (like 0 to 1000), a plain array is simpler and faster.</p>
+  <p><b>When NOT to use it:</b> you need sorted keys (sort, or a <code>TreeMap</code>), or keys are small integers like 0 to 1000 (a plain array is simpler).</p>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why keep a separate <code>order</code> list?</b> The output must list values in the order they first appear: 4, then 2, then 7. Java's <code>HashMap</code> keeps no such order; for these keys it would hand them back as 2, 4, 7. Python's dict does remember insertion order, but both programs walk <code>order</code> so that they print the same thing in the same way.</p>
-  <p><b>Why set <code>count[x] = 0</code> and then add 1, instead of setting it to 1?</b> So that every number goes through the same line, <code>count[x] += 1</code>. The <code>if</code> only does the extra jobs for a new value: create its box and add it to <code>order</code>. The first 4 gets box 0 and then 1; the second 4 skips the <code>if</code> and goes from 1 to 2.</p>
-  <p><b>Why does the Java code use <code>long</code> and <code>Long.parseLong</code>?</b> The numbers can be far bigger than an <code>int</code> (which stops at 2,147,483,647). A <code>StreamTokenizer</code> reads every number as a <code>double</code>, which keeps only about 16 digits, so 9007199254740993 would come out as 9007199254740992 and two different values would be counted as one. Reading the word and calling <code>Long.parseLong</code> keeps every digit.</p>
+  <p><b>Why keep a separate <code>order</code> list?</b> The output follows first appearance: 4, 2, 7. Java's <code>HashMap</code> keeps no order and here would give 2, 4, 7.</p>
+  <p><b>Why set <code>count[x] = 0</code> and then add 1?</b> So every number goes through the same line, <code>count[x] += 1</code>. The <code>if</code> only does a new value's extra jobs.</p>
+  <p><b>Why <code>Long.parseLong</code> in Java?</b> Numbers can pass the <code>int</code> limit. A <code>StreamTokenizer</code> reads doubles (about 16 digits), which would turn 9007199254740993 into 9007199254740992.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Reading a missing key.</b> In Python <code>d[x]</code> crashes if <code>x</code> is missing; use <code>d.get(x, 0)</code> or <code>defaultdict(int)</code>. In Java use <code>getOrDefault</code>.</li>
-    <li><b>Expecting order.</b> Java's <code>HashMap</code> does not keep insertion order. If the output must follow first appearance, keep a separate list of keys (or use <code>LinkedHashMap</code>). Python dicts do keep insertion order.</li>
-    <li><b>Two-sum using the same element twice.</b> Check for <code>target - x</code> <i>before</i> you insert <code>x</code>.</li>
-    <li><b>Comparing two counts with <code>==</code> in Java.</b> <code>map.get(a) == map.get(b)</code> compares <code>Integer</code> objects, not numbers. It happens to work for values from -128 to 127 (Java caches those) and then fails for bigger counts. Use <code>.equals()</code> or store the values in <code>int</code> variables first.</li>
-    <li><b>Counts overflowing</b> is rare, but sums of values stored in a map can overflow <code>int</code>. Use <code>long</code>.</li>
+    <li><b>Missing key:</b> Python <code>d[x]</code> crashes; use <code>d.get(x, 0)</code>. Java: <code>getOrDefault</code>.</li>
+    <li><b>Expecting order:</b> Java's <code>HashMap</code> keeps none. Keep a list of keys, or use <code>LinkedHashMap</code>.</li>
+    <li><b>Two-sum using one element twice:</b> check <code>target - x</code> <i>before</i> you insert <code>x</code>.</li>
+    <li><b><code>==</code> on counts in Java:</b> <code>map.get(a) == map.get(b)</code> compares objects and fails past 127. Use <code>.equals()</code>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Repeated and non-repeated counts:</b> build the count map, then count keys with value &gt; 1 and keys with value 1.</li>
-    <li><b>First non-repeating character:</b> count every character, then scan the string again and return the first one whose count is 1.</li>
-    <li><b>Longest run of consecutive numbers:</b> put all numbers in a set; start counting only from numbers whose <code>x − 1</code> is not in the set.</li>
-    <li><b>Pairs with a target sum:</b> for each number x, add how many times K − x was seen before, then record x. See <a href="#problem-two-sum">Pairs with a Target Sum</a>.</li>
-    <li><b>Subarray sum equals k:</b> a map of prefix sums. See <a href="#concept-prefix-sum">Prefix Sums</a> and <a href="#problem-subarray-sum-k">Count Subarrays with Sum K</a>.</li>
+    <li><b>Repeated and non-repeated counts:</b> build the count map, then count keys with value &gt; 1 and with value 1.</li>
+    <li><b>First non-repeating character:</b> count every character, then scan again and return the first with count 1.</li>
+    <li><b>Pairs with a target sum:</b> for each x, add how many times K − x was seen, then record x. See <a href="#problem-two-sum">Pairs with a Target Sum</a>.</li>
+    <li><b>Subarray sum equals k:</b> a map of prefix sums. See <a href="#problem-subarray-sum-k">Count Subarrays with Sum K</a>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Seen it? Look it up. Not seen it? Write it down."</div>
 </section>

@@ -1,72 +1,81 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A secret message was written with letters, using the code A = 1, B = 2, ..., Z = 26, and then all the numbers were joined with no spaces.
-  You get only the digit string. Count how many different letter messages it could have come from. Print the count <b>modulo 10<sup>9</sup> + 7</b>.</p>
+  <p>A message used A = 1, B = 2, ..., Z = 26, and the numbers were joined with no spaces. Count the letter messages the digit string could come from.</p>
   <ul>
-    <li>Each letter is one number from 1 to 26, so it uses one digit or two digits.</li>
-    <li>A number never starts with 0. So "0" alone is not a letter, and "06" is not F.</li>
-    <li>If the string cannot be read at all (for example "0" or "100"), print 0.</li>
+    <li>A letter is one digit 1..9, or two digits 10..26. No piece starts with 0.</li>
+    <li>Input: one line, the digit string <code>s</code>, 1 to 10<sup>5</sup> digits.</li>
+    <li>Output: the count <b>modulo 10<sup>9</sup> + 7</b>; 0 if it cannot be read (like "0" or "100").</li>
   </ul>
-  <p>Input format used by the code: one line with the digit string <code>s</code>. Limits: 1 &le; length of <code>s</code> &le; 10<sup>5</sup>.</p>
   <div class="sample">
     <div><b>Input</b><pre>1226</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> The five readings are 1 2 2 6 (ABBF), 12 2 6 (LBF), 1 22 6 (AVF), 1 2 26 (ABZ) and 12 26 (LZ).</p>
+  <p class="why"><b>Why 5?</b> 1 2 2 6 (ABBF), 12 2 6 (LBF), 1 22 6 (AVF), 1 2 26 (ABZ) and 12 26 (LZ).</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a letter is 1 to 26</td><td>a piece is one digit 1..9, or two digits 10..26</td></tr>
-    <tr><td>no number starts with 0</td><td>a piece may not begin with '0'</td></tr>
-    <tr><td>how many messages</td><td>how many ways to cut <code>s</code> into valid pieces</td></tr>
-  </table>
-  <p>Think of climbing stairs where you may take 1 step or 2 steps at a time (see <a href="#problem-climb-stairs">Climbing Stairs</a>).
-  Each digit is a stair. A 1-step is allowed only if that digit is not 0. A 2-step is allowed only if the two digits make 10 to 26. Counting
-  messages is counting the ways up the stairs.</p>
-  <p>The code keeps <code>dp[i]</code> = the number of ways to read the first <code>i</code> digits. For the sample:</p>
-  <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>first <code>i</code> digits</th><td>(none)</td><td>1</td><td>12</td><td>122</td><td>1226</td></tr>
-    <tr><th><code>dp[i]</code></th><td>1</td><td>1</td><td>2</td><td>3</td><td><b>5</b></td></tr>
-  </table>
+  <ul>
+    <li>Counting messages = counting ways to cut <code>s</code> into valid pieces.</li>
+    <li>It is <a href="#problem-climb-stairs">Climbing Stairs</a> with rules: a 1-step needs a digit that is not 0, a 2-step needs a pair from 10 to 26.</li>
+    <li>A 0 must be glued to a 1 or 2 in front of it.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"number of ways to decode"</span><span class="tech">count ways, with smaller answers reused: DP</span></li>
-    <li><span class="clue">each letter is 1 or 2 digits long</span><span class="tech">the last piece looks back 1 or 2 places: <code>dp[i - 1]</code> and <code>dp[i - 2]</code></span></li>
-    <li><span class="clue">"modulo 10<sup>9</sup> + 7"</span><span class="tech">the count grows like Fibonacci; take the remainder each step</span></li>
-    <li><span class="clue">zeros in the string</span><span class="tech">a 0 must be glued to a 1 or 2 in front of it</span></li>
+    <li><span class="clue">"number of ways to decode"</span><span class="tech">counting <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">a letter is 1 or 2 digits</span><span class="tech">look back to <code>dp[i - 1]</code> and <code>dp[i - 2]</code></span></li>
+    <li><span class="clue">"modulo 10<sup>9</sup> + 7"</span><span class="tech">take the remainder each step</span></li>
   </ul>
-  <p>This is <a href="#concept-dp">Dynamic Programming</a>: the answer for the first <code>i</code> digits is built from the answers for the first
-  <code>i &minus; 1</code> and <code>i &minus; 2</code> digits, which we already have.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Recursion: take the first digit as a letter and solve the rest; then take the first two digits as a letter (if they make 10..26) and solve the rest;
-  add the two counts. This lists every reading one by one, so the time grows with the answer. For 100 ones there are about 5.7 &times; 10<sup>20</sup>
-  readings. It is fine for 15 or 20 digits (partial marks), not for 10<sup>5</sup>.</p>
+  <ol class="steps">
+    <li><code>count(s, i)</code> = the number of ways to read <code>s[i:]</code>. At the end of <code>s</code>, return 1.</li>
+    <li>If <code>s[i]</code> is not '0', try it as a one-digit letter: add <code>count(s, i + 1)</code>.</li>
+    <li>If <code>s[i:i + 2]</code> is 10..26, try it as a two-digit letter: add <code>count(s, i + 2)</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>call</th><th>reads</th><th>returns</th><th>times called for "1226"</th></tr>
+    <tr><td><code>count(s, 3)</code></td><td>6</td><td>1</td><td>3</td></tr>
+    <tr><td><code>count(s, 2)</code></td><td>26</td><td>1 + 1 = 2</td><td>2</td></tr>
+    <tr><td><code>count(s, 1)</code></td><td>226</td><td>2 + 1 = 3</td><td>1</td></tr>
+    <tr><td><code>count(s, 0)</code></td><td>1226</td><td>3 + 2 = <b>5</b></td><td>1</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
+  <p>Too slow: 100 ones already have about 5.7 &times; 10<sup>20</sup> readings, and n goes up to 10<sup>5</sup>. Fine for 15 to 20 digits (partial marks).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Make a list <code>dp</code> of <code>n + 1</code> zeros and set <code>dp[0] = 1</code> (one way to read nothing).</li>
-    <li>For each <code>i</code> from 1 to <code>n</code>, look at how the last letter could end at digit <code>i</code>.</li>
-    <li><b>One digit:</b> if <code>s[i - 1]</code> is not '0', every reading of the first <code>i &minus; 1</code> digits can end with it. Set <code>dp[i] = dp[i - 1]</code>.</li>
-    <li><b>Two digits:</b> if <code>i &ge; 2</code> and <code>two = int(s[i - 2:i])</code> is between 10 and 26, every reading of the first <code>i &minus; 2</code> digits can end with it. Add <code>dp[i - 2]</code>, then take <code>% MOD</code>.</li>
+    <li>Make <code>dp</code> with <code>n + 1</code> zeros. <code>dp[i]</code> = ways to read the first <code>i</code> digits.</li>
+    <li>Set <code>dp[0] = 1</code> (one way to read nothing).</li>
+    <li>For each <code>i</code> from 1 to <code>n</code>, ask how the last letter could end at digit <code>i</code>.</li>
+    <li><b>One digit:</b> if <code>s[i - 1]</code> is not '0', set <code>dp[i] = dp[i - 1]</code>.</li>
+    <li><b>Two digits:</b> if <code>i &ge; 2</code> and <code>two = int(s[i - 2:i])</code> is 10..26, add <code>dp[i - 2]</code>, then <code>% MOD</code>.</li>
     <li>Print <code>dp[n]</code>.</li>
   </ol>
-  <p>On the sample at <code>i = 4</code>: the digit '6' alone is F, which gives <code>dp[3] = 3</code> readings. The pair 26 is Z, which gives
-  <code>dp[2] = 2</code> more. So <code>dp[4] = 3 + 2 = 5</code>.</p>
-  <div class="callout tip"><b>Why this works</b> Every reading of the first <code>i</code> digits ends with a last letter, and that letter is either one
-  digit or two digits long, never both. The one-digit readings are exactly the readings of the first <code>i &minus; 1</code> digits with one letter added,
-  and the two-digit readings are the readings of the first <code>i &minus; 2</code> digits with one letter added. Two separate groups, so we add.</div>
+  <p>On the sample <code>1226</code>:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>digit <code>s[i - 1]</code></th><td>-</td><td>1</td><td>2</td><td>2</td><td>6</td></tr>
+    <tr><th><code>two</code></th><td>-</td><td>-</td><td>12 (yes)</td><td>22 (yes)</td><td>26 (yes)</td></tr>
+    <tr><th><code>dp[i]</code></th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>2 + 1 = 3</td><td>3 + 2 = <b>5</b></td></tr>
+  </table>
+  <p>With a zero, <code>s = 1201</code>:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>digit <code>s[i - 1]</code></th><td>-</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
+    <tr><th><code>two</code></th><td>-</td><td>-</td><td>12 (yes)</td><td>20 (yes)</td><td>01 (no)</td></tr>
+    <tr><th><code>dp[i]</code></th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>0 + 1 = 1</td><td>1 + 0 = <b>1</b></td></tr>
+  </table>
+  <p>The only reading is 1 20 1 (ATA): the 0 forced its partner.</p>
+  <div class="callout tip"><b>Why this works</b> The last letter is either one digit or two digits, never both. So the readings split into two separate groups, <code>dp[i - 1]</code> and <code>dp[i - 2]</code>, and we add them.</div>
   <div class="callout note"><b>Memory hook</b> "Last letter: one digit or two? Add the counts that fit."</div>
 </section>
 
@@ -82,21 +91,9 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why is <code>dp[0] = 1</code> when there are no digits?</b> It is the starting point for the first letter. At <code>i = 2</code> on the sample, the pair
-  12 (L) adds <code>dp[0]</code>. That must count as one reading ("L" alone), so <code>dp[0]</code> has to be 1, not 0.</p>
-  <p><b>What happens at a 0?</b> Take <code>s = 1201</code>. At <code>i = 3</code> the digit is '0', so the one-digit part adds nothing. The pair 20 (T)
-  is fine and adds <code>dp[1] = 1</code>. At <code>i = 4</code> the pair is 01, which starts with 0, so it is not a letter.</p>
-  <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>digit <code>s[i - 1]</code></th><td>-</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
-    <tr><th><code>two</code></th><td>-</td><td>-</td><td>12 (yes)</td><td>20 (yes)</td><td>01 (no)</td></tr>
-    <tr><th><code>dp[i]</code></th><td>1</td><td>1</td><td>1 + 1 = 2</td><td>0 + 1 = 1</td><td>1 + 0 = <b>1</b></td></tr>
-  </table>
-  <p>The only reading is 1 20 1 (ATA). The 0 forced its partner.</p>
-  <p><b>Why check <code>two &ge; 10</code> and not just <code>two &le; 26</code>?</b> For the pair "06", <code>int("06")</code> is 6, which is
-  &le; 26. But "06" is not a letter, because numbers never start with 0. The test <code>two &ge; 10</code> throws out every pair that starts with 0.</p>
-  <p><b>Can it use less memory?</b> Yes (the report's follow-up asks for this). <code>dp[i]</code> only reads <code>dp[i - 1]</code> and
-  <code>dp[i - 2]</code>, so two variables are enough:</p>
+  <p><b>Why is <code>dp[0] = 1</code>?</b> At <code>i = 2</code>, the pair 12 (L) adds <code>dp[0]</code>. "L" alone is one reading, so <code>dp[0]</code> must be 1.</p>
+  <p><b>Why check <code>two &ge; 10</code>?</b> <code>int("06")</code> is 6, which is &le; 26. But "06" starts with 0, so it is not a letter.</p>
+  <p><b>Can it use less memory?</b> Yes. <code>dp[i]</code> reads only the two cells before it, so two variables are enough:</p>
   <pre>prev2, prev1 = 1, 1 if s[0] != '0' else 0     # dp[0], dp[1]
 for i in range(2, n + 1):
     cur = prev1 if s[i - 1] != '0' else 0
@@ -109,10 +106,9 @@ print(prev1)</pre>
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Treating "0" as a letter.</b> There is no letter for 0. The string "0" has 0 readings, and so does "100" (the last 0 has no 1 or 2 in front).</li>
-    <li><b>Accepting pairs like "06" or "27".</b> A pair must be 10 to 26. "06" starts with 0; 27 is too big.</li>
-    <li><b>Forgetting the modulo.</b> 100 ones already give about 5.7 &times; 10<sup>20</sup> readings, more than a Java <code>long</code> holds. Take
-    <code>% MOD</code> after each addition.</li>
-    <li><b>Reading the digits as a number.</b> Read <code>s</code> as text. 10<sup>5</sup> digits do not fit in any number type, and leading zeros would be lost.</li>
+    <li><b>Treating "0" as a letter.</b> "0" and "100" both have 0 readings.</li>
+    <li><b>Accepting "06" or "27".</b> A pair must be 10 to 26.</li>
+    <li><b>Forgetting the modulo.</b> The count passes a Java <code>long</code> within 100 digits.</li>
+    <li><b>Reading the digits as a number.</b> Read <code>s</code> as text.</li>
   </ul>
 </section>

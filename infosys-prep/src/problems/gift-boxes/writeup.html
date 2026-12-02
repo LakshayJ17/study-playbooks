@@ -1,33 +1,24 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><code>N</code> gifts stand in a row. Each gift has a <b>type</b> (a number). Cut the row into <b>exactly K boxes</b>.
-  Each box takes a <b>consecutive</b> group of gifts and cannot be empty. A box is worth the number of <b>different types</b> inside it.
-  Print the largest possible total worth.</p>
-  <p>Input format used by the code: <code>N K</code>, then the <code>N</code> types. If <code>K &gt; N</code> the cut is impossible and the code prints <code>-1</code>.
-  In the code these are <code>n</code> and <code>k</code>, and the list of types is <code>gifts</code>.</p>
+  <p><code>n</code> gifts stand in a row, each with a <b>type</b> (a number). Cut the row into <b>exactly k boxes</b> of <b>consecutive</b>, non-empty gifts. A box is worth its number of <b>different types</b>.</p>
+  <ul>
+    <li>Input: <code>n k</code>, then the <code>n</code> types (the list <code>gifts</code>).</li>
+    <li>Output: the largest total worth, or <code>-1</code> if <code>k &gt; n</code>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 3
 1 1 2 2 3 3</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> Cut as <code>[1] [1 2] [2 3 3]</code>. The boxes hold 1, 2 and 2 different types: 1 + 2 + 2 = 5.
-  There are only 10 ways to place the two cuts, and checking all of them shows that 5 is the best.
-  More than one cut reaches 5: <code>[1 1 2] [2 3] [3]</code> gives 2 + 2 + 1 = 5 too, and that is the one the player below finds.</p>
-  <div class="callout warn"><b>Careful with online answers</b> One popular prep site prints <code>4</code> for this sample (split <code>[1] [1 2 2] [3 3]</code>).
-  That split is valid but not the best. The correct answer is <code>5</code>, and a brute force over all cuts confirms it.</div>
+  <p class="why"><b>Why 5?</b> <code>[1] [1 2] [2 3 3]</code> gives 1 + 2 + 2 = 5. Some prep sites print 4 (<code>[1] [1 2 2] [3 3]</code>): valid, but not the best.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>gifts in a row, boxes take consecutive gifts</td><td>place <code>k - 1</code> cut marks between positions</td></tr>
-    <tr><td>worth = distinct types in a box</td><td>count of unique values in a subarray</td></tr>
-    <tr><td>exactly k non-empty boxes</td><td>every box needs at least one gift</td></tr>
-    <tr><td>maximise total</td><td>best way to place the cuts</td></tr>
-  </table>
-  <p>Picture slicing a long sandwich into <code>k</code> pieces. You only choose <b>where to cut</b>. Each choice of the <b>last</b> cut leaves a
-  smaller sandwich with one fewer piece to cut. That "smaller version of the same problem" is the DP smell.</p>
+  <ul>
+    <li>We only choose <b>where to cut</b>: <code>k - 1</code> cuts in the <code>n - 1</code> gaps.</li>
+    <li>Each choice of the <b>last</b> cut leaves a smaller row with one box fewer.</li>
+  </ul>
   <div class="cells"><span class="win">1</span><span class="cur">1</span><span class="cur">2</span><span class="ok">2</span><span class="ok">3</span><span class="ok">3</span></div>
   <div class="cells-cap">One best cut: box 1 (teal) has 1 type, box 2 (amber) has 2, box 3 (green) has 2.</div>
 </section>
@@ -35,32 +26,49 @@
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"split into exactly K consecutive parts"</span><span class="tech">partition DP: dp[b][i] = b boxes, first i gifts</span></li>
-    <li><span class="clue">"maximise the total over parts"</span><span class="tech">try every position for the last cut, take the best</span></li>
-    <li><span class="clue">worth depends only on one part</span><span class="tech">parts are independent once the cuts are fixed</span></li>
-    <li><span class="clue">"distinct" inside a range</span><span class="tech">grow the range one gift at a time and keep a set <code>seen</code></span></li>
+    <li><span class="clue">"split into exactly k consecutive parts"</span><span class="tech">partition <a href="#concept-dp">DP</a>: <code>dp[b][i]</code></span></li>
+    <li><span class="clue">"maximise the total"</span><span class="tech">try every last cut, keep the best</span></li>
+    <li><span class="clue">"distinct" in a range</span><span class="tech">grow the range with a set <code>seen</code></span></li>
   </ul>
-  <p>"Cut an array into k consecutive groups and optimise a total" is the <b>partition</b> family of <a href="#concept-dp">Dynamic Programming</a>.
-  The state is "how many boxes used" and "how many gifts packed".</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Choose the <code>k - 1</code> cut positions out of the <code>n - 1</code> gaps in every possible way, and count distinct types per box.
-  There are <code>C(n-1, k-1)</code> ways, which explodes quickly (for <code>n = 40, k = 20</code> it is about 6.9 &times; 10<sup>10</sup>). Use it for tiny tests only.</p>
+  <ol class="steps">
+    <li>The first box is <code>gifts[0:end]</code>. Try every <code>end</code> that leaves at least one gift for each later box.</li>
+    <li>Count its different types from scratch, then solve the rest with one box fewer, the same way.</li>
+    <li>The last box takes every gift that is left. Keep the best total.</li>
+  </ol>
+  <p>All C(5, 2) = 10 ways on the sample:</p>
+  <table class="mini">
+    <tr><th>boxes</th><th>worths</th><th>total</th></tr>
+    <tr><td>[1] [1] [2 2 3 3]</td><td>1 + 1 + 2</td><td>4</td></tr>
+    <tr><td>[1] [1 2] [2 3 3]</td><td>1 + 2 + 2</td><td><b>5</b></td></tr>
+    <tr><td>[1] [1 2 2] [3 3]</td><td>1 + 2 + 1</td><td>4</td></tr>
+    <tr><td>[1] [1 2 2 3] [3]</td><td>1 + 3 + 1</td><td><b>5</b></td></tr>
+    <tr><td>[1 1] [2] [2 3 3]</td><td>1 + 1 + 2</td><td>4</td></tr>
+    <tr><td>[1 1] [2 2] [3 3]</td><td>1 + 1 + 1</td><td>3</td></tr>
+    <tr><td>[1 1] [2 2 3] [3]</td><td>1 + 2 + 1</td><td>4</td></tr>
+    <tr><td>[1 1 2] [2] [3 3]</td><td>2 + 1 + 1</td><td>4</td></tr>
+    <tr><td>[1 1 2] [2 3] [3]</td><td>2 + 2 + 1</td><td><b>5</b></td></tr>
+    <tr><td>[1 1 2 2] [3] [3]</td><td>2 + 1 + 1</td><td>4</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(C(n&minus;1, k&minus;1) &times; n)</span><span>Space: O(n)</span></p>
+  <p>Too slow: n = 40, k = 20 already has about 6.9 &times; 10<sup>10</sup> ways to cut. Fine for tiny tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Define <code>dp[b][i]</code> = best total when the <b>first i gifts</b> are packed into <b>b boxes</b>. Use <code>-1</code> for "impossible".</li>
-    <li>Base case: <code>dp[0][0] = 0</code> (zero gifts in zero boxes is fine). Everything else starts impossible.</li>
-    <li>To fill <code>dp[b][i]</code>: the last box holds gifts <code>j .. i-1</code> for some <code>j</code>. The first <code>j</code> gifts used <code>b - 1</code> boxes. So
-      <code>dp[b][i] = max over j of dp[b-1][j] + distinct(j .. i-1)</code>.</li>
-    <li>Move <code>j</code> from <code>i - 1</code> down to <code>b - 1</code>. Each step adds one gift, <code>gifts[j]</code>, to the last box. If that type is not in <code>seen</code> yet, add it and raise <code>distinct</code> by 1. No recounting is needed.</li>
-    <li>The answer is <code>dp[k][n]</code>.</li>
+    <li><code>dp[b][i]</code> = best total for the <b>first i gifts</b> in <b>b boxes</b>; <code>-1</code> means impossible.</li>
+    <li>Base case: <code>dp[0][0] = 0</code>. Everything else starts at <code>-1</code>.</li>
+    <li>The last box is gifts <code>j .. i-1</code>, and the first <code>j</code> gifts used <code>b - 1</code> boxes.</li>
+    <li>So <code>dp[b][i]</code> = max over <code>j</code> of <code>dp[b-1][j] + distinct</code>.</li>
+    <li>Walk <code>j</code> from <code>i - 1</code> down to <code>b - 1</code>. Each step adds <code>gifts[j]</code> to the box; a new type raises <code>distinct</code> by 1.</li>
+    <li>Print <code>dp[k][n]</code>.</li>
   </ol>
-  <p><b>What dp holds at the end (sample).</b> Row <code>b</code>, column <code>i</code>. A dash is <code>-1</code>, impossible.</p>
+  <p>The full table on the sample (a dash is <code>-1</code>):</p>
   <table class="mini">
     <tr><th><code>dp[b][i]</code></th><th>i=0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
     <tr><th>b=0</th><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
@@ -68,7 +76,7 @@
     <tr><th>b=2</th><td>–</td><td>–</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td></tr>
     <tr><th>b=3</th><td>–</td><td>–</td><td>–</td><td>3</td><td>4</td><td>5</td><td><b>5</b></td></tr>
   </table>
-  <p>Row b=1 is just "distinct types among the first i gifts" (one box takes them all). The last cell is filled like this, with <code>j</code> walking left from 5:</p>
+  <p>Filling the last cell, <code>dp[3][6]</code>, with <code>j</code> walking left from 5:</p>
   <table class="mini">
     <tr><th><code>j</code></th><th>last box (gifts j .. 5)</th><th><code>distinct</code></th><th><code>dp[2][j]</code></th><th><code>dp[2][j] + distinct</code></th></tr>
     <tr><td>5</td><td>3</td><td>1</td><td>4</td><td><b>5</b></td></tr>
@@ -76,12 +84,9 @@
     <tr><td>3</td><td>2 3 3</td><td>2</td><td>3</td><td><b>5</b></td></tr>
     <tr><td>2</td><td>2 2 3 3</td><td>2</td><td>2</td><td>4</td></tr>
   </table>
-  <p>The best is 5, so <code>dp[3][6]</code> = 5. The loop stops at <code>j</code> = 2 because <code>b - 1</code> = 2.</p>
-  <div class="callout tip"><b>Why this works</b> Every valid packing has some last box. Whatever that last box is, the gifts before it must be packed into
-  <code>b - 1</code> boxes as well as possible, which is exactly <code>dp[b-1][j]</code>. Trying every <code>j</code> covers every packing.</div>
-  <div class="callout note"><b>For big n</b> This runs in <code>O(k &middot; n<sup>2</sup>)</code>, fine for <code>n</code> up to about 2,000 with small <code>k</code>.
-  Faster solutions keep "dp[b-1][j] + distinct(j..i-1)" for all <code>j</code> inside a segment tree with range-add (lazy) updates: when a new gift arrives,
-  every <code>j</code> after the previous copy of the same type gains +1. That gives <code>O(k &middot; n log n)</code>; see Way 2 below the code.</div>
+  <p>The best is 5. The loop stops at <code>j</code> = 2 because <code>b - 1</code> = 2.</p>
+  <div class="callout tip"><b>Why this works</b> Every packing has some last box, and the gifts before it must be packed as well as possible into <code>b - 1</code> boxes: that is <code>dp[b-1][j]</code>. Trying every <code>j</code> covers every packing.</div>
+  <div class="callout note"><b>For big n</b> This is <code>O(k &middot; n<sup>2</sup>)</code>, fine up to about n = 2,000. Way 2 below is faster.</div>
 </section>
 
 <section class="part">
@@ -96,37 +101,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: the same dp with a segment tree.</b> Fix <code>b</code> and let <code>i</code> grow from 1 to <code>n</code>. For every possible start <code>j</code> of the last box, keep the value <code>dp[b-1][j] + distinct(j .. i-1)</code> in a segment tree, so the largest one can be read in O(log n).
-  When gift <code>i - 1</code> joins, its type is new only for boxes that start after its previous copy, <code>prev[i-1]</code>. So add 1 to every value with <code>j</code> from <code>prev[i-1] + 1</code> to <code>i - 1</code>, in one range update, then read the largest value with <code>j</code> from <code>b - 1</code> to <code>i - 1</code>.</p>
-  <p>Here is the sample with <code>b</code> = 2. Before any gift joins, the value at <code>j</code> is <code>dp[1][j]</code> (j = 1..5: 1, 1, 2, 2, 3); <code>j</code> = 0 stays impossible.</p>
+  <p><b>Way 2: the same dp with a segment tree.</b> For a fixed <code>b</code>, a segment tree keeps <code>dp[b-1][j] + distinct(j .. i-1)</code> for every start <code>j</code>.</p>
+  <p>When gift <code>i - 1</code> joins, add 1 to every <code>j</code> after its previous copy <code>prev[i-1]</code>, then read the largest value. Rows for <code>b</code> = 2:</p>
+  <p class="cx"><span>Time: O(k &middot; n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>i</code></th><th>gift <code>i - 1</code> (type)</th><th><code>prev[i-1]</code></th><th>+1 to <code>j</code></th><th>values at j = 1 .. i-1</th><th><code>dp[2][i]</code></th></tr>
-    <tr><td>2</td><td>1</td><td>0</td><td>1</td><td>2</td><td>2</td></tr>
-    <tr><td>3</td><td>2</td><td>-1</td><td>0 .. 2</td><td>3, 2</td><td>3</td></tr>
-    <tr><td>4</td><td>2</td><td>2</td><td>3</td><td>3, 2, 3</td><td>3</td></tr>
-    <tr><td>5</td><td>3</td><td>-1</td><td>0 .. 4</td><td>4, 3, 4, 3</td><td>4</td></tr>
-    <tr><td>6</td><td>3</td><td>4</td><td>5</td><td>4, 3, 4, 3, 4</td><td>4</td></tr>
+    <tr><th><code>i</code></th><th><code>prev[i-1]</code></th><th>+1 to <code>j</code></th><th>values at j = 1 .. i-1</th><th><code>dp[2][i]</code></th></tr>
+    <tr><td>3</td><td>-1</td><td>0 .. 2</td><td>3, 2</td><td>3</td></tr>
+    <tr><td>5</td><td>-1</td><td>0 .. 4</td><td>4, 3, 4, 3</td><td>4</td></tr>
+    <tr><td>6</td><td>4</td><td>5</td><td>4, 3, 4, 3, 4</td><td>4</td></tr>
   </table>
-  <p>The last column is exactly row b=2 of the dp table above. Row b=3 is built the same way and ends with 5.</p>
-  <p class="cx"><span>Time: O(k · n log n)</span><span>Space: O(n)</span></p>
-  <p>It fits the page's limits with room to spare, and it still works for n = 35,000 and k = 50 (the "The Bakery" version of this problem), where the main code would need about 3 × 10<sup>10</sup> steps. It is longer and easier to get wrong, so in the exam write the main code first and switch only if n is large.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>j</code> walk from <code>i - 1</code> down, not upwards?</b> The last box is gifts <code>j .. i-1</code>, so its right end is fixed. Moving <code>j</code> one step left adds exactly one gift, so <code>seen</code> and <code>distinct</code> only ever grow. For <code>dp[3][6]</code>: the box is 3, then 3 3, then 2 3 3, then 2 2 3 3, and <code>distinct</code> goes 1, 1, 2, 2. Walking the other way would remove gifts, and a set cannot easily "un-count" a type that still appears elsewhere in the box.</p>
-  <p><b>Why is <code>seen</code> emptied for every <code>i</code>?</b> Each <code>i</code> starts a brand new last box that ends at gift <code>i - 1</code>. Types from the previous box must not be counted again.</p>
-  <p><b>Why <code>-1</code> for impossible, not 0?</b> 0 is a real total: <code>dp[0][0]</code> = 0 means "no gifts in no boxes", which is fine. A total can never be -1, so the check <code>dp[b - 1][j] &gt;= 0</code> skips only the packings that do not exist, such as <code>dp[1][0]</code> (one box with no gifts in it).</p>
-  <p><b>Why does the Java code change the types into ids?</b> Java's <code>seen</code> is a <code>boolean</code> array, and a type such as 1000000000 cannot be an index into an array of size <code>n</code>. So each new type gets the next small number: for <code>1000000000 1 1000000000 1</code>, <code>raw</code> becomes <code>gifts</code> = 0 1 0 1. Python's set can hold any number, so it skips this step.</p>
+  <p><b>Why does <code>j</code> walk down, not up?</b> The box's right end is fixed, so each step left adds one gift. <code>seen</code> and <code>distinct</code> only grow; a set cannot easily "un-count".</p>
+  <p><b>Why <code>-1</code> for impossible, not 0?</b> 0 is a real total (<code>dp[0][0]</code>). The check <code>dp[b - 1][j] &gt;= 0</code> skips packings that do not exist.</p>
+  <p><b>Why does Java change types into ids?</b> Its <code>seen</code> is a <code>boolean</code> array, and 1000000000 cannot be an index. Python's set takes any number.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Empty boxes.</b> <code>j</code> must stop at <code>b - 1</code>, so the first <code>b - 1</code> boxes have at least one gift each, and the last box has at least one.</li>
-    <li><b>Impossible states.</b> Do not build on <code>dp[b-1][j] = -1</code>. Skip those, or you will count packings that do not exist.</li>
-    <li><b>Recounting distinct from scratch.</b> That adds another factor of n. Grow the box one gift at a time.</li>
-    <li><b>Large type values.</b> Types can be big numbers. Use a hash set, or map them to 0..n-1 first (as the Java code does).</li>
+    <li><b>Empty boxes.</b> <code>j</code> must stop at <code>b - 1</code>.</li>
+    <li><b>Building on <code>-1</code>.</b> Skip impossible <code>dp[b-1][j]</code>.</li>
+    <li><b>Recounting distinct from scratch.</b> That adds a factor of n; grow the box instead.</li>
+    <li><b>Fresh <code>seen</code> per <code>i</code>.</b> Each <code>i</code> starts a new last box.</li>
   </ul>
 </section>

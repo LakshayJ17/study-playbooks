@@ -6,11 +6,11 @@
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p><b>A city map.</b> Cities are nodes and roads are edges. "Can I drive from A to E?" and "What is the fewest roads from A to E?" are graph questions.</p>
-  <p><b>BFS is a ripple in a pond.</b> Drop a stone at the start. The first ring touches every place 1 road away. The next ring touches every place
-  2 roads away, and so on. Because rings grow one step at a time, the first time BFS reaches a place is the shortest way there.</p>
-  <p><b>DFS is exploring a cave.</b> You follow one tunnel as far as it goes. At a dead end you walk back to the last junction and try the next tunnel.
-  DFS is great for "visit everything connected to here", but it does not give shortest paths.</p>
+  <p><b>A city map:</b> cities are nodes and roads are edges.</p>
+  <ul>
+    <li><b>BFS is a ripple:</b> ring 1 reaches places 1 road away, ring 2 places 2 roads away. So BFS first reaches each place by a shortest way.</li>
+    <li><b>DFS is exploring a cave:</b> follow one tunnel to its end, then back up and try the next. Good for "visit all connected", not for shortest paths.</li>
+  </ul>
   <svg viewBox="0 0 420 220" width="100%" role="img" aria-label="A graph with five nodes. A connects to B and C. B connects to D. C connects to D and E. BFS from A reaches B and C at distance 1, then D and E at distance 2.">
     <line x1="80" y1="110" x2="200" y2="55" class="d-line"/>
     <line x1="80" y1="110" x2="200" y2="165" class="d-line"/>
@@ -31,7 +31,7 @@
     <text x="200" y="210" text-anchor="middle" font-size="12" class="d-muted">ring 1: B, C</text>
     <text x="320" y="210" text-anchor="middle" font-size="12" class="d-muted">ring 2: D, E</text>
   </svg>
-  <p>We store this graph as an <b>adjacency list</b>: for every node, the list of its neighbours.</p>
+  <p>We store the graph as an <b>adjacency list</b>: each node's neighbours.</p>
   <table class="mini">
     <tr><th>Node</th><th>Neighbours</th></tr>
     <tr><td>A</td><td>B, C</td></tr>
@@ -56,7 +56,12 @@ for k in range(4):
     nr, nc = r + dr[k], c + dc[k]
     if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and grid[nr][nc] != '#':
         ...               # (nr, nc) is a neighbour we may walk to</pre>
-  <p><b>The visited array.</b> Without it you walk A to B, then B back to A, forever. Mark a place as visited the moment you add it, and never add it again. The template code below has no separate visited array: <code>dist[r][c] = -1</code> means "not visited yet", and writing a distance into a cell marks it visited.</p>
+  <p><b>The visited array:</b></p>
+  <ul>
+    <li>Without it you walk A to B, then B back to A, forever.</li>
+    <li>Mark a place visited the moment you <b>add</b> it, and never add it again.</li>
+    <li>The template has no separate visited array: <code>dist[r][c] = -1</code> means "not visited yet", and writing a distance marks it visited.</li>
+  </ul>
 
   <p><b>BFS (breadth-first search)</b> uses a <a href="#concept-stack">queue</a>: first in, first out.</p>
   <ol class="steps">
@@ -80,11 +85,14 @@ for k in range(4):
     <tr><td>Count groups, check reachability</td><td>yes</td><td>yes, and shorter to write</td></tr>
     <tr><td>Time</td><td colspan="2">O(V + E): every node and every edge is handled once. For an R &times; C grid that is O(R &middot; C).</td></tr>
   </table>
-  <div class="callout note"><b>Dijkstra, when roads have different lengths</b> BFS's ring idea only works when every step costs the same.
-  If roads have lengths, use Dijkstra: keep a <b>min-heap</b> (priority queue) of (distance, node), always take the closest unfinished node,
-  and try to improve each neighbour's distance through it. Python uses <code>heapq</code> and Java uses <code>PriorityQueue</code>. Time O((V + E) log V). Lengths must not be negative.</div>
-  <p><b>Topological order in one line:</b> when edges mean "must come before" (course prerequisites), repeatedly remove a node with no incoming edges
-  (Kahn's algorithm, a BFS); the removal order is a valid order of tasks.</p>
+  <p><b>Dijkstra</b>, when roads have different lengths (BFS rings need every step to cost the same):</p>
+  <ol class="steps">
+    <li>Keep a <b>min-heap</b> of (distance, node): <code>heapq</code> in Python, <code>PriorityQueue</code> in Java.</li>
+    <li>Take the closest unfinished node.</li>
+    <li>Try to improve each neighbour's distance through it.</li>
+  </ol>
+  <p>Time O((V + E) log V). Lengths must not be negative.</p>
+  <p><b>Topological order:</b> when edges mean "must come before", keep removing a node with no incoming edges (Kahn's algorithm, a BFS). The removal order is a valid task order.</p>
 </section>
 
 <section class="part">
@@ -99,39 +107,48 @@ for k in range(4):
   <div data-code></div>
   <p class="cx"><span>Time: O(R &middot; C)</span><span>Space: O(R &middot; C)</span></p>
   <p>Each cell enters the queue at most once, and each one checks 4 neighbours.</p>
-  <p>For the player's grid (input <code>3 4</code>, then <code>S..#</code>, <code>.#..</code>, <code>...E</code>) it prints <code>5</code>.</p>
+  <p><b>Dry run</b> on the player's grid (input <code>3 4</code>, then <code>S..#</code>, <code>.#..</code>, <code>...E</code>). Cells are (row, column):</p>
+  <table class="mini">
+    <tr><th>Taken out of q</th><th>Added to q (dist)</th></tr>
+    <tr><td>(0,0) S</td><td>(1,0) = 1, (0,1) = 1</td></tr>
+    <tr><td>(1,0)</td><td>(2,0) = 2</td></tr>
+    <tr><td>(0,1)</td><td>(0,2) = 2</td></tr>
+    <tr><td>(2,0)</td><td>(2,1) = 3</td></tr>
+    <tr><td>(0,2)</td><td>(1,2) = 3</td></tr>
+    <tr><td>(2,1)</td><td>(2,2) = 4</td></tr>
+    <tr><td>(1,2)</td><td>(1,3) = 4; (2,2) already has a dist, so it is not added again</td></tr>
+    <tr><td>(2,2)</td><td>(2,3) E = 5</td></tr>
+    <tr><td>(1,3)</td><td>nothing new</td></tr>
+    <tr><td>(2,3) E</td><td>stop: print <b>5</b></td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Clue words</h3>
   <ul class="clues">
-    <li><span class="clue">"minimum steps", "fewest moves", "shortest path" in a grid</span><span class="tech">BFS from the start</span></li>
-    <li><span class="clue">"number of islands", "groups", "connected regions"</span><span class="tech">DFS or BFS flood fill, count the starts</span></li>
-    <li><span class="clue">"can we reach", "is there a path"</span><span class="tech">DFS or BFS, check visited</span></li>
-    <li><span class="clue">"every minute it spreads to neighbours" (fire, infection, rotting)</span><span class="tech">multi-source BFS: all sources start in the queue</span></li>
-    <li><span class="clue">"roads with lengths", "minimum cost route"</span><span class="tech">Dijkstra with a min-heap</span></li>
-    <li><span class="clue">"prerequisites", "dependencies", "order of tasks"</span><span class="tech">topological sort</span></li>
-    <li><span class="clue">"n cities and m roads", pairs "u v"</span><span class="tech">build an adjacency list first</span></li>
+    <li><span class="clue">"minimum steps", "shortest path" in a grid</span><span class="tech">BFS from the start</span></li>
+    <li><span class="clue">"number of islands", "connected regions"</span><span class="tech">DFS or BFS flood fill, count the starts</span></li>
+    <li><span class="clue">"spreads to neighbours every minute"</span><span class="tech">multi-source BFS</span></li>
+    <li><span class="clue">"roads with lengths", "minimum cost"</span><span class="tech">Dijkstra with a min-heap</span></li>
+    <li><span class="clue">"prerequisites", "order of tasks"</span><span class="tech">topological sort</span></li>
   </ul>
-  <p><b>When NOT to use it.</b> If the "graph" is just a straight line of numbers, an array loop is simpler. If steps have different costs, plain BFS gives wrong answers; use Dijkstra.</p>
+  <p><b>When NOT to use it:</b> if the "graph" is just a line of numbers, an array loop is simpler.</p>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How does <code>dist</code> stop a cell from joining <code>q</code> twice?</b> In the player's grid, cell (2,2) touches both (2,1) and (1,2). (2,1) is taken from <code>q</code> first and writes <code>dist[2][2] = 4</code>. When (1,2) is taken next, <code>dist[2][2]</code> is no longer -1, so the check fails and (2,2) is not added again.</p>
-  <p><b>What do <code>dr</code> and <code>dc</code> mean?</b> For <code>k = 0, 1, 2, 3</code> the pair <code>(dr[k], dc[k])</code> is (-1, 0) up, (1, 0) down, (0, -1) left and (0, 1) right. From S at (0,0): <code>k = 0</code> gives row -1 (outside), <code>k = 1</code> gives (1,0), <code>k = 2</code> gives column -1 (outside), <code>k = 3</code> gives (0,1). That is why (1,0) joins <code>q</code> before (0,1).</p>
-  <p><b>Why does the loop stop when E is taken out of <code>q</code>, not when E first gets a distance?</b> Either gives the same answer, because a cell's <code>dist</code> never changes once it is written. In the sample, E gets <code>dist = 5</code> while (2,2) is being handled; two turns later E reaches the front of <code>q</code>, the check <code>r == er and c == ec</code> is true, and <code>break</code> ends the loop. The player shows both moments.</p>
-  <p><b>In the Scanner version, why is the Scanner called <code>input</code>, and why the extra <code>input.nextLine()</code>?</b> <code>sc</code> already means "start column", like in the Python code. <code>nextInt()</code> reads <code>3</code> and <code>4</code> but leaves the end of that line behind; without the extra <code>nextLine()</code>, the first grid row would be read as an empty line.</p>
+  <p><b>What do <code>dr</code> and <code>dc</code> mean?</b> For <code>k = 0, 1, 2, 3</code> the pair <code>(dr[k], dc[k])</code> is up, down, left, right. That is why (1,0) joins <code>q</code> before (0,1).</p>
+  <p><b>Why stop when E is taken out, not when it first gets a distance?</b> Either works, because a <code>dist</code> never changes once written. In the dry run, E gets 5 two turns before it is taken out.</p>
+  <p><b>Why is the Java Scanner called <code>input</code>, with an extra <code>input.nextLine()</code>?</b> <code>sc</code> already means "start column". And <code>nextInt()</code> leaves the line end behind, which would make the first grid row empty.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Marking visited when you take a cell out instead of when you put it in.</b> The same cell then enters the queue many times. It is slower and can break counts.</li>
-    <li><b>Reading the grid before the bounds check.</b> Check <code>0 &le; nr &lt; R</code> and <code>0 &le; nc &lt; C</code> first, or you get an index error.</li>
-    <li><b>Using a Python list as a queue.</b> <code>list.pop(0)</code> is slow (it shifts every element). Use <code>collections.deque</code> and <code>popleft()</code>.</li>
-    <li><b>Deep recursion in DFS.</b> A 1000 &times; 1000 grid can need a million nested calls. Python stops at about 1000. Use BFS, or an explicit stack.</li>
-    <li><b>Mixing up rows and columns.</b> <code>r</code> goes down (0 to R-1), <code>c</code> goes right (0 to C-1). Read input as R rows of C characters.</li>
+    <li><b>Marking visited when taking out, not when adding:</b> cells then join the queue many times.</li>
+    <li><b>Reading the grid before the bounds check:</b> check <code>0 &le; nr &lt; R</code> and <code>0 &le; nc &lt; C</code> first.</li>
+    <li><b>Python list as a queue:</b> <code>list.pop(0)</code> is slow. Use <code>collections.deque</code> and <code>popleft()</code>.</li>
+    <li><b>Deep DFS recursion:</b> a 1000 &times; 1000 grid can need 10<sup>6</sup> nested calls; Python stops near 1000. Use BFS or a stack.</li>
   </ul>
 </section>
 
@@ -140,7 +157,7 @@ for k in range(4):
   <ul>
     <li><b>Multi-source BFS:</b> push every source with distance 0 before the loop starts (rotting oranges, nearest exit). See <a href="#problem-rotting-oranges">Rotting Oranges</a>.</li>
     <li><b>8 directions:</b> add the four diagonal pairs to <code>dr</code> and <code>dc</code>.</li>
-    <li><b>Count connected components:</b> loop over all nodes; each time you find an unvisited one, run BFS/DFS from it and add 1 to the count.</li>
+    <li><b>Count connected components:</b> loop over all nodes; at each unvisited one, run BFS/DFS from it and add 1.</li>
     <li><b>Shortest path with costs:</b> Dijkstra, as in the note above.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> BFS = ripples = shortest path. DFS = cave = go deep, come back. Mark visited when you add.</div>

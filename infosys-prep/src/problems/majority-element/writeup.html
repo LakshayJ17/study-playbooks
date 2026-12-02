@@ -1,60 +1,77 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers. One value may appear <b>more than half</b> the time, that is, more than <code>n / 2</code> times. Print that value.
-  If no value appears that often, print <code>-1</code>.</p>
-  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> numbers (the array <code>a</code>).
-  Limits: 1 &le; n &le; 10<sup>5</sup>, 0 &le; each number &le; 10<sup>9</sup>, so -1 can never be a real value. (LeetCode's version promises a majority always exists; here it may not.)</p>
+  <p>You get <code>n</code> numbers (the array <code>a</code>). Print the value that appears <b>more than n / 2</b> times, or <code>-1</code> if no value does.</p>
+  <ul>
+    <li>Input: <code>n</code>, then the <code>n</code> numbers. 1 &le; n &le; 10<sup>5</sup>, 0 &le; each &le; 10<sup>9</sup>, so -1 is never a real value.</li>
+    <li>Output: that value, or <code>-1</code>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
 3 1 3 2 3 3 1</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> 3 appears 4 times out of 7. Half of 7 is 3.5, and 4 is more than that. 1 appears twice and 2 once, far from half.
-  For <code>1 1 2 2</code> the answer is -1: each value fills exactly half, which is not <i>more</i> than half.</p>
+  <p class="why"><b>Why 3?</b> 3 appears 4 times out of 7, more than 3.5. (For <code>1 1 2 2</code> the answer is -1: exactly half is not more than half.)</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>majority element</td><td>a value with <code>count &gt; n / 2</code></td></tr>
-    <tr><td>more than half</td><td>with n = 7 that means 4 or more; with n = 4 it means 3 or more</td></tr>
-    <tr><td>print -1 if none</td><td>no value reaches that count</td></tr>
-  </table>
-  <p>Think of a class election with 7 voters. A candidate wins outright only with a clear majority: at least 4 votes. There can never be two such winners,
-  because 4 + 4 = 8 votes is more than the 7 voters there are.</p>
-  <div class="cells"><span class="ans">3</span><span>1</span><span class="ans">3</span><span>2</span><span class="ans">3</span><span class="ans">3</span><span>1</span></div>
-  <div class="cells-cap">The four 3s fill more than half of the 7 places.</div>
+  <ul>
+    <li>Majority = a value with <code>count &gt; n / 2</code>. With n = 7 that means 4 or more.</li>
+    <li>There can never be two: 4 + 4 = 8 is more than 7.</li>
+    <li>LeetCode promises a majority exists; here it may not, so always check.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count every value with a map, then check the counts</span></li>
-    <li><span class="clue">"how many times", "frequency"</span><span class="tech">a count map: value &rarr; times seen</span></li>
-    <li><span class="clue">"O(1) extra space" (a common follow-up)</span><span class="tech">Boyer-Moore voting: a candidate and a vote counter</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">counting copies for every number (O(n<sup>2</sup>)) is too slow</span></li>
+    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count every value in a map (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">"O(1) extra space" follow-up</span><span class="tech">Boyer-Moore voting</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">counting copies for every number (n<sup>2</sup>) is too slow</span></li>
   </ul>
-  <p>The first idea is plain counting from <a href="#concept-hashing">Hashing &amp; Counting</a>: one pass fills the map, a second pass reads it.
-  The voting trick under "Other ways" is a famous follow-up that interviewers like to ask.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>For each number, walk the whole list and count how many times it appears. If some count is more than <code>n / 2</code>, print that number.
-  That is n walks of n steps: O(n<sup>2</sup>), about 10<sup>10</sup> steps for n = 10<sup>5</sup>. Too slow, but fine for a few thousand numbers and partial marks.</p>
+  <ol class="steps">
+    <li>Take each number <code>x</code> of <code>a</code> as a possible answer.</li>
+    <li>Scan the whole list and count its copies in <code>total</code>.</li>
+    <li>If <code>total &gt; n // 2</code>, print <code>x</code> and stop.</li>
+    <li>If no number passes, print <code>-1</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>input</th><th><code>x</code></th><th><code>total</code></th><th><code>total &gt; n // 2</code>?</th></tr>
+    <tr><td>sample (n = 7)</td><td>3 (the first number)</td><td>4</td><td>4 &gt; 3, yes: print <b>3</b></td></tr>
+    <tr><td><code>1 1 2 2</code> (n = 4)</td><td>1, 1, 2, 2</td><td>2 each time</td><td>2 &gt; 2, never: print -1</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: with n = 10<sup>5</sup> and no majority, that is 10<sup>10</sup> steps.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
     <li>Make an empty map <code>count</code>: value &rarr; how many times it appears.</li>
-    <li>Walk the numbers once and add 1 to <code>count[x]</code> for each <code>x</code>. After the sample: <code>count</code> = {3: 4, 1: 2, 2: 1}.</li>
-    <li>Walk the map. If some <code>count[x] &gt; n // 2</code> (Java: <code>n / 2</code>, which also drops the fraction), print <code>x</code> and stop. With n = 7, <code>n // 2</code> is 3, so count 4 wins.</li>
+    <li>Walk the numbers once. Add 1 to <code>count[x]</code> for each <code>x</code>.</li>
+    <li>Walk the map. If some <code>count[x] &gt; n // 2</code>, print <code>x</code> and stop.</li>
+    <li>(Java writes <code>n / 2</code>, which also drops the fraction. With n = 7 both give 3.)</li>
     <li>If no value passes, print <code>-1</code>.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> After step 2, <code>count[x]</code> is exactly how often <code>x</code> appears, so step 3 checks the definition directly.
-  At most one value can pass, because two values with more than half each would need more than n numbers. So stopping at the first one is safe.</div>
+  <table class="mini">
+    <tr><th><code>x</code></th><th><code>count</code> after</th></tr>
+    <tr><td>3</td><td>{3: 1}</td></tr>
+    <tr><td>1</td><td>{3: 1, 1: 1}</td></tr>
+    <tr><td>3</td><td>{3: 2, 1: 1}</td></tr>
+    <tr><td>2</td><td>{3: 2, 1: 1, 2: 1}</td></tr>
+    <tr><td>3</td><td>{3: 3, 1: 1, 2: 1}</td></tr>
+    <tr><td>3</td><td>{3: 4, 1: 1, 2: 1}</td></tr>
+    <tr><td>1</td><td>{3: 4, 1: 2, 2: 1}</td></tr>
+  </table>
+  <p>Now check: <code>n // 2</code> = 3, and <code>count[3]</code> = 4 &gt; 3, so print <b>3</b>.</p>
+  <div class="cells"><span class="ans">3</span><span>1</span><span class="ans">3</span><span>2</span><span class="ans">3</span><span class="ans">3</span><span>1</span></div>
+  <div class="cells-cap">The four 3s fill more than half of the 7 places.</div>
+  <div class="callout tip"><b>Why this works</b> <code>count[x]</code> is exactly how often <code>x</code> appears, so the check is the definition itself. Only one value can pass, so stopping at the first is safe.</div>
   <div class="callout note"><b>Memory hook</b> "Count the votes, then look for more than half."</div>
 </section>
 
@@ -70,47 +87,37 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: Boyer-Moore voting.</b> Keep one <code>candidate</code> and a counter <code>votes</code>. For each <code>x</code>: if <code>votes</code> is 0, make <code>x</code> the candidate.
-  Then a copy of the candidate adds a vote, and any other value takes one away. Think of it as pairing each majority vote with a different vote and cancelling both:
-  a true majority has more votes than everyone else together, so it survives. At the end, count the candidate once more to be sure it really passes <code>n // 2</code>.</p>
+  <p><b>Way 2: Boyer-Moore voting.</b> When <code>votes</code> is 0, <code>x</code> becomes the <code>candidate</code>; a copy of it adds a vote, any other value removes one. Then count the candidate (<code>total</code>) to check it passes <code>n // 2</code>.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th><code>x</code></th><td>3</td><td>1</td><td>3</td><td>2</td><td>3</td><td>3</td><td>1</td></tr>
     <tr><th><code>candidate</code></th><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
     <tr><th><code>votes</code></th><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>2</td><td>1</td></tr>
   </table>
-  <p>The candidate is 3. The check counts <code>total</code> = 4 copies, and 4 &gt; 3, so print 3. For <code>1 2 3</code> the vote ends with candidate 3, but <code>total</code> is 1, so the check prints -1.</p>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>It fits the limits (2 &times; 10<sup>5</sup> steps) and uses no map at all. Prefer it when the question asks for O(1) extra space. Never skip the check pass when a majority is not promised.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: sort, then look at the middle.</b> After sorting, equal values sit together. A run that is longer than half the list must cover the middle place, <code>a[n // 2]</code>.
-  So that is the only possible answer: count its copies (<code>total</code>) and check.</p>
+  <p><b>Way 3: sort, then look at the middle.</b> After sorting, a run longer than half must cover the middle place <code>a[n // 2]</code>. Count its copies (<code>total</code>) and check.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the sort</span></p>
   <table class="mini">
     <tr><th>place</th><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>4</td><td>5</td><td>6</td></tr>
     <tr><th>sorted <code>a</code></th><td>1</td><td>1</td><td>2</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td></tr>
   </table>
-  <p>n // 2 = 3, and <code>a[3]</code> = 3. It appears 4 times, more than 3, so print 3.</p>
-  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the sort</span></p>
-  <p>It fits the limits (about 1.7 million steps for the sort). Prefer it when you trust sorting more than maps; the middle-place fact is also a nice one to explain in an interview.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>count[x] &gt; n // 2</code> and not <code>count[x] &gt;= n // 2</code>?</b> Take <code>1 1 2 2</code>: n = 4 and n // 2 = 2. The value 1 has count 2. With <code>&gt;=</code>,
-  2 &gt;= 2 is true and the program would print 1, but 1 fills only half, not more than half. With <code>&gt;</code>, 2 &gt; 2 is false, and the answer is -1, as it should be.</p>
-  <p><b>Does <code>n // 2</code> lose anything by dropping the fraction?</b> No. With n = 7, "more than 3.5" and "more than 3" both mean "4 or more", because counts are whole numbers.
-  Java's <code>n / 2</code> on two <code>int</code>s also drops the fraction, so both languages compare with 3.</p>
-  <p><b>Why does the map loop stop at the first value that passes?</b> Only one value can be more than half (two would need more than n numbers). On the sample the loop
-  checks 3 first, finds 4 &gt; 3, and prints it.</p>
+  <p><b>Why <code>&gt; n // 2</code> and not <code>&gt;= n // 2</code>?</b> For <code>1 1 2 2</code>, <code>n // 2</code> = 2 and <code>count[1]</code> = 2. With <code>&gt;=</code> it would wrongly print 1.</p>
+  <p><b>Does <code>n // 2</code> lose anything by dropping the fraction?</b> No. With n = 7, "more than 3.5" and "more than 3" both mean 4 or more, because counts are whole numbers.</p>
+  <p><b>Why stop at the first value that passes?</b> Only one value can be more than half; two would need more than n numbers.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Exactly half.</b> <code>4 4 4 1 2 3</code> has three 4s out of 6. That is half, not more than half: print -1.</li>
-    <li><b>Trusting the vote without the check.</b> Boyer-Moore always ends with <i>some</i> candidate, even when there is no majority, as <code>1 2 3</code> shows.</li>
-    <li><b>Printing the most frequent value.</b> The most common value is not always a majority. In <code>1 1 2 3</code>, 1 is the most common but appears only twice out of 4.</li>
-    <li><b>Treating 0 as "none".</b> 0 can be the answer (<code>0 0 0 1 1</code> gives 0). Use -1 for "none", which the limits make safe.</li>
+    <li><b>Exactly half:</b> <code>4 4 4 1 2 3</code> has three 4s out of 6. Print -1.</li>
+    <li><b>Trusting the vote without the check:</b> <code>1 2 3</code> ends with candidate 3, but there is no majority.</li>
+    <li><b>Printing the most frequent value:</b> in <code>1 1 2 3</code>, 1 is most common but not a majority.</li>
+    <li><b>Treating 0 as "none":</b> <code>0 0 0 1 1</code> gives 0.</li>
   </ul>
 </section>

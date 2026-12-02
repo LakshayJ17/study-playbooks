@@ -323,6 +323,33 @@
     </div>`);
   }
 
+
+  /* ---------------- reading helpers: in-short card, folded side sections ---------------- */
+  const SIDE = ["Common mistakes", "Where AI engineers use this"];
+  const MAIN_SECTION = 'With real numbers';
+  function foldSides(root) {
+    $$('section.part', root).forEach(sec => {
+      const h = $('h3', sec);
+      const t = h ? h.textContent.trim() : '';
+      if (t === MAIN_SECTION) sec.classList.add('main-idea');
+      if (!SIDE.includes(t) || $('details.fold', sec)) return;
+      const d = document.createElement('details');
+      d.className = 'fold';
+      const n = $$('li', sec).length;
+      const sum = document.createElement('summary');
+      sum.innerHTML = `<span class="fold-t">${esc(t)}</span><span class="fold-hint">${n ? n + ' short point' + (n === 1 ? '' : 's') : 'tap to open'}</span>`;
+      d.appendChild(sum);
+      while (h.nextSibling) d.appendChild(h.nextSibling);
+      h.remove();
+      sec.appendChild(d);
+      sec.classList.add('folded');
+    });
+    $$('svg[role="img"]', root).forEach(svg => {
+      const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+      if (vb[2] >= 460 && !svg.parentElement.classList.contains('svg-scroll')) { const w = document.createElement('div'); w.className = 'svg-scroll'; svg.replaceWith(w); w.appendChild(svg); }
+    });
+  }
+  const readMins = html => Math.max(1, Math.round(String(html).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 180));
   function viewLesson(id) {
     const l = L[id];
     if (!l) return notFound();
@@ -334,8 +361,9 @@
         <div class="crumbs"><a href="#home">Home</a><span>/</span><span>${esc((PART[l.part] || [, ''])[1])}</span><span>/</span><span>Lesson ${i + 1} of ${lessons.length}</span></div>
         <h1>${esc(l.title)}</h1>
         <p class="lead">${esc(l.short || '')}</p>
-        <div class="lesson-meta"><span>About ${esc(l.minutes)} minutes</span>${myLabs.length ? `<span>${myLabs.length} lab${myLabs.length > 1 ? 's' : ''}</span>` : ''}${store.done[l.id] ? '<span>Done</span>' : ''}</div>
+        <div class="lesson-meta"><span>About ${esc(l.minutes)} minutes (${readMins(l.html)} min of reading)</span>${myLabs.length ? `<span>${myLabs.length} lab${myLabs.length > 1 ? 's' : ''}</span>` : ''}${store.done[l.id] ? '<span>Done</span>' : ''}</div>
       </div>
+      ${l.revise ? `<div class="in-short"><div class="is-row"><span class="is-k">Idea</span><span>${l.revise.idea}</span></div><div class="is-row"><span class="is-k">Remember</span><span>${l.revise.remember}</span></div></div>` : ''}
       ${l.html}
       ${lessonEnd(l, myLabs)}
       <div class="done-bar"><button class="btn ${store.done[l.id] ? 'is-done' : ''}" type="button" id="doneBtn">${store.done[l.id] ? 'Done. Click to undo' : 'Mark this lesson as done'}</button></div>
@@ -346,6 +374,7 @@
     </div>`);
     f._after = () => {
       wireQa(main);
+      foldSides(main);
       if (window.AICOACH) {
         AICOACH.wireChecks(main, { topic: 'Lesson: ' + l.title, setupHref: '#ai-helper' });
         $('.done-bar', main).before(AICOACH.panel({
@@ -586,6 +615,14 @@
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
+  const progressBar = $('#readProgress i');
+  function updateProgress() {
+    if (!progressBar) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(updateProgress, 50));
 
   /* ---------------- print / PDF mode: everything in one long document ---------------- */
   function printTrace(id) {

@@ -34,9 +34,9 @@ def norm(s):
     return '\n'.join(line.rstrip() for line in s.strip().splitlines())
 
 
-def run(cmd, inp, cwd=None):
+def run(cmd, inp, cwd=None, timeout=10):
     try:
-        p = subprocess.run(cmd, input=inp, capture_output=True, text=True, timeout=10, cwd=cwd)
+        p = subprocess.run(cmd, input=inp, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired:
         return -1, '', 'TIMEOUT (10s)'
@@ -104,10 +104,26 @@ def test_folder(folder):
                     results.append((name, f'alt{k}-java', False, 'compile error:\n' + c.stderr[-1500:]))
                 else:
                     runners[f'alt{k}-java'] = (['java', '-cp', adir, 'Main'], None)
+        bpy, bjv = os.path.join(folder, 'brute.py'), os.path.join(folder, 'Brute.java')   # brute force: small cases only
+        if os.path.exists(bpy):
+            runners['brute-py'] = (['python3', bpy], None)
+        if os.path.exists(bjv):
+            bdir = os.path.join(build, 'brute')
+            os.makedirs(bdir)
+            shutil.copyfile(bjv, os.path.join(bdir, 'Main.java'))
+            c = subprocess.run(['javac', '-d', bdir, os.path.join(bdir, 'Main.java')], capture_output=True, text=True)
+            if c.returncode != 0:
+                results.append((name, 'brute-java', False, 'compile error:\n' + c.stderr[-1500:]))
+            else:
+                runners['brute-java'] = (['java', '-cp', bdir, 'Main'], None)
         for lang, (cmd, cwd) in runners.items():
             ok_all, msg = True, ''
             for i, (inp, exp) in enumerate(cases, 1):
-                code, out, err = run(cmd, inp, cwd)
+                if lang.startswith('brute') and len(inp.strip()) > 3000:
+                    continue   # brute force is meant to be too slow for big inputs
+                code, out, err = run(cmd, inp, cwd, timeout=5 if lang.startswith('brute') else 10)
+                if lang.startswith('brute') and (err.startswith('TIMEOUT') or any(x in err for x in ('RecursionError', 'StackOverflowError', 'OutOfMemoryError', 'MemoryError'))):
+                    continue   # huge values: brute force runs out of time, depth or memory by design (stress_test checks it on small inputs)
                 if code != 0 or norm(out) != norm(exp):
                     ok_all = False
                     msg = (f'case {i} failed\n  input:\n{inp}  expected: {exp!r}\n  got: {norm(out)!r}'

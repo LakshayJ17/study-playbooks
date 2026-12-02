@@ -68,6 +68,17 @@ def load(kind, html_name):
                 warnings.append(f'{kind}/{name}: data-alt="{k}" but no alt{k}.py / Alt{k}.java')
         if alts:
             code['alts'] = alts
+        brute = {}   # the brute-force version, shown in the "Brute force first" section
+        for lang, fn in (('python', 'brute.py'), ('java', 'Brute.java')):
+            fp = os.path.join(d, fn)
+            if os.path.exists(fp):
+                brute[lang] = read(fp).rstrip() + '\n'
+        if brute:
+            code['brute'] = brute
+            if 'data-brute' not in meta['html']:
+                warnings.append(f'{kind}/{name}: brute code exists but the page has no <div data-brute></div>')
+        elif 'data-brute' in meta['html']:
+            warnings.append(f'{kind}/{name}: page has data-brute but there is no brute.py / Brute.java')
         meta['code'] = code
         tp = os.path.join(d, 'tracer.js')
         if os.path.exists(tp):

@@ -334,8 +334,16 @@
       const alt = codeSrc && codeSrc.alts && codeSrc.alts[Number(h.dataset.alt) - 1];
       h.replaceWith(alt ? codeBlock(alt) : el('<p class="muted">This code is missing.</p>'));
     });
+    $$('[data-brute]', root).forEach(h => {
+      const b = codeSrc && codeSrc.brute;
+      h.replaceWith(b ? codeBlock(b) : el('<p class="muted">This code is missing.</p>'));
+    });
     $$('[data-tracer]', root).forEach(mountPlayer);
     $$('[data-widget="speed"]', root).forEach(mountSpeed);
+    $$('svg[role="img"]', root).forEach(svg => {
+      const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+      if (vb[2] >= 460 && !svg.parentElement.classList.contains('svg-scroll')) { const w = document.createElement('div'); w.className = 'svg-scroll'; svg.replaceWith(w); w.appendChild(svg); }
+    });
     $$('a[href^="http"]', root).forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
   }
 
@@ -529,6 +537,51 @@
   }
 
   const PART_NAMES = { 'The question in simple words': 'Question', 'Understand it': 'Understand', 'Spot the pattern': 'Pattern', 'Brute force first': 'Brute force', 'The smart idea': 'Smart idea', 'Watch it run': 'Watch it run', 'Code': 'Code', 'Time and space': 'Time & space', 'Other ways to solve it': 'Other ways', 'Questions you might have': 'Questions', 'Traps to avoid': 'Traps' };
+
+  /* ---------------- reading helpers: in-short card, folded side sections, reading time ---------------- */
+  const SIDE_PROBLEM = ['Understand it', 'Other ways to solve it', 'Questions you might have', 'Traps to avoid'];
+  const SIDE_CONCEPT = ['Clue words', 'Common mistakes', 'Variations you will meet', 'Questions you might have'];
+  const readMins = html => Math.max(1, Math.round(String(html).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 180));
+  function foldSides(root, titles) {
+    $$('section.part', root).forEach(sec => {
+      const h = $('h3', sec);
+      const t = h ? h.textContent.trim() : '';
+      if (!titles.includes(t) || $('details.fold', sec)) return;
+      const d = document.createElement('details');
+      d.className = 'fold';
+      const n = $$('li', sec).length || $$('p > b:first-child', sec).length;
+      const hint = t === 'Other ways to solve it' ? `${$$('[data-alt]', sec).length || n} more way${($$('[data-alt]', sec).length || n) === 1 ? '' : 's'}`
+        : n ? `${n} short point${n === 1 ? '' : 's'}` : 'tap to open';
+      const sum = document.createElement('summary');
+      sum.innerHTML = `<span class="fold-t">${esc(t)}</span><span class="fold-hint">${esc(hint)}</span>`;
+      d.appendChild(sum);
+      while (h.nextSibling) d.appendChild(h.nextSibling);
+      h.remove();
+      sec.appendChild(d);
+      sec.classList.add('folded');
+    });
+    $$('section.part', root).forEach(sec => { const h = $('h3', sec); if (h && h.textContent.trim() === 'The smart idea') sec.classList.add('main-idea'); });
+  }
+  function inShortProblem(p) {
+    const cx = p.complexity || {};
+    const best = cx.best || {}, brute = cx.brute || {};
+    const speed = best.time ? `${brute.time ? `brute force <code>${sup(brute.time)}</code> → ` : ''}smart <code>${sup(best.time)}</code>${best.space ? `, extra space <code>${sup(best.space)}</code>` : ''}` : '';
+    return `<div class="in-short">
+      <div class="is-row is-sol"><span class="is-k">Idea</span><span>${sup(p.revise || p.summary || '')}</span></div>
+      ${speed ? `<div class="is-row is-sol"><span class="is-k">Speed</span><span>${speed}</span></div>` : ''}
+      <div class="is-row"><span class="is-k">Pattern</span><span>${topicPills(p.topics, true)}</span></div>
+      <div class="is-row is-practice"><span class="is-k">Your turn</span><span>The idea and speed are hidden until you open the solution.</span></div>
+    </div>`;
+  }
+  function inShortConcept(c) {
+    const r = c.revise || {};
+    return `<div class="in-short">
+      ${r.when ? `<div class="is-row"><span class="is-k">Use it when</span><span>${esc(r.when)}</span></div>` : ''}
+      ${r.idea ? `<div class="is-row"><span class="is-k">Idea</span><span>${sup(r.idea)}</span></div>` : ''}
+      ${r.time ? `<div class="is-row"><span class="is-k">Speed</span><span>time <code>${sup(r.time)}</code>${r.space ? `, extra space <code>${sup(r.space)}</code>` : ''}</span></div>` : ''}
+    </div>`;
+  }
+
   /* plain text of page sections, and the code in the reader's language, for the AI coach */
   function partText(list) {
     return list.map(sec => {
@@ -561,6 +614,7 @@
           <label class="toggle"><input type="checkbox" id="practiceToggle" ${store.practice ? 'checked' : ''}> Hide the solution until I try</label>
         </div>
       </div>
+      ${inShortProblem(p)}
       <div class="jump" id="jump"></div>
       <div class="p-body">${problemHtml(p)}</div>
       ${p.practice && p.practice.length ? `<section class="part"><h3>More practice like this</h3><ul>${p.practice.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join('')}</ul></section>` : ''}
@@ -574,7 +628,7 @@
     $('#jump', f).innerHTML = parts.map((s, k) => { const h = $('h3', s); const t = h ? h.textContent.trim() : 'Part ' + (k + 1); return `<button type="button" data-k="${k}">${esc(PART_NAMES[t] || t)}</button>`; }).join('');
     $$('#jump button', f).forEach(b => b.addEventListener('click', () => {
       const s = $$('.p-body section.part', main)[Number(b.dataset.k)];
-      if (s) { s.hidden = false; s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (s) { s.hidden = false; const d = $('details.fold', s); if (d) d.open = true; s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     }));
     // practice mode: hide parts from "Brute force" onwards behind one button
     const gate = document.createElement('div');
@@ -584,6 +638,7 @@
       const on = store.practice && !p._revealed;
       parts.forEach((s, k) => { if (k >= 3) s.hidden = on; });
       gate.hidden = !on;
+      const card = $('.in-short', f.firstElementChild || f) || $('.in-short', main); if (card) card.classList.toggle('practising', on);
       const ex = $('.coach-explain', body); if (ex) ex.hidden = on;
     }
     if (parts[3]) parts[3].before(gate);
@@ -612,6 +667,8 @@
       b.classList.toggle('ghost', !store.solved[id]); b.setAttribute('aria-pressed', store.solved[id] ? 'true' : 'false');
       renderRail();
     });
+    foldSides(body, SIDE_PROBLEM);
+    const meta = $('.p-head .chips', f); if (meta) meta.insertAdjacentHTML('beforeend', `<span class="pill read-time">about ${readMins(p.html)} min read</span>`);
     f._codeSrc = p.code;
     return f;
   }
@@ -627,6 +684,7 @@
     const f = el(`<div class="page">
       <div class="head"><div class="crumbs">${planDay ? `<a href="#plan">21-day plan</a><span>/</span><span>Day ${planDay}</span>` : '<span>Concepts</span>'}<span>/</span><span>${esc(c.title)}</span></div>
         <h1>${esc(c.title)}</h1><p class="lead">${esc(c.short || '')}</p></div>
+      ${inShortConcept(c)}
       <div class="c-body" style="display:flex;flex-direction:column;gap:28px">${c.html}</div>
       ${related.length ? `<section class="part"><h3>Practise it here</h3><div class="plist">${related.map(problemRow).join('')}</div></section>` : ''}
       ${planNav || `<nav class="pager" aria-label="Other concepts">
@@ -643,6 +701,8 @@
         context: () => ({ task: c.title + '\n\n' + partText(secs) + '\n\nTemplate code (' + langName() + '):\n' + codeFor(c.code) })
       }));
     }
+    foldSides($('.c-body', f), SIDE_CONCEPT);
+    const lead = $('.head .lead', f); if (lead) lead.insertAdjacentHTML('afterend', `<div class="chips"><span class="pill read-time">about ${readMins(c.html)} min read</span></div>`);
     f._codeSrc = c.code;
     return f;
   }
@@ -966,6 +1026,14 @@
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
+  const progressBar = $('#readProgress i');
+  function updateProgress() {
+    if (!progressBar) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(updateProgress, 50));
 
   /* ---------------- print / PDF mode: everything in one long document ---------------- */
   function printCode(code, lang) {
@@ -1016,6 +1084,7 @@
       const alt = code && code.alts && code.alts[Number(h.dataset.alt) - 1];
       h.outerHTML = alt ? printCode(alt, lang) : '';
     });
+    $$('[data-brute]', root).forEach(h => { h.outerHTML = code && code.brute ? printCode(code.brute, lang) : ''; });
     $$('[data-tracer]', root).forEach(h => { h.outerHTML = printTrace(h.dataset.tracer); });
     $$('[data-widget="speed"]', root).forEach(h => {
       const rows = [['O(log n)', n => Math.log2(n)], ['O(n)', n => n], ['O(n log n)', n => n * Math.log2(n)], ['O(n²)', n => n * n], ['O(2ⁿ)', n => (n > 60 ? Infinity : Math.pow(2, n))]];

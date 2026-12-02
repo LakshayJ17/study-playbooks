@@ -1,75 +1,81 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one line of text. Decide whether it is a <b>palindrome</b>: it reads the same from left to right as from right to left.
-  When you compare, ignore upper and lower case, and ignore everything that is not a letter or a digit (spaces, commas, colons, question marks and so on).</p>
-  <p>Print <code>YES</code> if it is a palindrome, otherwise <code>NO</code>.</p>
-  <p>Input format used by the code: one line (the code calls it <code>s</code>). Limits: 1 to 10<sup>5</sup> characters, all ordinary keyboard characters.
-  A line with no letters or digits at all counts as a palindrome, because there is nothing that could break the mirror.</p>
+  <p>Is one line of text a <b>palindrome</b>, reading the same both ways? Ignore case, and ignore everything that is not a letter or a digit.</p>
+  <ul>
+    <li>Input: one line (the code calls it <code>s</code>), up to 10<sup>5</sup> characters.</li>
+    <li>Output: <code>YES</code> or <code>NO</code>. A line with no letters or digits counts as YES.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>A man, a plan, a canal: Panama</pre></div>
     <div><b>Output</b><pre>YES</pre></div>
   </div>
-  <p class="why"><b>Why YES?</b> Keep only the letters and make them lower case: <code>amanaplanacanalpanama</code>. Read it backwards and you get the same 21 letters.
-  For <code>race a car</code> the letters are <code>raceacar</code>, and backwards that is <code>racaecar</code>, so the answer is NO.</p>
+  <p class="why"><b>Why YES?</b> The letters in lower case are <code>amanaplanacanalpanama</code>, the same backwards. <code>race a car</code> gives raceacar, which is NO.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>reads the same both ways</td><td>the 1st character equals the last, the 2nd equals the second last, and so on</td></tr>
-    <tr><td>ignore case</td><td>compare <code>'A'</code> and <code>'a'</code> as equal: lower-case both first</td></tr>
+    <tr><td>reads the same both ways</td><td>the 1st real character equals the last, the 2nd equals the second last, and so on</td></tr>
+    <tr><td>ignore case</td><td>lower-case both characters before comparing</td></tr>
     <tr><td>ignore spaces and signs</td><td>skip any character that is not a letter or a digit</td></tr>
   </table>
-  <p>So the check is a set of <b>pairs</b>: outside pair first, then the next pair inwards. Here are the first letters of the sample paired with the last ones:</p>
-  <div class="cells"><span class="ok">A</span><span class="dim">·</span><span class="ok">m</span><span class="ok">a</span><span class="ok">n</span><span class="dim">,</span><span>...</span><span class="ok">n</span><span class="ok">a</span><span class="ok">m</span><span class="ok">a</span></div>
-  <div class="cells-cap">A pairs with the last a, m with m, a with a, n with n. The space and the comma (grey) are skipped.</div>
-  <p>Think of folding a strip of paper in half. If it is a palindrome, every letter lands on the same letter from the other side. Spaces and signs are like ink smudges: we ignore them.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"reads the same backward"</span><span class="tech">compare the two ends and move inwards: two pointers</span></li>
-    <li><span class="clue">"ignore case"</span><span class="tech">lower-case both characters before comparing</span></li>
-    <li><span class="clue">"ignore spaces and punctuation"</span><span class="tech">skip a character that is not a letter or digit, on either side</span></li>
-    <li><span class="clue">"without extra memory"</span><span class="tech">work on the line itself; do not build a cleaned copy</span></li>
+    <li><span class="clue">"reads the same backward"</span><span class="tech">pointers at both ends (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"ignore spaces and punctuation"</span><span class="tech">skip that character, on one side only</span></li>
+    <li><span class="clue">"without extra memory"</span><span class="tech">work on the line itself, no cleaned copy</span></li>
   </ul>
-  <p>This is the "pointers at both ends" move from <a href="#concept-two-pointers">Two Pointers</a>. Each step throws away a character we no longer need:
-  a skipped sign, or a matched pair. So the pointers meet after at most n steps.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>The direct idea: build a cleaned copy of the line (only letters and digits, all lower case), reverse it, and compare the two strings.
-  That is already O(n) and gets full marks; its code is Way 2 under "Other ways to solve it". It uses a second string of up to 10<sup>5</sup> characters.
-  The two-pointer way below does the same check on the line itself, with no copy, which is what interviewers usually ask for next.</p>
+  <ol class="steps">
+    <li>Keep only letters and digits, in lower case, in <code>text</code>.</li>
+    <li>While <code>text</code> has 2 or more characters, compare its first and last.</li>
+    <li>If they differ, print <code>NO</code>.</li>
+    <li>If they match, cut both off (a new, shorter copy) and repeat.</li>
+    <li>When 0 or 1 characters are left, print <code>YES</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>text</code> (from <code>race a car</code>)</th><th>first, last</th><th>result</th></tr>
+    <tr><td>raceacar</td><td>r, r</td><td>match: cut both</td></tr>
+    <tr><td>aceaca</td><td>a, a</td><td>match: cut both</td></tr>
+    <tr><td>ceac</td><td>c, c</td><td>match: cut both</td></tr>
+    <tr><td>ea</td><td>e, a</td><td><b>differ: NO</b></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(n)</span></p>
+  <p>Wasteful: each cut copies what is left, so 10<sup>5</sup> characters cost about 2.5 &times; 10<sup>9</sup> character copies.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Put <code>lo</code> on the first character (place 0) and <code>hi</code> on the last (place <code>len(s) - 1</code>; 29 on the sample).</li>
-    <li>While <code>lo &lt; hi</code>: if <code>s[lo]</code> is not a letter or digit, move <code>lo</code> right and try again.</li>
-    <li>Otherwise, if <code>s[hi]</code> is not a letter or digit, move <code>hi</code> left and try again.</li>
-    <li>Otherwise both are real characters. Lower-case them and compare. If they differ, print <code>NO</code> and stop. If they match, move both inwards.</li>
-    <li>If the loop ends (the pointers met or crossed), every pair matched: print <code>YES</code>.</li>
+    <li>Put <code>lo</code> on place 0 and <code>hi</code> on place <code>len(s) - 1</code> (29 on the sample).</li>
+    <li>While <code>lo &lt; hi</code>: if <code>s[lo]</code> is not a letter or digit, move only <code>lo</code> right.</li>
+    <li>Else, if <code>s[hi]</code> is not a letter or digit, move only <code>hi</code> left.</li>
+    <li>Else lower-case both and compare. Different: print <code>NO</code> and stop.</li>
+    <li>Same: move both inwards.</li>
+    <li>When the loop ends, every pair matched: print <code>YES</code>.</li>
   </ol>
-  <p>On the sample, the first steps are:</p>
+  <p>Dry run on the sample:</p>
   <table class="mini">
     <tr><th>step</th><th><code>lo</code></th><th><code>hi</code></th><th>what happens</th></tr>
-    <tr><td>1</td><td>0 (A)</td><td>29 (a)</td><td>both are letters; lower case 'a' = 'a': match, move both</td></tr>
+    <tr><td>1</td><td>0 (A)</td><td>29 (a)</td><td>both letters; 'a' = 'a': match, move both</td></tr>
     <tr><td>2</td><td>1 (space)</td><td>28 (m)</td><td><code>s[lo]</code> is a space: only <code>lo</code> moves</td></tr>
     <tr><td>3</td><td>2 (m)</td><td>28 (m)</td><td>match, move both</td></tr>
     <tr><td>...</td><td></td><td></td><td>the same pattern continues</td></tr>
-    <tr><td>19</td><td>16 (space)</td><td>17 (c)</td><td><code>lo</code> skips the space and reaches 17: now <code>lo</code> = <code>hi</code> = 17, so the loop stops: YES</td></tr>
+    <tr><td>19</td><td>16 (space)</td><td>17 (c)</td><td><code>lo</code> skips to 17 = <code>hi</code>: loop stops, YES</td></tr>
   </table>
-  <p>In Python, <code>isalnum()</code> is true for a letter or a digit, and <code>lower()</code> gives the lower-case letter. In Java the same jobs are done by
-  <code>Character.isLetterOrDigit(...)</code> and <code>Character.toLowerCase(...)</code>.</p>
-  <div class="callout tip"><b>Why this works</b> A palindrome needs the k-th real character from the left to equal the k-th real character from the right, for every k.
-  Skipping a sign never skips a real character, so <code>lo</code> and <code>hi</code> always stand on the k-th real character from each end when we compare.
-  One mismatch is enough to say NO. If no pair fails, every pair matched, so it is YES.</div>
-  <div class="callout note"><b>Memory hook</b> "Skip the smudges, compare the pair, step in."</div>
+  <ul>
+    <li>Python: <code>isalnum()</code> tests letter or digit; <code>lower()</code> lower-cases.</li>
+    <li>Java: <code>Character.isLetterOrDigit(...)</code> and <code>Character.toLowerCase(...)</code>.</li>
+  </ul>
+  <div class="callout tip"><b>Why this works</b> Skipping a sign never skips a real character. So <code>lo</code> and <code>hi</code> always compare the k-th real character from each end.</div>
 </section>
 
 <section class="part">
@@ -84,39 +90,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: clean first, then compare with the reverse.</b> Walk the line once and keep only letters and digits, in lower case, in <code>clean</code>.
-  Turn it into the string <code>forward</code>, make <code>backward</code> by reversing it, and compare the two. No pointers at all.</p>
+  <p><b>Way 2: clean first, then compare with the reverse.</b> Keep letters and digits in lower case as <code>forward</code>, reverse it into <code>backward</code>, and compare.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>step</th><th>value on the sample</th></tr>
     <tr><td><code>forward</code></td><td>amanaplanacanalpanama</td></tr>
     <tr><td><code>backward</code></td><td>amanaplanacanalpanama</td></tr>
     <tr><td>equal?</td><td>yes, so print YES</td></tr>
   </table>
-  <p>For <code>race a car</code>: <code>forward</code> = raceacar and <code>backward</code> = racaecar. They differ at the 4th letter, so NO.</p>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>It fits the limits easily. Prefer it when you want the shortest code you can trust, or when you also need the cleaned text for something else.
-  In Java, <code>clean.reverse()</code> changes <code>clean</code> itself, which is why the code saves <code>forward</code> first.
-  In Python, <code>forward[::-1]</code> is the reversed copy.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why do we skip only one pointer at a time?</b> On the sample at step 2, <code>s[1]</code> is a space but <code>s[28]</code> is the letter m.
-  If we moved both, the m on the right would lose its partner. Moving only <code>lo</code> lets the left m (place 2) reach it, and they match.</p>
-  <p><b>Why is the loop <code>while lo &lt; hi</code> and not <code>lo &lt;= hi</code>?</b> When <code>lo</code> = <code>hi</code>, both point at the same character, the middle one.
-  It always equals itself, so there is nothing to check. On the sample the loop stops at <code>lo</code> = <code>hi</code> = 17, the middle letter c of canal.</p>
-  <p><b>What if the line has no letters or digits, like <code>!!</code>?</b> <code>lo</code> skips the first sign and becomes 1 = <code>hi</code>, so the loop ends with no comparison and prints YES.
-  The cleaned line is empty, and an empty string reads the same both ways.</p>
-  <p><b>Why is <code>0P</code> a NO?</b> 0 is a digit and P is a letter. Lower-casing P gives p, and p is not 0. Digits are kept and compared, never skipped.</p>
+  <p><b>Why skip only one pointer at a time?</b> At step 2, <code>s[1]</code> is a space but <code>s[28]</code> is m. Moving both would lose m's partner.</p>
+  <p><b>Why <code>lo &lt; hi</code> and not <code>lo &lt;= hi</code>?</b> When <code>lo</code> = <code>hi</code>, both point at the middle character. It always equals itself.</p>
+  <p><b>What about <code>!!</code>?</b> <code>lo</code> skips to 1 = <code>hi</code>, the loop ends without a comparison, and it prints YES.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Forgetting to ignore case.</b> <code>'A' != 'a'</code> in both languages. Lower-case both sides before comparing.</li>
-    <li><b>Dropping digits.</b> Keep digits: <code>12321</code> is a palindrome and <code>0P</code> is not. Use <code>isalnum()</code> / <code>isLetterOrDigit()</code>, not a letters-only test.</li>
-    <li><b>Reading one word.</b> <code>sc.next()</code> or <code>input().split()[0]</code> reads only <code>A</code>. Read the whole line.</li>
-    <li><b>Skipping on both sides together.</b> Move only the pointer that stands on a sign; the other one is waiting on a real character.</li>
+    <li><b>Forgetting case.</b> <code>'A' != 'a'</code>. Lower-case both sides.</li>
+    <li><b>Dropping digits.</b> <code>0P</code> is NO. Use <code>isalnum()</code> / <code>isLetterOrDigit()</code>.</li>
+    <li><b>Reading one word.</b> <code>sc.next()</code> reads only <code>A</code>. Read the whole line.</li>
+    <li><b>Skipping on both sides together.</b> Move only the pointer on a sign.</li>
   </ul>
 </section>

@@ -1,82 +1,82 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>N</code> numbers (<code>N</code> is even). Choose <b>at least 1</b> and <b>at most N/2</b> of them.
-  XOR all the chosen numbers together. Print the <b>largest XOR</b> you can get.</p>
-  <p>Input format used by the code: <code>N</code>, then the <code>N</code> numbers. Limits: <code>N &le; 120</code>, <code>1 &le; A[i] &le; 10<sup>6</sup></code>.
-  In the code these are <code>n</code> and the array <code>a</code>, and <code>budget = n // 2</code> (<code>n / 2</code> in Java) is how many numbers we may pick.</p>
+  <p>You get <code>n</code> numbers <code>a</code> (<code>n</code> is even). Pick at least 1 and at most <code>budget = n // 2</code> of them. Print the largest XOR of the picked numbers.</p>
+  <ul>
+    <li><b>Input:</b> <code>n</code>, then the <code>n</code> numbers.</li>
+    <li><b>Output:</b> the largest XOR you can make.</li>
+    <li><b>Limits:</b> n &le; 120, 1 &le; a[i] &le; 10<sup>6</sup>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
 1 2 4 7</pre></div>
     <div><b>Output</b><pre>7</pre></div>
   </div>
-  <p class="why"><b>Why 7?</b> We may pick at most 4 / 2 = 2 numbers. Picking just <code>7</code> already gives 7, and nothing can beat 7,
-  because all numbers fit in 3 bits (the largest 3-bit value is <code>111 = 7</code>).</p>
-  <p>Another sample: <code>N = 2</code>, numbers <code>1 2</code>. We may pick only 1 number, so the answer is <code>2</code>. (<code>1 ^ 2 = 3</code> needs two numbers, which is too many.)</p>
+  <p class="why"><b>Why 7?</b> Picking just 7 gives 7. All numbers fit in 3 bits, so nothing can beat 111 = 7.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Statement says</th><th>It really means</th></tr>
-    <tr><td>choose some elements</td><td>a subset, so each element is used once or not at all</td></tr>
-    <tr><td>at most N/2 elements</td><td>a <b>budget</b> on how many we use: <code>budget = n // 2</code></td></tr>
-    <tr><td>maximum XOR</td><td>among all reachable XOR values, the biggest one we can afford</td></tr>
-    <tr><td>A[i] &le; 10<sup>6</sup></td><td>every XOR result is below 2<sup>20</sup> = 1,048,576, so we can list them all</td></tr>
+    <tr><td>choose some elements</td><td>a subset: each number used once or not at all</td></tr>
+    <tr><td>at most N/2 elements</td><td>for each XOR value, we need the <b>fewest</b> numbers that make it</td></tr>
+    <tr><td>A[i] &le; 10<sup>6</sup></td><td>every XOR is below 2<sup>20</sup> = 1,048,576, so an array can list them all</td></tr>
   </table>
-  <p>Think of it like a coin problem. Every number is a "coin". We want to know, for every possible XOR value <code>x</code>,
-  the <b>fewest coins</b> needed to make it. Then the answer is the largest <code>x</code> whose fewest-coins count fits the <code>budget</code>.</p>
-  <p>Why can we list all values? XOR never creates a bit higher than the highest bit in the input. Since <code>10<sup>6</sup> &lt; 2<sup>20</sup></code>,
-  every XOR of these numbers lies in <code>0 .. 2<sup>20</sup> - 1</code>. That is about a million values: small enough for an array.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"choose a subset"</span><span class="tech">0/1 knapsack style DP, one element at a time</span></li>
-    <li><span class="clue">"at most N/2 elements"</span><span class="tech">track the minimum count needed for each result</span></li>
-    <li><span class="clue">values &le; 10<sup>6</sup></span><span class="tech">the DP can be indexed by the XOR value itself</span></li>
-    <li><span class="clue">N &le; 120</span><span class="tech"><code>n</code> &times; 2<sup>20</sup> &asymp; 1.3 &times; 10<sup>8</sup> simple steps is fine in Java, slow in Python</span></li>
+    <li><span class="clue">"choose a subset"</span><span class="tech">0/1 knapsack style <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"at most N/2"</span><span class="tech">store the fewest numbers for each result</span></li>
+    <li><span class="clue">values &le; 10<sup>6</sup></span><span class="tech">index the DP by the XOR value</span></li>
   </ul>
-  <p>"Pick a subset with a limit, values are small" is the classic sign of a <a href="#concept-dp">DP over values</a>, just like
-  <a href="#problem-coin-change">Coin Change</a>. Here the "sum" is replaced by <a href="#concept-bits">XOR</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every subset of size 1 to <code>budget</code> and XOR it. With <code>n = 20</code> there are about 600,000 such subsets: fine.
-  With <code>n = 120</code> the count is astronomical. Good only for partial marks on small tests.</p>
+  <ol class="steps">
+    <li>Walk the numbers. For each one, either skip it or take it (only while fewer than <code>budget</code> are taken).</li>
+    <li>Carry the XOR <code>x</code> of the taken numbers along.</li>
+    <li>When every number is decided, keep <code>x</code> if at least one was taken. Print the largest.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>subsets of 1 2 4 7 (budget 2)</th><th>XOR</th></tr>
+    <tr><td>{1} {2} {4} {7}</td><td>1, 2, 4, <b>7</b></td></tr>
+    <tr><td>{1,2} {1,4} {1,7}</td><td>3, 5, 6</td></tr>
+    <tr><td>{2,4} {2,7} {4,7}</td><td>6, 5, 3</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
+  <p>Too slow: n = 40 already has about 6 &times; 10<sup>11</sup> allowed subsets, and n can be 120. Fine for n &le; 20.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Let <code>M</code> be the smallest power of two above the largest number (at most 2<sup>20</sup>), and <code>bits</code> its number of bits
-      (<code>M = 2<sup>bits</sup></code>, so <code>bits &le; 20</code>).</li>
-    <li><b>Shortcut:</b> if <code>budget &ge; bits</code>, the budget can never stop us (see the note below). Keep a set of every reachable XOR, starting with
-      <code>{0}</code>. For each number <code>v</code> not already in the set, add <code>x ^ v</code> for every <code>x</code> in it. Print the largest value in the set.</li>
-    <li>Otherwise (then <code>n &le; 38</code>), run the DP in the next three steps.</li>
-    <li>Make an array <code>min_count</code> (Java: <code>minCount</code>) of size <code>M</code>. <code>min_count[x]</code> = fewest numbers whose XOR is <code>x</code>.
-      Start with <code>min_count[0] = 0</code> (choose nothing) and everything else = "infinity" (<code>INF = n + 1</code>).</li>
-    <li>Take the numbers one by one. For a number <code>v</code>, every value <code>x</code> can either ignore <code>v</code>,
-      or be reached by taking <code>v</code> on top of value <code>x ^ v</code>:
-      the new value is <code>min(min_count[x], min_count[x ^ v] + 1)</code>, worked out from the old array for every <code>x</code>.
-      (Java writes the new values into <code>next</code> and swaps; Python builds <code>taken</code> = <code>min_count[x ^ v] + 1</code> for every <code>x</code> and keeps the smaller one.)</li>
-    <li>After all numbers, scan <code>x</code> from <code>M - 1</code> down to 1. The first <code>x</code> with <code>min_count[x] &le; budget</code> is the <code>answer</code>.</li>
+    <li>Find <code>M</code>, the smallest power of two above the largest number, and <code>bits</code> (<code>M = 2<sup>bits</sup></code>). Every XOR is below <code>M</code>.</li>
+    <li><b>Shortcut:</b> if <code>budget &ge; bits</code>, the budget never matters. Collect every reachable XOR in a set and print the largest.</li>
+    <li>Otherwise make <code>min_count</code> of size <code>M</code>: <code>min_count[x]</code> = fewest numbers whose XOR is <code>x</code>. Start <code>min_count[0] = 0</code>, the rest <code>INF = n + 1</code>.</li>
+    <li>For each number <code>v</code>, for every <code>x</code>: new <code>min_count[x] = min(old min_count[x], old min_count[x ^ v] + 1)</code>.</li>
+    <li>Scan <code>x</code> from <code>M &minus; 1</code> down to 1. The first <code>x</code> with <code>min_count[x] &le; budget</code> is the answer.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> It is the same idea as 0/1 knapsack. After processing the first <code>i</code> numbers,
-  <code>min_count</code> knows the best way to make every XOR value using only those numbers. Adding number <code>v</code> gives exactly two choices
-  per value: skip it, or take it. Because <code>(x ^ v) ^ v = x</code>, taking <code>v</code> to reach <code>x</code> means we were at <code>x ^ v</code> before.</div>
-  <div class="callout note"><b>Why the shortcut is safe</b> Any non-zero XOR that can be made at all can be made with at most <code>bits</code> numbers
-  (more than <code>bits</code> numbers of <code>bits</code> bits always contain a group that XORs to 0, and that group can be thrown away without changing the result).
-  So when <code>budget &ge; bits</code>, the budget never matters. The set only grows when <code>v</code> is new, and then it doubles
-  (every old value <code>x</code> gets a new partner <code>x ^ v</code>), so it can grow at most <code>bits</code> times and does about 2M steps in total.
-  The DP alone would also give the right answer; the shortcut just makes big <code>n</code> fast.</div>
+  <p>Sample: <code>M = 8</code>, <code>bits = 3</code>, <code>budget = 2</code>, so the DP runs. A dash means "cannot be made yet".</p>
+  <table class="mini">
+    <tr><th>after</th><th>x=0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+    <tr><td>start</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+    <tr><td>v = 1</td><td>0</td><td>1</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+    <tr><td>v = 2</td><td>0</td><td>1</td><td>1</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+    <tr><td>v = 4</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
+    <tr><td>v = 7</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td><b>1</b></td></tr>
+  </table>
+  <p>With <code>v = 7</code>, <code>min_count[7 ^ 7] + 1 = min_count[0] + 1 = 1</code>. The scan starts at 7: 1 &le; 2, so the answer is 7.</p>
+  <div class="callout tip"><b>Why this works</b> Each number is skipped or taken once, as in 0/1 knapsack. Since <code>(x ^ v) ^ v = x</code>, taking <code>v</code> to reach <code>x</code> means we were at <code>x ^ v</code> before.</div>
+  <div class="callout note"><b>Why the shortcut is safe</b> Any XOR that can be made at all can be made with at most <code>bits</code> numbers. So a budget of <code>bits</code> or more never blocks anything.</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>Each row of the table is <code>min_count</code> after one more number. A dash means "cannot be made yet".
-  The player always shows the DP, even for inputs where the code would take the shortcut; the answer is the same either way.</p>
+  <p>Each row is <code>min_count</code> after one more number. The player always shows the DP.</p>
   <div data-tracer="subset-xor"></div>
 </section>
 
@@ -87,33 +87,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How do <code>M</code> and <code>bits</code> come out for the sample?</b> The largest number is <code>max_value = 7</code> (Java: <code>maxValue</code>). The loop
-  <code>while M &lt;= max_value</code> doubles <code>M</code>: 1, 2, 4, 8, and stops at 8 because 8 &gt; 7. It doubled 3 times, so <code>bits = 3</code>.
-  It uses <code>&lt;=</code> so that a largest number of exactly 8 (binary 1000, 4 bits) gives <code>M = 16</code>, not 8.</p>
-  <p><b>Does the sample take the shortcut?</b> No. <code>budget = 4 // 2 = 2</code> and <code>bits = 3</code>, and 2 &ge; 3 is false, so the code runs the DP,
-  exactly as the player shows. With <code>1 2 4 8 16 32</code> the budget 3 is also below <code>bits = 6</code>. The shortcut is for
-  big inputs like <code>n = 120</code>, where <code>budget = 60</code> is far above 20.</p>
-  <p><b>What does <code>min_count</code> hold after each number?</b> For <code>1 2 4 7</code>, with a dash for <code>INF</code>:</p>
-  <table class="mini">
-    <tr><th>after</th><th>x=0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
-    <tr><td>start</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 1</td><td>0</td><td>1</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 2</td><td>0</td><td>1</td><td>1</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 4</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
-    <tr><td>v = 7</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td><b>1</b></td></tr>
-  </table>
-  <p>Before the 7, making 7 needed three numbers (1 ^ 2 ^ 4). With <code>v = 7</code>, <code>min_count[7 ^ 7] + 1 = min_count[0] + 1 = 1</code>, so it drops to 1.
-  The scan starts at <code>x = 7</code>: 1 &le; <code>budget</code> = 2, so <code>answer = 7</code>.</p>
-  <p><b>Why is <code>INF = n + 1</code> and not a huge number?</b> No value can need more than <code>n</code> numbers, so <code>n + 1</code> already means
-  "cannot be made" (5 for the sample). It is also small enough that <code>min_count[x ^ v] + 1</code> can never overflow an <code>int</code> in Java.</p>
+  <p><b>How do <code>M</code> and <code>bits</code> come out for the sample?</b> <code>M</code> doubles 1, 2, 4, 8 while <code>M &le; 7</code>. It doubled 3 times, so <code>bits = 3</code>.</p>
+  <p><b>When is the shortcut taken?</b> For big inputs like <code>n = 120</code>: <code>budget = 60</code> is far above 20 bits. The sample has 2 &lt; 3, so it runs the DP.</p>
+  <p><b>Why <code>INF = n + 1</code>?</b> No value needs more than <code>n</code> numbers. It is also small, so <code>+ 1</code> never overflows.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using the same number twice.</b> Always build <code>new</code> from <code>old</code> (or loop the way the code does), so each number is counted once.</li>
-    <li><b>Answer 0 by mistake.</b> You must pick at least one number, so scan only <code>x &ge; 1</code>. Since every <code>a[i] &ge; 1</code>, picking one number always works.</li>
-    <li><b>Array size.</b> Size the array by the largest number, not by <code>10<sup>6</sup></code>: XOR results can exceed the inputs (5 ^ 3 = 6), but never pass the next power of two.</li>
-    <li><b>The budget is n / 2, rounded down.</b> Use integer division: <code>n // 2</code> in Python, <code>n / 2</code> on ints in Java.</li>
+    <li>Using a number twice. Build the new row from the old row.</li>
+    <li>Answering 0. At least one number is picked, so scan only <code>x &ge; 1</code>.</li>
+    <li>Array too small: 5 ^ 3 = 6 exceeds both inputs. Size it by the next power of two.</li>
+    <li>The budget is <code>n // 2</code>, rounded down.</li>
   </ul>
 </section>

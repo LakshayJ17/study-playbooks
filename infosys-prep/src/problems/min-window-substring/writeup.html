@@ -1,15 +1,17 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a long text <code>s</code> and a short text <code>t</code>. Find the <b>shortest piece</b> of <code>s</code> (neighbouring characters, in order) that contains every character of <code>t</code>.
-  Repeats count: if <code>t</code> has two A's, the piece needs at least two A's. If several pieces are equally short, print the one that starts first. If no piece works, print <code>-1</code>.</p>
-  <p>Input format used by the code: <code>s</code> on line 1 and <code>t</code> on line 2. Limits: 1 &le; length of each &le; 10<sup>5</sup>, English letters only, and upper and lower case are different characters.</p>
+  <p>Find the <b>shortest piece</b> of text <code>s</code> (neighbouring characters) that contains every character of <code>t</code>, repeats included.</p>
+  <p>On a tie, print the piece that starts first. If no piece works, print <code>-1</code>.</p>
+  <ul>
+    <li>Input: <code>s</code> on line 1, <code>t</code> on line 2. Each up to 10<sup>5</sup> English letters.</li>
+    <li>Upper and lower case are different characters.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>AXBYCAZB
 ABC</pre></div>
     <div><b>Output</b><pre>BYCA</pre></div>
   </div>
-  <p class="why"><b>Why BYCA?</b> A piece must hold an A, a B and a C. No 3-letter piece does (try them: AXB, XBY, BYC, YCA, CAZ, AZB).
-  Two 4-letter pieces do: BYCA (places 2 to 5) and CAZB (places 4 to 7). BYCA starts first, so it is the answer.</p>
+  <p class="why"><b>Why BYCA?</b> No 3-letter piece has A, B and C. Two 4-letter pieces do, BYCA and CAZB, and BYCA starts first.</p>
 </section>
 
 <section class="part">
@@ -17,53 +19,58 @@ ABC</pre></div>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
     <tr><td>a window of <code>s</code></td><td>a block <code>s[left .. right]</code> of neighbouring characters</td></tr>
-    <tr><td>contains all characters of <code>t</code></td><td>for every character, the window has at least as many copies as <code>t</code></td></tr>
+    <tr><td>contains all characters of <code>t</code></td><td>for every character, at least as many copies as <code>t</code> has</td></tr>
     <tr><td>the smallest window</td><td>the shortest such block; the leftmost one on a tie</td></tr>
   </table>
-  <div class="cells"><span>A</span><span>X</span><span class="ans">B</span><span class="ans">Y</span><span class="ans">C</span><span class="ans">A</span><span>Z</span><span>B</span></div>
-  <div class="cells-cap">The answer BYCA, places 2 to 5. Extra letters like Y inside the window are allowed.</div>
-  <p>Think of a shopping list (<code>t</code>) and a row of market stalls (<code>s</code>). You want the shortest stretch of stalls where you can buy everything on the list.
-  Walk forward until your basket is complete, then try to drop stalls from the start of the stretch while the basket stays complete.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"smallest substring that contains ..."</span><span class="tech">a variable sliding window: grow on the right, shrink on the left</span></li>
-    <li><span class="clue">"all characters of t, with duplicates"</span><span class="tech">a count table <code>need</code> plus one number <code>missing</code></span></li>
-    <li><span class="clue">lengths up to 10<sup>5</sup></span><span class="tech">both ends only move forward: O(n) in total</span></li>
+    <li><span class="clue">"smallest substring that contains ..."</span><span class="tech">grow right, shrink left (<a href="#concept-sliding-window">Sliding Window</a>)</span></li>
+    <li><span class="clue">"with duplicates"</span><span class="tech">a count table <code>need</code> plus one number <code>missing</code></span></li>
+    <li><span class="clue">lengths up to 10<sup>5</sup></span><span class="tech">both ends only move forward: O(n)</span></li>
   </ul>
-  <p>This is the "shortest window" form of <a href="#concept-sliding-window">Sliding Window</a>: expand until the window is valid, then shrink while it stays valid, recording the length each time.
-  The "longest window" form is <a href="#problem-longest-unique-substring">Longest Substring Without Repeats</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>From every start, extend the end one character at a time (keeping counts) until the piece covers <code>t</code>, and keep the shortest piece seen.
-  That is up to n steps from each of n starts: O(n<sup>2</sup>), about 5 &times; 10<sup>9</sup> steps for 10<sup>5</sup> characters. Too slow, but fine for a few thousand characters and partial marks.</p>
+  <ol class="steps">
+    <li>For every start <code>left</code>: fill <code>need</code> with the counts of <code>t</code>, and set <code>missing = len(t)</code>.</li>
+    <li>Move <code>right</code> from <code>left</code>, one character at a time, updating <code>need</code> and <code>missing</code>.</li>
+    <li>When <code>missing == 0</code>, <code>s[left .. right]</code> covers <code>t</code>. Record it if shorter, and stop this start.</li>
+    <li>Print the shortest piece, or <code>-1</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>left</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5 to 7</td></tr>
+    <tr><th>first cover</th><td>AXBYC</td><td>XBYCA</td><td><b>BYCA</b></td><td>YCAZB</td><td>CAZB</td><td>none</td></tr>
+    <tr><th>length</th><td>5</td><td>5</td><td>4 (best)</td><td>5</td><td>4 (tie: keep BYCA)</td><td>-</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: 10<sup>5</sup> starts, each growing up to 10<sup>5</sup> steps, is about 5 &times; 10<sup>9</sup> steps.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Fill <code>need</code> with the counts of <code>t</code> (A: 1, B: 1, C: 1), and set <code>missing = len(t)</code> = 3: three characters are not covered yet.</li>
-    <li>Move <code>right</code> along <code>s</code>. For the new character <code>ch</code>: if <code>need[ch] &gt; 0</code>, the window was still short of it, so <code>missing</code> goes down by 1. Then <code>need[ch]</code> goes down by 1 either way.</li>
-    <li>While <code>missing == 0</code>, the window <code>s[left .. right]</code> covers <code>t</code>. Record it if it is shorter than <code>best_len</code> (Java: <code>bestLen</code>), then let <code>s[left]</code> leave: <code>need</code> of it goes up by 1, and if that makes it <code>&gt; 0</code>, <code>t</code> lost a character it needed, so <code>missing</code> goes up by 1. Move <code>left</code> right.</li>
-    <li>At the end, print <code>s[best_start : best_start + best_len]</code> (Java: <code>bestStart</code>), or <code>-1</code> if nothing was recorded.</li>
+    <li>Fill <code>need</code> with the counts of <code>t</code> (A: 1, B: 1, C: 1). Set <code>missing = len(t)</code> = 3.</li>
+    <li>Move <code>right</code> along <code>s</code>; the new character is <code>ch</code>.</li>
+    <li>If <code>need[ch] &gt; 0</code>, the window was short of it: <code>missing -= 1</code>. Then <code>need[ch] -= 1</code>.</li>
+    <li>While <code>missing == 0</code>: record <code>s[left .. right]</code> if shorter than <code>best_len</code> (Java: <code>bestLen</code>).</li>
+    <li>Then <code>s[left]</code> leaves: <code>need</code> of it goes up by 1. If that makes it &gt; 0, <code>missing += 1</code>. Move <code>left</code> right.</li>
+    <li>Print <code>s[best_start : best_start + best_len]</code>, or <code>-1</code> if nothing was recorded.</li>
   </ol>
-  <p>On the sample:</p>
+  <p>Dry run on the sample:</p>
   <table class="mini">
     <tr><th><code>right</code></th><th>comes in</th><th><code>missing</code></th><th>what happens</th><th>best</th></tr>
     <tr><td>0 to 3</td><td>A, X, B, Y</td><td>3 &rarr; 1</td><td>A and B were needed; X and Y are not in <code>t</code></td><td></td></tr>
-    <tr><td>4</td><td>C</td><td>0</td><td>AXBYC covers <code>t</code> (length 5): record it. A leaves, <code>missing</code> = 1</td><td>AXBYC</td></tr>
-    <tr><td>5</td><td>A</td><td>0</td><td>XBYCA (5, not shorter). X leaves (spare): BYCA (4) is shorter, record it. B leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
+    <tr><td>4</td><td>C</td><td>0</td><td>AXBYC (5): record. A leaves, <code>missing</code> = 1</td><td>AXBYC</td></tr>
+    <tr><td>5</td><td>A</td><td>0</td><td>XBYCA (5). X leaves (spare): BYCA (4), record. B leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
     <tr><td>6</td><td>Z</td><td>1</td><td>Z is not in <code>t</code></td><td>BYCA</td></tr>
-    <tr><td>7</td><td>B</td><td>0</td><td>YCAZB (5). Y leaves: CAZB (4) ties with best, keep BYCA. C leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
+    <tr><td>7</td><td>B</td><td>0</td><td>YCAZB (5). Y leaves: CAZB (4) only ties. C leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> <code>missing</code> is exactly how many characters of <code>t</code> the window still lacks, so <code>missing == 0</code> means "covers <code>t</code>".
-  For each <code>right</code>, the inner loop shrinks to the shortest covering window that ends at <code>right</code>, and records it. The best answer ends at some <code>right</code>, so it is recorded.
-  <code>left</code> never needs to move back: if <code>s[left .. right]</code> stopped covering <code>t</code>, starting even further left is only longer.</div>
-  <div class="callout note"><b>Memory hook</b> "Right hand grabs until nothing is missing; left hand lets go until something is."</div>
+  <div class="callout tip"><b>Why this works</b> For each <code>right</code>, shrinking finds the shortest cover that ends there. <code>left</code> never moves back, because starting further left only makes a longer piece.</div>
 </section>
 
 <section class="part">
@@ -78,40 +85,30 @@ ABC</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: binary search on the window size.</b> If some window of size <code>size</code> covers <code>t</code>, then a window one bigger also does (add a neighbour). So the sizes that work are
-  "all sizes from the answer upwards", and we can binary search for the smallest one. To check one size, slide a window of exactly that size along <code>s</code> with the same
-  <code>need</code> and <code>missing</code> bookkeeping, and return the first start that covers <code>t</code> (<code>first_window</code>; Java: <code>firstWindow</code>).</p>
+  <p><b>Way 2: binary search on the window size.</b> If a size works, every bigger size works too. So binary search the smallest <code>size</code>, checking each with a fixed window (<code>first_window</code>).</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th><code>lo</code>, <code>hi</code></th><th><code>mid</code></th><th>a window of size <code>mid</code> covers <code>t</code>?</th><th>next</th></tr>
     <tr><td>3, 8</td><td>5</td><td>yes: AXBYC</td><td><code>hi</code> = 5</td></tr>
     <tr><td>3, 5</td><td>4</td><td>yes: BYCA</td><td><code>hi</code> = 4</td></tr>
-    <tr><td>3, 4</td><td>3</td><td>no 3-letter piece works</td><td><code>lo</code> = 4</td></tr>
+    <tr><td>3, 4</td><td>3</td><td>no</td><td><code>lo</code> = 4: answer BYCA</td></tr>
   </table>
-  <p><code>lo</code> = <code>hi</code> = 4, and the first window of size 4 that covers <code>t</code> starts at 2: BYCA.</p>
-  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1)</span></p>
-  <p>It fits the limits: about 17 checks of 10<sup>5</sup> steps each. Prefer it if a fixed-size window feels easier than the grow-and-shrink loop; it also shows the useful
-  "binary search on the answer" idea from <a href="#concept-binary-search">Binary Search</a>.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What does <code>need[ch]</code> hold, and why can it go below 0?</b> It is "how many more <code>ch</code> the window still needs". It starts at the counts of <code>t</code>. When X comes in at
-  <code>right</code> = 1, <code>need['X']</code> goes from 0 to -1: the window has one X that nobody asked for (a spare). When that X leaves at <code>right</code> = 5, it goes back to 0. That is not above 0,
-  so <code>missing</code> does not change, and the window BYCA still covers <code>t</code>.</p>
-  <p><b>Why does <code>missing</code> drop only when <code>need[ch] &gt; 0</code>?</b> So that spare copies do not count. For <code>s</code> = <code>AAB</code> and <code>t</code> = <code>AB</code>, the second A
-  arrives when <code>need['A']</code> is already 0, so <code>missing</code> stays 1 until the B comes. Without the check, two A's would look like "A and B are covered".</p>
-  <p><b>Why start <code>best_len</code> at <code>len(s) + 1</code>?</b> No real window is longer than <code>s</code>, so this value means "nothing found yet". The first real window (5 on the sample) beats it.
-  If it is still <code>len(s) + 1</code> at the end, print -1.</p>
-  <p><b>Why does a tie keep the earlier window?</b> The record happens only when the new length is <i>strictly</i> smaller. CAZB has length 4, the same as BYCA, so BYCA (found first, starting earlier) stays.</p>
+  <p><b>Why can <code>need[ch]</code> go below 0?</b> Below 0 means spare copies. When X comes in, <code>need['X']</code> becomes &minus;1; when it leaves, it goes back to 0 and <code>missing</code> stays the same.</p>
+  <p><b>Why does <code>missing</code> drop only when <code>need[ch] &gt; 0</code>?</b> So that spare copies do not count. For <code>s</code> = AAB and <code>t</code> = AB, the second A must not cover the B.</p>
+  <p><b>Why does a tie keep the earlier window?</b> We record only a <i>strictly</i> shorter window. So CAZB (4) does not replace BYCA (4).</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Ignoring repeats in <code>t</code>.</b> For <code>t</code> = <code>aa</code>, a window with one <code>a</code> is not enough. Counting, not a set, handles this.</li>
-    <li><b>Mixing up cases.</b> <code>A</code> and <code>a</code> are different characters: for <code>s</code> = <code>aA</code> and <code>t</code> = <code>A</code>, the answer is <code>A</code>.</li>
-    <li><b>Recording after shrinking.</b> Record the window <i>before</i> <code>s[left]</code> leaves; after it leaves, the window may no longer cover <code>t</code>.</li>
-    <li><b>Java index range.</b> <code>need</code> has 128 boxes, one per ASCII code, so <code>need['z']</code> (box 122) fits. A 26-box array would break on capital letters.</li>
+    <li><b>Ignoring repeats.</b> For <code>t</code> = aa, one a is not enough. Count; do not use a set.</li>
+    <li><b>Mixing up cases.</b> A and a are different characters.</li>
+    <li><b>Recording after shrinking.</b> Record the window <i>before</i> <code>s[left]</code> leaves.</li>
+    <li><b>A 26-box array in Java.</b> Capital letters break it. Use 128 boxes.</li>
   </ul>
 </section>

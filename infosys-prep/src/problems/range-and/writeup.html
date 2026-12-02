@@ -1,14 +1,16 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get two numbers <code>L</code> and <code>R</code> with <code>0 &le; L &le; R</code>. Compute
-  <code>L &amp; (L+1) &amp; (L+2) &amp; ... &amp; R</code>: the bitwise AND of <b>every</b> whole number from <code>L</code> to <code>R</code>.</p>
-  <p>Input format used by the code: <code>L R</code> on one line. Values can be as large as about 2 &times; 10<sup>9</sup>.</p>
+  <p>You get two numbers <code>L</code> and <code>R</code> with 0 &le; L &le; R. Print <code>L &amp; (L+1) &amp; ... &amp; R</code>: the bitwise AND of <b>every</b> number from L to R.</p>
+  <ul>
+    <li>Input: <code>L R</code> on one line.</li>
+    <li>Output: one number.</li>
+    <li>Limits: values up to 2<sup>31</sup> &minus; 1, about 2 &times; 10<sup>9</sup>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>5 7</pre></div>
     <div><b>Output</b><pre>4</pre></div>
   </div>
-  <p class="why"><b>Why 4?</b> In binary 5 = <code>101</code>, 6 = <code>110</code>, 7 = <code>111</code>. Only the leftmost bit is 1 in all three,
-  so the AND is <code>100</code> = 4. For <code>1 3</code> the answer is 0.</p>
+  <p class="why"><b>Why 4?</b> 5 = <code>101</code>, 6 = <code>110</code>, 7 = <code>111</code>. Only the leftmost bit is 1 in all three, so the AND is <code>100</code> = 4.</p>
 </section>
 
 <section class="part">
@@ -16,57 +18,57 @@
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
     <tr><td>AND of a range</td><td>a bit survives only if it is 1 in <b>every</b> number from L to R</td></tr>
-    <tr><td>R can be 2 &times; 10<sup>9</sup></td><td>we cannot loop over all the numbers in between</td></tr>
-  </table>
-  <p>Think of the numbers as car odometer readings in binary, counting from <code>L</code> up to <code>R</code>. The rightmost digits
-  change all the time, so somewhere along the way each of them becomes 0. Only the <b>left part that never changes</b> survives the AND.
-  That unchanging left part is the <b>common prefix</b> of <code>L</code> and <code>R</code> in binary.</p>
-  <table class="mini">
-    <tr><th>number</th><th>binary</th></tr>
-    <tr><td>5</td><td><code><b>1</b>01</code></td></tr>
-    <tr><td>6</td><td><code><b>1</b>10</code></td></tr>
-    <tr><td>7</td><td><code><b>1</b>11</code></td></tr>
-    <tr><td>AND</td><td><code><b>1</b>00</code> = 4</td></tr>
+    <tr><td>R up to 2 &times; 10<sup>9</sup></td><td>we cannot loop over all the numbers in between</td></tr>
+    <tr><td>the answer</td><td>the left part that L and R share in binary (common prefix), then zeros</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"AND / OR / XOR of ..."</span><span class="tech">think bit by bit, not number by number</span></li>
-    <li><span class="clue">range up to 10<sup>9</sup></span><span class="tech">the answer needs about 31 steps, one per bit</span></li>
-    <li><span class="clue">AND over many numbers</span><span class="tech">AND only switches bits off; look for what never changes</span></li>
+    <li><span class="clue">"AND / OR / XOR of ..."</span><span class="tech">think bit by bit (<a href="#concept-bits">Bit Manipulation</a>)</span></li>
+    <li><span class="clue">range up to 10<sup>9</sup></span><span class="tech">about 31 steps, one per bit</span></li>
+    <li><span class="clue">AND over many numbers</span><span class="tech">AND only switches bits off; keep what never changes</span></li>
   </ul>
-  <p>See <a href="#concept-bits">Bit Manipulation</a> for how shifting (<code>&gt;&gt;</code>, <code>&lt;&lt;</code>) works.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Start with <code>ans = L</code> and AND in every number up to <code>R</code>. That is <code>O(R - L)</code>, up to 2 &times; 10<sup>9</sup>
-  steps, too slow. One handy shortcut: you can stop early once <code>ans</code> becomes 0, because AND can never turn it back on.
-  Even so, the worst case stays slow.</p>
+  <ol class="steps">
+    <li>Start with <code>ans = L</code>.</li>
+    <li>AND in each number <code>x</code> from L + 1 to R.</li>
+    <li>Stop early if <code>ans</code> becomes 0: AND can never switch a bit back on.</li>
+    <li>Print <code>ans</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>x</code></th><th><code>x</code> in binary</th><th><code>ans</code> after</th></tr>
+    <tr><td>start</td><td>&ndash;</td><td>5 = <code>101</code></td></tr>
+    <tr><td>6</td><td><code>110</code></td><td>4 = <code>100</code></td></tr>
+    <tr><td>7</td><td><code>111</code></td><td>4 = <code>100</code></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(R &minus; L)</span><span>Space: O(1)</span></p>
+  <p>Too slow: for L = 2<sup>30</sup>, R = 2<sup>31</sup> &minus; 1, <code>ans</code> never becomes 0 and the loop runs about 10<sup>9</sup> times.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
     <li>Set <code>shift = 0</code>.</li>
-    <li>While <code>L &lt; R</code>: shift both one bit to the right (<code>L &gt;&gt;= 1</code>, <code>R &gt;&gt;= 1</code>) and add 1 to <code>shift</code>.
-    This chops off the last binary digit of both.</li>
+    <li>While <code>L &lt; R</code>: <code>L &gt;&gt;= 1</code>, <code>R &gt;&gt;= 1</code>, <code>shift += 1</code>. This chops the last binary digit off both.</li>
     <li>When <code>L == R</code>, what is left is the common prefix.</li>
-    <li>Shift it back to the left by <code>shift</code> places, filling with zeros: answer = <code>L &lt;&lt; shift</code>.</li>
+    <li>Put the chopped places back as zeros: print <code>L &lt;&lt; shift</code>.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> If <code>L &lt; R</code>, their last bits cannot all stay the same across the range:
-  between <code>L</code> and <code>L+1</code> the last bit flips, so some number in the range has a 0 there. So the last bit of the answer is 0,
-  and we can drop it. We repeat until the two numbers agree; the bits that are left never change across the whole range, so they survive.</div>
-  <p>On the sample <code>5 7</code>, the loop runs twice:</p>
+  <p>Dry run on <code>5 7</code>:</p>
   <table class="mini">
     <tr><th>step</th><th><code>L</code></th><th><code>R</code></th><th><code>shift</code></th><th>check</th></tr>
     <tr><td>start</td><td>5 = <code>101</code></td><td>7 = <code>111</code></td><td>0</td><td>5 &lt; 7, so chop</td></tr>
     <tr><td>1</td><td>2 = <code>10</code></td><td>3 = <code>11</code></td><td>1</td><td>2 &lt; 3, so chop again</td></tr>
     <tr><td>2</td><td>1 = <code>1</code></td><td>1 = <code>1</code></td><td>2</td><td>equal, so stop</td></tr>
   </table>
-  <p>The common prefix is <code>1</code>. Two bits were chopped, so we put back two zeros: <code>L &lt;&lt; shift</code> = 1 &lt;&lt; 2 = <code>100</code> = 4.</p>
+  <p>The prefix is <code>1</code>. Two bits were chopped, so <code>1 &lt;&lt; 2</code> = <code>100</code> = <b>4</b>.</p>
+  <div class="callout tip"><b>Why this works</b> While <code>L &lt; R</code>, the range holds an even number, so the last bit of the answer is 0 and can be dropped.
+  Once L and R agree, the bits left never change across the range, so they survive the AND.</div>
   <div class="callout note"><b>Memory hook</b> "Chop the tails until they match, then pad with zeros."</div>
 </section>
 
@@ -82,41 +84,40 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: switch off the lowest 1 bit of R.</b> <code>R &amp; (R - 1)</code> is <code>R</code> with its lowest 1 bit turned to 0 (for example 6 = <code>110</code> gives 6 &amp; 5 = <code>100</code>). While <code>R &gt; L</code>, the number <code>R - 1</code> is also in the range, and it has a 0 where <code>R</code> has its lowest 1 bit, so that bit cannot survive the AND. Keep switching it off until <code>R</code> is no longer bigger than <code>L</code>. What is left in <code>R</code> is the answer.</p>
+  <p><b>Way 2: switch off the lowest 1 bit of R.</b> While <code>R &gt; L</code>, do <code>R &amp;= R - 1</code>, then print <code>R</code>.</p>
+  <p><code>R - 1</code> is in the range and has 0 where <code>R</code> has its lowest 1 bit, so that bit dies.</p>
+  <p class="cx"><span>Time: O(log R)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th>step</th><th><code>R</code> before</th><th><code>R &amp; (R - 1)</code></th><th>check</th></tr>
     <tr><td>1</td><td>7 = <code>111</code></td><td>7 &amp; 6 = 6 = <code>110</code></td><td>6 &gt; 5, go on</td></tr>
-    <tr><td>2</td><td>6 = <code>110</code></td><td>6 &amp; 5 = 4 = <code>100</code></td><td>4 &gt; 5? no, stop</td></tr>
+    <tr><td>2</td><td>6 = <code>110</code></td><td>6 &amp; 5 = 4 = <code>100</code></td><td>4 &gt; 5? no, stop: 4</td></tr>
   </table>
-  <p>Print <code>R</code> = 4.</p>
-  <p class="cx"><span>Time: O(log R)</span><span>Space: O(1)</span></p>
-  <p>It fits easily: each step removes one 1 bit, so at most 31 steps. The code is the shortest of all, and <code>x &amp; (x - 1)</code> is a trick worth knowing for other bit questions, such as counting the 1 bits of a number.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: decide each bit on its own.</b> A bit can survive only if it is 1 in <code>L</code>. Counting up from <code>L</code>, that bit stays 1 until <code>block_end = L | (bit - 1)</code> (Java: <code>blockEnd</code>), which is <code>L</code> with every lower bit set to 1. One step later the lower bits roll over and the bit becomes 0. So the bit survives exactly when <code>R &le; block_end</code>.</p>
+  <p><b>Way 3: decide each bit on its own.</b> A bit survives only if it is 1 in <code>L</code> and <code>R &le; block_end</code>.</p>
+  <p><code>block_end = L | (bit - 1)</code> (Java: <code>blockEnd</code>). After it, the lower bits roll over and the bit turns 0.</p>
+  <p class="cx"><span>Time: O(log R)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th><code>bit</code></th><th>in L = <code>101</code>?</th><th><code>block_end</code></th><th><code>R &le; block_end</code>?</th><th><code>ans</code></th></tr>
     <tr><td>4 = <code>100</code></td><td>yes</td><td><code>101 | 011</code> = 7</td><td>7 &le; 7, keep</td><td>4</td></tr>
     <tr><td>2 = <code>010</code></td><td>no</td><td>&ndash;</td><td>&ndash;</td><td>4</td></tr>
-    <tr><td>1 = <code>001</code></td><td>yes</td><td><code>101 | 000</code> = 5</td><td>7 &gt; 5, lost (6 has 0 there)</td><td>4</td></tr>
+    <tr><td>1 = <code>001</code></td><td>yes</td><td><code>101 | 000</code> = 5</td><td>7 &gt; 5, lost</td><td>4</td></tr>
   </table>
-  <p class="cx"><span>Time: O(log R)</span><span>Space: O(1)</span></p>
-  <p>It also fits easily: 32 bits, one check each. It is more code, but it shows <i>why</i> each bit lives or dies, and the same bit-by-bit thinking solves cousins like "OR of a range".</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why is the last bit of the answer 0 whenever <code>L &lt; R</code>?</b> Then both <code>L</code> and <code>L + 1</code> are in the range, and one of two numbers in a row is even. An even number ends in binary 0, so the AND has 0 there. In the sample, 6 = <code>110</code> is in the range 5 to 7.</p>
-  <p><b>What does <code>L &gt;&gt;= 1</code> do to the number?</b> It drops the last binary digit, which is the same as dividing by 2 and throwing away the remainder: 5 = <code>101</code> becomes 2 = <code>10</code>, and 7 = <code>111</code> becomes 3 = <code>11</code>.</p>
-  <p><b>Why put the chopped places back as zeros with <code>L &lt;&lt; shift</code>?</b> Each chop removed a bit that is 0 in the answer, as the first question shows. <code>&lt;&lt; shift</code> moves the prefix back to its place and fills the empty places with zeros: 1 &lt;&lt; 2 = <code>100</code> = 4. Without it we would print 1, the prefix on its own.</p>
+  <p><b>Why is the last bit of the answer 0 whenever <code>L &lt; R</code>?</b> Both <code>L</code> and <code>L + 1</code> are in the range, and one of them is even. An even number ends in 0.</p>
+  <p><b>What does <code>L &gt;&gt;= 1</code> do?</b> It drops the last binary digit, like dividing by 2: 5 = <code>101</code> becomes 2 = <code>10</code>.</p>
+  <p><b>Why <code>L &lt;&lt; shift</code> at the end?</b> It puts the chopped places back as zeros: 1 &lt;&lt; 2 = <code>100</code> = 4. Without it you would print 1.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Looping from L to R.</b> It works for tiny ranges and times out on big ones.</li>
-    <li><b>Integer overflow.</b> <code>R</code> close to 2<sup>31</sup> does not fit in a signed <code>int</code> in some versions. Use <code>long</code> in Java.</li>
-    <li><b>L equal to R.</b> The loop does not run and the answer is <code>L</code> itself. Make sure your code handles that.</li>
+    <li><b>Looping from L to R:</b> fine for tiny ranges, times out on big ones.</li>
+    <li><b>Overflow:</b> R can be 2<sup>31</sup> &minus; 1, so use <code>long</code> in Java.</li>
+    <li><b>L equal to R:</b> the loop never runs and the answer is <code>L</code>.</li>
   </ul>
 </section>

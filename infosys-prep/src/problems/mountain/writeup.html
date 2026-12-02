@@ -1,79 +1,74 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get an array of <code>N</code> numbers. Call it a <b>mountain</b> when:</p>
+  <p>A <b>mountain</b> rises by exactly 1 from both ends towards the middle, like <code>3 4 5 4 3</code> or <code>2 3 3 2</code>.</p>
+  <p>One change replaces any number with any value, even zero or negative. Print the <b>fewest changes</b> that make the array a mountain.</p>
   <ul>
-    <li>the first and last numbers are equal,</li>
-    <li>moving inward from both ends, each number is <b>exactly 1 more</b> than the one before it,</li>
-    <li>so the two halves are mirror images, like <code>3 4 5 4 3</code> or <code>2 3 3 2</code>.</li>
+    <li>Input: <code>n</code>, then the <code>n</code> numbers (the array <code>a</code>).</li>
+    <li>Output: one number, the fewest changes.</li>
   </ul>
-  <p>In one change you can replace any number with any value, even <b>zero or a negative number</b>.
-  Print the <b>minimum number of changes</b> that turn the array into a mountain.</p>
-  <p>Input format used by the code: <code>N</code>, then the <code>N</code> numbers. In the code, N is <code>n</code> and the array is <code>a</code>.</p>
   <div class="sample">
     <div><b>Input</b><pre>5
 1 2 3 4 5</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> Keep <code>1 2 3</code> and change the last two numbers to <code>2 1</code>.
-  The array becomes <code>1 2 3 2 1</code>. Two numbers changed. Second sample: <code>1 1 1 2 3 2 1 1 1</code> needs 4 changes
-  (it becomes <code>-1 0 1 2 3 2 1 0 -1</code>, which is why negative values must be allowed).</p>
+  <p class="why"><b>Why 2?</b> Keep <code>1 2 3</code> and change the last two to <code>2 1</code>: the array becomes <code>1 2 3 2 1</code>.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <p>Every mountain has the same <b>shape</b>. Only its height can differ. If the two end values are <code>c</code>, then
-  position <code>i</code> must hold <code>c + dist</code>, where <code>dist</code> is how far position <code>i</code> is from the
-  nearer end: <code>dist = min(i, n - 1 - i)</code>.</p>
   <table class="mini">
     <tr><th>position i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th><code>dist</code> (distance from the nearer end)</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th><code>dist</code> = distance from the nearer end</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
     <tr><th>mountain value</th><td>c</td><td>c+1</td><td>c+2</td><td>c+1</td><td>c</td></tr>
   </table>
-  <p>So the whole question is: <b>which c should we pick?</b> Once c is fixed, every position knows the value it needs.
-  The positions that already hold that value stay. Every other position must change.</p>
-  <p>Think of it as an election. Each number "votes" for the <code>c</code> that would let it stay unchanged:
-  <code>c = a[i] - dist</code>. The <code>c</code> with the most votes wins, and the voters for other values are the ones we change.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">a fixed shape, unknown starting value</span><span class="tech">subtract the shape: a[i] - dist</span></li>
-    <li><span class="clue">"minimum number of changes"</span><span class="tech">maximum number of elements we can keep</span></li>
-    <li><span class="clue">values may become 0 or negative</span><span class="tech">every c is allowed, no range check needed</span></li>
-    <li><span class="clue">find the most common value</span><span class="tech">count with a hash map</span></li>
+    <li><span class="clue">a fixed shape, unknown start value</span><span class="tech">subtract the shape: <code>a[i] - dist</code></span></li>
+    <li><span class="clue">"minimum changes"</span><span class="tech">maximum numbers we can keep</span></li>
+    <li><span class="clue">the most common value</span><span class="tech">count with a hash map (<a href="#concept-hashing">Hashing</a>)</span></li>
   </ul>
-  <p>Subtracting the shape turns a hard-looking question into "find the most frequent number", which is a
-  <a href="#concept-hashing">Hashing</a> job. The same trick works for any target shape you can write as <i>start + fixed offset</i>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>For every position, try its value as the peak or end, build the whole mountain, and count mismatches.
-  That is n choices &times; n comparisons = O(n<sup>2</sup>). With n = 10<sup>5</sup> that is 10<sup>10</sup> steps, far too slow.
-  It still earns partial marks for small test cases.</p>
+  <ol class="steps">
+    <li>Pick a position <code>j</code> to keep. Its end value is <code>c = a[j] - min(j, n - 1 - j)</code>.</li>
+    <li>The mountain then needs <code>c + min(i, n - 1 - i)</code> at every position <code>i</code>.</li>
+    <li>Count the positions where <code>a[i]</code> differs: those are the changes.</li>
+    <li>The answer, <code>fewest</code>, is the smallest count over all <code>j</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>j</code></th><th><code>c</code></th><th>mountain</th><th>changes</th></tr>
+    <tr><td>0, 1 or 2</td><td>1</td><td>1 2 3 2 1</td><td><b>2</b></td></tr>
+    <tr><td>3</td><td>4 &minus; 1 = 3</td><td>3 4 5 4 3</td><td>4</td></tr>
+    <tr><td>4</td><td>5</td><td>5 6 7 6 5</td><td>4</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: for n = 10<sup>5</sup> that is 10<sup>5</sup> &times; 10<sup>5</sup> = 10<sup>10</sup> comparisons.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>For each position <code>i</code>, find its distance from the nearer end: <code>dist = min(i, n - 1 - i)</code>.</li>
-    <li>Work out the end value it votes for: <code>c = a[i] - dist</code>.</li>
-    <li>Count the votes for each <code>c</code> in a hash map: <code>count[c] += 1</code>.</li>
-    <li>Let <code>best</code> be the largest vote count, <code>max(count.values())</code>. Those elements stay.</li>
+    <li>For each position <code>i</code>: <code>dist = min(i, n - 1 - i)</code>.</li>
+    <li>The end value it votes for: <code>c = a[i] - dist</code>. With that <code>c</code>, <code>a[i]</code> can stay.</li>
+    <li>Count the votes in a hash map: <code>count[c] += 1</code>.</li>
+    <li><code>best = max(count.values())</code>: the most numbers we can keep.</li>
     <li>Print <code>n - best</code>.</li>
   </ol>
-  <p>The sample <code>1 2 3 4 5</code>:</p>
+  <p>Dry run on <code>1 2 3 4 5</code>:</p>
   <table class="mini">
     <tr><th>i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
     <tr><th>a[i]</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th>dist</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
     <tr><th>c = a[i] - dist</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>3</td><td>5</td></tr>
   </table>
-  <p>So <code>count = {1: 3, 3: 1, 5: 1}</code> and <code>best = 3</code>. The mountain that starts at 1 is <code>1 2 3 2 1</code>: positions 0, 1 and 2 already fit, and the last two must change. Answer: <code>n - best = 5 - 3 = 2</code>.</p>
-  <div class="callout tip"><b>Why this works</b> An element stays unchanged only if the mountain's end value is exactly
-  <code>a[i] - dist</code>. Two elements can both stay only if they vote for the same <code>c</code>. So the most elements we can keep
-  is the size of the biggest group of equal votes. Because negative values are allowed, any <code>c</code> builds a valid mountain.</div>
+  <p><code>count = {1: 3, 3: 1, 5: 1}</code>, so <code>best = 3</code> and the answer is 5 &minus; 3 = <b>2</b>.</p>
+  <div class="callout tip"><b>Why this works</b> Two numbers can both stay only if they vote for the same <code>c</code>. So the biggest group of equal votes is the most we can keep.</div>
 </section>
 
 <section class="part">
@@ -88,31 +83,28 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort the votes instead of counting them in a hash map.</b> Work out the same vote <code>a[i] - dist</code> for every position and put them in a list <code>votes</code>. Sort it, so equal votes sit side by side.
-  Then walk the list once and measure the longest run of equal values: <code>run</code> grows by 1 while the value repeats and goes back to 1 when it changes. The longest run is <code>best</code>.</p>
+  <p><b>Way 2: sort the votes.</b> Put every vote <code>a[i] - dist</code> in a list <code>votes</code> and sort it. The longest run of equal values is <code>best</code>.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th>votes (sorted)</th><td>1</td><td>1</td><td>1</td><td>3</td><td>5</td></tr>
     <tr><th>run</th><td>1</td><td>2</td><td>3</td><td>1</td><td>1</td></tr>
     <tr><th>best</th><td>1</td><td>2</td><td>3</td><td>3</td><td>3</td></tr>
   </table>
-  <p><code>best = 3</code>, so the answer is again <code>5 - 3 = 2</code>.</p>
-  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
-  <p>Sorting 10<sup>5</sup> votes is about 1.7 million steps, so it fits easily. Prefer it if hash maps feel unfamiliar, or in Java if you want plain <code>int</code> arrays instead of <code>HashMap&lt;Integer, Integer&gt;</code>. The hash map version is O(n) and is the one to remember for "find the most common value".</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>min(i, n - 1 - i)</code>?</b> It is the number of steps to the nearer end. For n = 5 and i = 3: the left end is 3 steps away (<code>i = 3</code>), the right end only 1 step (<code>n - 1 - i = 5 - 1 - 3 = 1</code>). The mountain climbs from both ends, so position 3 is 1 step up the slope: <code>dist = 1</code>.</p>
-  <p><b>What does <code>count</code> hold, and what does <code>merge</code> do in Java?</b> <code>count[c]</code> is how many elements vote for <code>c</code>. On the sample it ends as {1: 3, 3: 1, 5: 1}. Java's <code>count.merge(c, 1, Integer::sum)</code> means: if <code>c</code> is new, store 1; otherwise add 1 to what is stored. Python's <code>Counter</code> starts every new key at 0, so <code>count[c] += 1</code> does the same.</p>
-  <p><b>Why are negative votes fine?</b> In the second sample <code>1 1 1 2 3 2 1 1 1</code>, the distances are 0 1 2 3 4 3 2 1 0, so the votes are 1 0 &minus;1 &minus;1 &minus;1 &minus;1 &minus;1 0 1. The winner is <code>c = -1</code> with 5 votes, and the answer is 9 &minus; 5 = 4. The mountain &minus;1 0 1 2 3 2 1 0 &minus;1 is allowed, because changed values may be negative.</p>
+  <p><b>Why <code>min(i, n - 1 - i)</code>?</b> It is the number of steps to the nearer end. For n = 5 and i = 3, the right end is 1 step away, so <code>dist = 1</code>.</p>
+  <p><b>What does <code>count.merge(c, 1, Integer::sum)</code> do in Java?</b> It stores 1 for a new <code>c</code>, and otherwise adds 1.</p>
+  <p><b>Why are negative votes fine?</b> Changed values may be negative. For <code>1 1 1 2 3 2 1 1 1</code> the winner is <code>c = -1</code> with 5 votes, so the answer is 4.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using distance from the left end only.</b> The second half goes back down. Use <code>min(i, n - 1 - i)</code>, not <code>i</code>.</li>
-    <li><b>Throwing away negative votes.</b> A vote like <code>c = -1</code> is valid, because changed values may be negative.</li>
-    <li><b>Even length.</b> For n = 4 the shape is <code>c, c+1, c+1, c</code> (two equal peaks). The formula handles it with no special case.</li>
+    <li><b>Distance from the left end only.</b> The second half goes back down. Use <code>min(i, n - 1 - i)</code>.</li>
+    <li><b>Throwing away negative votes.</b> <code>c = -1</code> is a valid mountain.</li>
+    <li><b>Even length.</b> For n = 4 the shape is <code>c, c+1, c+1, c</code>. No special case is needed.</li>
   </ul>
 </section>

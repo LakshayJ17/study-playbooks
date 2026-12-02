@@ -1,8 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a map as a grid of <code>R</code> rows and <code>C</code> columns. Each cell is <code>1</code> (land) or <code>0</code> (water).
-  Land cells that touch <b>up, down, left or right</b> belong to the same island (diagonals do not count). Count the islands.</p>
-  <p>Input format used by the code: <code>R C</code>, then <code>R</code> lines of <code>C</code> characters each, with no spaces.</p>
+  <p>A grid of <code>R</code> rows and <code>C</code> columns holds <code>1</code> (land) and <code>0</code> (water). Land cells that touch up, down, left or right form one island. Diagonals do not count. Count the islands.</p>
+  <ul>
+    <li>Input: <code>R C</code>, then <code>R</code> lines of <code>C</code> characters each, with no spaces.</li>
+    <li>Output: the number of islands.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>4 5
 11000
@@ -11,61 +13,74 @@
 00011</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> The 2&times;2 block at the top left is one island. The single 1 in the middle is the second.
-  The two 1s at the bottom right are the third. The grid <code>11110 / 11010 / 11000 / 00000</code> has just 1 island, because all its land is connected.</p>
+  <p class="why"><b>Why 3?</b> The 2&times;2 block at the top left, the single 1 in the middle, and the two 1s at the bottom right.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>grid cell</td><td>a node in a graph</td></tr>
-    <tr><td>touching up/down/left/right</td><td>an edge between two land nodes</td></tr>
-    <tr><td>island</td><td>a <b>connected component</b> of land</td></tr>
-    <tr><td>count islands</td><td>count how many times we start a fresh search</td></tr>
-  </table>
-  <p>Imagine pouring paint on one land cell. The paint spreads to every land cell it can reach by stepping up, down, left or right,
-  and stops at water. Everything that got painted is <b>one island</b>. Now look for a land cell that is still unpainted, pour a new colour,
-  and count again. The number of colours you used is the answer. This is called <b>flood fill</b>.</p>
-  <table class="mini">
-    <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
-    <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
-    <tr><td>0</td><td>0</td><td><b>B</b></td><td>0</td><td>0</td></tr>
-    <tr><td>0</td><td>0</td><td>0</td><td><b>C</b></td><td><b>C</b></td></tr>
-  </table>
+  <ul>
+    <li>A grid is a graph: each land cell is a node, and touching land cells are joined.</li>
+    <li>An island is one group of connected land cells.</li>
+    <li><b>Flood fill:</b> from unvisited land, spread to all the land you can reach, and count 1.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"grid", "connected", "regions", "groups"</span><span class="tech">BFS or DFS flood fill</span></li>
-    <li><span class="clue">"up, down, left, right"</span><span class="tech">4 direction arrays: dr = {-1,1,0,0}, dc = {0,0,-1,1}</span></li>
+    <li><span class="clue">"grid", "connected", "regions"</span><span class="tech">BFS or DFS flood fill (<a href="#concept-graphs">Graphs</a>)</span></li>
+    <li><span class="clue">"up, down, left, right"</span><span class="tech"><code>dr = {-1,1,0,0}</code>, <code>dc = {0,0,-1,1}</code></span></li>
     <li><span class="clue">"count the number of ..."</span><span class="tech">count how many searches you start</span></li>
-    <li><span class="clue">grid up to 1000 &times; 1000</span><span class="tech">each cell is visited once: O(R &times; C)</span></li>
   </ul>
-  <p>A grid is a graph in disguise. See <a href="#concept-graphs">Graphs: BFS &amp; DFS</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>There is no slow "try everything" version here; the flood fill <i>is</i> the simple solution. The real choice is <b>how</b> to spread:</p>
-  <ul>
-    <li><b>DFS with recursion</b>: short to write, but a big island (10<sup>6</sup> cells) can go 10<sup>6</sup> calls deep and crash with a stack overflow, especially in Python and Java.</li>
-    <li><b>BFS with a queue</b>: same speed, no recursion depth problem. The code below uses BFS.</li>
-  </ul>
+  <ol class="steps">
+    <li>Give every land cell its own label: <code>r &times; C + c</code>. Water gets <code>-1</code>.</li>
+    <li>Pass over the whole grid. Each land cell takes the smallest label among its land neighbours.</li>
+    <li>Repeat passes until a pass changes nothing.</li>
+    <li>Now every island shares one label. Count the different labels.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>pass</th><th>labels of the land cells (row by row)</th><th>changed?</th></tr>
+    <tr><td>start</td><td>0 1 | 5 6 | 12 | 18 19</td><td>&ndash;</td></tr>
+    <tr><td>1</td><td>0 0 | 0 0 | 12 | 18 18</td><td>yes</td></tr>
+    <tr><td>2</td><td>0 0 | 0 0 | 12 | 18 18</td><td>no: stop. Labels 0, 12, 18: <b>3</b></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O((R &times; C)&sup2;)</span><span>Space: O(R &times; C)</span></p>
+  <p>Too slow: a long snake-shaped island in a 1000 &times; 1000 grid can need about 5 &times; 10<sup>5</sup> passes over 10<sup>6</sup> cells.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
     <li>Scan the grid row by row, cell by cell.</li>
-    <li>When you find a <code>1</code> that has not been visited, you found a new island: add 1 to the count.</li>
-    <li>Put that cell in a queue and mark it visited (the code turns it into <code>0</code>, "sinking" it).</li>
-    <li>While the queue is not empty: take a cell out, look at its 4 neighbours, and add every neighbour that is land to the queue, marking it visited right away.</li>
-    <li>When the queue is empty, that whole island is sunk. Continue the scan from where you stopped.</li>
+    <li>At a <code>1</code> that has not been visited, you found a new island: add 1 to <code>islands</code>.</li>
+    <li>Put that cell in a queue and sink it (turn it into <code>0</code>) so it counts as visited.</li>
+    <li>Take a cell out of the queue and look at its 4 neighbours.</li>
+    <li>Each neighbour that is land: sink it now and add it to the queue.</li>
+    <li>Repeat steps 4 and 5 until the queue is empty. The whole island is sunk.</li>
+    <li>Continue the scan from where you stopped. Print <code>islands</code> at the end.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> The BFS reaches every land cell connected to the starting cell, and nothing else (it never
-  crosses water). Because we sink each cell as we reach it, no island is counted twice and no cell is processed twice.</div>
+  <table class="mini">
+    <tr><th>scan reaches</th><th>what it sees</th><th><code>islands</code></th><th>BFS sinks</th></tr>
+    <tr><td>(0, 0)</td><td>land</td><td>1</td><td>(0, 0), (1, 0), (0, 1), (1, 1)</td></tr>
+    <tr><td>(0, 1) to (2, 1)</td><td>water or already sunk</td><td>1</td><td>&ndash;</td></tr>
+    <tr><td>(2, 2)</td><td>land</td><td>2</td><td>(2, 2)</td></tr>
+    <tr><td>(2, 3) to (3, 2)</td><td>water</td><td>2</td><td>&ndash;</td></tr>
+    <tr><td>(3, 3)</td><td>land</td><td>3</td><td>(3, 3), (3, 4)</td></tr>
+    <tr><td>(3, 4)</td><td>already sunk</td><td><b>3</b></td><td>&ndash;</td></tr>
+  </table>
+  <p>The three searches, shown as A, B and C:</p>
+  <table class="mini">
+    <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td><b>A</b></td><td><b>A</b></td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>0</td><td>0</td><td><b>B</b></td><td>0</td><td>0</td></tr>
+    <tr><td>0</td><td>0</td><td>0</td><td><b>C</b></td><td><b>C</b></td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> A BFS reaches every land cell joined to its start and never crosses water. Sinking each cell as it is reached means no island is counted twice.</div>
   <div class="callout note"><b>Memory hook</b> "Find land, count one, sink the whole island."</div>
 </section>
 
@@ -81,40 +96,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: union-find (merge groups).</b> Number each cell <code>r * C + c</code> and let every cell start as its own group in <code>parent</code>.
-  Scan the grid once. Each land cell first counts as a new island (<code>islands += 1</code>). Then it is joined with the land cell above it and the one on its left,
-  which were scanned already. Every time two <i>different</i> groups are joined, two islands have become one, so <code>islands -= 1</code>.</p>
+  <p><b>Way 2: union-find (merge groups).</b> Each land cell first counts as a new island, then joins the land above and on its left. Each join of two <i>different</i> groups merges two islands: <code>islands -= 1</code>.</p>
+  <p class="cx"><span>Time: O(R &times; C &times; log(R &times; C))</span><span>Space: O(R &times; C)</span></p>
   <table class="mini">
     <tr><th>land cell</th><th>+1</th><th>joins with</th><th><code>islands</code></th></tr>
-    <tr><td>(0, 0)</td><td>1</td><td>nothing above or left</td><td>1</td></tr>
-    <tr><td>(0, 1)</td><td>2</td><td>left (0, 0): different groups, merge, -1</td><td>1</td></tr>
-    <tr><td>(1, 0)</td><td>2</td><td>above (0, 0): different groups, merge, -1</td><td>1</td></tr>
-    <tr><td>(1, 1)</td><td>2</td><td>above (0, 1): merge, -1; left (1, 0): already the same group, no change</td><td>1</td></tr>
+    <tr><td>(1, 1)</td><td>2</td><td>above (0, 1): merge, -1; left (1, 0): same group already</td><td>1</td></tr>
     <tr><td>(2, 2)</td><td>2</td><td>water above and on the left</td><td>2</td></tr>
-    <tr><td>(3, 3)</td><td>3</td><td>water above and on the left</td><td>3</td></tr>
     <tr><td>(3, 4)</td><td>4</td><td>left (3, 3): different groups, merge, -1</td><td><b>3</b></td></tr>
   </table>
-  <p class="cx"><span>Time: O(R &times; C &times; log(R &times; C))</span><span>Space: O(R &times; C)</span></p>
-  <p>In practice each <code>find</code> takes only a few steps, so it fits a 1000 &times; 1000 grid easily, and it needs no queue and no recursion. It shines when land is added one cell at a time and you must report the island count after each addition: BFS would have to start over, union-find just merges.</p>
+  <p>It shines when land is added one cell at a time and the count is needed after each one.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why turn land into <code>'0'</code> instead of keeping a visited array?</b> Sinking does both jobs at once. After island A is sunk from (0, 0),
-  the outer scan reaches (0, 1), (1, 0) and (1, 1), sees <code>'0'</code>, and skips them, so A is counted once. A separate visited array works too; it just costs a second R &times; C grid.</p>
-  <p><b>What do <code>dr</code> and <code>dc</code> do?</b> They list the four moves. For <code>k = 0</code> the move is <code>dr[0] = -1, dc[0] = 0</code> (one row up), for <code>k = 3</code> it is <code>0, +1</code> (one column right).
-  From cell (3, 3) the four neighbours are (2, 3), (4, 3), (3, 2) and (3, 4). (4, 3) is off the grid because <code>nr = 4</code> is not less than <code>R = 4</code>, so the check skips it.</p>
-  <p><b>Why is the answer the number of searches started?</b> A search starts only at land that no earlier search reached, so that land is not joined to any island found before.
-  In the sample the searches start at (0, 0), (2, 2) and (3, 3): 3 starts, 3 islands.</p>
+  <p><b>Why turn land into <code>'0'</code> instead of a visited array?</b> Sinking marks it visited, so the scan skips it later. A visited array works too, but costs a second R &times; C grid.</p>
+  <p><b>What do <code>dr</code> and <code>dc</code> do?</b> They list the four moves. <code>k = 0</code> is one row up (<code>-1, 0</code>); <code>k = 3</code> is one column right (<code>0, +1</code>).</p>
+  <p><b>Why is the answer the number of searches started?</b> A search starts only at land that no earlier search reached. So each start is a new island.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Marking visited too late.</b> Mark a cell when you <i>add</i> it to the queue, not when you take it out. Otherwise the same cell can be added many times.</li>
-    <li><b>Going off the grid.</b> Check <code>0 &le; nr &lt; R</code> and <code>0 &le; nc &lt; C</code> before reading a neighbour.</li>
-    <li><b>Counting diagonals.</b> Only 4 directions here. Some questions say 8; read carefully.</li>
-    <li><b>Deep recursion.</b> Recursive DFS on a 1000 &times; 1000 all-land grid will overflow the stack. Prefer BFS.</li>
+    <li><b>Marking too late:</b> sink a cell when you <i>add</i> it, or it is added many times.</li>
+    <li><b>Going off the grid:</b> check <code>0 &le; nr &lt; R</code> and <code>0 &le; nc &lt; C</code> first.</li>
+    <li><b>Counting diagonals:</b> only 4 directions here; some questions say 8.</li>
+    <li><b>Deep recursion:</b> recursive DFS on a 1000 &times; 1000 land grid overflows the stack. Prefer BFS.</li>
   </ul>
 </section>

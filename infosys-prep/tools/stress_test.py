@@ -49,7 +49,9 @@ def runners(folder, tmp):
     for k in range(1, 4):
         if os.path.exists(os.path.join(folder, f'alt{k}.py')):
             out[f'alt{k}-py'] = ['python3', os.path.join(folder, f'alt{k}.py')]
-    files = [('java', 'Main.java'), ('java-sc', 'MainScanner.java')] + [(f'alt{k}-java', f'Alt{k}.java') for k in range(1, 4)]
+    if os.path.exists(os.path.join(folder, 'brute.py')):
+        out['brute-py'] = ['python3', os.path.join(folder, 'brute.py')]
+    files = [('java', 'Main.java'), ('java-sc', 'MainScanner.java'), ('brute-java', 'Brute.java')] + [(f'alt{k}-java', f'Alt{k}.java') for k in range(1, 4)]
     for label, fn in files:
         src = os.path.join(folder, fn)
         if not os.path.exists(src):
@@ -99,6 +101,8 @@ def test(folder, n, seed):
                 inp += '\n'
             outs, times = {}, []
             for label, cmd in cmds.items():
+                if label.startswith('brute'):
+                    continue   # brute force is meant to be slow on the biggest input
                 code, out, err, secs = run(cmd, inp, timeout=120)
                 if code != 0:
                     print(f'[FAIL] {name} {label} crashed on the big input: {err[-400:]}')

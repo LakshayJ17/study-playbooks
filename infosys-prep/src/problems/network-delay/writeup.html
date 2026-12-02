@@ -1,11 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A network has <code>n</code> computers (nodes), numbered 1 to <code>n</code>. Some pairs are joined by <b>one-way</b> cables: a cable
-  <code>u v w</code> carries a signal from <code>u</code> to <code>v</code> in <code>w</code> units of time. At time 0, node <code>src</code> sends a signal.
-  Every node that receives it passes it on along all its cables at once.</p>
-  <p>When does the <b>last</b> node receive the signal? If some node can never receive it, print <code>-1</code>.</p>
-  <p>Input format used by the code: <code>n m src</code> on the first line, then <code>m</code> lines <code>u v w</code>.
-  Limits: 1 &le; n &le; 10<sup>5</sup>, 0 &le; m &le; 2 &times; 10<sup>5</sup>, 1 &le; w &le; 10<sup>6</sup>.</p>
+  <p><code>n</code> computers are joined by <b>one-way</b> cables: <code>u v w</code> carries a signal from <code>u</code> to <code>v</code> in <code>w</code> time.</p>
+  <p>At time 0, node <code>src</code> sends a signal, and every node passes it on. When does the <b>last</b> node get it? Print <code>-1</code> if some node never does.</p>
+  <ul>
+    <li>Input: <code>n m src</code>, then <code>m</code> lines <code>u v w</code>.</li>
+    <li>Limits: n &le; 10<sup>5</sup>, m &le; 2 &times; 10<sup>5</sup>, 1 &le; w &le; 10<sup>6</sup>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>5 7 1
 1 2 4
@@ -17,21 +17,17 @@
 3 5 9</pre></div>
     <div><b>Output</b><pre>7</pre></div>
   </div>
-  <p class="why"><b>Why 7?</b> The fastest times are: node 1 at 0, node 3 at 1, node 2 at 3 (1 &rarr; 3 &rarr; 2, faster than the direct cable that takes 4),
-  node 4 at 4 (through node 2), and node 5 at 7 (through node 4). The last of these is 7.</p>
+  <p class="why"><b>Why 7?</b> Node 5 is last: 1 &rarr; 3 &rarr; 2 &rarr; 4 &rarr; 5 takes 1 + 2 + 1 + 3 = 7.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>one-way cable taking w time</td><td>a directed edge with weight <code>w</code>, stored in <code>adj[u]</code> as <code>(v, w)</code></td></tr>
-    <tr><td>when node v first gets the signal</td><td>the shortest distance from <code>src</code> to <code>v</code>: <code>dist[v]</code></td></tr>
-    <tr><td>when every node has it</td><td>the largest of all the <code>dist</code> values</td></tr>
-    <tr><td>a node never gets it</td><td><code>dist[v]</code> stays at <code>INF</code>: print -1</td></tr>
+    <tr><td>one-way cable taking w time</td><td>a directed edge, stored in <code>adj[u]</code> as <code>(v, w)</code></td></tr>
+    <tr><td>when node v first gets the signal</td><td>the shortest distance <code>dist[v]</code> from <code>src</code></td></tr>
+    <tr><td>when every node has it</td><td>the largest <code>dist</code>; -1 if one stays at <code>INF</code></td></tr>
   </table>
-  <p>Think of news spreading through a town by phone calls that take different times. You hear the news at the moment of the <i>fastest</i> chain of calls
-  that reaches you. The whole town knows when the last person hears it.</p>
   <svg viewBox="0 0 520 190" width="100%" role="img" aria-label="Five nodes with timed one-way cables; the fastest routes are 1 to 3 to 2 to 4 to 5">
     <defs><marker id="nd-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="d-arrow"/></marker></defs>
     <line x1="58" y1="80" x2="160" y2="34" class="d-line" marker-end="url(#nd-ar)"/><text x="100" y="44" class="d-muted">4</text>
@@ -47,44 +43,61 @@
     <circle cx="340" cy="30" r="20" class="d-box"/><text x="340" y="35" class="d-text" text-anchor="middle">4</text>
     <circle cx="480" cy="94" r="20" class="d-ok"/><text x="480" y="99" class="d-text" text-anchor="middle">5</text><text x="480" y="132" class="d-muted" text-anchor="middle">time 7</text>
   </svg>
-  <p class="muted">Teal arrows are the fastest routes; grey arrows are cables the fastest routes do not use.</p>
+  <p class="muted">Teal arrows: the fastest routes. Grey arrows: unused cables.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"each connection takes a different time / cost"</span><span class="tech">weighted graph: BFS is not enough</span></li>
-    <li><span class="clue">"minimum time to reach", all weights positive</span><span class="tech">Dijkstra with a min-heap</span></li>
-    <li><span class="clue">"time until ALL nodes receive it"</span><span class="tech">the largest of the shortest distances</span></li>
-    <li><span class="clue">"or -1 if impossible"</span><span class="tech">check for a node still at INF</span></li>
+    <li><span class="clue">"each cable takes a different time"</span><span class="tech">weighted graph: plain BFS is not enough</span></li>
+    <li><span class="clue">"minimum time", all weights positive</span><span class="tech">Dijkstra with a min-heap (<a href="#concept-graphs">Graphs</a>)</span></li>
+    <li><span class="clue">"until ALL nodes receive it"</span><span class="tech">the largest shortest distance</span></li>
   </ul>
-  <p>This is shortest paths from <a href="#concept-graphs">Graphs, BFS &amp; DFS</a>. BFS finds the route with the fewest cables. Here cables take different
-  times, so a route with more cables can be faster (1 &rarr; 3 &rarr; 2 takes 3, the direct cable takes 4). Dijkstra handles that by always
-  continuing from the node with the smallest known time.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Follow every route out of <code>src</code> that does not visit a node twice, and keep the fastest arrival at each node. That is correct and fine for 6 or
-  7 nodes. But the number of routes explodes: a network of 15 fully connected nodes already has billions of them. We need a method that looks at each cable only a few times.</p>
+  <ol class="steps">
+    <li>Start at <code>src</code> at time 0.</li>
+    <li>Follow every cable to a node not yet on this route. Arrival = <code>time + w</code>.</li>
+    <li>If that beats <code>dist[v]</code>, save it. Keep walking from <code>v</code>, then step back.</li>
+    <li>When every route is done: any <code>dist</code> still <code>INF</code> gives -1, else print the largest.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>route</th><th>arrival</th><th>kept?</th></tr>
+    <tr><td>1 &rarr; 2</td><td>4</td><td>later beaten</td></tr>
+    <tr><td>1 &rarr; 3 &rarr; 2</td><td>1 + 2 = 3</td><td>yes, <code>dist[2]</code> = 3</td></tr>
+    <tr><td>1 &rarr; 3 &rarr; 5</td><td>1 + 9 = 10</td><td>later beaten</td></tr>
+    <tr><td>1 &rarr; 3 &rarr; 2 &rarr; 4 &rarr; 5</td><td>1 + 2 + 1 + 3 = 7</td><td>yes, <code>dist[5]</code> = 7</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n!)</span><span>Space: O(n)</span></p>
+  <p>Too slow: 15 nodes all joined to each other already give over 10<sup>11</sup> routes, and n can be 10<sup>5</sup>.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
     <li>Store the cables: <code>adj[u]</code> is a list of <code>(v, w)</code>.</li>
-    <li>Set <code>dist[src] = 0</code> and every other <code>dist</code> to <code>INF</code>. Put <code>(0, src)</code> into a min-heap <code>heap</code>.</li>
-    <li>Take the smallest <code>(d, u)</code> out of the heap. If <code>d &gt; dist[u]</code>, it is an old entry: skip it.</li>
-    <li>Otherwise, for every cable <code>(v, w)</code> of <code>u</code>: if <code>d + w &lt; dist[v]</code>, set <code>dist[v] = d + w</code> and push <code>(dist[v], v)</code>.</li>
-    <li>Repeat until the heap is empty. If some <code>dist</code> is still <code>INF</code>, print -1. Otherwise print the largest <code>dist</code>.</li>
+    <li>Set <code>dist[src] = 0</code> and every other <code>dist</code> to <code>INF</code>.</li>
+    <li>Put <code>(0, src)</code> into a min-heap <code>heap</code>.</li>
+    <li>Pop the smallest <code>(d, u)</code>. If <code>d &gt; dist[u]</code>, it is an old entry: skip it.</li>
+    <li>For every cable <code>(v, w)</code> of <code>u</code>: if <code>d + w &lt; dist[v]</code>, set <code>dist[v] = d + w</code> and push <code>(dist[v], v)</code>.</li>
+    <li>Repeat until the heap is empty.</li>
+    <li>Any <code>dist</code> still <code>INF</code>: print -1. Else print the largest <code>dist</code>.</li>
   </ol>
-  <p>On the sample: from node 1, <code>dist[2] = 4</code> and <code>dist[3] = 1</code>. The heap hands out node 3 next (time 1 is smaller than 4). From node 3,
-  <code>1 + 2 = 3</code> beats 4, so <code>dist[2]</code> becomes 3. This is how the faster route with more cables wins.</p>
-  <div class="callout tip"><b>Why this works</b> When <code>(d, u)</code> is the smallest entry in the heap, every other route to <code>u</code> must leave the
-  settled nodes through some node waiting in the heap with a time of at least <code>d</code>, and then use more cables, each taking at least 1. So it cannot arrive
-  before <code>d</code>. That makes <code>d</code> final for <code>u</code>, and the nodes are settled in order of their true times. This needs every
-  <code>w</code> to be positive, which the limits promise.</div>
-  <div class="callout note"><b>Memory hook</b> "Always continue from the closest unsettled node."</div>
+  <p>Dry run on the sample:</p>
+  <table class="mini">
+    <tr><th>pop <code>(d, u)</code></th><th>what happens</th><th><code>dist</code> of nodes 1 to 5</th></tr>
+    <tr><td>(0, 1)</td><td>1&rarr;2 gives 4, 1&rarr;3 gives 1</td><td>0, 4, 1, &infin;, &infin;</td></tr>
+    <tr><td>(1, 3)</td><td>3&rarr;2 gives 3 (beats 4), 3&rarr;4 gives 6, 3&rarr;5 gives 10</td><td>0, 3, 1, 6, 10</td></tr>
+    <tr><td>(3, 2)</td><td>2&rarr;4 gives 4 (beats 6)</td><td>0, 3, 1, 4, 10</td></tr>
+    <tr><td>(4, 2)</td><td>old entry (4 &gt; 3): skip</td><td>0, 3, 1, 4, 10</td></tr>
+    <tr><td>(4, 4)</td><td>4&rarr;5 gives 7 (beats 10)</td><td>0, 3, 1, 4, 7</td></tr>
+    <tr><td>(6, 4), (7, 5), (10, 5)</td><td>old entries, or no cables out</td><td>0, 3, 1, 4, 7</td></tr>
+  </table>
+  <p>The largest <code>dist</code> is <b>7</b>.</p>
+  <div class="callout tip"><b>Why this works</b> Every cable adds a positive time. So when <code>(d, u)</code> is the smallest entry in the heap, no other route can reach <code>u</code> sooner: <code>d</code> is final.</div>
 </section>
 
 <section class="part">
@@ -99,42 +112,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: Bellman-Ford (try every cable, again and again).</b> No heap. In one round, go through every cable <code>u v w</code> and apply the same
-  rule: if <code>dist[u] + w &lt; dist[v]</code>, improve <code>dist[v]</code>. A fastest route uses at most <code>n &minus; 1</code> cables, and each round fixes
-  at least one more cable of it, so <code>n &minus; 1</code> rounds are always enough. Stop early when a whole round changes nothing.</p>
-  <table class="mini">
-    <tr><th>round</th><th><code>dist</code> of nodes 1 to 5 after the round</th><th>what changed</th></tr>
-    <tr><td>start</td><td>0, &infin;, &infin;, &infin;, &infin;</td><td></td></tr>
-    <tr><td>1</td><td>0, 3, 1, 4, 7</td><td>cable 1&rarr;2 gives 4, then 1&rarr;3 gives 1, then 3&rarr;2 improves node 2 to 3, then 2&rarr;4 gives 4, 4&rarr;5 gives 7</td></tr>
-    <tr><td>2</td><td>0, 3, 1, 4, 7</td><td>nothing: stop. The answer is 7.</td></tr>
-  </table>
+  <p><b>Way 2: Bellman-Ford (try every cable, again and again).</b> In each round, apply <code>dist[u] + w &lt; dist[v]</code> to every cable. At most <code>n &minus; 1</code> rounds; stop when a round changes nothing.</p>
   <p class="cx"><span>Time: O(n &times; m)</span><span>Space: O(n + m)</span></p>
-  <p>In the worst case it does <code>n &minus; 1</code> full rounds: 10<sup>5</sup> &times; 2 &times; 10<sup>5</sup> = 2 &times; 10<sup>10</sup> steps, far too slow for the full limits.
-  The early stop often saves it in practice, but you cannot count on that. Prefer it for small networks (n &times; m up to about 10<sup>7</sup>), or when some cables
-  could have <b>negative</b> times, where Dijkstra gives wrong answers. It is also the shortest code to write correctly under pressure.</p>
+  <table class="mini">
+    <tr><th>round</th><th><code>dist</code> of nodes 1 to 5</th><th>what changed</th></tr>
+    <tr><td>start</td><td>0, &infin;, &infin;, &infin;, &infin;</td><td></td></tr>
+    <tr><td>1</td><td>0, 3, 1, 4, 7</td><td>nodes 2 to 5 all set, in input cable order</td></tr>
+    <tr><td>2</td><td>0, 3, 1, 4, 7</td><td>nothing: stop. Answer 7.</td></tr>
+  </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why skip when <code>d &gt; dist[u]</code>?</b> A node can be pushed more than once. Node 2 was pushed as <code>(4, 2)</code> from node 1, and later as
-  <code>(3, 2)</code> from node 3. <code>(3, 2)</code> comes out first and is used. When <code>(4, 2)</code> comes out, <code>dist[2]</code> is already 3, so the entry
-  is out of date. Skipping it saves work and never changes the answer.</p>
-  <p><b>Why the largest <code>dist</code>, not the sum, and not <code>dist[n]</code>?</b> The signal travels along all cables at the same time. Everyone has it once
-  the slowest node has it. In the sample, <code>dist</code> for nodes 1 to 5 is 0, 3, 1, 4, 7, so the answer is 7. Here the slowest node happens to be node 5,
-  but in general it can be any node.</p>
-  <p><b>Why <code>long</code> for <code>dist</code> in Java?</b> A route can use up to 10<sup>5</sup> &minus; 1 cables of time 10<sup>6</sup> each: about 10<sup>11</sup>.
-  An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>. The tests include a chain of 3000 nodes whose answer is 2,999,000,000.</p>
-  <p><b>Why push the pair (time, node) and not (node, time)?</b> Python's <code>heapq</code> compares tuples by their first item. With the time first, the smallest time
-  comes out first. In Java the comparator <code>Long.compare(x[0], y[0])</code> does the same job.</p>
+  <p><b>Why skip when <code>d &gt; dist[u]</code>?</b> Node 2 was pushed as (4, 2) and later as (3, 2). When (4, 2) comes out, <code>dist[2]</code> is already 3, so it is out of date.</p>
+  <p><b>Why the largest <code>dist</code>, not the sum?</b> The signal travels along all cables at once. Everyone has it when the slowest node has it.</p>
+  <p><b>Why <code>long</code> for <code>dist</code> in Java?</b> A route can have 10<sup>5</sup> cables of 10<sup>6</sup> each, about 10<sup>11</sup>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using plain BFS.</b> BFS settles node 2 through the direct cable (time 4). The true time is 3, through node 3. With different weights, use Dijkstra.</li>
-    <li><b>Two-way cables.</b> A cable <code>u v w</code> works from <code>u</code> to <code>v</code> only. With <code>2 1 2 / 1 2 3</code>, node 1 never hears from node 2: print -1.</li>
-    <li><b>Forgetting -1.</b> Check every node. If even one <code>dist</code> is still <code>INF</code>, the answer is -1, whatever the other times are.</li>
-    <li><b>Nodes numbered from 1.</b> Make <code>dist</code> and <code>adj</code> of size <code>n + 1</code> and ignore index 0 (the code takes <code>max(dist[1:])</code>).</li>
+    <li><b>Plain BFS.</b> It settles node 2 at time 4, but the true time is 3.</li>
+    <li><b>Two-way cables.</b> <code>u v w</code> works from <code>u</code> to <code>v</code> only.</li>
+    <li><b>Forgetting -1.</b> One node at <code>INF</code> makes the answer -1.</li>
+    <li><b>Nodes numbered from 1.</b> Use size <code>n + 1</code> and skip index 0.</li>
   </ul>
 </section>

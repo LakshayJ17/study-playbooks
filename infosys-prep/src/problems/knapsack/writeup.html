@@ -1,74 +1,100 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You have a bag that can carry at most <code>W</code> kg, and <code>n</code> items. Item <code>i</code> weighs <code>wt[i]</code> and is worth
-  <code>val[i]</code>. Each item can be taken <b>once or not at all</b> (that is the "0/1"). Find the <b>largest total value</b> you can carry
-  without going over <code>W</code>.</p>
-  <p>Input format used by the code: <code>n W</code>, then the <code>n</code> weights, then the <code>n</code> values.</p>
+  <p>A bag holds at most <code>W</code> kg. Item <code>i</code> weighs <code>wt[i]</code> and is worth <code>val[i]</code>. Take each item <b>once or not at all</b> (the "0/1"). Print the largest total value that fits.</p>
+  <ul>
+    <li>Input: <code>n W</code>, then the <code>n</code> weights, then the <code>n</code> values.</li>
+    <li>Output: one number.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>3 4
 4 5 1
 1 2 3</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> Item 2 (weight 5) never fits. Item 1 (weight 4, value 1) and item 3 (weight 1, value 3) cannot both go in (4 + 1 = 5 &gt; 4).
-  The best single choice is item 3, worth 3.</p>
+  <p class="why"><b>Why 3?</b> Weight 5 never fits, and weights 4 + 1 = 5 are too much together. The best single item is worth 3 (weight 1).</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>bag capacity W</td><td>a budget we cannot exceed</td></tr>
-    <tr><td>each item once</td><td>for every item, a yes/no decision</td></tr>
-    <tr><td>maximum value</td><td>try both decisions, keep the better, remember results</td></tr>
-  </table>
-  <p>Picture packing for a hostel trip with a 15 kg luggage limit. Each item has a weight and a "how useful" score. Going item by item,
-  you ask one question: <b>take it, or leave it?</b> If you take it, you lose some capacity but gain its value.</p>
-  <div class="callout warn"><b>Greedy trap</b> "Take the best value per kg first" does not work for 0/1 knapsack. Weights 3, 2, 2 with
-  values 5, 3, 3 and W = 4: greedy takes the weight-3 item (best ratio, value 5) and nothing else fits. Taking both weight-2 items gives 6.</div>
+  <ul>
+    <li>For every item, one yes/no choice: <b>take it or leave it</b>.</li>
+    <li>Taking it uses <code>wt[i]</code> of the room and adds <code>val[i]</code>.</li>
+    <li>Greedy by value per kg fails: weights 3, 2, 2, values 5, 3, 3, <code>W</code> = 4 gives 5; the best is 6.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"capacity" / "budget" / "limit" + "maximise value"</span><span class="tech">knapsack DP over capacity</span></li>
-    <li><span class="clue">"each item at most once"</span><span class="tech">0/1 knapsack: loop capacity <b>downward</b> in the 1D version</span></li>
-    <li><span class="clue">"unlimited copies"</span><span class="tech">unbounded knapsack: loop capacity upward (like <a href="#problem-coin-change">Minimum Coins</a>)</span></li>
-    <li><span class="clue">n &times; W up to about 10<sup>7</sup></span><span class="tech">O(n &times; W) fits in time</span></li>
+    <li><span class="clue">"capacity" + "maximise value"</span><span class="tech">knapsack <a href="#concept-dp">DP</a> over capacity</span></li>
+    <li><span class="clue">"each item at most once"</span><span class="tech">1D version: loop capacity <b>downward</b></span></li>
+    <li><span class="clue">"unlimited copies"</span><span class="tech">loop upward (<a href="#problem-coin-change">Minimum Coins</a>)</span></li>
   </ul>
-  <p>"Take it or leave it" choices with a shared budget are the heart of <a href="#concept-dp">Dynamic Programming</a>. Subset sum, partition and target sum are all knapsack in disguise.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try all 2<sup>n</sup> subsets of items, skip those that are too heavy, and keep the best value. For <code>n = 20</code> that is about a million
-  subsets, fine. For <code>n = 100</code> it is impossible. Notice how often the same question repeats: "best value using the first <code>i</code>
-  items with capacity <code>w</code>". A table answers each one once.</p>
+  <ol class="steps">
+    <li>Number the subsets of items 0 to 2<sup>n</sup> - 1. In <code>mask</code>, bit <code>i</code> = 1 means "take item <code>i</code>".</li>
+    <li>For each subset, add up its <code>weight</code> and <code>value</code>.</li>
+    <li>If <code>weight &le; W</code>, keep the largest <code>value</code> in <code>best</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>mask</code></th><th>items taken</th><th><code>weight</code></th><th><code>value</code></th><th>fits in 4?</th></tr>
+    <tr><td>0</td><td>none</td><td>0</td><td>0</td><td>yes</td></tr>
+    <tr><td>1</td><td>0</td><td>4</td><td>1</td><td>yes</td></tr>
+    <tr><td>2</td><td>1</td><td>5</td><td>2</td><td>no</td></tr>
+    <tr><td>3</td><td>0, 1</td><td>9</td><td>3</td><td>no</td></tr>
+    <tr><td>4</td><td>2</td><td>1</td><td><b>3</b></td><td>yes</td></tr>
+    <tr><td>5</td><td>0, 2</td><td>5</td><td>4</td><td>no</td></tr>
+    <tr><td>6</td><td>1, 2</td><td>6</td><td>5</td><td>no</td></tr>
+    <tr><td>7</td><td>0, 1, 2</td><td>10</td><td>6</td><td>no</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(2<sup>n</sup> &times; n)</span><span>Space: O(1)</span></p>
+  <p>Too slow: n = 30 is already 10<sup>9</sup> subsets, and n = 100 is 2<sup>100</sup>. Fine up to about n = 20.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p><b>Version 1: the 2D table</b> (easiest to understand). <code>dp[i][w]</code> = best value using only the first <code>i</code> items, with capacity <code>w</code>.
-  Row <code>i</code> adds one new item, and because the lists start at index 0, that item is <code>wt[i-1]</code>, <code>val[i-1]</code> (row 1 adds <code>wt[0]</code> = 4).</p>
+  <p>The same question repeats: "best value from the first <code>i</code> items with room <code>w</code>". A table answers each one once.</p>
+  <p><b>Version 1: the 2D table</b> (easiest to understand).</p>
   <ol class="steps">
+    <li><code>dp[i][w]</code> = best value using only the first <code>i</code> items, with capacity <code>w</code>.</li>
+    <li>Row <code>i</code> adds item <code>wt[i-1]</code>, <code>val[i-1]</code> (lists start at 0, so row 1 adds <code>wt[0]</code> = 4).</li>
     <li>Row 0 (no items) is all 0.</li>
-    <li>For row <code>i</code> and capacity <code>w</code>: <b>leave the new item</b> gives <code>dp[i-1][w]</code>.</li>
-    <li>If it fits (<code>wt[i-1] &le; w</code>), <b>take it</b> gives <code>dp[i-1][w - wt[i-1]] + val[i-1]</code>: its value, plus the best of the earlier items in the room that is left.</li>
+    <li><b>Leave</b> the new item: <code>dp[i-1][w]</code>.</li>
+    <li><b>Take</b> it, if <code>wt[i-1] &le; w</code>: <code>dp[i-1][w - wt[i-1]] + val[i-1]</code>.</li>
     <li><code>dp[i][w]</code> = the bigger of the two. The answer is <code>dp[n][W]</code>.</li>
   </ol>
-  <p><b>Version 2: one row</b> (what the code uses). Each row only needs the row above, so keep a single array <code>dp[0..W]</code> and
-  update it once per item <code>i</code>, going <b>from W down to wt[i]</b>: <code>dp[w] = max(dp[w], dp[w - wt[i]] + val[i])</code>.
-  The code writes this as <code>take = dp[w - wt[i]] + val[i]</code>, then <code>if take &gt; dp[w]: dp[w] = take</code>.</p>
-  <div class="callout tip"><b>Why downward?</b> Going down, <code>dp[w - wt[i]]</code> has not been touched yet for this item, so it still means
-  "without this item". Going up, it might already include this item, and you would take the same item twice.
-  Example: one item with weight 1, value 3, and W = 2. Upward: <code>dp[1] = 3</code>, then <code>dp[2] = dp[1] + 3 = 6</code>, which uses the item twice. Wrong.
-  Downward: <code>dp[2] = dp[1] + 3 = 0 + 3 = 3</code>, then <code>dp[1] = 3</code>. Correct.</div>
+  <table class="mini">
+    <tr><th><code>dp[i][w]</code></th><th>w = 0</th><th>w = 1</th><th>w = 2</th><th>w = 3</th><th>w = 4</th></tr>
+    <tr><td>i = 0 (no items)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>i = 1 (wt 4, val 1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+    <tr><td>i = 2 (wt 5, val 2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+    <tr><td>i = 3 (wt 1, val 3)</td><td>0</td><td>3</td><td>3</td><td>3</td><td><b>3</b></td></tr>
+  </table>
+  <p><b>Version 2: one row</b> (what the code uses).</p>
+  <ol class="steps">
+    <li>Each row only needs the row above, so keep one array <code>dp[0..W]</code>.</li>
+    <li>For each item <code>i</code>, walk <code>w</code> from <code>W</code> <b>down</b> to <code>wt[i]</code>.</li>
+    <li><code>take = dp[w - wt[i]] + val[i]</code>. If <code>take &gt; dp[w]</code>, set <code>dp[w] = take</code>.</li>
+    <li>Print <code>dp[W]</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>after</th><th><code>dp</code></th><th>what changed</th></tr>
+    <tr><td>start</td><td>[0, 0, 0, 0, 0]</td><td>no items yet</td></tr>
+    <tr><td><code>i</code> = 0 (wt 4, val 1)</td><td>[0, 0, 0, 0, 1]</td><td><code>dp[4]</code> = <code>dp[0]</code> + 1 = 1</td></tr>
+    <tr><td><code>i</code> = 1 (wt 5, val 2)</td><td>[0, 0, 0, 0, 1]</td><td>nothing: weight 5 never fits</td></tr>
+    <tr><td><code>i</code> = 2 (wt 1, val 3)</td><td>[0, 3, 3, 3, 3]</td><td><code>dp[4]</code> = <code>dp[3]</code> + 3 = 3, then <code>dp[3]</code>, <code>dp[2]</code>, <code>dp[1]</code> become 3</td></tr>
+  </table>
+  <div class="callout tip"><b>Why downward?</b> Going down, <code>dp[w - wt[i]]</code> is not yet touched for this item, so it still means "without this item". Going up, an item of weight 1, value 3 with <code>W</code> = 2 gives <code>dp[2] = 6</code>: the same item twice.</div>
   <div class="callout note"><b>Memory hook</b> "Take it or leave it. Once only? Walk the capacity down."</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>The player follows the code: one row <code>dp</code>, walked from <code>W</code> down. The table under it keeps a copy of <code>dp</code> after each item, so you can see the rows of Version 1 appear.</p>
+  <p>The player follows the code: one row <code>dp</code>, walked from <code>W</code> down. The table under it keeps a copy of <code>dp</code> after each item, so the rows of Version 1 appear.</p>
   <div data-tracer="knapsack"></div>
 </section>
 
@@ -79,61 +105,34 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: keep the full 2D table.</b> This is Version 1 from "The smart idea" as real code. Every row is kept instead of being overwritten,
-  so <code>dp[i-1][...]</code> always means "without the new item", and the <code>w</code> loop can simply go up from 0. Keeping the table also lets you walk back and list which items were taken.</p>
-  <table class="mini">
-    <tr><th><code>dp[i][w]</code></th><th>w = 0</th><th>w = 1</th><th>w = 2</th><th>w = 3</th><th>w = 4</th></tr>
-    <tr><td>i = 0 (no items)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-    <tr><td>i = 1 (wt 4, val 1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
-    <tr><td>i = 2 (wt 5, val 2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
-    <tr><td>i = 3 (wt 1, val 3)</td><td>0</td><td>3</td><td>3</td><td>3</td><td><b>3</b></td></tr>
-  </table>
-  <p>The answer is <code>dp[3][4]</code> = 3. Walking back: <code>dp[3][4]</code> = 3 differs from <code>dp[2][4]</code> = 1, so the last item (weight 1) was taken; the rows above do not change at <code>w</code> = 3, so nothing else was.</p>
+  <p><b>Way 2: keep the full 2D table.</b> Version 1 as real code. Every row is kept, so the <code>w</code> loop can go up, and you can walk back to list the items taken.</p>
   <p class="cx"><span>Time: O(n &times; W)</span><span>Space: O(n &times; W)</span></p>
-  <p>The time is the same as the one-row code, but the table has n &times; W cells: at 10<sup>7</sup> cells that is about 80 MB of <code>long</code> in Java, and more in Python.
-  Prefer it when the question also asks <i>which</i> items to take, or when the table is easier for you to trust.</p>
+  <p>Walking back: <code>dp[3][4]</code> = 3 differs from <code>dp[2][4]</code> = 1, so the last item was taken. At 10<sup>7</sup> cells the table needs about 80 MB in Java.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: recursion with a memo (top-down).</b> Ask the "take it or leave it" question directly. <code>best(i, w)</code> = the best value from items <code>i</code> to <code>n-1</code> with room <code>w</code>.
-  Leaving item <code>i</code> gives <code>best(i + 1, w)</code>; taking it (if <code>wt[i] &le; w</code>) gives <code>val[i] + best(i + 1, w - wt[i])</code>. The array <code>memo</code> saves each answer, so every <code>(i, w)</code> pair is worked out only once.</p>
-  <ol class="steps">
-    <li><code>best(0, 4)</code>: leave item 0 &rarr; <code>best(1, 4)</code>, or take it (weight 4) &rarr; 1 + <code>best(1, 0)</code>.</li>
-    <li><code>best(1, 4)</code>: item 1 weighs 5 and does not fit, so only leave &rarr; <code>best(2, 4)</code>.</li>
-    <li><code>best(2, 4)</code>: leave &rarr; <code>best(3, 4)</code> = 0 (no items left); take item 2 (weight 1) &rarr; 3 + <code>best(3, 3)</code> = 3. So 3.</li>
-    <li><code>best(1, 0)</code>: nothing fits in room 0, so 0.</li>
-    <li><code>best(0, 4)</code> = max(3, 1 + 0) = <b>3</b>.</li>
-  </ol>
+  <p><b>Way 3: recursion with a memo.</b> <code>best(i, w)</code> = best value from items <code>i</code> to <code>n-1</code> with room <code>w</code>: the larger of leave and take. <code>memo</code> saves each <code>(i, w)</code> answer.</p>
   <p class="cx"><span>Time: O(n &times; W)</span><span>Space: O(n &times; W)</span></p>
-  <p>It only visits the <code>(i, w)</code> pairs it really reaches, and many people find it the most natural to write first. But function calls are slower than a loop
-  (most of all in Python), the memo has n &times; W boxes, and the recursion goes <code>n</code> calls deep, which is why the Python version raises the recursion limit.
-  Use it when the limits are small, or as a stepping stone to the table.</p>
+  <table class="mini">
+    <tr><th>call</th><th>leave</th><th>take</th><th>result</th></tr>
+    <tr><td><code>best(2, 4)</code></td><td><code>best(3, 4)</code> = 0</td><td>3 + <code>best(3, 3)</code> = 3</td><td>3</td></tr>
+    <tr><td><code>best(1, 4)</code></td><td><code>best(2, 4)</code> = 3</td><td>weight 5 does not fit</td><td>3</td></tr>
+    <tr><td><code>best(0, 4)</code></td><td><code>best(1, 4)</code> = 3</td><td>1 + <code>best(1, 0)</code> = 1</td><td><b>3</b></td></tr>
+  </table>
   <div data-alt="2"></div>
 </section>
 
-<section class="part"><h3>Questions you might have</h3>
-  <p><b>Why does <code>dp</code> have <code>W + 1</code> boxes?</b> Capacities go from 0 to <code>W</code>, and both ends count. For <code>W</code> = 4 that is
-  <code>dp[0]</code>, <code>dp[1]</code>, <code>dp[2]</code>, <code>dp[3]</code>, <code>dp[4]</code>: 5 boxes. The answer sits in the last one, <code>dp[W]</code> = <code>dp[4]</code>.</p>
-  <p><b>Why does the <code>w</code> loop stop at <code>wt[i]</code> instead of going down to 0?</b> Below <code>wt[i]</code> the item does not fit, so the only choice is to leave it, and
-  <code>dp[w]</code> already holds that answer. For <code>i</code> = 0 (<code>wt[0]</code> = 4) the loop checks only <code>w</code> = 4, and <code>dp[0]</code> to <code>dp[3]</code> stay 0.
-  For <code>i</code> = 1 (<code>wt[1]</code> = 5, more than <code>W</code> = 4) the loop does not run at all.</p>
-  <p><b>What does <code>dp</code> hold after each item?</b> The code overwrites one row, so these are the values it holds, one line per item. They are exactly the rows of the Version 1 table.</p>
-  <table class="mini">
-    <tr><th>after</th><th><code>dp</code></th><th>what changed</th></tr>
-    <tr><td>start</td><td>[0, 0, 0, 0, 0]</td><td>no items yet</td></tr>
-    <tr><td><code>i</code> = 0 (wt 4, val 1)</td><td>[0, 0, 0, 0, 1]</td><td><code>dp[4]</code> = <code>dp[0]</code> + 1 = 1</td></tr>
-    <tr><td><code>i</code> = 1 (wt 5, val 2)</td><td>[0, 0, 0, 0, 1]</td><td>nothing: weight 5 never fits</td></tr>
-    <tr><td><code>i</code> = 2 (wt 1, val 3)</td><td>[0, 3, 3, 3, 3]</td><td><code>dp[4]</code> = <code>dp[3]</code> + 3 = 0 + 3 = 3, then <code>dp[3]</code>, <code>dp[2]</code>, <code>dp[1]</code> become 3</td></tr>
-  </table>
-  <p><b>Why are <code>val</code> and <code>dp</code> <code>long</code> in Java?</b> A value can be as big as 10<sup>9</sup>. Three such items already add up to 3 &times; 10<sup>9</sup>,
-  more than the <code>int</code> limit of 2,147,483,647 (about 2.1 &times; 10<sup>9</sup>). <code>dp</code> stores these sums, so it needs <code>long</code> as well.</p>
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why does <code>dp</code> have <code>W + 1</code> boxes?</b> Capacities go from 0 to <code>W</code>, both ends included. The answer sits in the last box, <code>dp[W]</code>.</p>
+  <p><b>Why does the <code>w</code> loop stop at <code>wt[i]</code>?</b> Below <code>wt[i]</code> the item does not fit. Then <code>dp[w]</code> already holds the "leave it" answer.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Looping capacity upward in the 1D version.</b> That silently turns it into unbounded knapsack.</li>
-    <li><b>Overflow.</b> Values up to 10<sup>9</sup> added together exceed <code>int</code>. Use <code>long</code> in Java.</li>
-    <li><b>Huge W.</b> If <code>W</code> is 10<sup>9</sup>, the array cannot be made. Then the intended DP is usually over <i>value</i> instead of weight.</li>
-    <li><b>Reading order.</b> This input gives all weights first, then all values. Other versions give pairs. Read the format.</li>
+    <li><b>Capacity upward in the 1D version:</b> it silently becomes unbounded knapsack.</li>
+    <li><b>Overflow:</b> values up to 10<sup>9</sup> add past <code>int</code>. Use <code>long</code> in Java.</li>
+    <li><b>Huge W</b> (10<sup>9</sup>): the array cannot be made. Then the DP is usually over value.</li>
+    <li><b>Reading order:</b> all weights first, then all values.</li>
   </ul>
 </section>

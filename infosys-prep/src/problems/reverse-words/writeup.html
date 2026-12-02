@@ -1,16 +1,17 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one line of text: some words with spaces between them. A gap may hold more than one space, and the line may start or end with spaces.</p>
-  <p>Print the words in <b>reverse order</b>: the last word first, the first word last. Put exactly <b>one space</b> between two words and no space at the start or the end.
-  The letters inside each word stay as they are.</p>
-  <p>Input format used by the code: one line. A word is any run of characters with no space inside (letters, digits, or signs like <code>,</code> and <code>!</code>).
-  Limits: the line has 1 to 10<sup>5</sup> characters and at least one word.</p>
+  <p>You get one line of words. A gap may hold several spaces, and the line may start or end with spaces.
+  Print the words in <b>reverse order</b>, with exactly <b>one space</b> between words and none at the ends.</p>
+  <ul>
+    <li>Input: one line of 1 to 10<sup>5</sup> characters, with at least one word.</li>
+    <li>A word is any run of characters with no space (letters, digits, signs).</li>
+    <li>The letters inside a word stay as they are.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>  the sky   is blue  </pre></div>
     <div><b>Output</b><pre>blue is sky the</pre></div>
   </div>
-  <p class="why"><b>Why "blue is sky the"?</b> Reading left to right, the words are the, sky, is, blue. Backwards they are blue, is, sky, the.
-  The extra spaces (two at the start, three between sky and is, two at the end) all disappear.</p>
+  <p class="why"><b>Why "blue is sky the"?</b> The words are the, sky, is, blue. Backwards: blue, is, sky, the. The extra spaces vanish.</p>
 </section>
 
 <section class="part">
@@ -21,47 +22,58 @@
     <tr><td>reverse the order of the words</td><td>last word first; the letters of a word are <b>not</b> reversed</td></tr>
     <tr><td>extra spaces</td><td>a gap of any width counts as one gap; spaces at the ends count as nothing</td></tr>
   </table>
-  <p>Here is the sample line with every space drawn as a dot. It has 21 characters, and the 4 words are the teal runs:</p>
-  <div class="cells"><span>·</span><span>·</span><span class="win">t</span><span class="win">h</span><span class="win">e</span><span>·</span><span class="win">s</span><span class="win">k</span><span class="win">y</span><span>·</span><span>·</span><span>·</span><span class="win">i</span><span class="win">s</span><span>·</span><span class="win">b</span><span class="win">l</span><span class="win">u</span><span class="win">e</span><span>·</span><span>·</span></div>
-  <div class="cells-cap">Dots are spaces. Teal runs are the words: the, sky, is, blue.</div>
-  <p>Think of a train. Each word is a coach, and the spaces are the gaps between coaches. We unhook the coaches and hook them up again in the opposite order,
-  with one standard coupling between each pair. How wide the old gaps were does not matter.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"reverse the order of the words"</span><span class="tech">cut the line into a list of words, then walk the list backwards</span></li>
-    <li><span class="clue">"extra spaces", "leading or trailing spaces"</span><span class="tech">cut at <b>runs</b> of spaces: Python <code>split()</code>, Java <code>trim().split("\\s+")</code></span></li>
-    <li><span class="clue">"single space between words"</span><span class="tech">join the words with one space, or add a space only <i>between</i> two words</span></li>
-    <li><span class="clue">line up to 10<sup>5</sup> characters</span><span class="tech">one pass; do not glue strings together inside a loop</span></li>
+    <li><span class="clue">"reverse the order of the words"</span><span class="tech">cut into a list of words, walk it backwards</span></li>
+    <li><span class="clue">"extra spaces"</span><span class="tech">cut at runs of spaces: Python <code>split()</code>, Java <code>trim().split("\\s+")</code></span></li>
+    <li><span class="clue">line up to 10<sup>5</sup> characters</span><span class="tech">one pass; no string gluing in a loop</span></li>
   </ul>
-  <p>This is a warm-up. It checks that you can read a whole line, cut it into words safely, and build the answer without slow string gluing.
-  See <a href="#concept-complexity">Speed limits</a> for why one pass over 10<sup>5</sup> characters is instant.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Take the words one by one from the left and glue each one to the <b>front</b> of the answer: <code>ans = word + " " + ans</code>.
-  It gives the right words, but every glue copies the whole answer built so far. With 50,000 one-letter words (a line of 10<sup>5</sup> characters),
-  the copies add up to about 2.5 &times; 10<sup>9</sup> characters, which is too slow. For short lines it is fine and can earn partial marks.
-  It also leaves an extra space at the end that you must remove.</p>
+  <ol class="steps">
+    <li>Cut the line into words.</li>
+    <li>Start with an empty answer <code>ans</code>.</li>
+    <li>Take the words from the left. Glue each one to the <b>front</b>: <code>ans = word + " " + ans</code>.</li>
+    <li>Print <code>ans</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th><code>word</code></th><th><code>ans</code> after</th></tr>
+    <tr><td>the</td><td>the</td></tr>
+    <tr><td>sky</td><td>sky the</td></tr>
+    <tr><td>is</td><td>is sky the</td></tr>
+    <tr><td>blue</td><td>blue is sky the</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n)</span></p>
+  <p>Too slow: each glue copies the whole answer. 50,000 one-letter words copy about 2.5 &times; 10<sup>9</sup> characters in total.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Read the <b>whole</b> line: Python <code>sys.stdin.readline()</code>, Java <code>br.readLine()</code>, Scanner <code>sc.nextLine()</code>.</li>
-    <li>Cut it into words. Python <code>line.split()</code> with no argument cuts at every run of spaces and drops the empty pieces.
-    Java <code>line.trim().split("\\s+")</code> does the same: <code>trim()</code> removes the spaces at both ends, and <code>"\\s+"</code> means "one or more spaces".
-    On the sample, <code>words</code> = <code>[the, sky, is, blue]</code>.</li>
-    <li>Walk <code>i</code> from the last word, <code>len(words) - 1</code> = 3, down to 0, and add <code>words[i]</code> to <code>out</code>:
-    blue, then is, then sky, then the.</li>
-    <li>Print the words of <code>out</code> with one space between them. Python <code>' '.join(out)</code> puts a space only between two words.
-    The Java code adds a space after every word except the last one (<code>if (i &gt; 0)</code>).</li>
+    <li>Read the <b>whole</b> line: Python <code>sys.stdin.readline()</code>, Java <code>br.readLine()</code> or <code>sc.nextLine()</code>.</li>
+    <li>Cut it into <code>words</code>: Python <code>line.split()</code>, Java <code>line.trim().split("\\s+")</code>.</li>
+    <li>Walk <code>i</code> from the last word, <code>len(words) - 1</code>, down to 0. Add <code>words[i]</code> to <code>out</code>.</li>
+    <li>Print <code>out</code> with one space between words: Python <code>' '.join(out)</code>; Java adds a space only when <code>i &gt; 0</code>.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> The words are exactly the runs of non-space characters, and <code>split</code> finds each run once, in order.
-  Walking that list from the end gives the words last to first. Joining with one space rebuilds a clean line, so the old spacing cannot leak into the answer.</div>
+  <p>The sample line, with each space drawn as a dot:</p>
+  <div class="cells"><span>·</span><span>·</span><span class="win">t</span><span class="win">h</span><span class="win">e</span><span>·</span><span class="win">s</span><span class="win">k</span><span class="win">y</span><span>·</span><span>·</span><span>·</span><span class="win">i</span><span class="win">s</span><span>·</span><span class="win">b</span><span class="win">l</span><span class="win">u</span><span class="win">e</span><span>·</span><span>·</span></div>
+  <div class="cells-cap">The teal runs are the words: <code>words = [the, sky, is, blue]</code>.</div>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>words[i]</code></th><th><code>out</code> after</th></tr>
+    <tr><td>3</td><td>blue</td><td>blue</td></tr>
+    <tr><td>2</td><td>is</td><td>blue is</td></tr>
+    <tr><td>1</td><td>sky</td><td>blue is sky</td></tr>
+    <tr><td>0</td><td>the</td><td>blue is sky the</td></tr>
+  </table>
+  <p>Joined with single spaces, it prints <b>blue is sky the</b>.</p>
+  <div class="callout tip"><b>Why this works</b> <code>split</code> finds each run of non-space characters once, in order. Walking that list backwards gives the words last to first,
+  and joining with one space rebuilds a clean line.</div>
   <div class="callout note"><b>Memory hook</b> "Cut at the gaps, walk back, join with one."</div>
 </section>
 
@@ -77,45 +89,32 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk the line from the right by hand.</b> No <code>split</code>. Put <code>i</code> on the last character. Skip spaces. When <code>i</code> lands on a letter,
-  that is the <b>end</b> of a word, so remember it in <code>end</code>. Keep moving <code>i</code> left until it reaches a space (or falls off the start).
-  The word is <code>line[i+1 .. end]</code>. Add it to <code>out</code> and carry on. Words come out last to first by themselves.
-  On the sample (places counted from 0):</p>
-  <table class="mini">
-    <tr><th>word found</th><th><code>end</code></th><th><code>i</code> stops at</th><th>the word is</th><th><code>out</code></th></tr>
-    <tr><td>blue</td><td>18</td><td>14 (a space)</td><td><code>line[15 .. 18]</code></td><td>blue</td></tr>
-    <tr><td>is</td><td>13</td><td>11 (a space)</td><td><code>line[12 .. 13]</code></td><td>blue is</td></tr>
-    <tr><td>sky</td><td>8</td><td>5 (a space)</td><td><code>line[6 .. 8]</code></td><td>blue is sky</td></tr>
-    <tr><td>the</td><td>4</td><td>1 (a space)</td><td><code>line[2 .. 4]</code></td><td>blue is sky the</td></tr>
-  </table>
-  <p>The other spaces, at places 0, 9, 10, 19 and 20, are skipped one at a time.</p>
+  <p><b>Way 2: walk the line from the right by hand.</b> Move <code>i</code> left, skipping spaces. A letter is a word's <code>end</code>;
+  keep moving <code>i</code> left to the space before the word. The word is <code>line[i+1 .. end]</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n) for the answer</span></p>
-  <p>It fits the limits: <code>i</code> only moves left, so each character is looked at once. Prefer it when the interviewer says "do not use split",
-  or when you want to show that you can handle indexes. In Python, <code>line[i + 1:end + 1]</code> takes the word; in Java, <code>line.substring(i + 1, end + 1)</code>.
-  Both stop just before the second number, which is why it is <code>end + 1</code>.</p>
+  <table class="mini">
+    <tr><th>word</th><th><code>end</code></th><th><code>i</code> stops at</th><th><code>out</code></th></tr>
+    <tr><td>blue</td><td>18</td><td>14 (a space)</td><td>blue</td></tr>
+    <tr><td>is</td><td>13</td><td>11 (a space)</td><td>blue is</td></tr>
+    <tr><td>sky</td><td>8</td><td>5 (a space)</td><td>blue is sky</td></tr>
+  </table>
+  <p>Use it when told not to use <code>split</code>. The word is <code>line[i + 1:end + 1]</code> (Java: <code>substring(i + 1, end + 1)</code>).</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>split()</code> with no argument, and not <code>split(' ')</code>?</b> <code>split(' ')</code> cuts at every single space, so each extra space makes an empty word.
-  On the sample it gives <code>['', '', 'the', 'sky', '', '', 'is', 'blue', '', '']</code>: six empty strings, and the answer would be full of extra spaces.
-  <code>split()</code> treats a run of spaces as one cut and drops the empties, giving <code>['the', 'sky', 'is', 'blue']</code>.</p>
-  <p><b>Why does Java need <code>trim()</code> before <code>split("\\s+")</code>?</b> Java's <code>split</code> keeps an empty piece when the line <i>starts</i> with a space.
-  Without <code>trim()</code>, the sample gives <code>["", "the", "sky", "is", "blue"]</code>, and walking it backwards prints <code>"blue is sky the "</code> with a stray space at the end.
-  <code>trim()</code> removes the two leading spaces first, so the empty piece never appears.</p>
-  <p><b>Why <code>sc.nextLine()</code> and not <code>sc.next()</code> in the Scanner version?</b> <code>sc.next()</code> reads only one word: on the sample it returns <code>"the"</code> and stops.
-  <code>sc.nextLine()</code> reads the whole line, spaces and all.</p>
-  <p><b>Why a <code>StringBuilder</code> in Java?</b> <code>out = out + word</code> makes a brand-new string and copies everything each time, which is the slow brute force above.
-  <code>StringBuilder.append</code> adds to the end without copying what is already there, so the whole answer costs about n steps.</p>
+  <p><b>Why <code>split()</code> and not <code>split(' ')</code>?</b> <code>split(' ')</code> makes an empty word for every extra space; the sample gets six. <code>split()</code> drops them.</p>
+  <p><b>Why does Java need <code>trim()</code>?</b> Java's <code>split</code> keeps an empty piece when the line starts with a space. That leaves a stray space at the end of the answer.</p>
+  <p><b>Why a <code>StringBuilder</code> in Java?</b> <code>out = out + word</code> copies everything each time, like the brute force. <code>append</code> adds to the end without copying.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Splitting on a single space.</b> Python <code>split(' ')</code> or Java <code>split(" ")</code> turns every extra space into an empty word, and the answer gets extra spaces.</li>
-    <li><b>Reversing the letters.</b> Reversing the whole line character by character gives <code>eulb si yks eht</code>. Only the order of the words changes.</li>
-    <li><b>Reading one word instead of the line.</b> <code>sc.next()</code>, or <code>input().split()[0]</code>, reads only <code>the</code>.</li>
-    <li><b>A space at the end.</b> Many checkers compare the output exactly. Put spaces only between words.</li>
+    <li><b>Splitting on a single space:</b> extra spaces become empty words.</li>
+    <li><b>Reversing the letters:</b> <code>eulb si yks eht</code> is wrong; only the word order changes.</li>
+    <li><b>Reading one word:</b> <code>sc.next()</code> reads only <code>the</code>. Use <code>nextLine()</code>.</li>
+    <li><b>A space at the end:</b> put spaces only between words.</li>
   </ul>
 </section>

@@ -5,7 +5,7 @@
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>You are on a train, looking through a window that shows exactly 3 houses at a time. When the train moves one house forward, a new house appears on the right and one disappears on the left. The two houses in the middle stay in view. You do not need to look at them again.</p>
+  <p>From a train window you see exactly 3 houses. One step forward: a new house appears on the right and one disappears on the left. The middle two stay in view.</p>
   <svg viewBox="0 0 386 150" width="100%" style="max-width:460px" role="img" aria-label="A window of three cells slides one step to the right: 2 leaves, 1 and 5 stay, the next 1 comes in">
     <rect class="d-box" x="10" y="35" width="56" height="40" rx="6"/><text class="d-text" x="38" y="61" font-size="15" text-anchor="middle">2</text>
     <rect class="d-hl" x="72" y="35" width="56" height="40" rx="6"/><text class="d-text" x="100" y="61" font-size="15" text-anchor="middle">1</text>
@@ -20,7 +20,7 @@
     <text class="d-text" x="10" y="130" font-size="13">old sum: 2 + 1 + 5 = 8</text>
     <text class="d-text" x="10" y="147" font-size="13">new sum: 8 − 2 + 1 = 7</text>
   </svg>
-  <p>The new sum is the old sum, minus what left, plus what came in: <b>8 − 2 + 1 = 7</b>. One subtraction and one addition, however wide the window is.</p>
+  <p>New sum = old sum − what left + what came in: <b>8 − 2 + 1 = 7</b>, however wide the window is.</p>
 </section>
 
 <section class="part">
@@ -31,7 +31,15 @@
     <li>Slide one step: add <code>a[i]</code> (comes in) and subtract <code>a[i − k]</code> (leaves).</li>
     <li>After each slide, compare with the best so far.</li>
   </ol>
-  <p>Example: <code>[2, 1, 5, 1, 3, 2]</code>, <code>k = 3</code>. Window sums: 2+1+5 = 8, then 8−2+1 = 7, then 7−1+3 = 9, then 9−5+2 = 6. The best is <b>9</b> (window <code>[5, 1, 3]</code>).</p>
+  <p>Dry run: <code>[2, 1, 5, 1, 3, 2]</code>, <code>k = 3</code>.</p>
+  <table class="mini">
+    <tr><th>window</th><th>how we get the sum</th><th>sum</th><th>best</th></tr>
+    <tr><td>[2, 1, 5]</td><td>2 + 1 + 5</td><td>8</td><td>8</td></tr>
+    <tr><td>[1, 5, 1]</td><td>8 − 2 + 1</td><td>7</td><td>8</td></tr>
+    <tr><td>[5, 1, 3]</td><td>7 − 1 + 3</td><td>9</td><td><b>9</b></td></tr>
+    <tr><td>[1, 3, 2]</td><td>9 − 5 + 2</td><td>6</td><td>9</td></tr>
+  </table>
+
   <p><b>Type 2: variable size</b> (for example, "longest block whose sum is at most <code>S</code>"). The rhythm is <b>expand right, shrink left</b>:</p>
   <ol class="steps">
     <li>Start with <code>L = 0</code> and an empty window (<code>window_sum = 0</code>; Java: <code>windowSum</code>).</li>
@@ -40,46 +48,7 @@
     <li>Now the window is valid. Its length is <code>R − L + 1</code>. Update <code>best</code>.</li>
     <li>Repeat until <code>R</code> reaches the end.</li>
   </ol>
-  <p>Example: <code>[2, 1, 5, 1, 3, 2]</code>, <code>S = 7</code>. The longest valid window has length <b>3</b> (<code>[1, 5, 1]</code> with sum 7, or <code>[1, 3, 2]</code> with sum 6). Press play below to watch it.</p>
-  <div class="callout tip"><b>Why it is fast</b> <code>R</code> moves right <code>n</code> times. <code>L</code> also only moves right, at most <code>n</code> times in total. So the whole thing is about <code>2n</code> steps, which is O(n), even though there is a loop inside a loop.</div>
-  <div class="callout warn"><b>Why it fails with negative numbers</b> Shrinking only helps if removing an element makes the sum smaller. With negatives, removing <code>−4</code> makes the sum <i>bigger</i>, and adding a new element can make it smaller. The "shrink until valid" rule stops being true. For sums with negatives, use <a href="#concept-prefix-sum">prefix sums with a hash map</a> instead.</div>
-</section>
-
-<section class="part">
-  <h3>See it move</h3>
-  <div data-tracer="sliding-window"></div>
-</section>
-
-<section class="part">
-  <h3>Template code</h3>
-  <p>Task: read <code>n</code> and <code>S</code>, then <code>n</code> positive numbers <code>a</code>. Print the length of the longest block of consecutive numbers whose sum is at most <code>S</code> (0 if none). Limits: n up to 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>, S from 1 to 10<sup>14</sup>.</p>
-  <div class="sample">
-    <div><b>Input</b><pre>6 7
-2 1 5 1 3 2</pre></div>
-    <div><b>Output</b><pre>3</pre></div>
-  </div>
-  <p class="why"><b>Why 3?</b> <code>[1, 5, 1]</code> has sum 7, which is allowed, and no block of 4 numbers has a sum of 7 or less. This is the Type 2 example above, and the player runs the same input.</p>
-  <div data-code></div>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-</section>
-
-<section class="part">
-  <h3>Clue words</h3>
-  <ul class="clues">
-    <li><span class="clue">"subarray" / "substring" / "consecutive" / "contiguous"</span><span class="tech">think window first</span></li>
-    <li><span class="clue">"of size k", "every k consecutive days"</span><span class="tech">fixed-size window</span></li>
-    <li><span class="clue">"longest ... such that", "at most k"</span><span class="tech">variable window, shrink while invalid</span></li>
-    <li><span class="clue">"shortest ... with sum at least S"</span><span class="tech">variable window, shrink while still valid</span></li>
-    <li><span class="clue">"without repeating characters", "at most k distinct"</span><span class="tech">window + count map</span></li>
-    <li><span class="clue">"cancel at most k", "flip at most k zeros"</span><span class="tech">window allowing k "bad" items</span></li>
-    <li><span class="clue">"maximum of every window of size k"</span><span class="tech">window + deque (monotonic)</span></li>
-  </ul>
-  <p><b>When NOT to use it.</b> The elements are not consecutive (that is a subsequence; think <a href="#concept-dp">DP</a>). Or there are negative numbers in a sum condition. Or the rule does not get "more broken" as the window grows.</p>
-</section>
-
-<section class="part">
-  <h3>Questions you might have</h3>
-  <p><b>What do <code>L</code>, <code>window_sum</code> and <code>best</code> hold after each step?</b> For the sample <code>a = [2, 1, 5, 1, 3, 2]</code>, <code>S = 7</code>:</p>
+  <p>Dry run: <code>a = [2, 1, 5, 1, 3, 2]</code>, <code>S = 7</code>.</p>
   <table class="mini">
     <tr><th><code>R</code></th><th><code>a[R]</code> comes in</th><th>shrink (while <code>window_sum &gt; 7</code>)</th><th><code>L</code></th><th><code>window_sum</code></th><th><code>R - L + 1</code></th><th><code>best</code></th></tr>
     <tr><td>0</td><td>2, sum 2</td><td>none</td><td>0</td><td>2</td><td>1</td><td>1</td></tr>
@@ -89,9 +58,47 @@
     <tr><td>4</td><td>3, sum 10</td><td>remove 1, then 5</td><td>3</td><td>4</td><td>2</td><td>3</td></tr>
     <tr><td>5</td><td>2, sum 6</td><td>none</td><td>3</td><td>6</td><td>3</td><td>3</td></tr>
   </table>
-  <p><b>Why subtract <code>a[L]</code> before <code>L += 1</code>?</b> <code>a[L]</code> is the number that is leaving. At <code>R = 2</code>, <code>a[0] = 2</code> leaves, so <code>window_sum</code> goes from 8 to 6, and only then does <code>L</code> become 1. Moving <code>L</code> first would subtract <code>a[1] = 1</code>, a number that is still inside the window.</p>
-  <p><b>What if one number alone is bigger than <code>S</code>?</b> Take <code>a = [5, 6, 7]</code>, <code>S = 1</code>. At <code>R = 0</code>, <code>window_sum = 5</code>, so the loop removes the 5 and <code>L</code> becomes 1. Now <code>L</code> is past <code>R</code>: the window is empty, <code>window_sum = 0</code>, and <code>R - L + 1 = 0 - 1 + 1 = 0</code>. So <code>best</code> stays 0, which is the right answer.</p>
-  <p><b>Why are <code>S</code> and <code>windowSum</code> <code>long</code> in Java?</b> One test has four numbers of 10<sup>9</sup> and <code>S</code> = 2000000000. Before shrinking, the sum reaches 3000000000, but an <code>int</code> stops at 2147483647. A <code>long</code> holds about 9.2 &times; 10<sup>18</sup>.</p>
+  <p>The answer is <b>3</b>: <code>[1, 5, 1]</code> with sum 7 (or <code>[1, 3, 2]</code> with sum 6).</p>
+  <div class="callout tip"><b>Why it is fast</b> <code>R</code> moves right <code>n</code> times. <code>L</code> also only moves right, at most <code>n</code> times in total. So it is about <code>2n</code> steps, O(n), even with a loop inside a loop.</div>
+  <div class="callout warn"><b>Why it fails with negative numbers</b> Shrinking helps only if removing an element makes the sum smaller. Removing <code>−4</code> makes it <i>bigger</i>. For sums with negatives, use <a href="#concept-prefix-sum">prefix sums with a hash map</a>.</div>
+</section>
+
+<section class="part">
+  <h3>See it move</h3>
+  <div data-tracer="sliding-window"></div>
+</section>
+
+<section class="part">
+  <h3>Template code</h3>
+  <p>Task: read <code>n</code> and <code>S</code>, then <code>n</code> positive numbers <code>a</code>. Print the length of the longest block of consecutive numbers whose sum is at most <code>S</code> (0 if none).</p>
+  <p>Limits: n up to 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>, S from 1 to 10<sup>14</sup>.</p>
+  <div class="sample">
+    <div><b>Input</b><pre>6 7
+2 1 5 1 3 2</pre></div>
+    <div><b>Output</b><pre>3</pre></div>
+  </div>
+  <p class="why"><b>Why 3?</b> <code>[1, 5, 1]</code> has sum 7, which is allowed, and no block of 4 numbers has a sum of 7 or less. It is the Type 2 dry run above, and the player runs the same input.</p>
+  <div data-code></div>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
+</section>
+
+<section class="part">
+  <h3>Clue words</h3>
+  <ul class="clues">
+    <li><span class="clue">"subarray", "substring", "consecutive"</span><span class="tech">think window first</span></li>
+    <li><span class="clue">"of size k"</span><span class="tech">fixed-size window</span></li>
+    <li><span class="clue">"longest ... such that", "at most k"</span><span class="tech">variable window, shrink while invalid</span></li>
+    <li><span class="clue">"shortest ... with sum at least S"</span><span class="tech">shrink while still valid</span></li>
+    <li><span class="clue">"without repeating characters"</span><span class="tech">window + count map</span></li>
+  </ul>
+  <p><b>When NOT to use it.</b> The elements need not be consecutive (a subsequence: think <a href="#concept-dp">DP</a>), or a sum rule has negative numbers.</p>
+</section>
+
+<section class="part">
+  <h3>Questions you might have</h3>
+  <p><b>Why subtract <code>a[L]</code> before <code>L += 1</code>?</b> <code>a[L]</code> is the number leaving. Moving <code>L</code> first would subtract a number that is still inside the window.</p>
+  <p><b>What if one number alone is bigger than <code>S</code>?</b> The loop removes it, so <code>L</code> moves past <code>R</code>. The window is empty, <code>R - L + 1 = 0</code>, and <code>best</code> stays 0.</p>
+  <p><b>Why are <code>S</code> and <code>windowSum</code> <code>long</code> in Java?</b> In one test the sum reaches 3000000000 before shrinking, past the <code>int</code> limit of 2147483647.</p>
 </section>
 
 <section class="part">

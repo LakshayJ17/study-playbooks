@@ -1,80 +1,80 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A tea stall owner writes down the <b>profit of each day</b> for <code>n</code> days. A loss is written as a negative number.</p>
-  <p>Count the <b>stretches of consecutive days</b> (at least one day long) whose profits add up to <b>exactly</b> <code>K</code>.</p>
-  <p>In array words: count the subarrays <code>a[i..j]</code> whose total is exactly <code>K</code>. The numbers may be negative or zero.</p>
-  <p>Input format used by the code: <code>n K</code> on the first line, then the <code>n</code> numbers. In the code these are <code>n</code> and <code>k</code>, and the numbers are the array <code>a</code>.
-  Limits: 1 &le; n &le; 10<sup>5</sup>, &minus;10<sup>9</sup> &le; each number &le; 10<sup>9</sup>, &minus;10<sup>14</sup> &le; K &le; 10<sup>14</sup>.</p>
+  <p>You get <code>n</code> daily profits <code>a</code> (losses are negative). Count the stretches of <b>consecutive</b> days whose total is <b>exactly</b> <code>k</code>.</p>
+  <ul>
+    <li><b>Input:</b> <code>n k</code>, then the <code>n</code> numbers.</li>
+    <li><b>Output:</b> how many stretches add up to <code>k</code>.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>, numbers between &minus;10<sup>9</sup> and 10<sup>9</sup>, |k| &le; 10<sup>14</sup>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 3
 3 4 -7 3 1 2</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> These five stretches each add up to 3: day 1 alone <code>[3]</code>; days 1&ndash;4 <code>[3, 4, &minus;7, 3]</code>;
-  day 4 alone <code>[3]</code>; days 2&ndash;6 <code>[4, &minus;7, 3, 1, 2]</code>; days 5&ndash;6 <code>[1, 2]</code>. No other stretch does.</p>
+  <p class="why"><b>Why 5?</b> Days 1, 1&ndash;4, 4, 2&ndash;6 and 5&ndash;6 each add up to 3.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>profit of each day</td><td>an array <code>a</code></td></tr>
-    <tr><td>a loss</td><td>a negative number, so totals can go down</td></tr>
-    <tr><td>a stretch of consecutive days</td><td>a subarray <code>a[i..j]</code>: no skipping days in the middle</td></tr>
-    <tr><td>adds up to exactly K</td><td>its sum equals <code>k</code></td></tr>
-  </table>
-  <p>Keep a <b>running total</b> (the code calls it <code>prefix</code>), like a bank passbook balance. Before day 1 the total is 0. After each day, add that day's profit.</p>
-  <table class="mini">
     <tr><th>after day</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
     <tr><th>profit that day</th><td>&ndash;</td><td>3</td><td>4</td><td>&minus;7</td><td>3</td><td>1</td><td>2</td></tr>
     <tr><th>running total (<code>prefix</code>)</th><td>0</td><td>3</td><td>7</td><td>0</td><td>3</td><td>4</td><td>6</td></tr>
   </table>
-  <p>The money made from day 2 to day 6 is "balance after day 6" minus "balance after day 1": 6 &minus; 3 = <b>3</b>. One subtraction, no loop.</p>
-  <p>Now flip it. Today's total is 6. A stretch that <b>ends today</b> adds up to 3 exactly when it starts right after a day whose total was
-  6 &minus; 3 = <b>3</b>. The total 3 appears twice before today (after day 1 and after day 4). So exactly two stretches end today with sum 3:
-  days 2&ndash;6 and days 5&ndash;6.</p>
+  <ul>
+    <li>Total of days 2&ndash;6 = total after day 6 minus total after day 1 = 6 &minus; 3 = 3.</li>
+    <li>So a stretch ending today sums to <code>k</code> when an earlier total equals <code>prefix &minus; k</code>.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"count the subarrays / stretches"</span><span class="tech">count every match, do not stop at the first one</span></li>
-    <li><span class="clue">"sum is exactly K"</span><span class="tech">sum of a stretch = later total &minus; earlier total, so look for <code>prefix &minus; k</code></span></li>
-    <li><span class="clue">"numbers may be negative"</span><span class="tech">a sliding window breaks; use running totals with a map</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">trying every start and end is too slow; one pass is needed</span></li>
+    <li><span class="clue">"sum of a stretch"</span><span class="tech">running totals: <a href="#concept-prefix-sum">Prefix Sums</a></span></li>
+    <li><span class="clue">"count", "exactly k"</span><span class="tech">a map counting earlier totals: <a href="#concept-hashing">Hashing</a></span></li>
+    <li><span class="clue">"may be negative"</span><span class="tech">a sliding window breaks</span></li>
   </ul>
-  <p>Running totals come from <a href="#concept-prefix-sum">Prefix Sums</a>. Counting how often each total has appeared comes from
-  <a href="#concept-hashing">Hashing &amp; Counting</a>. The Prefix Sums page lists this exact pair-up as "prefix sum + hash map".</p>
-  <div class="callout warn"><b>Why a sliding window fails here</b> Take the numbers <code>5 &minus;4 2</code> and <code>k = 3</code>.
-  A window grows on the right and drops numbers on the left when its total is too big. Add 5: total 5, too big, so drop the 5.
-  Add &minus;4: total &minus;4. Add 2: total &minus;2. The window never reaches 3, so it answers 0.
-  But 5 + (&minus;4) + 2 = 3, so the right answer is 1. Dropping the 5 was a mistake: the &minus;4 coming next would have pulled the total back down.
-  With negative numbers, "too big now" does not mean "too big forever".</div>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every start day <code>i</code>. From there, move the end day <code>j</code> to the right and keep a running total.
-  Each time the total equals <code>k</code>, count one. There are about <code>n &times; n / 2</code> (start, end) pairs: about 5 &times; 10<sup>9</sup>
-  for <code>n = 10<sup>5</sup></code>, which is too slow. For <code>n</code> up to a few thousand it passes, so it is worth writing for partial marks.
-  It also makes a good checker on small inputs.</p>
+  <ol class="steps">
+    <li>For every start day <code>i</code>, set <code>total = 0</code>.</li>
+    <li>Move the end day <code>j</code> right, adding <code>a[j]</code> to <code>total</code>.</li>
+    <li>Each time <code>total == k</code>, add 1 to <code>count</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>start day</th><th><code>total</code> as the end moves right</th><th>hits (total = 3)</th></tr>
+    <tr><td>1</td><td><b>3</b>, 7, 0, <b>3</b>, 4, 6</td><td>2</td></tr>
+    <tr><td>2</td><td>4, &minus;3, 0, 1, <b>3</b></td><td>1</td></tr>
+    <tr><td>3</td><td>&minus;7, &minus;4, &minus;3, &minus;1</td><td>0</td></tr>
+    <tr><td>4, 5, 6</td><td><b>3</b> 4 6 / 1 <b>3</b> / 2</td><td>1 + 1 + 0</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> (start, end) pairs, about 50 seconds in Java. Good for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Keep <code>prefix</code> = the running total so far. It starts at 0.</li>
-    <li>Keep a map <code>seen</code>: running total &rarr; how many times it has appeared. Put <code>seen[0] = 1</code> first. That 0 is the total "before day 1".</li>
+    <li>Keep <code>prefix</code>, the running total. It starts at 0.</li>
+    <li>Keep a map <code>seen</code>: total &rarr; how many times it appeared. Start with <code>seen[0] = 1</code> ("before day 1").</li>
     <li>For each day, add its number to <code>prefix</code>.</li>
-    <li>Add <code>seen[prefix &minus; k]</code> to <code>count</code> (0 if it is missing). Each of those earlier totals marks the start of one stretch that ends today and adds up to <code>k</code>.</li>
-    <li>Then add 1 to <code>seen[prefix]</code>, so that later days can use today's total.</li>
+    <li>Add <code>seen[prefix &minus; k]</code> (0 if missing) to <code>count</code>. Each such earlier total starts one stretch ending today.</li>
+    <li>Then add 1 to <code>seen[prefix]</code>, for later days.</li>
     <li>Print <code>count</code>.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> The stretch from day <code>i + 1</code> to day <code>j</code> adds up to
-  (total after day <code>j</code>) &minus; (total after day <code>i</code>), like "odometer at the end minus odometer at the start".
-  That equals <code>k</code> exactly when the earlier total equals today's total &minus; <code>k</code>. So the stretches ending today match one-to-one
-  with earlier totals equal to <code>prefix &minus; k</code>, and the map counts them in one step. Each stretch is counted once: on its last day.
-  Nothing here assumes the numbers are positive, so losses are fine.</div>
+  <table class="mini">
+    <tr><th>day</th><th>x</th><th><code>prefix</code></th><th><code>prefix &minus; k</code></th><th>found in <code>seen</code></th><th><code>count</code></th><th><code>seen</code> after</th></tr>
+    <tr><td>1</td><td>3</td><td>3</td><td>0</td><td>1</td><td>1</td><td>{0: 1, 3: 1}</td></tr>
+    <tr><td>2</td><td>4</td><td>7</td><td>4</td><td>0</td><td>1</td><td>{0: 1, 3: 1, 7: 1}</td></tr>
+    <tr><td>3</td><td>&minus;7</td><td>0</td><td>&minus;3</td><td>0</td><td>1</td><td>{0: 2, 3: 1, 7: 1}</td></tr>
+    <tr><td>4</td><td>3</td><td>3</td><td>0</td><td>2</td><td>3</td><td>{0: 2, 3: 2, 7: 1}</td></tr>
+    <tr><td>5</td><td>1</td><td>4</td><td>1</td><td>0</td><td>3</td><td>adds 4: 1</td></tr>
+    <tr><td>6</td><td>2</td><td>6</td><td>3</td><td>2</td><td><b>5</b></td><td>adds 6: 1</td></tr>
+  </table>
+  <div class="callout tip"><b>Why this works</b> Stretch sum = total now &minus; total just before it starts. Each stretch is counted once, on its last day, and negatives do no harm.</div>
 </section>
 
 <section class="part">
@@ -89,51 +89,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort the running totals, then binary search.</b> No hash map. First write all the running totals into a list
-  <code>prefix</code> (with <code>prefix[0] = 0</code> for "before day 1"). Make the pairs (total, day) and sort them, so equal totals sit
-  together in day order. For each day <code>d</code>, the stretches that end on day <code>d</code> are the earlier days <code>e &lt; d</code> with
-  <code>prefix[e] = need = prefix[d] &minus; k</code>. Two binary searches find the block of pairs (<code>need</code>, <code>e</code>) with <code>e &lt; d</code>,
-  and its length is the number of stretches.</p>
-  <p>On the sample, <code>prefix</code> = [0, 3, 7, 0, 3, 4, 6] and the sorted pairs are
-  (0, 0) (0, 3) (3, 1) (3, 4) (4, 5) (6, 6) (7, 2).</p>
-  <table class="mini">
-    <tr><th>day <code>d</code></th><th><code>prefix[d]</code></th><th><code>need</code></th><th>pairs (need, e) with e &lt; d</th><th>stretches</th></tr>
-    <tr><td>1</td><td>3</td><td>0</td><td>(0, 0) only; (0, 3) is a later day</td><td>1</td></tr>
-    <tr><td>4</td><td>3</td><td>0</td><td>(0, 0) and (0, 3)</td><td>2</td></tr>
-    <tr><td>6</td><td>6</td><td>3</td><td>(3, 1) and (3, 4)</td><td>2</td></tr>
-    <tr><td>2, 3, 5</td><td>7, 0, 4</td><td>4, &minus;3, 1</td><td>none before that day</td><td>0</td></tr>
-  </table>
-  <p>Total: 1 + 2 + 2 = <b>5</b>, the same answer.</p>
+  <p><b>Way 2: sort the running totals, then binary search.</b> Sort the pairs (<code>prefix[d]</code>, <code>d</code>). For each day <code>d</code>, two binary searches count the earlier days with total <code>need = prefix[d] &minus; k</code>.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
-  <p>It fits the limits: sorting 100,001 pairs is about 1.7 million steps. The hash map version is shorter and a little faster, so use that
-  in the exam. This one is worth knowing if you are more at home with sorting and binary search than with maps, and it is the same
-  "sort + binary search" idea as Way 2 of <a href="#problem-two-sum">Pairs with a Target Sum</a>.</p>
+  <table class="mini">
+    <tr><th>day <code>d</code></th><th><code>need</code></th><th>earlier days with that total</th></tr>
+    <tr><td>1</td><td>0</td><td>day 0: 1 stretch</td></tr>
+    <tr><td>4</td><td>0</td><td>days 0 and 3: 2 stretches</td></tr>
+    <tr><td>6</td><td>3</td><td>days 1 and 4: 2 stretches</td></tr>
+  </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why look up <code>prefix &minus; k</code>?</b> A stretch's sum is "total now" minus "total just before it starts". On day 6,
-  <code>prefix</code> = 6 and we want a stretch sum of 3, so the earlier total must be 6 &minus; 3 = 3. Looking up <code>k &minus; prefix</code> = &minus;3
-  would ask the wrong question.</p>
-  <p><b>Why does <code>seen</code> count how many times, not just "seen or not"?</b> After day 3 the total is back to 0 (3 + 4 &minus; 7 = 0),
-  so <code>seen</code> = {0: 2, 3: 1, 7: 1}. On day 4, <code>prefix</code> = 3 and <code>prefix &minus; k</code> = 0, and <code>seen[0]</code> = 2 gives
-  <b>two</b> stretches: days 1&ndash;4 (starting after "before day 1") and day 4 alone (starting after day 3). A yes/no set would count only one.</p>
-  <p><b>Where are the start and end of each stretch in the code?</b> The code never stores them. The end is always today. Each earlier total equal to
-  <code>prefix &minus; k</code> is one start: on day 6 the two earlier 3's are after day 1 and after day 4, so the stretches are days 2&ndash;6 and days 5&ndash;6.
-  The question asks only for the number, so <code>count</code> is enough.</p>
+  <p><b>Why look up <code>prefix &minus; k</code>, not <code>k &minus; prefix</code>?</b> On day 6, total 6 and <code>k</code> = 3 need an earlier total of 6 &minus; 3 = 3.</p>
+  <p><b>Why count how many times, not just "seen"?</b> On day 4, <code>seen[0]</code> = 2 gives two stretches: days 1&ndash;4 and day 4 alone. A set would find one.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Forgetting <code>seen[0] = 1</code>.</b> Then stretches that start on day 1 are never found. On the sample you would print 3 instead of 5,
-    because <code>[3]</code> (day 1) and <code>[3, 4, &minus;7, 3]</code> (days 1&ndash;4) are missed.</li>
-    <li><b>Storing before looking up.</b> With <code>k = 0</code>, today's total would then match itself and count an empty stretch.
-    For the single number 5 and <code>k = 0</code>, you would print 1 instead of 0.</li>
-    <li><b>Using a sliding window.</b> It works only when every number is positive. The <code>5 &minus;4 2</code> example above breaks it.</li>
-    <li><b>Overflow.</b> Totals can reach 10<sup>5</sup> &times; 10<sup>9</sup> = 10<sup>14</sup>, and the count can reach about 5 &times; 10<sup>9</sup>
-    (for example, all zeros with <code>k = 0</code>). Use <code>long</code> for both in Java. Python integers never overflow.</li>
-    <li><b>Java map keys.</b> The keys are <code>Long</code>, so write <code>seen.put(0L, 1)</code>. A plain <code>0</code> is an <code>Integer</code> and does not compile for a <code>Long</code> key.</li>
+    <li>Forgetting <code>seen[0] = 1</code>. The sample then prints 3, not 5.</li>
+    <li>Storing before looking up. With <code>k = 0</code>, today matches itself.</li>
+    <li>A sliding window: <code>5 &minus;4 2</code> with <code>k = 3</code> gives 0, but the answer is 1.</li>
+    <li>Overflow: totals reach 10<sup>14</sup>. Use <code>long</code> and <code>seen.put(0L, 1)</code> in Java.</li>
   </ul>
 </section>

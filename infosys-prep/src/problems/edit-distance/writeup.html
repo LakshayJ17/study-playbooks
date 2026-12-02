@@ -1,88 +1,93 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Your phone's spell-checker wants to know how far a typed word is from a real word. It can fix a word one <b>edit</b> at a time. One edit is one of these:</p>
+  <p>Turn word <code>a</code> into word <code>b</code> with the <b>fewest edits</b>. One edit is: <b>insert</b> a letter, <b>delete</b> a letter, or <b>replace</b> a letter.</p>
   <ul>
-    <li><b>insert</b> one letter anywhere,</li>
-    <li><b>delete</b> one letter,</li>
-    <li><b>replace</b> one letter with a different letter.</li>
+    <li>Input: the two words, separated by a space or a new line. Each has 1 to 1000 lowercase letters.</li>
+    <li>The code calls their lengths <code>m</code> (for <code>a</code>) and <code>n</code> (for <code>b</code>).</li>
+    <li>Output: the fewest edits.</li>
   </ul>
-  <p>You get word <code>a</code> (the typed word) and word <code>b</code> (the real word). Print the <b>fewest edits</b> that turn <code>a</code> into <code>b</code>.</p>
-  <p>Input format used by the code: the two words, separated by a space or a new line. Each word has 1 to 1000 lowercase letters.
-  The code calls their lengths <code>m</code> (for <code>a</code>) and <code>n</code> (for <code>b</code>).</p>
   <div class="sample">
     <div><b>Input</b><pre>kitten sitting</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> kitten &rarr; <b>s</b>itten (replace k with s) &rarr; sitt<b>i</b>n (replace e with i) &rarr; sittin<b>g</b> (insert g).
-  The table method below shows that 2 edits are not enough.</p>
+  <p class="why"><b>Why 3?</b> kitten &rarr; <b>s</b>itten (replace) &rarr; sitt<b>i</b>n (replace) &rarr; sittin<b>g</b> (insert).</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Only the <b>last letters</b> need thought:</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>insert a letter</td><td><code>b</code> has a letter that <code>a</code> is missing</td></tr>
-    <tr><td>delete a letter</td><td><code>a</code> has an extra letter</td></tr>
-    <tr><td>replace a letter</td><td>one letter of <code>a</code> is wrong</td></tr>
-    <tr><td>fewest edits</td><td>a minimum: try every choice and keep the smallest</td></tr>
-    <tr><td>turn <code>a</code> into <code>b</code></td><td>compare the beginnings (prefixes) of both words, growing one letter at a time</td></tr>
+    <tr><th>Last letters</th><th>What to do</th><th>What is left to fix</th></tr>
+    <tr><td>the same</td><td>nothing (free)</td><td>both words without their last letter</td></tr>
+    <tr><td>different</td><td><b>replace</b> (1 edit)</td><td>both words without their last letter</td></tr>
+    <tr><td>different</td><td><b>delete</b> <code>a</code>'s last (1 edit)</td><td><code>a</code> without its last &rarr; all of <code>b</code></td></tr>
+    <tr><td>different</td><td><b>insert</b> <code>b</code>'s last (1 edit)</td><td>all of <code>a</code> &rarr; <code>b</code> without its last</td></tr>
   </table>
-  <p>Think of fixing a typo from the end of the word. Only the <b>last letters</b> need thought:</p>
-  <ul>
-    <li>If the last letters are <b>the same</b>, leave them alone. The answer is the edits needed for both words without their last letter.</li>
-    <li>If they are <b>different</b>, we have three options. Each costs 1 edit, then leaves a smaller job. Take the cheapest.</li>
-  </ul>
-  <table class="mini">
-    <tr><th>Option (1 edit)</th><th>What is left to fix</th></tr>
-    <tr><td><b>replace</b> <code>a</code>'s last letter with <code>b</code>'s last letter</td><td><code>a</code> without its last letter &rarr; <code>b</code> without its last letter</td></tr>
-    <tr><td><b>delete</b> <code>a</code>'s last letter</td><td><code>a</code> without its last letter &rarr; all of <code>b</code></td></tr>
-    <tr><td><b>insert</b> <code>b</code>'s last letter at the end of <code>a</code></td><td>all of <code>a</code> &rarr; <code>b</code> without its last letter</td></tr>
-  </table>
-  <p>Small example: "cat" into "cut". The last letters t and t match, so it is the same as "ca" into "cu". Now a and u differ.
-  Replacing a with u leaves "c" into "c", which needs 0 edits. So the answer is 1 + 0 = 1.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">two strings, "turn one into the other"</span><span class="tech">2D DP table: rows for <code>a</code>, columns for <code>b</code></span></li>
-    <li><span class="clue">"minimum number of operations"</span><span class="tech">take the min over the choices</span></li>
-    <li><span class="clue">"insert, delete or replace"</span><span class="tech">three choices, so three neighbouring cells</span></li>
-    <li><span class="clue">lengths up to 1000</span><span class="tech">1001 &times; 1001 &asymp; 10<sup>6</sup> cells, fast enough</span></li>
+    <li><span class="clue">two strings, "turn one into the other"</span><span class="tech">2D <a href="#concept-dp">DP</a> table</span></li>
+    <li><span class="clue">"minimum number of operations"</span><span class="tech">min over the choices</span></li>
+    <li><span class="clue">"insert, delete or replace"</span><span class="tech">three neighbouring cells</span></li>
   </ul>
-  <p>This is the sister of <a href="#problem-lcs">Longest Common Subsequence</a>. It uses the same table and the same filling order, with a different rule
-  and different numbers in row 0 and column 0. Both are classic <a href="#concept-dp">Dynamic Programming</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Turn the "last letters" rule into plain recursion. Every mismatch makes three calls, each of those can make three more, and so on.
-  So the calls can grow like 3 &times; 3 &times; 3 ..., up to 3<sup>m+n</sup>. For two 10-letter words that is up to 3<sup>20</sup> = 3,486,784,401 calls.</p>
-  <p>Yet there are only (m + 1) &times; (n + 1) different questions of the form "first i letters of <code>a</code> into first j letters of <code>b</code>". For two 10-letter words
-  that is just 121. The recursion asks the same questions again and again. Writing each answer in a table fixes that. Plain recursion only earns partial marks on very short words.</p>
+  <ol class="steps">
+    <li><code>edits(i, j)</code> = fewest edits to turn the first <code>i</code> letters of <code>a</code> into the first <code>j</code> letters of <code>b</code>.</li>
+    <li>If <code>i == 0</code>, return <code>j</code> (j inserts). If <code>j == 0</code>, return <code>i</code> (i deletes).</li>
+    <li>Same last letters: return <code>edits(i - 1, j - 1)</code>.</li>
+    <li>Different: return <code>1 + min(replace, delete, insert)</code>, three more calls.</li>
+  </ol>
+  <p>A small example, "cat" into "cut":</p>
+  <table class="mini">
+    <tr><th>call</th><th>words</th><th>last letters</th><th>returns</th></tr>
+    <tr><td><code>edits(3, 3)</code></td><td>cat &rarr; cut</td><td>t, t match</td><td><code>edits(2, 2)</code> = 1</td></tr>
+    <tr><td><code>edits(2, 2)</code></td><td>ca &rarr; cu</td><td>a, u differ</td><td>1 + min(0, 1, 1) = 1</td></tr>
+    <tr><td><code>edits(1, 1)</code></td><td>c &rarr; c</td><td>match</td><td><code>edits(0, 0)</code> = 0</td></tr>
+    <tr><td><code>edits(1, 2)</code></td><td>c &rarr; cu</td><td>c, u differ</td><td>1 + min(1, 2, 0) = 1</td></tr>
+    <tr><td><code>edits(2, 1)</code></td><td>ca &rarr; c</td><td>a, c differ</td><td>1 + min(1, 0, 2) = 1</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(3<sup>m+n</sup>)</span><span>Space: O(m + n)</span></p>
+  <p>Too slow: two 10-letter words can already need up to 3<sup>20</sup> &asymp; 3.5 billion calls, yet there are only 121 different questions.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Make a table <code>dp</code> with <code>m + 1</code> rows and <code>n + 1</code> columns. <code>dp[i][j]</code> = fewest edits to turn the first <code>i</code> letters of <code>a</code> into the first <code>j</code> letters of <code>b</code>.</li>
-    <li>Row 0: <code>dp[0][j] = j</code>, because an empty word becomes j letters with j inserts. Column 0: <code>dp[i][0] = i</code>, because i letters become empty with i deletes.</li>
-    <li>Fill the rest row by row. If <code>a[i - 1] == b[j - 1]</code>, the last letters match: <code>dp[i][j] = dp[i - 1][j - 1]</code>. Copy the diagonal, no edit.</li>
-    <li>Otherwise the code reads three cells, <code>replace = dp[i - 1][j - 1]</code>, <code>delete = dp[i - 1][j]</code> and <code>insert = dp[i][j - 1]</code>,
-    and sets <code>dp[i][j] = 1 + min(replace, delete, insert)</code>: whichever edit is cheapest.</li>
-    <li>The answer is the bottom-right cell, <code>dp[m][n]</code>.</li>
+    <li>Make <code>dp</code> with <code>m + 1</code> rows and <code>n + 1</code> columns. <code>dp[i][j]</code> is the answer to <code>edits(i, j)</code>.</li>
+    <li>Row 0: <code>dp[0][j] = j</code> (j inserts). Column 0: <code>dp[i][0] = i</code> (i deletes).</li>
+    <li>Fill the rest row by row, left to right.</li>
+    <li>If <code>a[i - 1] == b[j - 1]</code>: <code>dp[i][j] = dp[i - 1][j - 1]</code> (copy the diagonal).</li>
+    <li>Else: <code>dp[i][j] = 1 + min(replace, delete, insert)</code>, with <code>replace = dp[i - 1][j - 1]</code>, <code>delete = dp[i - 1][j]</code>, <code>insert = dp[i][j - 1]</code>.</li>
+    <li>The answer is <code>dp[m][n]</code>.</li>
   </ol>
-  <p>Each choice is one of the three cells next to the one we are filling:</p>
   <table class="mini">
     <tr><th></th><th>column j &minus; 1</th><th>column j</th></tr>
-    <tr><th>row i &minus; 1</th><td>diagonal: <code>replace</code> (free if the letters match)</td><td>up: <code>delete</code> <code>a</code>'s letter</td></tr>
-    <tr><th>row i</th><td>left: <code>insert</code> <code>b</code>'s letter</td><td><code>dp[i][j]</code>, the cell we are filling</td></tr>
+    <tr><th>row i &minus; 1</th><td>diagonal: <code>replace</code></td><td>up: <code>delete</code></td></tr>
+    <tr><th>row i</th><td>left: <code>insert</code></td><td><code>dp[i][j]</code></td></tr>
   </table>
-  <p>For "kitten" into "sitting" the table has 7 rows and 8 columns. The player below fills all 42 inner cells and ends at 3.</p>
-  <div class="callout tip"><b>Why this works</b> In any plan, think about what happens to the last letter of <code>a</code> and the last letter of <code>b</code>. Either they are lined up
-  with each other (free if they are equal, one replace if not), or <code>a</code>'s last letter is deleted, or <code>b</code>'s last letter is inserted. There is no fourth case.
-  Each case leaves a smaller pair of beginnings, and its best answer is already in the table. So the smallest of the three is the true minimum.
-  When the letters match, the diagonal is never worse than the other two, so we can copy it straight away.</div>
+  <p>The full table for "kitten" (rows) into "sitting" (columns):</p>
+  <table class="mini">
+    <tr><th></th><th>""</th><th>s</th><th>i</th><th>t</th><th>t</th><th>i</th><th>n</th><th>g</th></tr>
+    <tr><th>""</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+    <tr><th>k</th><td>1</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+    <tr><th>i</th><td>2</td><td>2</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>t</th><td>3</td><td>3</td><td>2</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>t</th><td>4</td><td>4</td><td>3</td><td>2</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>e</th><td>5</td><td>5</td><td>4</td><td>3</td><td>2</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>n</th><td>6</td><td>6</td><td>5</td><td>4</td><td>3</td><td>3</td><td>2</td><td><b>3</b></td></tr>
+  </table>
+  <ul>
+    <li><code>dp[1][1]</code>: 'k' and 's' differ, so 1 + min(0, 1, 1) = 1.</li>
+    <li><code>dp[2][2]</code>: 'i' and 'i' match, so copy <code>dp[1][1]</code> = 1.</li>
+    <li><code>dp[6][7]</code>: 'n' and 'g' differ, so 1 + min(3, 4, 2) = 3.</li>
+  </ul>
+  <div class="callout tip"><b>Why this works</b> The last letters are either lined up, or <code>a</code>'s is deleted, or <code>b</code>'s is inserted. There is no fourth case, and each case's smaller answer is already in the table.</div>
   <div class="callout note"><b>Memory hook</b> "Same letter: copy the diagonal. Different: 1 + the smallest of diagonal, up and left."</div>
 </section>
 
@@ -99,46 +104,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: recursion with a memo (top-down).</b> Write the "last letters" rule straight as a function <code>edits(i, j)</code>, exactly like the brute force.
-  The one change: before working out <code>edits(i, j)</code>, look in <code>memo[i][j]</code>. If the answer is already saved there, return it at once;
-  otherwise work it out and save it. Each of the (m + 1) &times; (n + 1) questions is then answered only once.</p>
-  <p>On the sample the first call is <code>edits(6, 7)</code>: 'n' and 'g' differ, so it asks <code>edits(5, 6)</code>, <code>edits(5, 7)</code> and <code>edits(6, 6)</code>.</p>
+  <p><b>Way 2: recursion with a memo (top-down).</b> Write the brute force <code>edits(i, j)</code>, but save each answer in <code>memo[i][j]</code>. A repeated call returns the saved answer at once.</p>
+  <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(m &times; n)</span></p>
   <table class="mini">
     <tr><th>call</th><th>letters</th><th>what it asks for</th></tr>
     <tr><td><code>edits(5, 6)</code></td><td>'e' and 'n' differ</td><td><code>edits(4, 5)</code>, <code>edits(4, 6)</code>, <code>edits(5, 5)</code></td></tr>
-    <tr><td><code>edits(6, 6)</code></td><td>'n' and 'n' match</td><td><code>edits(5, 5)</code> again: this time it is read from <code>memo[5][5]</code></td></tr>
+    <tr><td><code>edits(6, 6)</code></td><td>'n' and 'n' match</td><td><code>edits(5, 5)</code> again: read from <code>memo[5][5]</code></td></tr>
   </table>
-  <p>Without the memo, that repeated <code>edits(5, 5)</code> would be worked out again from scratch, and so would everything below it. With it, the answer
-  <code>edits(6, 7) = 3</code> comes out after at most 7 &times; 8 = 56 different calls.</p>
-  <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(m &times; n)</span></p>
-  <p>It fits the limits: at most about 10<sup>6</sup> calls. Function calls are slower than a loop, and the calls can go up to m + n = 2000 deep, so the Python
-  version raises its recursion limit with <code>sys.setrecursionlimit</code>. Prefer it if you think best from the recursive rule: write the brute force, then add the memo.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>a[i - 1]</code> and not <code>a[i]</code>?</b> Row <code>i</code> is about the first <code>i</code> letters, and Python and Java count
-  positions from 0. So the <code>i</code>-th letter sits at index <code>i - 1</code>. Cell <code>dp[1][1]</code> is about "k" and "s", which are
-  <code>a[0]</code> and <code>b[0]</code>.</p>
-  <p><b>What do <code>replace</code>, <code>delete</code> and <code>insert</code> hold, in real numbers?</b> For <code>dp[1][1]</code>, 'k' and 's' differ.
-  <code>replace = dp[0][0] = 0</code> (after swapping k for s, nothing is left to fix), <code>delete = dp[0][1] = 1</code> (after deleting k, an empty word must
-  still become "s"), and <code>insert = dp[1][0] = 1</code> (after adding s at the end, "k" must still become empty). So <code>dp[1][1] = 1 + 0 = 1</code>.
-  One cell to the lower right, <code>dp[2][2]</code> compares <code>a[1]</code> = 'i' with <code>b[1]</code> = 'i'. They match, so it copies the diagonal: <code>dp[2][2] = dp[1][1] = 1</code>.</p>
-  <p><b>Why is row 0 equal to 0, 1, 2, ... and not all zeros?</b> <code>dp[0][3]</code> asks: how many edits turn an empty word into "sit"? Three inserts, so 3.
-  In the same way <code>dp[6][0] = 6</code>: "kitten" becomes empty after 6 deletes.</p>
-  <p><b>Why fill row by row, left to right?</b> Cell <code>dp[i][j]</code> reads the row above (<code>dp[i - 1][j - 1]</code> and <code>dp[i - 1][j]</code>) and the cell
-  just to its left (<code>dp[i][j - 1]</code>). In this order all three are always filled before we need them. The full table for the sample ends with
-  <code>dp[6][7] = 3</code>.</p>
+  <p><b>Why <code>a[i - 1]</code> and not <code>a[i]</code>?</b> Row <code>i</code> is about the first <code>i</code> letters, and positions start at 0. So the <code>i</code>-th letter is <code>a[i - 1]</code>.</p>
+  <p><b>Why is row 0 equal to 0, 1, 2, ...?</b> <code>dp[0][3]</code> turns an empty word into "sit": 3 inserts. Likewise <code>dp[6][0] = 6</code> deletes.</p>
+  <p><b>Why fill row by row, left to right?</b> <code>dp[i][j]</code> reads the row above and the cell to its left. In this order all three are ready.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Copying the zeros from LCS.</b> Here row 0 and column 0 are 0, 1, 2, 3, ..., not all zeros. An empty word is j edits away from a j-letter word.</li>
-    <li><b>Adding 1 on a match.</b> When the letters are the same there is no edit. Copy the diagonal as it is.</li>
-    <li><b>Off-by-one.</b> <code>dp[i][j]</code> talks about <code>a[i - 1]</code> and <code>b[j - 1]</code>. The extra row and column are what keep this clean.</li>
-    <li><b>Recursion in Python.</b> A memo version can go m + n = 2000 calls deep, past Python's limit of about 1000. Use the two loops, or raise the limit first as Way 2 does.</li>
-    <li><b>Memory for bigger inputs.</b> Two words of 10<sup>4</sup> letters need 10<sup>8</sup> cells, which is too much. Then keep only the previous row and the current row.</li>
+    <li><b>Copying the zeros from LCS.</b> Row 0 and column 0 are 0, 1, 2, 3, ...</li>
+    <li><b>Adding 1 on a match.</b> Same letters need no edit.</li>
+    <li><b>Deep recursion in Python.</b> A memo version can go 2000 calls deep; use the loops.</li>
+    <li><b>Memory for longer words.</b> Keep only the previous and current rows.</li>
   </ul>
 </section>

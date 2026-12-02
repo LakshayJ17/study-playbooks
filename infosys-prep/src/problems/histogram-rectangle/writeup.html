@@ -1,24 +1,16 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A street has <code>n</code> shops in a row, with no gaps between them. Every shop front is 1 metre wide.
-  The front wall of shop <code>i</code> is <code>h[i]</code> metres tall.</p>
-  <p>A company wants to paint <b>one rectangle</b> (an advertisement) across the shop fronts.</p>
+  <p>There are <code>n</code> bars side by side, each 1 wide. Bar <code>i</code> is <code>h[i]</code> tall. Find the largest rectangle that fits inside the bars, standing on the ground.</p>
   <ul>
-    <li>The rectangle stands on the ground.</li>
-    <li>It covers shops that are next to each other.</li>
-    <li>It must never go above the wall of any shop it covers.</li>
+    <li>Input: <code>n</code>, then the <code>n</code> heights. 1 &le; n &le; 10<sup>5</sup>, 0 &le; h[i] &le; 10<sup>9</sup>.</li>
+    <li>Output: the largest area. It can reach 10<sup>14</sup>, so use 64-bit numbers.</li>
   </ul>
-  <p>Print the <b>largest area</b> the rectangle can have. Drawn as a bar chart (a histogram), this is "the largest rectangle that fits inside the bars".</p>
-  <p>Input format used by the code: <code>n</code> on the first line, then the <code>n</code> heights.
-  1 &le; n &le; 10<sup>5</sup> and 0 &le; h[i] &le; 10<sup>9</sup>. The answer can be as big as 10<sup>5</sup> &times; 10<sup>9</sup> = 10<sup>14</sup>.</p>
   <div class="sample">
     <div><b>Input</b><pre>6
 2 4 3 5 1 3</pre></div>
     <div><b>Output</b><pre>9</pre></div>
   </div>
-  <p class="why"><b>Why 9?</b> Cover the bars at index 1, 2 and 3 (heights 4, 3 and 5, counting from index 0). The shortest of them is 3,
-  so the rectangle can be 3 tall and 3 wide: 3 &times; 3 = 9. A taller rectangle is narrower: height 5 fits over one bar only (area 5).
-  The widest one, over all 6 bars, can only be 1 tall (area 6).</p>
+  <p class="why"><b>Why 9?</b> Bars 1, 2, 3 (heights 4, 3, 5) allow height 3, so 3 &times; 3 = 9. Taller is narrower (5 &times; 1); wider is lower (1 &times; 6).</p>
   <svg viewBox="0 0 360 190" width="100%" role="img" aria-label="Bar chart of heights 2 4 3 5 1 3. A teal rectangle 3 tall covers the bars at index 1, 2 and 3, giving area 9.">
     <rect x="30" y="96" width="48" height="44" class="d-box"/>
     <rect x="78" y="52" width="48" height="88" class="d-box"/>
@@ -49,67 +41,74 @@
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a shop front</td><td>one bar: a number <code>h[i]</code>, 1 unit wide</td></tr>
-    <tr><td>shops next to each other</td><td>a block of side-by-side bars, from index <code>L</code> to index <code>R</code></td></tr>
-    <tr><td>never above any wall it covers</td><td>its height is at most the <b>shortest</b> bar in the block</td></tr>
-    <tr><td>area</td><td>(shortest bar in the block) &times; (number of bars in the block)</td></tr>
-  </table>
-  <p>Here is the key turn. Every rectangle has a shortest bar inside it. So instead of choosing the block first, choose <b>which bar is the shortest</b>.</p>
-  <p>Say bar <code>i</code> is the shortest bar, so the rectangle is exactly <code>h[i]</code> tall. How wide can it be? Spread out to the left from
-  <code>i</code> until you reach a bar that is <b>shorter</b> than <code>h[i]</code>. Spread to the right the same way.
-  The rectangle fills everything between those two shorter bars.</p>
-  <p>Take bar 2 in the sample (height 3). To its left, bar 1 has height 4: not shorter, keep going. Bar 0 has height 2: shorter, stop.
-  To its right, bar 3 has height 5: keep going. Bar 4 has height 1: stop. So the rectangle covers bars 1, 2 and 3.</p>
-  <div class="cells"><span class="bad">2</span><span class="win">4</span><span class="cur">3</span><span class="win">5</span><span class="bad">1</span><span>3</span></div>
-  <div class="cells-cap">Bar 2 (amber, height 3) spreads over the teal bars. It stops at the shorter red bars, index 0 and index 4.</div>
-  <p>Write <code>left[i]</code> for the index of the nearest shorter bar on the left, and <code>right[i]</code> for the one on the right.
-  The bars strictly between them are the rectangle, so:</p>
-  <p class="why"><b>Width and area:</b> <code>width = right[i] - left[i] - 1</code> and <code>area = h[i] &times; width</code>.
-  For bar 2: width = 4 - 0 - 1 = 3, area = 3 &times; 3 = 9.</p>
-  <p>If there is no shorter bar on the left, use <code>left[i] = -1</code>, an imaginary wall just before index 0.
-  If there is none on the right, use <code>right[i] = n</code>, a wall just after the last bar.</p>
+  <ul>
+    <li>A rectangle over the block of bars <code>L..R</code> can be as tall as the <b>shortest</b> bar in that block.</li>
+    <li>Area = shortest bar &times; number of bars.</li>
+    <li>Key turn: instead of choosing the block, choose <b>which bar is the shortest</b>, then spread out from it.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"largest rectangle", "histogram", "bar chart", "skyline"</span><span class="tech">let each bar be the shortest one and spread out</span></li>
-    <li><span class="clue">answer = shortest in a block &times; length of the block</span><span class="tech">fix the shortest bar, find where the block must end</span></li>
-    <li><span class="clue">"nearest shorter bar on the left / right"</span><span class="tech">monotonic stack, like next greater element</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">trying every block (n<sup>2</sup>) is too slow; the stack gives O(n)</span></li>
+    <li><span class="clue">"largest rectangle", "histogram"</span><span class="tech">let each bar be the shortest and spread out</span></li>
+    <li><span class="clue">"nearest shorter bar on each side"</span><span class="tech">monotonic <a href="#concept-stack">Stack</a>, like <a href="#problem-next-greater">Next Greater</a></span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">every block (n<sup>2</sup>) is too slow; the stack is O(n)</span></li>
   </ul>
-  <p>"The nearest shorter bar" is the <i>next smaller element</i> question. It is
-  <a href="#problem-next-greater">Next Greater Element</a> with the comparison flipped, and it is listed under "Variations" on the
-  <a href="#concept-stack">Stack</a> page. We run it twice: once from the left, once from the right.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every block. Fix the first bar <code>L</code>. Move the last bar <code>R</code> to the right one step at a time, and keep the shortest
-  height seen so far. Each block gives shortest &times; (R - L + 1). Keep the best.</p>
-<pre>best = 0
-for L in range(n):
-    low = h[L]
-    for R in range(L, n):
-        low = min(low, h[R])              # shortest bar in L..R
-        best = max(best, low * (R - L + 1))</pre>
-  <p>There are about n<sup>2</sup>/2 blocks. For n = 10<sup>5</sup> that is about 5 &times; 10<sup>9</sup> steps, far too slow.
-  But it is short and correct, so write it first if you are stuck: it earns partial marks on the small tests.</p>
+  <ol class="steps">
+    <li>Pick the first bar <code>L</code> (every <code>L</code> from 0 to n - 1).</li>
+    <li>Move the last bar <code>R</code> right one step at a time. Keep <code>low</code> = the shortest bar in <code>L..R</code>.</li>
+    <li>Each block gives <code>low &times; (R - L + 1)</code>. Keep the largest in <code>best</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th colspan="4">Sample, <code>L</code> = 1</th></tr>
+    <tr><th><code>R</code></th><th>block</th><th><code>low</code></th><th>area</th></tr>
+    <tr><td>1</td><td>4</td><td>4</td><td>4 &times; 1 = 4</td></tr>
+    <tr><td>2</td><td>4 3</td><td>3</td><td>3 &times; 2 = 6</td></tr>
+    <tr><td>3</td><td>4 3 5</td><td>3</td><td>3 &times; 3 = <b>9</b></td></tr>
+    <tr><td>4</td><td>4 3 5 1</td><td>1</td><td>1 &times; 4 = 4</td></tr>
+    <tr><td>5</td><td>4 3 5 1 3</td><td>1</td><td>1 &times; 5 = 5</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> blocks. Fine for small tests (partial marks).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>Part 1: one rectangle per bar.</b></p>
   <ol class="steps">
-    <li>Walk from left to right with a stack of indexes. The heights on the stack always grow from bottom to top.</li>
-    <li>When bar <code>i</code> arrives, pop every bar on top that is <b>taller than or equal to</b> <code>h[i]</code>.</li>
-    <li>Now the top of the stack is the nearest shorter bar on the left: <code>left[i]</code> = the top index (<code>stack[-1]</code> in Python, <code>stack.peek()</code> in Java), or <code>-1</code> if the stack is empty. Push <code>i</code>.</li>
-    <li>Do the same walk from the right end to get <code>right[i]</code> (or <code>n</code> if there is no shorter bar).</li>
-    <li>For every bar: <code>width = right[i] - left[i] - 1</code> and <code>area = h[i] &times; width</code>.</li>
-    <li>Print the largest area.</li>
+    <li>Let bar <code>i</code> be the shortest bar of the rectangle. Then the rectangle is <code>h[i]</code> tall.</li>
+    <li>Spread left until a <b>shorter</b> bar: its index is <code>left[i]</code> (<code>-1</code> if none).</li>
+    <li>Spread right the same way: <code>right[i]</code> (<code>n</code> if none).</li>
+    <li>The bars strictly between are covered: <code>width = right[i] - left[i] - 1</code>, <code>area = h[i] &times; width</code>.</li>
   </ol>
-  <p><b>What the lists hold after both walks.</b> For the sample <code>h = [2, 4, 3, 5, 1, 3]</code>, <code>n = 6</code>:</p>
+  <div class="cells"><span class="bad">2</span><span class="win">4</span><span class="cur">3</span><span class="win">5</span><span class="bad">1</span><span>3</span></div>
+  <div class="cells-cap">Bar 2 (amber, height 3) spreads over the teal bars and stops at the shorter red bars: <code>left[2]</code> = 0, <code>right[2]</code> = 4, width = 4 - 0 - 1 = 3, area 9.</div>
+  <p><b>Part 2: find every <code>left[i]</code> fast with a stack.</b></p>
+  <ol class="steps">
+    <li>Walk from left to right with a stack of indexes. Heights on the stack grow from bottom to top.</li>
+    <li>When bar <code>i</code> arrives, pop every top bar that is <b>taller than or equal to</b> <code>h[i]</code>.</li>
+    <li>Now the top is <code>left[i]</code> (<code>stack[-1]</code> in Python, <code>stack.peek()</code> in Java), or <code>-1</code> if the stack is empty.</li>
+    <li>Push <code>i</code>.</li>
+    <li>Do the same walk from the right end to get every <code>right[i]</code>.</li>
+    <li>Work out each bar's area and print the largest.</li>
+  </ol>
+  <p>The left walk on the sample <code>h = [2, 4, 3, 5, 1, 3]</code>:</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><th><code>h[i]</code></th><th>popped (height &ge; <code>h[i]</code>)</th><th><code>left[i]</code></th><th><code>stack</code> after</th></tr>
+    <tr><td>0</td><td>2</td><td>none</td><td>-1</td><td>[0]</td></tr>
+    <tr><td>1</td><td>4</td><td>none</td><td>0</td><td>[0, 1]</td></tr>
+    <tr><td>2</td><td>3</td><td>1 (height 4)</td><td>0</td><td>[0, 2]</td></tr>
+    <tr><td>3</td><td>5</td><td>none</td><td>2</td><td>[0, 2, 3]</td></tr>
+    <tr><td>4</td><td>1</td><td>3, 2, 0</td><td>-1</td><td>[4]</td></tr>
+    <tr><td>5</td><td>3</td><td>none</td><td>4</td><td>[4, 5]</td></tr>
+  </table>
+  <p>After both walks, with <code>n = 6</code>:</p>
   <table class="mini">
     <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
     <tr><th><code>h[i]</code></th><td>2</td><td>4</td><td>3</td><td>5</td><td>1</td><td>3</td></tr>
@@ -118,13 +117,7 @@ for L in range(n):
     <tr><th><code>width</code></th><td>4</td><td>1</td><td>3</td><td>1</td><td>6</td><td>1</td></tr>
     <tr><th><code>area</code></th><td>8</td><td>4</td><td><b>9</b></td><td>5</td><td>6</td><td>3</td></tr>
   </table>
-  <p>Read one column: bar 0 (height 2) has no shorter bar on its left (<code>-1</code>) and meets bar 4 (height 1) on its right,
-  so <code>width = 4 - (-1) - 1 = 4</code> and <code>area = 2 &times; 4 = 8</code>. The largest value in the last row, 9, is <code>best</code>.</p>
-  <div class="callout tip"><b>Why this works</b> First, the answer is among our n areas. The best rectangle has some shortest bar <code>i</code>.
-  It cannot be taller than <code>h[i]</code>, and it cannot pass a shorter bar. Making it as wide as possible only adds area. That is exactly what we compute for bar <code>i</code>.<br>
-  Second, popping is safe. Say bar <code>k</code> is on the stack and <code>h[k] &ge; h[i]</code>. Bar <code>k</code> is not shorter than bar <code>i</code>, so it cannot stop bar <code>i</code>.
-  It cannot stop any later bar either: bar <code>i</code> is closer to them and at least as short, so bar <code>i</code> would stop them first.
-  So bar <code>k</code> will never be needed again. Every index is pushed once and popped at most once, so each walk is at most 2n steps.</div>
+  <div class="callout tip"><b>Why this works</b> The best rectangle has some shortest bar <code>i</code> and is widest when it spreads to the nearest shorter bars, so it is one of our n areas. A popped bar is never needed again: bar <code>i</code> is closer and at least as short.</div>
   <div class="callout note"><b>Memory hook</b> Every bar asks: "How far can I spread before I meet someone shorter?"</div>
 </section>
 
@@ -141,59 +134,40 @@ for L in range(n):
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: one walk, area at the pop.</b> Use one stack and one walk from the left. When bar <code>i</code> pops bar <code>top</code>,
-  bar <code>i</code> is where <code>top</code>'s rectangle stops on the right, and the new top of the stack is where it stops on the left.
-  So the area of bar <code>top</code> can be worked out right there: <code>width = i - left - 1</code>. A pretend bar of height 0 after the end pops whatever is still on the stack.</p>
-  <table class="mini">
-    <tr><th><code>i</code> (who pops)</th><th><code>top</code> (popped)</th><th><code>h[top]</code></th><th><code>left</code> (new top)</th><th><code>width</code></th><th><code>area</code></th></tr>
-    <tr><td>2</td><td>1</td><td>4</td><td>0</td><td>2 - 0 - 1 = 1</td><td>4</td></tr>
-    <tr><td>4</td><td>3</td><td>5</td><td>2</td><td>4 - 2 - 1 = 1</td><td>5</td></tr>
-    <tr><td>4</td><td>2</td><td>3</td><td>0</td><td>4 - 0 - 1 = 3</td><td><b>9</b></td></tr>
-    <tr><td>4</td><td>0</td><td>2</td><td>-1</td><td>4 - (-1) - 1 = 4</td><td>8</td></tr>
-    <tr><td>6 (pretend bar)</td><td>5</td><td>3</td><td>4</td><td>6 - 4 - 1 = 1</td><td>3</td></tr>
-    <tr><td>6 (pretend bar)</td><td>4</td><td>1</td><td>-1</td><td>6 - (-1) - 1 = 6</td><td>6</td></tr>
-  </table>
+  <p><b>Way 2: area at the pop.</b> When <code>i</code> pops <code>top</code>, <code>i</code> is its right wall and the new top its left wall, so its area is known. A pretend bar of height 0 at the end pops the rest.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>It fits the limits easily and needs no <code>left</code> or <code>right</code> lists. It is the version most often shown in interviews.
-  The two-walk version on this page is easier to check by hand, because each list can be verified on its own.</p>
+  <table class="mini">
+    <tr><th><code>i</code> (who pops)</th><th><code>top</code></th><th><code>h[top]</code></th><th><code>left</code> (new top)</th><th><code>width</code></th><th><code>area</code></th></tr>
+    <tr><td>2</td><td>1</td><td>4</td><td>0</td><td>2 - 0 - 1 = 1</td><td>4</td></tr>
+    <tr><td>4</td><td>2</td><td>3</td><td>0</td><td>4 - 0 - 1 = 3</td><td><b>9</b></td></tr>
+    <tr><td>6 (pretend)</td><td>4</td><td>1</td><td>-1</td><td>6 - (-1) - 1 = 6</td><td>6</td></tr>
+  </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: divide and conquer.</b> Look at the shortest bar <code>m</code> of a block <code>lo..hi</code>. A rectangle that covers bar <code>m</code> is at most <code>h[m]</code> tall,
-  so the best such rectangle is the whole block: <code>h[m] &times; (hi - lo + 1)</code>. Every other rectangle avoids bar <code>m</code>, so it lies wholly on its left or wholly on its right:
-  solve those two smaller blocks the same way. A small table <code>low</code> (the shortest bar of every block of length 1, 2, 4, 8, ...) finds <code>m</code> in two lookups.</p>
+  <p><b>Way 3: divide and conquer.</b> The shortest bar <code>m</code> of block <code>lo..hi</code> gives <code>h[m] &times; (hi - lo + 1)</code>. Every other rectangle lies wholly left or right of <code>m</code>, so solve both sides the same way.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n log n)</span></p>
   <table class="mini">
     <tr><th>block <code>lo..hi</code></th><th>shortest bar <code>m</code></th><th><code>area</code></th><th>blocks left to solve</th></tr>
     <tr><td>0..5</td><td>4 (height 1)</td><td>1 &times; 6 = 6</td><td>0..3 and 5..5</td></tr>
-    <tr><td>5..5</td><td>5 (height 3)</td><td>3 &times; 1 = 3</td><td>0..3</td></tr>
-    <tr><td>0..3</td><td>0 (height 2)</td><td>2 &times; 4 = 8</td><td>1..3</td></tr>
+    <tr><td>0..3</td><td>0 (height 2)</td><td>2 &times; 4 = 8</td><td>1..3 (and 5..5)</td></tr>
     <tr><td>1..3</td><td>2 (height 3)</td><td>3 &times; 3 = <b>9</b></td><td>1..1 and 3..3</td></tr>
-    <tr><td>3..3, then 1..1</td><td>3, then 1</td><td>5, then 4</td><td>none</td></tr>
   </table>
-  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n log n)</span></p>
-  <p>For n = 10<sup>5</sup> the table has about 17 rows, so about 1.7 million entries: it fits. Use it if "split at the shortest bar" feels more natural than a stack.
-  Do not find <code>m</code> by scanning the block: on growing heights like 1 2 3 ... that becomes n<sup>2</sup>/2 steps.</p>
+  <p>A small table <code>low</code> finds <code>m</code> in two lookups; scanning the block instead can take n<sup>2</sup>/2 steps.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the stack keep indexes, not heights?</b> The width needs positions. When bar 2 (height 3) arrives in the left walk, the stack holds indexes 0 and 1 (heights 2 and 4).
-  We pop 1, and the top is 0, so <code>left[2] = 0</code>. The height 2 alone would not tell us where that bar stands; with the index we can still read its height as <code>h[0]</code>.</p>
-  <p><b>Why does the second walk run from <code>n - 1</code> down to 0?</b> We want the nearest shorter bar <i>after</i> <code>i</code>, so those bars must already have been seen when we reach <code>i</code>.
-  Walking from the right does that. At <code>i = 2</code> the stack holds bars 4 and 3 (heights 1 and 5). We pop bar 3, and the top is bar 4, so <code>right[2] = 4</code>.</p>
-  <p><b>Why is <code>width</code> an <code>int</code> but <code>area</code> a <code>long</code> in Java?</b> A width is at most n = 10<sup>5</sup>, which fits in an <code>int</code>.
-  An area can reach 10<sup>9</sup> &times; 10<sup>5</sup> = 10<sup>14</sup>. Because <code>h</code> is a <code>long[]</code>, <code>h[i] * width</code> is worked out in <code>long</code>. Python integers never overflow, so <code>sol.py</code> needs nothing special.</p>
+  <p><b>Why does the stack keep indexes, not heights?</b> The width needs positions. With an index we can still read the height as <code>h[index]</code>.</p>
+  <p><b>Why does the second walk run from <code>n - 1</code> down to 0?</b> We want the nearest shorter bar <i>after</i> <code>i</code>, so those bars must be seen first.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Overflow.</b> 10<sup>5</sup> bars of height 10<sup>9</sup> give 10<sup>14</sup>, far beyond an <code>int</code> (about 2.1 &times; 10<sup>9</sup>).
-    Even 5 bars of 10<sup>9</sup> give 5 &times; 10<sup>9</sup>. In Java keep heights and area in <code>long</code>, or write <code>(long) h[i] * width</code>.</li>
-    <li><b>Popping with &gt; instead of &ge;.</b> With only &gt;, equal bars stop each other. For <code>3 3 3</code> each bar gets width 1 and you print 3 instead of 9.
-    Pop equal heights too, so the nearest bar you find is truly shorter.</li>
-    <li><b>Width off by one.</b> The shorter bars at <code>left[i]</code> and <code>right[i]</code> are <i>not</i> inside the rectangle, so subtract 1.
-    A bar with no shorter bar anywhere gets <code>n - (-1) - 1 = n</code>, the whole row.</li>
-    <li><b>Guessing the tallest bar or the full width.</b> Neither is safe. In the sample the tallest bar gives 5 and the full width gives 6, but the answer is 9.</li>
+    <li><b>Overflow:</b> the area can reach 10<sup>14</sup>. In Java use <code>long</code> (or <code>(long) h[i] * width</code>).</li>
+    <li><b>Popping with &gt; instead of &ge;:</b> for <code>3 3 3</code> every width becomes 1 and you print 3, not 9.</li>
+    <li><b>Width off by one:</b> the walls <code>left[i]</code> and <code>right[i]</code> are outside, so subtract 1.</li>
+    <li><b>Guessing:</b> the tallest bar gives 5 and the full width gives 6, but the answer is 9.</li>
   </ul>
 </section>

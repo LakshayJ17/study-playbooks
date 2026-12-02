@@ -1,74 +1,78 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one word. Find the <b>first</b> character (reading from the left) that appears <b>exactly once</b> in the whole word.
-  If every character repeats, print <code>-1</code>.</p>
-  <p>Input format used by the code: one word with no spaces. (Some versions print "None" or return an index; the idea is identical.)</p>
+  <p>Find the <b>first</b> character of a word (reading from the left) that appears <b>exactly once</b> in the whole word.</p>
+  <ul>
+    <li>Input: one word with no spaces.</li>
+    <li>Output: that character, or <code>-1</code> if every character repeats.</li>
+    <li>Some versions print "None" or an index; the idea is the same.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>programming</pre></div>
     <div><b>Output</b><pre>p</pre></div>
   </div>
-  <p class="why"><b>Why p?</b> In "programming", <code>r</code>, <code>g</code> and <code>m</code> appear twice, but <code>p</code> appears only once, and it is the very first letter.
-  For "aabbcc" every letter repeats, so the answer is -1.</p>
+  <p class="why"><b>Why p?</b> r, g and m appear twice, but <code>p</code> appears once, and it is the very first letter.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>non-repeating</td><td>its count in the <b>whole</b> word is 1</td></tr>
-    <tr><td>first</td><td>check positions from left to right, after counting</td></tr>
-  </table>
-  <p>Think of a class attendance register where each student signs once per lecture attended. To find the first student who came
-  <b>only once</b>, you cannot decide while reading the register line by line, because a name might show up again later.
-  So first make a <b>tally</b> of every name, then read the register again and stop at the first name with a tally of 1.</p>
-  <table class="mini">
-    <tr><th>letter</th><td>p</td><td>r</td><td>o</td><td>g</td><td>a</td><td>m</td><td>i</td><td>n</td></tr>
-    <tr><th>count</th><td><b>1</b></td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td></tr>
-  </table>
-  <p class="muted">This tally lists the letters in the order they first appear, so it is easy to read. The Java code's count array does <b>not</b> keep that order; "How the count array works" below shows why that matters.</p>
+  <ul>
+    <li>"Non-repeating" means its count in the <b>whole</b> word is 1.</li>
+    <li>You cannot decide while reading: a letter seen once so far may come back later.</li>
+    <li>So count everything first, then check in word order.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"repeating" / "unique" / "frequency"</span><span class="tech">count with a hash map or a 26-size array</span></li>
-    <li><span class="clue">"first ... that ..."</span><span class="tech">two passes: count everything, then scan in order</span></li>
-    <li><span class="clue">string up to 10<sup>5</sup> characters</span><span class="tech">O(n) with counting; O(n<sup>2</sup>) is too slow</span></li>
+    <li><span class="clue">"unique" / "frequency"</span><span class="tech">count with a map or array (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">"first ... that ..."</span><span class="tech">two passes: count, then scan in order</span></li>
   </ul>
-  <p>This is the classic two-pass counting trick from <a href="#concept-hashing">Hashing &amp; Counting</a>. The count table answers
-  "how many times does this letter appear?" in one step.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>For each character, scan the whole word to count it. That is <code>O(n<sup>2</sup>)</code>: fine for short words, too slow for
-  a string of 10<sup>5</sup> characters (10<sup>10</sup> steps).</p>
+  <ol class="steps">
+    <li>Take each position <code>i</code> from the left.</li>
+    <li>Count <code>s[i]</code> by scanning the whole word again.</li>
+    <li>If the count is 1, print <code>s[i]</code> and stop. If no position works, print <code>-1</code>.</li>
+  </ol>
+  <p>On "programming" the very first letter <code>p</code> has count 1, so it stops at once. A word that makes it work harder, "aabbc":</p>
+  <table class="mini">
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th><code>s[i]</code></th><td>a</td><td>a</td><td>b</td><td>b</td><td>c</td></tr>
+    <tr><th>count by scanning</th><td>2</td><td>2</td><td>2</td><td>2</td><td><b>1: print c</b></td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
+  <p>Too slow: for 10<sup>5</sup> characters that is about 10<sup>10</sup> steps. Fine for short words.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li><b>Pass 1:</b> walk through the word and add 1 to the count of each character.</li>
-    <li><b>Pass 2:</b> walk through the word again, from the left.</li>
-    <li>The first character whose count is 1 is the answer. Print it and stop.</li>
-    <li>If pass 2 ends without finding one, print <code>-1</code>.</li>
+    <li><b>Pass 1:</b> walk the word and add 1 to <code>count[ch]</code> for each character <code>ch</code>.</li>
+    <li><b>Pass 2:</b> walk the word again, from the left.</li>
+    <li>The first <code>ch</code> with <code>count[ch] == 1</code> is the answer. Print it and stop.</li>
+    <li>If pass 2 ends without one, print <code>-1</code>.</li>
   </ol>
-  <p><b>How the count array works (Java).</b> In Java a <code>char</code> is also a number, its character code: <code>'a'</code> is 97, <code>'g'</code> is 103, <code>'p'</code> is 112. So <code>count[ch]++</code> means "add 1 to the box whose number is this character's code". The letter's position in the word does not matter: <code>p</code> always goes into box 112, wherever it appears. Nothing is moved or placed "later"; each letter only adds 1 to its own box. After pass 1 on <code>programming</code>:</p>
+  <p>After pass 1 on <code>programming</code> (letters in the order they first appear):</p>
   <table class="mini">
-    <tr><th>box</th><td><code>count['a']</code></td><td><code>count['g']</code></td><td><code>count['i']</code></td><td><code>count['m']</code></td><td><code>count['n']</code></td><td><code>count['o']</code></td><td><code>count['p']</code></td><td><code>count['r']</code></td></tr>
-    <tr><th>index</th><td>97</td><td>103</td><td>105</td><td>109</td><td>110</td><td>111</td><td>112</td><td>114</td></tr>
-    <tr><th>value</th><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td><td><b>1</b></td><td>2</td></tr>
+    <tr><th>letter</th><td>p</td><td>r</td><td>o</td><td>g</td><td>a</td><td>m</td><td>i</td><td>n</td></tr>
+    <tr><th>count</th><td><b>1</b></td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td></tr>
   </table>
-  <p>The boxes are in <b>alphabet (character code) order</b>: a, g, i, m, n, o, p, r. The word's order is different: p, r, o, g, r, a, m, m, i, n, g.</p>
-  <p><b>Why pass 2 walks the word, not the count array.</b> The question asks for the first unique character <i>in the word</i>. If pass 2 walked the count array from box 0 upwards, the first box holding 1 would be <code>count['a']</code>, so it would print <code>a</code>. That is wrong: <code>a</code> is the 6th letter of the word. Walking the word itself checks <code>p</code> first:</p>
+  <p>Pass 2:</p>
   <table class="mini">
-    <tr><th>pass 2 step</th><th><code>ch</code></th><th><code>count[ch]</code></th><th>result</th></tr>
+    <tr><th>step</th><th><code>ch</code></th><th><code>count[ch]</code></th><th>result</th></tr>
     <tr><td>1</td><td>p</td><td>1</td><td>count is 1, so print <b>p</b> and stop</td></tr>
   </table>
-  <p>Each pass has its own job: the count array answers "how many times does this letter appear?", and the word answers "which letter comes first?". Pass 2 uses both: it walks the word for the order and looks up <code>count[ch]</code> for the count.</p>
-  <p><b>In Python</b> the code uses a dict, <code>count = {}</code>, with the character itself as the key. A Python dict happens to remember the order keys were added, but pass 2 still loops over the word <code>s</code>. That is the clear habit, and in Java it is the only correct one: the array is in code order, and a <code>HashMap</code> has no order at all.</p>
-  <div class="callout tip"><b>Why this works</b> After pass 1 the count table knows the full story of the word. Pass 2 visits
-  characters in their original order, so the first one with count 1 is exactly "the first non-repeating character".</div>
+  <p>Why pass 2 walks the <b>word</b>, not the count array:</p>
+  <ul>
+    <li>In Java, <code>count[ch]++</code> uses the character code as the box: <code>'a'</code> is box 97, <code>'p'</code> is box 112.</li>
+    <li>So the boxes are in alphabet order: a, g, i, m, n, o, p, r.</li>
+    <li>Walking the boxes would find <code>a</code> first, but <code>a</code> is the 6th letter of the word.</li>
+  </ul>
+  <div class="callout tip"><b>Why this works</b> After pass 1 the counts know the whole word. Pass 2 visits characters in word order, so the first with count 1 is the answer.</div>
   <div class="callout note"><b>Memory hook</b> "Count first, decide later. Count by alphabet, answer by word order."</div>
 </section>
 
@@ -84,40 +88,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: remember the first position.</b> Walk the word only once. For each character keep two things: <code>first[ch]</code>, the position where it first appears, and <code>count[ch]</code>, how often it appears.
-  Then look only at the characters with count 1 and pick the one with the smallest <code>first</code>. That smallest position, kept in <code>best</code>, brings back the word order that the boxes lose.</p>
+  <p><b>Way 2: remember the first position.</b> In one walk, keep <code>count[ch]</code> and <code>first[ch]</code>, where <code>ch</code> first appears. Among count-1 characters, the smallest <code>first</code> (<code>best</code>) wins.</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th><code>ch</code></th><td>a</td><td>g</td><td>i</td><td>m</td><td>n</td><td>o</td><td>p</td><td>r</td></tr>
     <tr><th><code>count[ch]</code></th><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
     <tr><th><code>first[ch]</code></th><td>5</td><td>3</td><td>8</td><td>6</td><td>9</td><td>2</td><td><b>0</b></td><td>1</td></tr>
   </table>
-  <p>The characters with count 1 are a, i, n, o and p, at positions 5, 8, 9, 2 and 0. The smallest is 0, so <code>best</code> = 0 and the answer is <code>s[0]</code> = <b>p</b>.</p>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>It fits the limits easily. The second loop visits only the 256 boxes, not the word, so it helps when the word is very long or can be read only once.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: a queue of candidates.</b> Walk the word once. When a character is seen for the first time, add it to the back of <code>queue</code>. After each character, drop the front of the queue while its count is more than 1.
-  The front is then always the first non-repeating character <i>so far</i>, so after the last character it is the answer.</p>
-  <table class="mini">
-    <tr><th>step</th><th><code>ch</code></th><th><code>count[ch]</code></th><th><code>queue</code> after the step</th></tr>
-    <tr><td>1 to 4</td><td>p, r, o, g</td><td>1 each</td><td>p r o g</td></tr>
-    <tr><td>5</td><td>r</td><td>2</td><td>p r o g (the front p still has count 1, so nothing is dropped)</td></tr>
-    <tr><td>6, 7</td><td>a, m</td><td>1 each</td><td>p r o g a m</td></tr>
-    <tr><td>8</td><td>m</td><td>2</td><td>p r o g a m</td></tr>
-    <tr><td>9, 10</td><td>i, n</td><td>1 each</td><td>p r o g a m i n</td></tr>
-    <tr><td>11</td><td>g</td><td>2</td><td>p r o g a m i n</td></tr>
-  </table>
-  <p>The front is <b>p</b>. The repeated r, m and g stay inside the queue; they are only dropped if they ever reach the front. For <code>aab</code>, the second <code>a</code> makes the front's count 2, so <code>a</code> is dropped, and then <code>b</code> joins and is the answer.</p>
+  <p><b>Way 3: a queue of candidates.</b> A new character joins the back of <code>queue</code>. After each step, drop the front while its count is above 1. The front is the answer so far.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>Each different character joins the queue only once (so at most 256 of them) and leaves at most once, so it fits the limits. Prefer it when the question asks for the first non-repeating character after <i>every</i> new character (a "stream"): print the front after each step.</p>
+  <table class="mini">
+    <tr><th>step</th><th><code>ch</code></th><th><code>queue</code> after</th></tr>
+    <tr><td>1 to 4</td><td>p, r, o, g</td><td>p r o g</td></tr>
+    <tr><td>5</td><td>r (count 2)</td><td>p r o g (front p still has count 1)</td></tr>
+    <tr><td>11 (last)</td><td>g (count 2)</td><td><b>p</b> r o g a m i n</td></tr>
+  </table>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Deciding in one pass.</b> Seeing a letter once so far does not mean it is unique; it may come back later.</li>
-    <li><b>Looping over the count table instead of the word.</b> A count array (like the Java code's 256 slots) is in alphabet order, and a Java <code>HashMap</code> has no fixed order. For <code>cba</code> the array loop finds <code>a</code> first, but the answer is <code>c</code>. Always do pass 2 over the word itself.</li>
-    <li><b>Upper and lower case.</b> <code>'A'</code> and <code>'a'</code> are different characters unless the question says otherwise.</li>
+    <li><b>Deciding in one pass.</b> A letter seen once so far may come back later.</li>
+    <li><b>Looping over the count table.</b> For <code>cba</code> it finds <code>a</code>, but the answer is <code>c</code>.</li>
+    <li><b>Upper and lower case.</b> <code>'A'</code> and <code>'a'</code> are different characters.</li>
   </ul>
 </section>

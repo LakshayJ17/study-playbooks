@@ -1,69 +1,75 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You have coins of <code>n</code> different values, and an <b>unlimited supply</b> of each. Find the <b>smallest number of coins</b>
-  that add up to exactly <code>amount</code>. If no mix of coins can make the amount, print <code>-1</code>.</p>
-  <p>Input format used by the code: <code>n</code> and <code>amount</code>, then the <code>n</code> coin values. Limits: 1 &le; n &le; 100,
-  0 &le; amount &le; 10<sup>4</sup>, and every coin is a whole number of at least 1.</p>
+  <p>You have <code>n</code> coin values and an <b>unlimited supply</b> of each. Find the <b>fewest coins</b> that add up to exactly <code>amount</code>. If no mix works, print <code>-1</code>.</p>
+  <ul>
+    <li>Input: <code>n</code> and <code>amount</code>, then the <code>n</code> coin values.</li>
+    <li>Limits: 1 &le; n &le; 100, 0 &le; amount &le; 10<sup>4</sup>, every coin &ge; 1.</li>
+    <li>Output: one number, the fewest coins, or <code>-1</code>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>4 11
 1 5 6 9</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> 5 + 6 = 11 uses two coins, and no single coin is worth 11. With only a coin of 2, the amount 3 cannot be made, so that case prints -1.
-  An amount of 0 needs 0 coins.</p>
+  <p class="why"><b>Why 2?</b> 5 + 6 = 11 uses two coins, and no single coin is worth 11.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>unlimited coins of each type</td><td>a coin can be used again and again ("unbounded")</td></tr>
-    <tr><td>minimum number of coins</td><td>for each smaller amount, remember its best answer</td></tr>
-    <tr><td>-1 if impossible</td><td>some amounts cannot be reached at all</td></tr>
-  </table>
-  <p>Your first instinct may be: "always take the biggest coin that fits". That is <b>greedy</b>, and here it fails.
-  For 11 with coins 1, 5, 6, 9: greedy takes 9, then 1, then 1, which is <b>3 coins</b>. The real best is 5 + 6, <b>2 coins</b>.</p>
-  <div class="callout warn"><b>Greedy trap</b> Greedy works for Indian currency (1, 2, 5, 10 ...), which is why it feels natural.
-  For odd coin sets like 1, 5, 6, 9 it gives wrong answers. When the coins are arbitrary, use DP.</div>
-  <p>Think of it like climbing stairs to step number 11, where each coin is a jump size. To know the fewest jumps to step 11,
-  it is enough to know the fewest jumps to steps 10, 6, 5 and 2 (one jump back by each coin size).</p>
+  <ul>
+    <li><b>Greedy fails:</b> biggest-first takes 9 + 1 + 1 = 3 coins, but 5 + 6 needs only 2.</li>
+    <li>"Unlimited supply" means a coin can be used again and again.</li>
+    <li>An amount of 0 needs 0 coins. Coin 2 alone cannot make 3, so that prints -1.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"minimum number of ... to make X"</span><span class="tech">DP over amounts 0..X</span></li>
-    <li><span class="clue">"unlimited supply" / "any number of times"</span><span class="tech">unbounded knapsack: loop amounts upward</span></li>
+    <li><span class="clue">"fewest ... to make X"</span><span class="tech"><a href="#concept-dp">DP</a> over amounts 0..X</span></li>
+    <li><span class="clue">"unlimited supply"</span><span class="tech">a coin may be the last coin again</span></li>
     <li><span class="clue">"-1 if not possible"</span><span class="tech">fill the table with infinity first</span></li>
-    <li><span class="clue">amount up to 10<sup>4</sup>, coins up to 100</span><span class="tech">amount &times; coins = 10<sup>6</sup> steps, fine</span></li>
   </ul>
-  <p>The answer for a big amount is built from answers for smaller amounts. That is the core of
-  <a href="#concept-dp">Dynamic Programming</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Recursion: <code>best(x) = 1 + min(best(x - c))</code> over every coin <code>c</code>. Without memory, the same amounts get solved
-  again and again, and the number of calls grows exponentially. Add a memo (save each <code>best(x)</code> after computing it) and it
-  becomes the DP below: the code's <code>dp[x]</code> is exactly that saved <code>best(x)</code>.</p>
+  <ol class="steps">
+    <li>For the first coin, try taking 0, 1, 2, ... copies, as many as still fit.</li>
+    <li>For each choice, do the same with the next coin, on the amount that is left.</li>
+    <li>After the last coin, if exactly 0 is left, this mix works: count its coins.</li>
+    <li>Keep the fewest count. If no mix works, print <code>-1</code>.</li>
+  </ol>
+  <p>All the mixes that make 11 on the sample:</p>
+  <table class="mini">
+    <tr><th>copies of 1</th><th>of 5</th><th>of 6</th><th>of 9</th><th>coins</th></tr>
+    <tr><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td></tr>
+    <tr><td>6</td><td>1</td><td>0</td><td>0</td><td>7</td></tr>
+    <tr><td>1</td><td>2</td><td>0</td><td>0</td><td>3</td></tr>
+    <tr><td>5</td><td>0</td><td>1</td><td>0</td><td>6</td></tr>
+    <tr><td>0</td><td>1</td><td>1</td><td>0</td><td><b>2</b></td></tr>
+    <tr><td>2</td><td>0</td><td>0</td><td>1</td><td>3</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O((amount + 1)<sup>n</sup>)</span><span>Space: O(n)</span></p>
+  <p>Too slow: with 100 coin types and amount 10<sup>4</sup>, the mixes are far more than 10<sup>100</sup>. Fine for a few coins and small amounts.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Make an array <code>dp</code> of size <code>amount + 1</code>. <code>dp[x]</code> = fewest coins to make exactly <code>x</code>.</li>
-    <li>Base case: <code>dp[0] = 0</code> (zero coins make zero). Fill the rest with "infinity": the code uses <code>INF = amount + 1</code>, which is 12 for the sample. No real answer can need that many coins.</li>
-    <li>For <code>x</code> from 1 to <code>amount</code>, try every coin <code>c &le; x</code>: if <code>dp[x - c] + 1</code> is smaller, store it in <code>dp[x]</code>.</li>
-    <li>At the end, if <code>dp[amount]</code> is still infinity, print <code>-1</code>; otherwise print <code>dp[amount]</code>.</li>
+    <li>Make <code>dp</code> of size <code>amount + 1</code>. <code>dp[x]</code> = fewest coins to make exactly <code>x</code>.</li>
+    <li>Set <code>dp[0] = 0</code>. Fill the rest with <code>INF = amount + 1</code> (12 on the sample): no real answer needs that many.</li>
+    <li>For <code>x</code> from 1 to <code>amount</code>, try every coin <code>c &le; x</code>.</li>
+    <li>If <code>dp[x - c] + 1</code> is smaller than <code>dp[x]</code>, store it.</li>
+    <li>If <code>dp[amount]</code> is still <code>INF</code>, print <code>-1</code>. Otherwise print <code>dp[amount]</code>.</li>
   </ol>
-  <div class="callout tip"><b>Why this works</b> Any way to make <code>x</code> ends with some last coin <code>c</code>. Before that coin we had
-  made <code>x - c</code>, and the best way to do that uses <code>dp[x - c]</code> coins. Trying every possible last coin and taking the smallest
-  gives the true best. We fill amounts from small to big, so <code>dp[x - c]</code> is always ready when we need it.</div>
+  <p>The table on the sample, coins 1, 5, 6, 9:</p>
   <table class="mini">
     <tr><th>x</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
     <tr><th>dp[x]</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>1</td><td>2</td><td>3</td><td>1</td><td>2</td><td><b>2</b></td></tr>
   </table>
-  <p>Here is the inner loop for the last cell, <code>x = 11</code>, with coins 1, 5, 6, 9. <code>dp[11]</code> starts at <code>INF</code> = 12.</p>
+  <p>The inner loop for the last cell, <code>x = 11</code>. <code>dp[11]</code> starts at <code>INF</code> = 12.</p>
   <table class="mini">
     <tr><th><code>c</code></th><th><code>x - c</code></th><th><code>dp[x - c] + 1</code></th><th><code>dp[11]</code> after</th></tr>
     <tr><td>1</td><td>10</td><td>2 + 1 = 3</td><td>3 (smaller than 12)</td></tr>
@@ -71,7 +77,8 @@
     <tr><td>6</td><td>5</td><td>1 + 1 = 2</td><td>2 (not smaller, stays)</td></tr>
     <tr><td>9</td><td>2</td><td>2 + 1 = 3</td><td>2</td></tr>
   </table>
-  <p>The winning last coin is 5: it lands on 6, which one coin (the 6) already makes. That is 5 + 6.</p>
+  <p>The winning last coin is 5. It lands on 6, which one coin already makes: 5 + 6.</p>
+  <div class="callout tip"><b>Why this works</b> Every mix that makes <code>x</code> has a last coin <code>c</code>, and before it we made <code>x - c</code> in <code>dp[x - c]</code> coins. Smaller amounts are filled first, so <code>dp[x - c]</code> is always ready.</div>
   <div class="callout note"><b>Memory hook</b> "What was my last coin?"</div>
 </section>
 
@@ -87,38 +94,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: breadth-first search (BFS) from 0.</b> Think of every amount from 0 to <code>amount</code> as a stop, and of each coin as a hop forward by its value.
-  Start at 0 and visit the stops level by level: first everything one coin away, then everything two coins away, and so on. A queue keeps that order.
-  The first time a stop <code>y</code> is reached, <code>dist[y]</code> is the fewest coins for it, because every smaller level was finished before.</p>
-  <table class="mini">
-    <tr><th>coins used</th><th>amounts first reached at this level</th></tr>
-    <tr><td>0</td><td>0</td></tr>
-    <tr><td>1</td><td>1, 5, 6, 9</td></tr>
-    <tr><td>2</td><td>2, 7, 10 (from 1), <b>11</b> (from 5, with the coin 6)</td></tr>
-  </table>
-  <p>On the sample, 11 is first reached at level 2, so <code>dist[11] = 2</code>. An amount that is never reached keeps <code>dist = -1</code>, which is exactly what we print.</p>
+  <p><b>Way 2: breadth-first search (BFS) from 0.</b> Each amount is a stop and each coin is a hop forward. Visit stops level by level with a queue; the first visit to <code>y</code> gives <code>dist[y]</code>, the fewest coins.</p>
   <p class="cx"><span>Time: O(amount &times; n)</span><span>Space: O(amount)</span></p>
-  <p>It fits the limits just like the table: each amount enters the queue at most once and tries every coin once. It often stops doing work early, because amounts that cannot
-  be reached are never visited. Prefer it if "fewest steps" makes you think of a shortest path; the table way is shorter to write.</p>
+  <table class="mini">
+    <tr><th>coins used</th><th>amounts first reached</th></tr>
+    <tr><td>1</td><td>1, 5, 6, 9</td></tr>
+    <tr><td>2</td><td>2, 7, 10, <b>11</b> (5 + 6)</td></tr>
+  </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>x</code> go up from 1, with the coin loop inside?</b> To fill <code>dp[11]</code> the code reads <code>dp[10]</code>, <code>dp[6]</code>,
-  <code>dp[5]</code> and <code>dp[2]</code>. All of them are smaller amounts, so going upwards means they are already final when <code>x</code> reaches 11.</p>
-  <p><b>Why the check <code>c &lt;= x</code>?</b> For <code>x = 3</code> and <code>c = 5</code>, <code>x - c</code> is &minus;2: a coin bigger than the amount cannot be the last coin.
-  Without the check, Java crashes on <code>dp[-2]</code>, and Python quietly reads <code>dp[-2]</code> as the second-last cell, which gives wrong answers.</p>
-  <p><b>How does <code>-1</code> come out?</b> Take coins <code>2</code> and <code>amount = 3</code>. Then <code>INF = 4</code> and the table ends as
-  <code>dp = [0, 4, 1, 4]</code>: amounts 1 and 3 were never reached, so they still hold <code>INF</code>. The last line sees <code>dp[3] == INF</code> and prints <code>-1</code>.</p>
+  <p><b>Why does <code>x</code> go up from 1?</b> <code>dp[11]</code> reads <code>dp[10]</code>, <code>dp[6]</code>, <code>dp[5]</code> and <code>dp[2]</code>. Going upwards, those are already final.</p>
+  <p><b>Why the check <code>c &lt;= x</code>?</b> For <code>x = 3</code> and <code>c = 5</code>, <code>x - c</code> is &minus;2. Java crashes on <code>dp[-2]</code>, and Python quietly reads the wrong cell.</p>
+  <p><b>How does <code>-1</code> come out?</b> Coin 2, amount 3: <code>dp</code> ends as <code>[0, 4, 1, 4]</code>. <code>dp[3]</code> is still <code>INF</code> = 4, so the code prints <code>-1</code>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using greedy.</b> Biggest-coin-first fails for many coin sets (see 1, 5, 6, 9 above).</li>
-    <li><b>Infinity overflow.</b> If "infinity" is Java's <code>Integer.MAX_VALUE</code>, then <code>dp[x - c] + 1</code> on it overflows to a negative number, and that fake "-2147483648 coins" wins every comparison. Use <code>amount + 1</code> as infinity: every coin is at least 1, so no real answer needs more than <code>amount</code> coins.</li>
-    <li><b>Forgetting amount 0.</b> The answer for 0 is 0, not -1.</li>
-    <li><b>Mixing up the two coin questions.</b> "Fewest coins" takes a <code>min</code>. "Number of ways" adds counts and needs the coin loop on the outside.</li>
+    <li><b>Using greedy.</b> Biggest-first fails for coins 1, 5, 6, 9.</li>
+    <li><b>Infinity overflow.</b> <code>Integer.MAX_VALUE + 1</code> turns negative; use <code>amount + 1</code>.</li>
+    <li><b>Amount 0.</b> The answer is 0, not -1.</li>
+    <li><b>"Number of ways" is different.</b> It adds counts instead of taking a <code>min</code>.</li>
   </ul>
 </section>

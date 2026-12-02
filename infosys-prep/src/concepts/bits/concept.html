@@ -1,23 +1,27 @@
 <section class="part">
   <h3>In one line</h3>
   <p class="lede">A computer stores every number as a row of 0s and 1s called bits; bit manipulation reads and changes those bits directly.</p>
-  <p>Bit operations are very fast, and a few small tricks solve questions that look hard at first. Infosys papers use XOR and AND conditions often.</p>
+  <p>Bit operations are very fast, and a few small tricks solve questions that look hard. Infosys papers use XOR and AND conditions often.</p>
 </section>
 
 <section class="part">
   <h3>Real-life picture</h3>
-  <p>Imagine a row of light switches on a wall. Each switch has a price tag. From the right, the tags are 1, 2, 4, 8, 16, and so on: each one is double the last.
-  A number is the total of the tags whose switches are <b>on</b>.</p>
+  <p>Think of a row of light switches. From the right, their price tags are 1, 2, 4, 8, ... (each is double the last).</p>
+  <p>A number is the total of the tags whose switches are <b>on</b>. Every whole number has exactly one such pattern.</p>
   <div class="cells"><span>8</span><span>4</span><span>2</span><span>1</span></div>
   <div class="cells-cap">price tag (worth) of each switch</div>
   <div class="cells"><span class="ok">1</span><span class="ok">1</span><span class="dim">0</span><span class="ok">1</span></div>
   <div class="cells-cap">13 = 8 + 4 + 1, so 13 in binary is 1101</div>
-  <p>Every whole number has exactly one such pattern. "Binary" just means "written with switches".</p>
 </section>
 
 <section class="part">
   <h3>How it works</h3>
-  <p><b>Decimal to binary:</b> keep dividing by 2 and write down the remainders. Read them from the bottom up.</p>
+  <p><b>Decimal to binary:</b></p>
+  <ol class="steps">
+    <li>Divide by 2 and write down the remainder.</li>
+    <li>Repeat with the quotient until it is 0.</li>
+    <li>Read the remainders from the bottom up.</li>
+  </ol>
   <table class="mini">
     <tr><th>Number</th><th>&divide; 2</th><th>Remainder</th></tr>
     <tr><td>13</td><td>6</td><td>1</td></tr>
@@ -25,7 +29,7 @@
     <tr><td>3</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>0</td><td>1</td></tr>
   </table>
-  <p>Reading the remainders upwards gives <code>1101</code>. The same method works for any base (divide by 3, 4, ...), see <a href="#concept-math">Maths for Coding</a>.</p>
+  <p>Upwards that gives <code>1101</code>. The same method works for any base, see <a href="#concept-math">Maths for Coding</a>.</p>
 
   <p><b>The three main operators</b> work on each column of switches separately:</p>
   <table class="mini">
@@ -35,11 +39,19 @@
     <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
   </table>
-  <p>In words: <b>AND</b> is 1 only if both are 1. <b>OR</b> is 1 if at least one is 1. <b>XOR</b> is 1 if exactly one is 1 ("are they different?").</p>
+  <ul>
+    <li><b>AND</b> is 1 only if both are 1.</li>
+    <li><b>OR</b> is 1 if at least one is 1.</li>
+    <li><b>XOR</b> is 1 if exactly one is 1 ("are they different?").</li>
+  </ul>
   <p>Example with 12 = <code>1100</code> and 10 = <code>1010</code>: AND = <code>1000</code> = 8, OR = <code>1110</code> = 14, XOR = <code>0110</code> = 6.</p>
-  <p><b>Shifts</b> slide all switches. <code>x &lt;&lt; k</code> moves them left by k places, which multiplies by 2<sup>k</sup>: <code>5 &lt;&lt; 1 = 10</code>, <code>5 &lt;&lt; 3 = 40</code>.
-  <code>x &gt;&gt; k</code> moves them right, which divides by 2<sup>k</sup> and drops the remainder: <code>20 &gt;&gt; 2 = 5</code>, <code>7 &gt;&gt; 1 = 3</code>.
-  <b>NOT</b> (<code>~x</code>) flips every switch; in Python <code>~x</code> equals <code>-x - 1</code>.</p>
+
+  <p><b>Shifts and NOT:</b></p>
+  <ul>
+    <li><code>x &lt;&lt; k</code> slides the switches left by k places, which multiplies by 2<sup>k</sup>: <code>5 &lt;&lt; 1 = 10</code>, <code>5 &lt;&lt; 3 = 40</code>.</li>
+    <li><code>x &gt;&gt; k</code> slides them right, which divides by 2<sup>k</sup> and drops the remainder: <code>20 &gt;&gt; 2 = 5</code>, <code>7 &gt;&gt; 1 = 3</code>.</li>
+    <li><code>~x</code> flips every switch; in Python <code>~x</code> equals <code>-x - 1</code>.</li>
+  </ul>
 
   <p><b>Tricks worth memorising</b></p>
   <table class="mini">
@@ -52,65 +64,99 @@
     <tr><td><code>x &amp; ~(1 &lt;&lt; k)</code></td><td>turn switch k off</td><td><code>13 &amp; ~4 = 9</code></td></tr>
     <tr><td><code>x ^ (1 &lt;&lt; k)</code></td><td>flip switch k</td><td><code>13 ^ 1 = 12</code></td></tr>
   </table>
-  <p><b>Counting the switches that are on</b> (set bits): the code copies <code>x</code> into <code>y</code>, then repeats <code>y &amp;= y - 1</code> (short for <code>y = y &amp; (y - 1)</code>) and adds 1 to <code>ones</code> each time, until <code>y</code> is 0. For x = 13, <code>y</code> goes <code>1101</code>, then
-  <code>1100</code>, then <code>1000</code>, then <code>0</code>: three steps, so <code>ones = 3</code>. Built-ins: <code>bin(x).count('1')</code> in Python and
-  <code>Long.bitCount(x)</code> in Java.</p>
-  <p><b>XOR's cancelling power.</b> <code>a ^ a = 0</code>, <code>a ^ 0 = a</code>, and the order does not matter. So if every number appears twice except one,
-  XOR them all and the pairs vanish: <code>4 ^ 7 ^ 4 ^ 9 ^ 7 = (4 ^ 4) ^ (7 ^ 7) ^ 9 = 0 ^ 0 ^ 9 = 9</code>.</p>
-  <div class="callout tip"><b>Think one column at a time</b> AND, OR and XOR never carry between columns. So many hard-looking questions split into
-  "what happens in column k?" and the columns can be solved separately. That is the key idea in <a href="#problem-xor-sum">Maximum Xor-Sum</a>
+
+  <p><b>Counting the switches that are on</b> (set bits):</p>
+  <ol class="steps">
+    <li>Copy <code>x</code> into <code>y</code> (the loop destroys <code>y</code>).</li>
+    <li>While <code>y &gt; 0</code>: do <code>y &amp;= y - 1</code> (switch off the lowest 1) and add 1 to <code>ones</code>.</li>
+    <li>When <code>y</code> is 0, <code>ones</code> is the count.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>Round (x = 13)</th><th>y</th><th>ones</th></tr>
+    <tr><td>start</td><td><code>1101</code></td><td>0</td></tr>
+    <tr><td>1</td><td><code>1100</code></td><td>1</td></tr>
+    <tr><td>2</td><td><code>1000</code></td><td>2</td></tr>
+    <tr><td>3</td><td><code>0000</code></td><td>3</td></tr>
+  </table>
+  <ul>
+    <li><b>Why one 1 goes each time:</b> <code>y - 1</code> turns the lowest 1 into 0 and the 0s right of it into 1s (<code>110 − 1 = 101</code>). So AND drops just that 1: <code>110 &amp; 101 = 100</code>.</li>
+    <li><b>Built-ins:</b> <code>bin(x).count('1')</code> in Python, <code>Long.bitCount(x)</code> in Java.</li>
+  </ul>
+
+  <p><b>XOR's cancelling power:</b></p>
+  <ul>
+    <li><code>a ^ a = 0</code> and <code>a ^ 0 = a</code>, and the order does not matter.</li>
+    <li>So if every number appears twice except one, XOR them all and the pairs vanish.</li>
+    <li><code>4 ^ 7 ^ 4 ^ 9 ^ 7 = (4 ^ 4) ^ (7 ^ 7) ^ 9 = 0 ^ 0 ^ 9 = 9</code>.</li>
+  </ul>
+  <div class="callout tip"><b>Think one column at a time</b> AND, OR and XOR never carry between columns, so each column can be solved on its own. That is the key idea in <a href="#problem-xor-sum">Maximum Xor-Sum</a>
   and <a href="#problem-range-and">Bitwise AND of a Range</a>.</div>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>Pick two numbers and watch AND, OR and XOR being worked out one column at a time. Then the player runs the template program below on the same two numbers (for the default numbers, the input <code>2</code> then <code>12 10</code>): it counts the 1s with <code>y &amp;= y - 1</code>, checks for a power of two, and builds <code>total_xor</code> (Java: <code>totalXor</code>).</p>
+  <p>Pick two numbers and watch AND, OR and XOR worked out one column at a time.</p>
+  <p>Then the player runs the template below on the same two numbers (input <code>2</code> then <code>12 10</code>). It:</p>
+  <ul>
+    <li>counts the 1s with <code>y &amp;= y - 1</code>;</li>
+    <li>checks for a power of two;</li>
+    <li>builds <code>total_xor</code> (Java: <code>totalXor</code>).</li>
+  </ul>
   <div data-tracer="bits"></div>
 </section>
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program reads <code>n</code> and <code>n</code> non-negative numbers. For each one it prints the number, its binary form, how many bits are set,
-  and whether it is a power of two. The last line is the XOR of all of them.</p>
+  <p>Task: read <code>n</code>, then <code>n</code> non-negative numbers. For each one, print:</p>
+  <ul>
+    <li>the number and its binary form;</li>
+    <li>how many bits are set;</li>
+    <li>YES or NO for "is it a power of two?".</li>
+  </ul>
+  <p>The last line is the XOR of all of them.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n &middot; log max)</span><span>Space: O(1) besides the output</span></p>
-  <p>Each number has about log<sub>2</sub>(value) bits, so the per-number work is about 30 steps for values near 10<sup>9</sup>.</p>
+  <p>Each number has about log<sub>2</sub>(value) bits, so about 30 steps per number near 10<sup>9</sup>.</p>
   <p>For the input <code>3</code> / <code>5 8 6</code> it prints:</p>
 <pre>5 101 2 NO
 8 1000 1 YES
 6 110 2 NO
 XOR 11</pre>
+  <p>How <code>total_xor</code> reaches 11:</p>
+  <table class="mini">
+    <tr><th>x</th><th>total_xor before</th><th>total_xor after</th></tr>
+    <tr><td>5</td><td>0 (<code>0000</code>)</td><td>5 (<code>0101</code>)</td></tr>
+    <tr><td>8</td><td>5 (<code>0101</code>)</td><td>13 (<code>1101</code>)</td></tr>
+    <tr><td>6</td><td>13 (<code>1101</code>)</td><td>11 (<code>1011</code>)</td></tr>
+  </table>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why copy <code>x</code> into <code>y</code> before counting?</b> The loop wipes the number out: for x = 5, <code>y</code> goes 5, 4, 0. We still need the original 5 afterwards, to print it, to test it for a power of two and to add it into <code>total_xor</code>. So the loop eats the copy <code>y</code> and leaves <code>x</code> alone.</p>
-  <p><b>Why does <code>y &amp;= y - 1</code> remove exactly one 1?</b> Take y = 6 = <code>110</code>. Subtracting 1 turns the lowest 1 into 0 and the 0s to its right into 1s: 5 = <code>101</code>. AND keeps only the columns where both have a 1: <code>110 &amp; 101 = 100</code> = 4. One switch is gone. Then <code>4 &amp; 3 = 100 &amp; 011 = 0</code>. Two steps, so <code>ones = 2</code>, the "2" in the line <code>6 110 2 NO</code>.</p>
-  <p><b>What does <code>bin(x)[2:]</code> do?</b> In Python <code>bin(8)</code> is the text <code>'0b1000'</code>; the <code>0b</code> only says "this is binary". <code>[2:]</code> drops the first two characters, leaving <code>'1000'</code>. Java's <code>Long.toBinaryString(8)</code> gives <code>"1000"</code> directly.</p>
-  <p><b>How does <code>total_xor</code> become 11 for 5, 8, 6?</b> It starts at 0. <code>0 ^ 5 = 5</code> (<code>0101</code>). <code>5 ^ 8 = 13</code> (<code>0101 ^ 1000 = 1101</code>). <code>13 ^ 6 = 11</code> (<code>1101 ^ 0110 = 1011</code>). Nothing cancels here because no number repeats; in <code>7 7 3 9 3</code> the two 7s and the two 3s cancel and only 9 is left.</p>
+  <p><b>Why copy <code>x</code> into <code>y</code> before counting?</b> The loop wipes the number out: for x = 5, <code>y</code> goes 5, 4, 0. We still need <code>x</code> to print it, test it and add it to <code>total_xor</code>.</p>
+  <p><b>What does <code>bin(x)[2:]</code> do?</b> <code>bin(8)</code> is the text <code>'0b1000'</code>, and <code>[2:]</code> drops the <code>0b</code>. Java's <code>Long.toBinaryString(8)</code> gives <code>"1000"</code> directly.</p>
+  <p><b>Why did nothing cancel for 5, 8, 6?</b> No number repeats. In <code>7 7 3 9 3</code> the 7s and the 3s cancel, leaving 9.</p>
 </section>
 
 <section class="part">
   <h3>Clue words</h3>
   <ul class="clues">
     <li><span class="clue">"XOR", "AND", "OR" in the statement</span><span class="tech">think one bit column at a time</span></li>
-    <li><span class="clue">"every element appears twice except one"</span><span class="tech">XOR everything</span></li>
+    <li><span class="clue">"appears twice except one"</span><span class="tech">XOR everything</span></li>
     <li><span class="clue">"power of two"</span><span class="tech"><code>x &gt; 0 and (x &amp; (x - 1)) == 0</code></span></li>
     <li><span class="clue">"maximise the XOR"</span><span class="tech">greedy from the highest bit down</span></li>
-    <li><span class="clue">"number of set bits", "binary representation"</span><span class="tech">popcount, or the <code>x &amp; (x - 1)</code> loop</span></li>
-    <li><span class="clue">"all subsets" with n &le; 20</span><span class="tech">bitmask: loop <code>mask</code> from 0 to 2<sup>n</sup> - 1</span></li>
-    <li><span class="clue">a condition like <code>(a &amp; b) * 2 &lt; (a | b)</code></span><span class="tech">try small numbers in binary to see what it means (<a href="#problem-lis-bitwise">example</a>)</span></li>
+    <li><span class="clue">"all subsets" with n &le; 20</span><span class="tech">bitmask: <code>mask</code> from 0 to 2<sup>n</sup> - 1</span></li>
   </ul>
-  <p><b>When NOT to use it.</b> Do not swap clear arithmetic for bit tricks just to look clever. Be careful with negative numbers: their bit patterns are not what you expect.</p>
+  <p><b>When NOT to use it:</b> do not swap clear arithmetic for bit tricks. Take care with negative numbers.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Operator precedence.</b> In Java, <code>==</code> is done before <code>&amp;</code>, so <code>x &amp; 1 == 0</code> becomes <code>x &amp; (1 == 0)</code> and does not even compile. Python happens to read it as <code>(x &amp; 1) == 0</code>, but the rules differ between languages, so always add brackets: <code>(x &amp; 1) == 0</code>. In both languages <code>1 &lt;&lt; k + 1</code> means <code>1 &lt;&lt; (k + 1)</code>, because <code>+</code> is done before a shift.</li>
-    <li><b>Shifting past 31 bits.</b> In Java, <code>1 &lt;&lt; 40</code> on an <code>int</code> does not give 2<sup>40</sup>. Java uses only the last 5 bits of the shift amount, so you silently get <code>1 &lt;&lt; 8</code> = 256. Write <code>1L &lt;&lt; 40</code>. Python has no such limit.</li>
+    <li><b>Precedence:</b> in Java <code>x &amp; 1 == 0</code> reads as <code>x &amp; (1 == 0)</code> and fails. Always write <code>(x &amp; 1) == 0</code>.</li>
+    <li><b>Shifting past 31 bits:</b> in Java <code>1 &lt;&lt; 40</code> silently gives 256. Write <code>1L &lt;&lt; 40</code>.</li>
     <li><b>0 is not a power of two</b>, yet <code>0 &amp; (0 - 1) == 0</code>. Check <code>x &gt; 0</code> too.</li>
-    <li><b>Python's NOT.</b> <code>~5</code> is <code>-6</code>, not "5 with 32 switches flipped". Mask it if you need a fixed width: <code>~x &amp; 0xFFFFFFFF</code>.</li>
+    <li><b>Python's NOT:</b> <code>~5</code> is <code>-6</code>. For a fixed width, use <code>~x &amp; 0xFFFFFFFF</code>.</li>
   </ul>
 </section>
 
@@ -118,8 +164,8 @@ XOR 11</pre>
   <h3>Variations you will meet</h3>
   <ul>
     <li><b>Bitmask subsets:</b> for every <code>mask</code> from 0 to 2<sup>n</sup> - 1, number i is taken when <code>(mask &gt;&gt; i) &amp; 1</code> is 1.</li>
-    <li><b>AND of a whole range L..R:</b> keep shifting both ends right until they are equal, then shift back (<a href="#problem-range-and">full problem</a>).</li>
-    <li><b>Maximise a sum of XORs:</b> count how many numbers have each bit on, then decide each bit of x from the top (<a href="#problem-xor-sum">full problem</a>).</li>
+    <li><b>AND of a whole range L..R:</b> shift both ends right until they are equal, then shift back (<a href="#problem-range-and">full problem</a>).</li>
+    <li><b>Maximise a sum of XORs:</b> count how many numbers have each bit on, then pick each bit of x from the top (<a href="#problem-xor-sum">full problem</a>).</li>
     <li><b>Largest XOR of a chosen group:</b> a DP over all XOR values (<a href="#problem-subset-xor">full problem</a>).</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> AND: both. OR: either. XOR: exactly one. <code>x &amp; (x - 1)</code> switches off the lowest 1.</div>

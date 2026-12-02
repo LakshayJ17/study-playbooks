@@ -1,62 +1,65 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a list of <code>n</code> whole numbers. Some are negative. Pick a <b>subarray</b>: a block of
-  numbers that sit next to each other, with at least one number in it. Print the <b>largest total</b> any such block can have.</p>
-  <p>Input format used by the code: <code>n</code>, then the <code>n</code> numbers (the code keeps them in a list <code>a</code>).
-  1 &le; n &le; 10<sup>5</sup> and every number is between -10<sup>9</sup> and 10<sup>9</sup>, so a total can reach 10<sup>14</sup>.</p>
+  <p>You get <code>n</code> whole numbers, some negative. Pick a <b>subarray</b>: a block of neighbours with at least one number. Print the largest total any block can have.</p>
+  <ul>
+    <li>Input: <code>n</code>, then the <code>n</code> numbers (the list <code>a</code>). 1 &le; n &le; 10<sup>5</sup>, each between -10<sup>9</sup> and 10<sup>9</sup>.</li>
+    <li>Output: the largest total. It can reach 10<sup>14</sup>, so use 64-bit numbers.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>9
 -2 1 -3 4 -1 2 1 -5 4</pre></div>
     <div><b>Output</b><pre>6</pre></div>
   </div>
-  <p class="why"><b>Why 6?</b> The block <code>4 -1 2 1</code> adds up to 6. No other block of neighbours adds up to more.</p>
+  <p class="why"><b>Why 6?</b> The block <code>4 -1 2 1</code> adds up to 6. No other block adds up to more.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>subarray</td><td>a run of neighbours: you cannot skip numbers in the middle</td></tr>
-    <tr><td>maximum sum</td><td>try to keep the good stretch, cut off the parts that drag it down</td></tr>
-    <tr><td>numbers can be negative</td><td>adding more numbers does not always help</td></tr>
-  </table>
-  <p>Think of a cricket batter's runs over a series of overs, where a negative number is a bad over that cost runs.
-  You want the best <b>stretch</b> of overs. If the stretch so far has gone into a loss (its total is below zero),
-  it is only dragging you down. Throw it away and start fresh from the next over.</p>
-  <div class="cells"><span>-2</span><span>1</span><span>-3</span><span class="ans">4</span><span class="ans">-1</span><span class="ans">2</span><span class="ans">1</span><span>-5</span><span>4</span></div>
-  <div class="cells-cap">The best block, 4 + (-1) + 2 + 1 = 6.</div>
+  <ul>
+    <li>Subarray = neighbours only. You cannot skip a number in the middle.</li>
+    <li>With negatives, adding more numbers does not always help.</li>
+    <li>If the block so far has a total below zero, it only drags you down: drop it and start fresh.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"subarray" / "contiguous"</span><span class="tech">think about the best block <i>ending at</i> each position</span></li>
-    <li><span class="clue">"maximum sum"</span><span class="tech">keep a running total and a best-so-far</span></li>
-    <li><span class="clue">negative numbers allowed</span><span class="tech">plain sliding window fails; use Kadane's choice: extend or restart</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup> or 10<sup>6</sup></span><span class="tech">we need one pass, O(n)</span></li>
+    <li><span class="clue">"subarray", "contiguous"</span><span class="tech">best block <i>ending at</i> each position</span></li>
+    <li><span class="clue">"maximum sum", negatives allowed</span><span class="tech">extend or restart (Kadane)</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one pass, O(n) (<a href="#concept-dp">DP</a>)</span></li>
   </ul>
-  <p>Kadane's algorithm is the smallest example of <a href="#concept-dp">Dynamic Programming</a>: the answer at position
-  <code>i</code> is built from the answer at position <code>i-1</code>. We only remember one number from the past.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every start <code>i</code> and every end <code>j</code>, and add up the numbers between them. With a running sum
-  that is <code>O(n<sup>2</sup>)</code>: about 10<sup>10</sup> steps for <code>n = 10<sup>5</sup></code>, far too slow.
-  For a small <code>n</code> (a few thousand) it still passes some test cases, so it is a decent fallback for partial marks.</p>
+  <ol class="steps">
+    <li>Pick every start <code>i</code>.</li>
+    <li>Move the end <code>j</code> right from <code>i</code>, adding <code>a[j]</code> to <code>total</code> (the block <code>a[i..j]</code>).</li>
+    <li>Keep the largest <code>total</code> in <code>best</code>.</li>
+  </ol>
+  <table class="mini">
+    <tr><th colspan="7">Sample, start <code>i</code> = 3</th></tr>
+    <tr><th><code>j</code></th><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+    <tr><th><code>a[j]</code></th><td>4</td><td>-1</td><td>2</td><td>1</td><td>-5</td><td>4</td></tr>
+    <tr><th><code>total</code></th><td>4</td><td>3</td><td>5</td><td><b>6</b></td><td>1</td><td>5</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
+  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> blocks. Fine for a few thousand numbers (partial marks).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
     <li>Keep <code>cur</code> = the best total of a block that <b>ends at the current number</b>.</li>
-    <li>Keep <code>best</code> = the biggest <code>cur</code> we have ever seen.</li>
-    <li>Start both at the first number.</li>
-    <li>For each next number <code>x</code> of <code>a</code>, choose: <b>extend</b> the old block (<code>cur + x</code>) or <b>restart</b> at <code>x</code> alone.
-    Take the bigger: <code>cur = max(x, cur + x)</code>.</li>
+    <li>Keep <code>best</code> = the biggest <code>cur</code> seen so far.</li>
+    <li>Start both at the first number, <code>a[0]</code>.</li>
+    <li>For each next number <code>x</code>: <b>extend</b> the old block (<code>cur + x</code>) or <b>restart</b> at <code>x</code> alone.</li>
+    <li>Take the bigger: <code>cur = max(x, cur + x)</code>.</li>
     <li>Update <code>best = max(best, cur)</code>. At the end, print <code>best</code>.</li>
   </ol>
-  <p><b>What <code>cur</code> and <code>best</code> hold after each step.</b> For the sample <code>a = [-2, 1, -3, 4, -1, 2, 1, -5, 4]</code>, both start at <code>a[0] = -2</code>:</p>
+  <p>Sample <code>a = [-2, 1, -3, 4, -1, 2, 1, -5, 4]</code>; both start at <code>a[0] = -2</code>:</p>
   <table class="mini">
     <tr><th><code>x</code></th><th><code>cur + x</code> (extend)</th><th><code>x</code> (restart)</th><th><code>cur</code></th><th><code>best</code></th></tr>
     <tr><td>1</td><td>-2 + 1 = -1</td><td>1</td><td>1 (restart)</td><td>1</td></tr>
@@ -68,11 +71,12 @@
     <tr><td>-5</td><td>6 + (-5) = 1</td><td>-5</td><td>1</td><td>6</td></tr>
     <tr><td>4</td><td>1 + 4 = 5</td><td>4</td><td>5</td><td>6</td></tr>
   </table>
-  <p>The restart at <code>x = 4</code> happens because the old block (<code>1 -3</code>) had a total of -2: carrying it would turn 4 into 2.</p>
-  <div class="callout tip"><b>Why this works</b> Any block ending at <code>x</code> is either <code>x</code> alone, or some block ending
-  at the number before it, plus <code>x</code>. The best of the second kind is the old <code>cur</code> plus <code>x</code>. So
-  <code>max(x, cur + x)</code> really is the best block ending at <code>x</code>. The overall answer must end <i>somewhere</i>,
-  and <code>best</code> remembers the best ending point.</div>
+  <ul>
+    <li>At <code>x = 4</code> we restart: the old block (<code>1 -3</code>) totals -2, and carrying it would turn 4 into 2.</li>
+  </ul>
+  <div class="cells"><span>-2</span><span>1</span><span>-3</span><span class="ans">4</span><span class="ans">-1</span><span class="ans">2</span><span class="ans">1</span><span>-5</span><span>4</span></div>
+  <div class="cells-cap">The best block, 4 + (-1) + 2 + 1 = 6.</div>
+  <div class="callout tip"><b>Why this works</b> A block ending at <code>x</code> is either <code>x</code> alone or the best block before it plus <code>x</code>, so <code>max(x, cur + x)</code> is the best. The answer ends somewhere, and <code>best</code> remembers it.</div>
   <div class="callout note"><b>Memory hook</b> "If the past is negative, drop it."</div>
 </section>
 
@@ -88,49 +92,39 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: prefix sums and the lowest earlier prefix.</b> Let <code>prefix</code> be the total of the numbers so far. The total of a block that ends here
-  is <code>prefix</code> minus the prefix total just before the block starts. To make it as big as possible, subtract the <b>smallest</b> earlier prefix, kept in <code>low</code>
-  (it starts at 0, which means "take everything from the start").</p>
+  <p><b>Way 2: prefix sums.</b> <code>prefix</code> = total so far. The best block ending here is <code>prefix</code> minus the smallest earlier prefix, kept in <code>low</code> (starting at 0).</p>
+  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
     <tr><th><code>x</code></th><td>-2</td><td>1</td><td>-3</td><td>4</td><td>-1</td><td>2</td><td>1</td><td>-5</td><td>4</td></tr>
     <tr><th><code>prefix</code></th><td>-2</td><td>-1</td><td>-4</td><td>0</td><td>-1</td><td>1</td><td>2</td><td>-3</td><td>1</td></tr>
     <tr><th><code>low</code> (before)</th><td>0</td><td>-2</td><td>-2</td><td>-4</td><td>-4</td><td>-4</td><td>-4</td><td>-4</td><td>-4</td></tr>
     <tr><th><code>prefix - low</code></th><td>-2</td><td>1</td><td>-2</td><td>4</td><td>3</td><td>5</td><td><b>6</b></td><td>1</td><td>5</td></tr>
   </table>
-  <p>The largest value in the last row is 6: the prefix 2 (after the second 1) minus the lowest prefix -4 (after -3), which is the block <code>4 -1 2 1</code>.
-  The code updates <code>best</code> <i>before</i> <code>low</code>, so a block is never empty.</p>
-  <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>It fits the limits just as well as Kadane. Prefer it if you already think in prefix sums; the same idea answers "best block with total at most K" and similar questions.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: divide and conquer.</b> Cut the list in half at <code>mid</code>. The best block is wholly in the left half, wholly in the right half, or it crosses the middle.
-  Solve each half the same way. The crossing block is the best part ending at <code>mid</code> (<code>left</code>) plus the best part starting at <code>mid + 1</code> (<code>right</code>).</p>
+  <p><b>Way 3: divide and conquer.</b> Split at <code>mid</code>. The best block is in the left half, in the right half, or crosses <code>mid</code>: best part ending at <code>mid</code> plus best part starting at <code>mid + 1</code>.</p>
+  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(log n)</span></p>
   <table class="mini">
     <tr><th>piece</th><th>numbers</th><th>best</th></tr>
     <tr><td>left half, <code>a[0..4]</code></td><td>-2 1 -3 4 -1</td><td>4</td></tr>
     <tr><td>right half, <code>a[5..8]</code></td><td>2 1 -5 4</td><td>4</td></tr>
     <tr><td>crossing: <code>left</code> + <code>right</code></td><td>(4 -1) + (2 1)</td><td>3 + 3 = <b>6</b></td></tr>
   </table>
-  <p class="cx"><span>Time: O(n log n)</span><span>Space: O(log n)</span></p>
-  <p>For n = 10<sup>5</sup> that is about 1.7 million steps, so it still fits. It is slower than Kadane and longer to write; it is worth knowing because the "left, right or crossing" split appears in many other problems.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop start at the second number?</b> <code>cur</code> and <code>best</code> already hold <code>a[0] = -2</code> before the loop, so <code>-2</code> has been used.
-  That is why Python loops over <code>a[1:]</code> and Java starts at <code>i = 1</code>. The first <code>x</code> is 1.</p>
-  <p><b>Why compare <code>x</code> with <code>cur + x</code>?</b> They are the only two kinds of block that end at <code>x</code>: <code>x</code> alone, or the best block ending just before it with <code>x</code> added.
-  At <code>x = 4</code>: <code>cur + x = -2 + 4 = 2</code> and <code>x = 4</code>, so starting fresh is better.</p>
-  <p><b>Why not print <code>cur</code> at the end?</b> <code>cur</code> is only the best block ending at the <i>last</i> number. In the sample it ends as 5 (<code>4 -1 2 1 -5 4</code>), but the answer 6 ended earlier. <code>best</code> remembers it.</p>
+  <p><b>Why does the loop start at the second number?</b> <code>cur</code> and <code>best</code> already hold <code>a[0] = -2</code>. So Python loops over <code>a[1:]</code> and Java starts at <code>i = 1</code>.</p>
+  <p><b>Why compare <code>x</code> with <code>cur + x</code>?</b> Those are the only two kinds of block ending at <code>x</code>: <code>x</code> alone, or the best block before it plus <code>x</code>.</p>
+  <p><b>Why not print <code>cur</code> at the end?</b> <code>cur</code> is the best block ending at the last number (5 here). The answer 6 ended earlier, and <code>best</code> remembers it.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>All numbers negative.</b> Starting <code>best</code> at 0 prints 0 for <code>-3 -1 -2</code>, but the right answer is <code>-1</code>
-    (the block must have at least one number). Start <code>cur</code> and <code>best</code> at the first element.</li>
-    <li><b>Overflow.</b> 10<sup>5</sup> numbers of size 10<sup>9</sup> add up to 10<sup>14</sup>. Use <code>long</code> in Java.</li>
-    <li><b>Confusing subarray with subsequence.</b> A subsequence may skip numbers (then you would just add every positive number). Here you may not skip.</li>
+    <li><b>All negative:</b> <code>best = 0</code> prints 0 for <code>-3 -1 -2</code>; the answer is <code>-1</code>. Start at <code>a[0]</code>.</li>
+    <li><b>Overflow:</b> totals reach 10<sup>14</sup>. Use <code>long</code> in Java.</li>
+    <li><b>Subarray vs subsequence:</b> here you may not skip numbers.</li>
   </ul>
 </section>

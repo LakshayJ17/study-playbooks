@@ -1,10 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A salesperson lives in city 0 and must visit all <code>n</code> cities (numbered 0 to <code>n &minus; 1</code>) <b>exactly once each</b>, then come back home to
-  city 0. Travelling from city <code>i</code> to city <code>j</code> costs <code>cost[i][j]</code>. What is the cheapest possible round trip?</p>
-  <p>The cost may be different in the two directions (<code>cost[i][j]</code> need not equal <code>cost[j][i]</code>), and <code>cost[i][i] = 0</code>.</p>
-  <p>Input format used by the code: <code>n</code> on the first line, then <code>n</code> lines of <code>n</code> numbers: row <code>i</code> holds
-  <code>cost[i][0] ... cost[i][n - 1]</code>. Limits: 1 &le; n &le; 15, 0 &le; each cost &le; 10<sup>9</sup>.</p>
+  <p>Start at city 0, visit all <code>n</code> cities exactly once, and come back to city 0. Going from <code>i</code> to <code>j</code> costs <code>cost[i][j]</code>. Find the cheapest round trip.</p>
+  <ul>
+    <li><b>Input:</b> <code>n</code>, then <code>n</code> lines of <code>n</code> costs (row <code>i</code> is <code>cost[i][0..n-1]</code>).</li>
+    <li><b>Output:</b> the cheapest total cost.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 15, 0 &le; cost &le; 10<sup>9</sup>. <code>cost[i][j]</code> may differ from <code>cost[j][i]</code>.</li>
+  </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
 0 2 9 10
@@ -13,66 +14,73 @@
 10 4 3 0</pre></div>
     <div><b>Output</b><pre>18</pre></div>
   </div>
-  <p class="why"><b>Why 18?</b> The trip 0 &rarr; 1 &rarr; 3 &rarr; 2 &rarr; 0 costs 2 + 4 + 3 + 9 = 18. Its reverse, 0 &rarr; 2 &rarr; 3 &rarr; 1 &rarr; 0, also costs 18. The other
-  orders cost 21 or 29.</p>
+  <p class="why"><b>Why 18?</b> 0 &rarr; 1 &rarr; 3 &rarr; 2 &rarr; 0 costs 2 + 4 + 3 + 9 = 18. No order is cheaper.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>visit every city once, return home</td><td>an order of cities 1 to <code>n &minus; 1</code>, with 0 at both ends</td></tr>
-    <tr><td>which cities are done so far</td><td>a <b>mask</b>: a whole number whose bit <code>c</code> is 1 when city <code>c</code> is visited</td></tr>
-    <tr><td>where I stand now</td><td>the current city <code>i</code></td></tr>
-    <tr><td>the cheapest way to get here</td><td><code>dp[mask][i]</code></td></tr>
-  </table>
-  <p>Think of a ticket book with one tick box per city. To plan the rest of the trip you do not need to remember the <i>order</i> in which you ticked the boxes, only
-  <b>which</b> boxes are ticked and <b>where</b> you stand. Two different journeys that tick the same boxes and end in the same city can continue in exactly the same ways,
-  so we only keep the cheaper of them.</p>
-  <p>A mask is that tick book written as bits, read from the right. With 4 cities:</p>
-  <table class="mini">
     <tr><th>mask (binary)</th><th>as a number</th><th>cities visited</th></tr>
     <tr><td>0001</td><td>1</td><td>{0}</td></tr>
     <tr><td>1011</td><td>8 + 2 + 1 = 11</td><td>{0, 1, 3}</td></tr>
-    <tr><td>1111</td><td>15</td><td>{0, 1, 2, 3}: all, this is <code>full</code></td></tr>
+    <tr><td>1111</td><td>15</td><td>all: this is <code>full</code></td></tr>
   </table>
+  <ul>
+    <li>A <b>mask</b> stores the set of visited cities as bits: bit <code>c</code> is 1 when city <code>c</code> is visited.</li>
+    <li>To plan the rest, you need only <b>which</b> cities are done and <b>where</b> you stand, not the order.</li>
+  </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"visit every city / node exactly once"</span><span class="tech">a path through all of them: the order matters</span></li>
-    <li><span class="clue">n &le; 15 or n &le; 20 (very small)</span><span class="tech">2<sup>n</sup> subsets is affordable: bitmask DP</span></li>
-    <li><span class="clue">"minimum total cost"</span><span class="tech">keep the cheapest value per state (set visited, current city)</span></li>
-    <li><span class="clue">trying every order is n!</span><span class="tech">group orders by "which set and where": 2<sup>n</sup> &times; n states</span></li>
+    <li><span class="clue">"visit every city exactly once"</span><span class="tech">state = (set visited, current city)</span></li>
+    <li><span class="clue">n &le; 15</span><span class="tech">2<sup>n</sup> subsets fit: bitmask <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"minimum total cost"</span><span class="tech">keep the cheapest value per state</span></li>
   </ul>
-  <p>This joins <a href="#concept-dp">Dynamic Programming</a> with <a href="#concept-bits">Bit Manipulation</a>: a set of cities is stored as the bits of one number,
-  so <code>mask &amp; (1 &lt;&lt; j)</code> asks "is city <code>j</code> visited?" and <code>mask | (1 &lt;&lt; j)</code> means "now also visit <code>j</code>".</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
-  <p>Try every order of cities 1 to <code>n &minus; 1</code>, add up each trip, and keep the cheapest. That is (n &minus; 1)! orders: 6 for the sample, fine. For
-  <code>n = 10</code> it is 362,880, still fine (partial marks). For <code>n = 15</code> it is 14! &asymp; 8.7 &times; 10<sup>10</sup> orders: far too slow. Many of these
-  orders share the same beginning set and end city, and that is what the DP reuses.</p>
+  <ol class="steps">
+    <li>Stand at city 0 with only city 0 visited.</li>
+    <li>Try every unvisited city <code>j</code> as the next stop, add <code>cost[i][j]</code>, and go on from <code>j</code>.</li>
+    <li>When all <code>n</code> cities are visited, add the trip home <code>cost[i][0]</code> and keep the cheapest total.</li>
+  </ol>
+  <table class="mini">
+    <tr><th>order (and its reverse)</th><th>total</th></tr>
+    <tr><td>0 1 2 3 0 (0 3 2 1 0)</td><td>2 + 6 + 3 + 10 = 21 (and 21)</td></tr>
+    <tr><td>0 1 3 2 0 (0 2 3 1 0)</td><td>2 + 4 + 3 + 9 = <b>18</b> (and 18)</td></tr>
+    <tr><td>0 2 1 3 0 (0 3 1 2 0)</td><td>9 + 6 + 4 + 10 = 29 (and 29)</td></tr>
+  </table>
+  <div data-brute></div>
+  <p class="cx"><span>Time: O(n!)</span><span>Space: O(n)</span></p>
+  <p>Too slow: n = 15 has 14! &asymp; 8.7 &times; 10<sup>10</sup> orders. Fine up to n &asymp; 10 (362,880 orders), so good for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
   <ol class="steps">
-    <li>Make a table <code>dp</code> with <code>2<sup>n</sup></code> rows and <code>n</code> columns, all <code>INF</code>. Set <code>dp[1][0] = 0</code>: only city 0 visited, standing at 0, cost 0.</li>
-    <li>Go through the masks in increasing order. Skip a mask without city 0 (<code>mask &amp; 1</code> is 0): no trip can be in that state.</li>
-    <li>For each city <code>i</code> with <code>cur = dp[mask][i]</code> not <code>INF</code>, try each unvisited city <code>j</code>: the new state is
-    <code>nxt = mask | (1 &lt;&lt; j)</code> at city <code>j</code>, and <code>dp[nxt][j]</code> becomes <code>cur + cost[i][j]</code> if that is cheaper.</li>
-    <li>When everything is filled, every city is visited in row <code>full = 2<sup>n</sup> &minus; 1</code>. Add the trip home: the answer is the smallest
-    <code>dp[full][i] + cost[i][0]</code>.</li>
+    <li>Make <code>dp</code> with <code>2<sup>n</sup></code> rows and <code>n</code> columns, all <code>INF</code>. <code>dp[mask][i]</code> = cheapest way to visit exactly <code>mask</code> and stand at <code>i</code>.</li>
+    <li>Set <code>dp[1][0] = 0</code>: only city 0 visited, standing on it.</li>
+    <li>Go through masks in increasing order. Skip a mask without city 0 (<code>mask &amp; 1</code> is 0).</li>
+    <li>For each <code>i</code> with <code>cur = dp[mask][i]</code> not <code>INF</code>, and each unvisited <code>j</code>: <code>nxt = mask | (1 &lt;&lt; j)</code>.</li>
+    <li>If <code>cur + cost[i][j]</code> is cheaper, store it in <code>dp[nxt][j]</code>.</li>
+    <li>Answer: the smallest <code>dp[full][i] + cost[i][0]</code>, where <code>full = 2<sup>n</sup> &minus; 1</code>.</li>
   </ol>
-  <p>On the sample, the state "all four cities visited, standing at 2" can be reached in two ways: 0 &rarr; 3 &rarr; 1 &rarr; 2 costs 10 + 4 + 6 = 20, and
-  0 &rarr; 1 &rarr; 3 &rarr; 2 costs 2 + 4 + 3 = 9. So <code>dp[1111][2]</code> is first set to 20 and then improved to 9. Only the 9 is kept; the 20 can never be part of the best trip.</p>
-  <div class="callout tip"><b>Why this works</b> The cheapest way to finish a trip depends only on which cities are left and where you stand, not on the order you took so far.
-  So for each (mask, city) we only need the cheapest way in. Every move adds a city, so <code>nxt</code> is always a bigger number than <code>mask</code>; walking the masks in
-  increasing order means a state is final before we move on from it.</div>
-  <div class="callout note"><b>Memory hook</b> "Which cities, and where am I? That is the whole state."</div>
+  <table class="mini">
+    <tr><th><code>mask</code></th><th>at 0</th><th>at 1</th><th>at 2</th><th>at 3</th><th>how the best value was reached</th></tr>
+    <tr><td>0001</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>start</td></tr>
+    <tr><td>0011</td><td>&ndash;</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>0 &rarr; 1</td></tr>
+    <tr><td>0101</td><td>&ndash;</td><td>&ndash;</td><td>9</td><td>&ndash;</td><td>0 &rarr; 2</td></tr>
+    <tr><td>0111</td><td>&ndash;</td><td>15</td><td>8</td><td>&ndash;</td><td>0 &rarr; 2 &rarr; 1; 0 &rarr; 1 &rarr; 2</td></tr>
+    <tr><td>1001</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>10</td><td>0 &rarr; 3</td></tr>
+    <tr><td>1011</td><td>&ndash;</td><td>14</td><td>&ndash;</td><td>6</td><td>0 &rarr; 3 &rarr; 1; 0 &rarr; 1 &rarr; 3</td></tr>
+    <tr><td>1101</td><td>&ndash;</td><td>&ndash;</td><td>13</td><td>12</td><td>0 &rarr; 3 &rarr; 2; 0 &rarr; 2 &rarr; 3</td></tr>
+    <tr><td>1111</td><td>&ndash;</td><td>16</td><td>9</td><td>11</td><td>at 2: min(14 + 6, 6 + 3) = 9</td></tr>
+  </table>
+  <p>Add the trip home: 16 + 2 = 18, 9 + 9 = 18, 11 + 10 = 21. The answer is <b>18</b>.</p>
+  <div class="callout tip"><b>Why this works</b> How to finish depends only on (which cities, where you stand). So keep only the cheapest way into each state. Every move makes the mask bigger, so masks in increasing order are final before use.</div>
 </section>
 
 <section class="part">
@@ -87,42 +95,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: recursion with a memo (top-down).</b> Ask the question from the other end: <code>finish(mask, i)</code> = the cheapest way to visit every city not in
-  <code>mask</code>, starting from city <code>i</code>, and get home to 0. If <code>mask</code> is <code>full</code>, it is just <code>cost[i][0]</code>. Otherwise try each
-  unvisited <code>j</code> next: <code>cost[i][j] + finish(mask | (1 &lt;&lt; j), j)</code>, and keep the smallest. Save each answer in <code>memo[mask][i]</code>. The answer is
-  <code>finish(1, 0)</code>.</p>
-  <table class="mini">
-    <tr><th>first stop <code>j</code></th><th><code>cost[0][j]</code></th><th><code>finish(..., j)</code></th><th>total</th></tr>
-    <tr><td>1</td><td>2</td><td><code>finish(0011, 1)</code> = 16</td><td><b>18</b></td></tr>
-    <tr><td>2</td><td>9</td><td><code>finish(0101, 2)</code> = 9</td><td><b>18</b></td></tr>
-    <tr><td>3</td><td>10</td><td><code>finish(1001, 3)</code> = 11</td><td>21</td></tr>
-  </table>
-  <p>For example, <code>finish(0011, 1)</code> = min(6 + <code>finish(0111, 2)</code>, 4 + <code>finish(1011, 3)</code>) = min(6 + 13, 4 + 12) = 16.</p>
+  <p><b>Way 2: recursion with a memo.</b> <code>finish(mask, i)</code> = cheapest way to visit the rest from <code>i</code> and get home. Try each unvisited <code>j</code>: <code>cost[i][j] + finish(mask | (1 &lt;&lt; j), j)</code>. Save answers in <code>memo</code>.</p>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n&sup2;)</span><span>Space: O(2<sup>n</sup> &times; n)</span></p>
-  <p>It fits the limits: the same number of states, each worked out once. The calls are only <code>n</code> = 15 deep, so there is no recursion-depth problem. Function calls make
-  it a little slower than the loops. Prefer it if you start from the brute force: write the "try every next city" recursion, then add the memo.</p>
+  <table class="mini">
+    <tr><th>first stop <code>j</code></th><th><code>cost[0][j]</code> + <code>finish</code></th><th>total</th></tr>
+    <tr><td>1</td><td>2 + 16</td><td><b>18</b></td></tr>
+    <tr><td>2</td><td>9 + 9</td><td><b>18</b></td></tr>
+    <tr><td>3</td><td>10 + 11</td><td>21</td></tr>
+  </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How do <code>mask &amp; (1 &lt;&lt; j)</code> and <code>mask | (1 &lt;&lt; j)</code> work, with numbers?</b> <code>1 &lt;&lt; 2</code> is binary 0100 (city 2 alone).
-  For <code>mask</code> = 1011 (cities 0, 1, 3): 1011 &amp; 0100 = 0000, so city 2 is <b>not</b> visited yet. Then 1011 | 0100 = 1111: city 2 is added, and every city is visited.</p>
-  <p><b>Why skip masks without city 0?</b> Every trip starts at city 0, so every real state has bit 0 set. A mask like 0110 (cities 1 and 2 only) can never get a finite value.
-  Skipping it saves half of the work.</p>
-  <p><b>Why add <code>cost[i][0]</code> at the end?</b> <code>dp</code> only counts the trip out. <code>dp[1111][1] = 16</code> is the way 0 &rarr; 2 &rarr; 3 &rarr; 1 (9 + 3 + 4).
-  Coming home from city 1 costs <code>cost[1][0]</code> = 2, so that round trip is 18.</p>
-  <p><b>Why <code>long</code> in Java?</b> 15 roads of cost 10<sup>9</sup> make 1.5 &times; 10<sup>10</sup>, more than an <code>int</code> holds. The tests include exactly that case.</p>
+  <p><b>How do <code>mask &amp; (1 &lt;&lt; j)</code> and <code>mask | (1 &lt;&lt; j)</code> work?</b> 1011 &amp; 0100 = 0000, so city 2 is not visited. 1011 | 0100 = 1111 adds it.</p>
+  <p><b>Why skip masks without city 0?</b> Every trip starts at 0, so such a mask never gets a value. It saves half the work.</p>
+  <p><b>Why <code>long</code> in Java?</b> 15 roads of 10<sup>9</sup> make 1.5 &times; 10<sup>10</sup>, more than an <code>int</code> holds.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Going to the nearest city each time.</b> For the costs <code>0 5 3 3 / 5 0 3 9 / 3 3 0 1 / 3 9 1 0</code>, always taking the cheapest next road gives
-    0 &rarr; 2 &rarr; 3 &rarr; 1 &rarr; 0 = 3 + 1 + 9 + 5 = 18, but 0 &rarr; 1 &rarr; 2 &rarr; 3 &rarr; 0 costs 5 + 3 + 1 + 3 = 12.</li>
-    <li><b>Brackets in Java.</b> <code>mask &amp; (1 &lt;&lt; j) != 0</code> does not compile, because <code>!=</code> is done before <code>&amp;</code>. Write
-    <code>(mask &amp; (1 &lt;&lt; j)) != 0</code>.</li>
-    <li><b>Forgetting the trip home.</b> The answer is not <code>min(dp[full])</code>; add <code>cost[i][0]</code> to each first. For <code>n = 1</code> the answer is 0.</li>
-    <li><b>Too large n.</b> The table has 2<sup>n</sup> &times; n cells: about 500,000 for n = 15, but 20 million for n = 20. The tiny limit on n is the clue that this method is wanted.</li>
+    <li>Going to the nearest city each time. Greedy can miss the cheapest trip.</li>
+    <li>Java brackets: write <code>(mask &amp; (1 &lt;&lt; j)) != 0</code>.</li>
+    <li>Forgetting the trip home <code>cost[i][0]</code>. For <code>n = 1</code> the answer is 0.</li>
+    <li>Using this for big n: n = 20 already needs 20 million cells.</li>
   </ul>
 </section>

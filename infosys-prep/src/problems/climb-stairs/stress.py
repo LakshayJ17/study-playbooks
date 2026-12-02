@@ -5,11 +5,9 @@ MOD = 1000000007
 
 
 def gen(rng):
-    r = rng.random()
-    if r < 0.5:
-        n = rng.randint(1, 20)
-    else:
-        n = rng.randint(21, 3000)       # large enough that the % really matters
+    # small n only: brute.py tries every list of moves, so it takes about 2^n steps
+    # (the % is checked by the big cases in tests.txt: n = 44, 45, 1000, 999999, 10^6)
+    n = rng.randint(1, 25)
     return f"{n}\n"
 
 
