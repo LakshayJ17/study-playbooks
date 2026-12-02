@@ -56,7 +56,7 @@
       <div class="rail-progress"><div class="nums"><span>Lessons done</span><span><b>${done}</b> / ${lessons.length}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="nav-group"><h4>Begin</h4>
-        <a href="#home">Home</a><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><a href="#ai-helper">AI helper (free)</a></div>
+        <a href="#home">Home</a><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><a href="#python">Python for the labs</a><a href="#ai-helper">AI helper (free)</a></div>
       ${PARTS.map(([k, name]) => inPart(k).length ? `<div class="nav-group"><h4>${esc(name)}</h4>${inPart(k).map(link).join('')}</div>` : '').join('')}
       <div class="nav-group"><h4>Practise</h4>
         <a href="#labs">Hands-on labs <span class="count">${labs.length}</span></a>
@@ -566,7 +566,7 @@
 
   /* ---------------- search ---------------- */
   const sBox = $('#searchBox'), sRes = $('#searchResults');
-  const PAGES = [['roadmap', '8-week roadmap'], ['setup', 'Set up your laptop'], ['labs', 'Hands-on labs'], ['glossary', 'Glossary'], ['revision', 'Quick revision'], ['interview', 'Interview questions'], ['sources', 'Further reading'], ['ai-helper', 'AI helper (free key)']];
+  const PAGES = [['roadmap', '8-week roadmap'], ['setup', 'Set up your laptop'], ['python', 'Python for the labs'], ['labs', 'Hands-on labs'], ['glossary', 'Glossary'], ['revision', 'Quick revision'], ['interview', 'Interview questions'], ['sources', 'Further reading'], ['ai-helper', 'AI helper (free key)']];
   let sSel = 0, sItems = [];
   function doSearch() {
     const q = sBox.value.trim().toLowerCase();
@@ -599,7 +599,7 @@
 
   /* ---------------- router ---------------- */
   const ROUTES = {
-    home: viewHome, roadmap: viewRoadmap, setup: viewStatic('setup'), labs: viewLabs, glossary: () => viewGlossary(),
+    home: viewHome, roadmap: viewRoadmap, setup: viewStatic('setup'), python: viewStatic('python'), labs: viewLabs, glossary: () => viewGlossary(),
     revision: () => viewRevision(), interview: () => viewInterview(), sources: viewStatic('sources'),
     'ai-helper': () => { const f = el(AICOACH.settingsHtml()); f._after = () => AICOACH.wireSettings(main); return f; }
   };
@@ -673,11 +673,12 @@
       </div>
       <h2>Contents</h2>
       <div class="toc">
-        <div><h4>Begin</h4><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><h4 style="margin-top:10px">At the end</h4><a href="#labs">All labs</a><a href="#revision">Quick revision</a><a href="#interview">Interview questions</a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>
+        <div><h4>Begin</h4><a href="#roadmap">8-week roadmap</a><a href="#setup">Set up your laptop</a><a href="#python">Python for the labs</a><h4 style="margin-top:10px">At the end</h4><a href="#labs">All labs</a><a href="#revision">Quick revision</a><a href="#interview">Interview questions</a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>
         ${[PARTS.slice(0, 3), PARTS.slice(3)].map(group => `<div>${group.map(([k, name]) => `<h4>${esc(name)}</h4>${inPart(k).map(l => `<a href="#lesson-${l.id}">${lessons.indexOf(l) + 1}. ${esc(l.title)}</a>`).join('')}`).join('<div style="height:8px"></div>')}</div>`).join('')}
       </div></div>`);
     html += chapter('roadmap', tplHtml(viewRoadmap()));
     html += chapter('setup', tplHtml(fromTpl('tpl-setup')));
+    html += chapter('python', tplHtml(fromTpl('tpl-python')));
     lessons.forEach((l, i) => {
       const myLabs = (l.labs || []).map(x => LAB[x]).filter(Boolean);
       const quiz = (l.quiz || []).map((q, n) => ({ name: `${n + 1}. ${q.q}`, ans: `<p>${q.a}</p>` }));

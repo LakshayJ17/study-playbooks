@@ -119,6 +119,76 @@ B: 200 × $4/1M +  40 × $20/1M = $0.0008 + $0.0008 = $0.0016</div>
 </section>
 
 <section class="part">
+  <h3>Types of prompting</h3>
+  <p>Interviewers often ask you to name the kinds of prompting. Here are six, each with a tiny real prompt. We use one task: sorting a train-ticket complaint.</p>
+
+  <p><b>1. Zero-shot.</b> You give only the instruction, no examples. The model relies on what it already learned.</p>
+  <div class="formula">Topic of this complaint, one word (refund, delay, booking, other):
+"Tatkal ticket failed but ₹1,200 was cut from my UPI."</div>
+  <ul>
+    <li><b>When:</b> simple, common tasks. Always try this first.</li>
+    <li><b>Cost:</b> the cheapest. Only the instruction and the input.</li>
+  </ul>
+
+  <p><b>2. Few-shot.</b> You put 2 or 3 solved examples in the prompt. The model copies their pattern.</p>
+  <div class="formula">&lt;example&gt;Train late by 4 hours → delay&lt;/example&gt;
+&lt;example&gt;Seat shows WL after payment → booking&lt;/example&gt;
+Now: "Tatkal ticket failed but ₹1,200 was cut from my UPI." →</div>
+  <ul>
+    <li><b>When:</b> the format or labels are your own, or zero-shot gets them wrong.</li>
+    <li><b>Cost:</b> every example is sent on every call. 3 examples of 120 tokens add 360 input tokens each time.</li>
+  </ul>
+
+  <p><b>3. Role or system prompt.</b> You tell the model who it is and who it helps, in <code>system</code>.</p>
+  <div class="formula">system: You answer railway refund questions for passengers.
+Replies are read on phones, so keep them under 3 lines.</div>
+  <ul>
+    <li><b>When:</b> almost always. It sets tone, rules and audience for the whole chat.</li>
+    <li><b>Cost:</b> a few dozen tokens per call. Nearly free.</li>
+  </ul>
+
+  <p><b>4. Chain-of-thought and the model's own thinking.</b> <b>Chain-of-thought</b> means asking the model to show its working before the answer.</p>
+  <div class="formula">Our example rule: 25% is cut if cancelled within 12 hours.
+Ticket ₹1,200, cancelled 5 hours before. Work it out step by step,
+then give the refund on the last line.</div>
+  <p>Current Claude models have <b>extended thinking</b>: they reason privately before answering. You set its depth with <code>effort</code>, as the section above showed.</p>
+  <ul>
+    <li><b>When:</b> maths, rules with conditions, multi-step logic. Use written steps on small local models.</li>
+    <li><b>Cost:</b> the working is output, which costs 5 times input. Thinking tokens are billed as output too.</li>
+  </ul>
+
+  <p><b>5. Structured prompts and templates.</b> You split the prompt into parts with XML-style tags. A <b>template</b> is a fixed prompt with blanks your code fills.</p>
+  <div class="formula">&lt;rules&gt;{refund_rules}&lt;/rules&gt;
+&lt;complaint&gt;{complaint_text}&lt;/complaint&gt;
+&lt;format&gt;Topic: ... / Refund: ₹...&lt;/format&gt;</div>
+  <ul>
+    <li><b>When:</b> long prompts, and any prompt your code reuses with new data.</li>
+    <li><b>Cost:</b> a few tokens for the tags. It saves money by giving replies code can read.</li>
+  </ul>
+
+  <p><b>6. Prompt chaining.</b> You split a big job into several calls. Each call's output feeds the next prompt.</p>
+  <div class="formula">Call 1: pull out the PNR, date and amount  →
+Call 2: check them against the refund rules →
+Call 3: write the reply to the passenger</div>
+  <ul>
+    <li><b>When:</b> one prompt tries to do too much, or you need to see which step failed.</li>
+    <li><b>Cost:</b> 3 calls instead of 1, so more tokens and more waiting. See <a href="#lesson-agent-patterns">Agent design patterns</a>.</li>
+  </ul>
+
+  <table class="mini">
+    <tr><th>Type</th><th>Best for</th><th>Extra cost</th></tr>
+    <tr><td>Zero-shot</td><td>Simple, common tasks</td><td>None</td></tr>
+    <tr><td>Few-shot</td><td>Your own format or labels</td><td>Examples on every call</td></tr>
+    <tr><td>Role / system</td><td>Tone, rules, audience</td><td>Tiny</td></tr>
+    <tr><td>Chain-of-thought / thinking</td><td>Maths, multi-step logic</td><td>More output tokens</td></tr>
+    <tr><td>Structured / template</td><td>Long or reused prompts</td><td>A few tag tokens</td></tr>
+    <tr><td>Prompt chaining</td><td>Big jobs with clear steps</td><td>Several calls, more time</td></tr>
+  </table>
+  <p>Real prompts mix them. A typical one has a system role, tagged parts, two examples and a fixed format.</p>
+  <div class="desi"><b>Hinglish mein</b> Pehle zero-shot try karo, sabse sasta hai. Format galat aaye toh 2-3 examples daalo. Maths ya rules wala kaam ho toh thinking badhao. Kaam bada ho toh use chhote steps mein tod do.</div>
+</section>
+
+<section class="part">
   <h3>More examples</h3>
   <p><b>Example 1: the price of few-shot examples.</b> You add three examples of 120 tokens each to a prompt used 50,000 times. What does it add?</p>
   <div class="formula">extra per call: 3 × 120 = 360 tokens
@@ -180,6 +250,8 @@ Opus 5.5:       18,000,000 × $4    ÷ 1,000,000 = $72</div>
   <ul>
     <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a> (Claude docs) - the official guide and the order to try the techniques in</li>
     <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> (Claude docs) - XML tags, examples, and putting long documents before the question</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#chain-complex-prompts">Chain complex prompts</a> (Claude docs) - when and how to split a job into a chain of prompts</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking</a> (Claude docs) - how the model's own thinking works and how thinking tokens are billed</li>
     <li><a href="https://github.com/anthropics/prompt-eng-interactive-tutorial">Prompt engineering interactive tutorial</a> (Anthropic, GitHub) - free hands-on chapters with exercises</li>
     <li><a href="https://www.deeplearning.ai/short-courses/chatgpt-prompt-engineering-for-developers/">ChatGPT Prompt Engineering for Developers</a> (DeepLearning.AI) - a short free course on clear instructions and iterating on prompts</li>
     <li><a href="https://arxiv.org/abs/2201.11903">Chain-of-Thought Prompting</a> (arXiv paper) - Figure 1 compares a plain prompt with one that shows its working</li>

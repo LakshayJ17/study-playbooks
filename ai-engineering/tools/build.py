@@ -18,7 +18,7 @@ DELIVER = os.path.join(os.path.dirname(ROOT), 'AI Engineering Playbook')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>'
 PARTS = ['start', 'maths', 'llms', 'build', 'agents', 'ship']
-PAGES = {'home', 'roadmap', 'setup', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper'}
+PAGES = {'home', 'roadmap', 'setup', 'python', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper'}
 LESSON_KEYS = ('id', 'title', 'part', 'order', 'minutes', 'short', 'labs', 'revise', 'quiz')
 warnings = []
 

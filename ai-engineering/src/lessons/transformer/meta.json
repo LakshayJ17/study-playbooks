@@ -1,0 +1,25 @@
+{
+  "id": "transformer",
+  "title": "The Transformer, Part by Part",
+  "part": "llms",
+  "order": 105,
+  "minutes": 35,
+  "short": "Follow one token through a transformer: embedding and position, multi-head attention, feed-forward, residuals and layer norm, stacked blocks, and the three shapes (decoder-only, encoder-only, encoder-decoder).",
+  "labs": [],
+  "revise": {
+    "idea": "Embed each token and add its position. Each block: multi-head attention, add the input back, normalise; feed-forward on each token alone, add, normalise. Stack many blocks; the last vector is scored against the vocabulary and softmax gives next-token probabilities.",
+    "remember": "Residual: [2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]; layer norm: mean 2, spread 1.414 → [1.414, -1.414, 0, 0]. Decoder-only = chat (GPT, Llama), encoder-only = BERT, encoder-decoder = original Transformer, T5."
+  },
+  "quiz": [
+    {"q": "Normalise [4, 0, 2, 2] with layer norm (skip the learned scale and shift).", "a": "Mean = 8 ÷ 4 = 2. Minus mean: [2, -2, 0, 0]. Variance = 8 ÷ 4 = 2, spread √2 = 1.414. Result <b>[1.414, -1.414, 0, 0]</b>."},
+    {"q": "A token's vector is [3, 1] and the attention part returns [0.5, -0.5]. What leaves the residual step?", "a": "Input plus change: [3 + 0.5, 1 - 0.5] = <b>[3.5, 0.5]</b>. The residual adds the change; it never replaces the input."},
+    {"q": "Why does a transformer need positional information?", "a": "Attention only compares vectors, so it ignores order: \"dog bites man\" and \"man bites dog\" would give the same mix. Adding position (fixed waves in the paper, RoPE in many current models) lets order matter."},
+    {"q": "A model has vectors of 512 numbers and 8 heads. How many numbers does each head work on?", "a": "512 ÷ 8 = <b>64</b>. The 8 head outputs are joined back to 512 and mixed by one more matrix."},
+    {"q": "Which part lets tokens share information, and which works on each token alone?", "a": "<b>Attention</b> mixes information between tokens. The <b>feed-forward layer</b> works on each token separately."},
+    {"q": "Explain a transformer block in simple words.", "a": "Multi-head attention lets each token gather information from the others. The input is added back (residual) and normalised. Then a small feed-forward network works on each token alone, again with add and normalise. Models stack many identical blocks."},
+    {"q": "What problems do residual connections and layer norm solve?", "a": "Residuals: in deep stacks the original information and the training signal fade; adding the input back keeps a direct path and each part learns only a small change. Layer norm: numbers drift larger or smaller block after block; rescaling to average 0, spread 1 keeps training stable."},
+    {"q": "Decoder-only, encoder-only, encoder-decoder: what is the difference, with an example of each?", "a": "Decoder-only sees earlier tokens and predicts the next one: chat models like GPT and Llama. Encoder-only sees both sides and is good for labels and embeddings: BERT. Encoder-decoder reads one text and writes another: the original Transformer, T5."},
+    {"q": "You need embeddings for 2 lakh FAQ questions, run on your own laptop. Which shape fits, and why?", "a": "An <b>encoder-only</b> model (a small BERT-style embedding model). The job is understanding text, not writing it, and a small encoder runs on a CPU with no API bill."},
+    {"q": "Walk one token from input to next-token probabilities.", "a": "Token id → embedding vector, plus position. Through every block: attention, add and normalise, feed-forward, add and normalise. The last token's final vector is dot-producted with each vocabulary token's output vector, and softmax turns those scores into probabilities."}
+  ]
+}

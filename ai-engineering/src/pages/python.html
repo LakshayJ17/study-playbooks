@@ -1,0 +1,399 @@
+<div class="page">
+  <div class="head">
+    <div class="eyebrow">Begin</div>
+    <h1>Python for the labs</h1>
+    <p class="lead">Only the Python the labs really use, one small example at a time. Each example shows its exact output, so you can check it by hand. Read it once before part 4, then come back when a lab line looks strange.</p>
+  </div>
+
+  <div class="callout tip"><b>In short</b>
+    <ul>
+      <li>A model chat is just a <b>list of dicts</b>: <code>[{"role": "user", "content": "..."}]</code>.</li>
+      <li>You send it, the reply comes back as an <b>object</b>; you read <code>.content</code>, <code>.stop_reason</code> and <code>.usage</code>.</li>
+      <li>Everything else is plain text work: f-strings, <code>split</code>, <code>join</code>, <code>json</code>.</li>
+    </ul>
+  </div>
+
+  <section class="part">
+    <h3>Basics</h3>
+    <p><b>Store values in named boxes and print them.</b> A name like <code>max_tokens</code> is a <i>variable</i>. Text in quotes is a <i>string</i> (str), a whole number is an <i>int</i>, a number with a point is a <i>float</i>.</p>
+    <pre data-snip="python">model_name = "qwen2.5:7b"
+max_tokens = 300
+temperature = 0.2
+print(model_name, max_tokens, temperature)
+print(type(max_tokens), type(temperature))</pre>
+    <pre data-snip="plaintext" data-name="Prints">qwen2.5:7b 300 0.2
+&lt;class 'int'&gt; &lt;class 'float'&gt;</pre>
+    <p>Used in: every lab, for example <a href="#lab-10_first_call">lab 10</a>.</p>
+
+    <p><b>Choose what to do with if, elif and else.</b> <code>==</code> asks "is it equal?". Python runs only the first branch whose test is true. The indent (4 spaces) shows which lines belong to the branch.</p>
+    <pre data-snip="python">stop_reason = "max_tokens"
+if stop_reason == "end_turn":
+    print("The model finished its answer")
+elif stop_reason == "max_tokens":
+    print("Cut off: raise max_tokens")
+else:
+    print("Something else:", stop_reason)</pre>
+    <pre data-snip="plaintext" data-name="Prints">Cut off: raise max_tokens</pre>
+    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-14_tool_use">lab 14</a>.</p>
+
+    <p><b>Repeat with while, and always keep a limit.</b> A <i>while loop</i> repeats as long as its test is true. Agent labs loop until the model stops asking for tools, but never more than a fixed number of rounds.</p>
+    <pre data-snip="python">MAX_ROUNDS = 3
+rounds = 0
+while rounds &lt; MAX_ROUNDS:
+    rounds += 1
+    print("round", rounds)
+print("stopped after", rounds, "rounds")</pre>
+    <pre data-snip="plaintext" data-name="Prints">round 1
+round 2
+round 3
+stopped after 3 rounds</pre>
+    <p>Used in: <a href="#lab-14_tool_use">lab 14</a>, <a href="#lab-18_agent">lab 18</a>, <a href="#lab-25_plain_agent_loop">lab 25</a>.</p>
+
+    <p><b>Bring in tools with import, and start the program in main.</b> <code>import</code> loads a ready-made module. <code>__name__</code> equals <code>"__main__"</code> only when you run this file directly, not when another file imports it.</p>
+    <pre data-snip="python">import json
+from pathlib import Path
+
+def main():
+    print("lab starts here")
+
+if __name__ == "__main__":
+    main()</pre>
+    <pre data-snip="plaintext" data-name="Prints">lab starts here</pre>
+    <p>Used in: <a href="#lab-25_plain_agent_loop">lab 25</a>, <a href="#lab-29_ai_api_server">lab 29</a>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Lists and dicts</h3>
+    <p><b>A chat is a list of dicts.</b> A <i>list</i> <code>[...]</code> keeps items in order. A <i>dict</i> <code>{...}</code> maps a <i>key</i> to a value. <code>append</code> adds to the end; <code>[-1]</code> means the last item.</p>
+    <pre data-snip="python">messages = [{"role": "user", "content": "What is RAG?"}]
+messages.append({"role": "assistant", "content": "Search first, then answer."})
+print(len(messages))
+print(messages[-1]["role"])
+print(messages[0]["content"])</pre>
+    <pre data-snip="plaintext" data-name="Prints">2
+assistant
+What is RAG?</pre>
+    <p>Used in: <a href="#lab-11_chat">lab 11</a>, <a href="#lab-18_agent">lab 18</a>, and every model lab.</p>
+
+    <p><b>Look up a key safely with get.</b> <code>prices["key"]</code> crashes if the key is missing. <code>get(key, default)</code> returns the default instead. <code>items()</code> gives each key and value together.</p>
+    <pre data-snip="python">prices = {"qwen2.5:7b": 0.0, "claude-haiku-5-5": 0.10}
+print(prices["qwen2.5:7b"])
+print(prices.get("some-other-model", "not listed"))
+prices["qwen2.5:3b"] = 0.0
+for model, price in prices.items():
+    print(model, price)</pre>
+    <pre data-snip="plaintext" data-name="Prints">0.0
+not listed
+qwen2.5:7b 0.0
+claude-haiku-5-5 0.1
+qwen2.5:3b 0.0</pre>
+    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-14_tool_use">lab 14</a>.</p>
+
+    <p><b>Build a new list in one line.</b> A <i>list comprehension</i> reads like English: "word.lower() for each word in words". An <code>if</code> at the end keeps only some items.</p>
+    <pre data-snip="python">words = ["Refund", "policy", "for", "July"]
+lower_words = [word.lower() for word in words]
+long_words = [word for word in words if len(word) &gt; 3]
+print(lower_words)
+print(long_words)</pre>
+    <pre data-snip="plaintext" data-name="Prints">['refund', 'policy', 'for', 'july']
+['Refund', 'policy', 'July']</pre>
+    <p>Used in: <a href="#lab-15_chunking">lab 15</a>, <a href="#lab-06_bpe_tokenizer">lab 6</a>, and most labs.</p>
+
+    <p><b>Build a dict the same way.</b> A <i>dict comprehension</i> uses <code>{key: value for ...}</code>. Here it counts each word.</p>
+    <pre data-snip="python">words = ["fee", "refund", "fee", "exam"]
+counts = {word: words.count(word) for word in words}
+print(counts)</pre>
+    <pre data-snip="plaintext" data-name="Prints">{'fee': 2, 'refund': 1, 'exam': 1}</pre>
+    <p>Used in: <a href="#lab-06_bpe_tokenizer">lab 6</a>, <a href="#lab-09_tiny_language_model">lab 9</a>.</p>
+
+    <p><b>Sort by a score with sorted and key.</b> <code>key</code> says what to sort by. A <i>lambda</i> is a tiny unnamed function: <code>lambda pair: pair[1]</code> means "give me item 1 of the pair". <code>reverse=True</code> puts the biggest first.</p>
+    <pre data-snip="python">scores = {"chunk A": 0.42, "chunk B": 0.91, "chunk C": 0.67}
+ranked = sorted(scores.items(), key=lambda pair: pair[1], reverse=True)
+print(ranked)
+print("best:", ranked[0][0])</pre>
+    <pre data-snip="plaintext" data-name="Prints">[('chunk B', 0.91), ('chunk C', 0.67), ('chunk A', 0.42)]
+best: chunk B</pre>
+    <p>Used in: <a href="#lab-01_vectors">lab 1</a>, <a href="#lab-04_knn_and_metrics">lab 4</a>, <a href="#lab-16_rag_bot">lab 16</a>.</p>
+
+    <p><b>Count with enumerate, pair up with zip.</b> <code>enumerate</code> hands you a number with each item. <code>zip</code> walks two lists side by side. Round brackets <code>("Asha", 82)</code> make a <i>tuple</i>: a list you cannot change.</p>
+    <pre data-snip="python">names = ["Asha", "Ravi"]
+marks = [82, 67]
+for position, name in enumerate(names, start=1):
+    print(position, name)
+for name, mark in zip(names, marks):
+    print(name, "scored", mark)</pre>
+    <pre data-snip="plaintext" data-name="Prints">1 Asha
+2 Ravi
+Asha scored 82
+Ravi scored 67</pre>
+    <p>Used in: <a href="#lab-04_knn_and_metrics">lab 4</a>, <a href="#lab-08_attention">lab 8</a>, <a href="#lab-12_prompt_compare">lab 12</a>.</p>
+
+    <p><b>Multiply matching numbers and add them up.</b> This is the <i>dot product</i> from <a href="#lab-01_vectors">lab 1</a>: 1×4 + 2×5 + 3×6 = 32. <code>sum</code> adds whatever the loop inside it produces.</p>
+    <pre data-snip="python">query_vector = [1, 2, 3]
+doc_vector = [4, 5, 6]
+dot = sum(query_value * doc_value for query_value, doc_value in zip(query_vector, doc_vector))
+print(dot)</pre>
+    <pre data-snip="plaintext" data-name="Prints">32</pre>
+    <p>Used in: <a href="#lab-01_vectors">lab 1</a>, <a href="#lab-08_attention">lab 8</a>, <a href="#lab-17_vector_index">lab 17</a>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Text and f-strings</h3>
+    <p><b>Put values inside text with an f-string.</b> An <i>f-string</i> starts with <code>f"</code>; anything in <code>{ }</code> is filled in. After a colon you can format: <code>.4f</code> is 4 decimals, <code>,</code> adds commas, <code>&lt;8</code> pads to 8 characters.</p>
+    <pre data-snip="python">model = "qwen2.5:7b"
+tokens = 1530
+cost = 0.0123456
+print(f"{model} used {tokens} tokens")
+print(f"cost: ${cost:.4f}")
+print(f"{tokens:,} tokens, {0.873:.0%} match")
+print(f"|{'name':&lt;8}|{42:&gt;5}|")</pre>
+    <pre data-snip="plaintext" data-name="Prints">qwen2.5:7b used 1530 tokens
+cost: $0.0123
+1,530 tokens, 87% match
+|name    |   42|</pre>
+    <p>Used in: almost every lab, for example <a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-19_eval_harness">lab 19</a>.</p>
+
+    <p><b>Clean and check text with string methods.</b> A <i>method</i> is a function attached to a value, called with a dot. <code>strip</code> removes outer spaces; <code>in</code> asks "is this text inside?".</p>
+    <pre data-snip="python">reply = "  Yes, the REFUND is 50%.  "
+clean = reply.strip()
+print(clean)
+print(clean.lower())
+print(clean.startswith("Yes"))
+print(clean.replace("50%", "half"))
+print("refund" in clean.lower())</pre>
+    <pre data-snip="plaintext" data-name="Prints">Yes, the REFUND is 50%.
+yes, the refund is 50%.
+True
+Yes, the REFUND is half.
+True</pre>
+    <p>Used in: <a href="#lab-22_guardrails">lab 22</a>, <a href="#lab-19_eval_harness">lab 19</a>, <a href="#lab-23_router_and_chain">lab 23</a>.</p>
+
+    <p><b>Cut text into pieces with split, glue it back with join.</b> <code>split()</code> with nothing inside cuts at every space. <code>" | ".join(pieces)</code> puts <code>" | "</code> between the pieces.</p>
+    <pre data-snip="python">text = "Fees are due in July. Refunds take 7 days."
+sentences = text.split(". ")
+print(sentences)
+words = text.split()
+print(len(words))
+print(" | ".join(sentences))</pre>
+    <pre data-snip="plaintext" data-name="Prints">['Fees are due in July', 'Refunds take 7 days.']
+9
+Fees are due in July | Refunds take 7 days.</pre>
+    <p>Used in: <a href="#lab-15_chunking">lab 15</a>, <a href="#lab-16_rag_bot">lab 16</a>.</p>
+
+    <p><b>Write a long prompt with triple quotes.</b> Text inside <code>"""..."""</code> can run over many lines. Add <code>f</code> in front to fill in values.</p>
+    <pre data-snip="python">question = "What is the refund in July?"
+prompt = f"""Answer using only the notes.
+Question: {question}"""
+print(prompt)</pre>
+    <pre data-snip="plaintext" data-name="Prints">Answer using only the notes.
+Question: What is the refund in July?</pre>
+    <p>Used in: <a href="#lab-12_prompt_compare">lab 12</a>, <a href="#lab-16_rag_bot">lab 16</a>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Functions</h3>
+    <p><b>Give a function default values, and pass by name.</b> <code>def</code> makes a <i>function</i>. <code>max_tokens=300</code> is a <i>default</i>: used when you skip it. <code>temperature=0.7</code> in the call is a <i>keyword argument</i>: passed by name, so order does not matter.</p>
+    <pre data-snip="python">def ask(question, max_tokens=300, temperature=0.0):
+    return f"{question} (max_tokens={max_tokens}, temperature={temperature})"
+
+print(ask("Hi"))
+print(ask("Hi", temperature=0.7))</pre>
+    <pre data-snip="plaintext" data-name="Prints">Hi (max_tokens=300, temperature=0.0)
+Hi (max_tokens=300, temperature=0.7)</pre>
+    <p>Used in: <a href="#lab-23_router_and_chain">lab 23</a>, <a href="#lab-25_plain_agent_loop">lab 25</a>, <a href="#lab-28_reliable_agent">lab 28</a>.</p>
+
+    <p><b>Accept any named settings with **params.</b> <code>**params</code> collects every extra keyword argument into a dict. The shared helper <code>labs/llm.py</code> uses this: <code>create(client, **params)</code> passes your settings straight to the model.</p>
+    <pre data-snip="python">def create(model, **params):
+    print("model:", model)
+    for name, value in params.items():
+        print(" ", name, "=", value)
+
+create("qwen2.5:7b", max_tokens=200, temperature=0.2)</pre>
+    <pre data-snip="plaintext" data-name="Prints">model: qwen2.5:7b
+  max_tokens = 200
+  temperature = 0.2</pre>
+    <p>Used in: the helper on the <a href="#labs">labs page</a>, which every model lab calls.</p>
+
+    <p><b>Return two values at once.</b> <code>return a_value, another_value</code> sends back a tuple. The caller can unpack it into two names in one line.</p>
+    <pre data-snip="python">def count_sizes(text):
+    words = text.split()
+    return len(words), len(text)
+
+word_count, char_count = count_sizes("hello there model")
+print(word_count, char_count)</pre>
+    <pre data-snip="plaintext" data-name="Prints">3 17</pre>
+    <p>Used in: <a href="#lab-14_tool_use">lab 14</a> (tokens in, tokens out), <a href="#lab-21_cost_and_caching">lab 21</a>.</p>
+
+    <p><b>Bundle data and functions in a class.</b> A <i>class</i> is a blueprint. <code>__init__</code> runs when you make one; <code>self</code> is "this object". Labs use classes for a tool server and a web handler.</p>
+    <pre data-snip="python">class TokenCounter:
+    def __init__(self, start=0):
+        self.total = start
+    def add(self, amount):
+        self.total += amount
+        return self.total
+
+counter = TokenCounter()
+counter.add(120)
+print(counter.add(30))</pre>
+    <pre data-snip="plaintext" data-name="Prints">150</pre>
+    <p>Used in: <a href="#lab-24_mcp_tools">lab 24</a>, <a href="#lab-29_ai_api_server">lab 29</a>, <a href="#lab-13_structured_output">lab 13</a>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Errors</h3>
+    <p><b>Catch a failure with try and except.</b> An <i>exception</i> is Python's way of saying "this failed". Code in <code>try</code> runs; if it fails, the matching <code>except</code> runs instead of crashing. Models often return almost-JSON.</p>
+    <pre data-snip="python">import json
+reply = "Sure! {name: Asha}"
+try:
+    data = json.loads(reply)
+    print("parsed", data)
+except json.JSONDecodeError as error:
+    print("Not valid JSON:", error.msg)</pre>
+    <pre data-snip="plaintext" data-name="Prints">Not valid JSON: Expecting value</pre>
+    <p>Used in: <a href="#lab-13_structured_output">lab 13</a>, <a href="#lab-22_guardrails">lab 22</a>, <a href="#lab-24_mcp_tools">lab 24</a>.</p>
+
+    <p><b>Retry a slow call a few times.</b> <code>raise</code> creates an exception on purpose. <code>break</code> leaves the loop early once it works. <code>range(1, 4)</code> gives 1, 2, 3.</p>
+    <pre data-snip="python">for attempt in range(1, 4):
+    try:
+        if attempt &lt; 3:
+            raise TimeoutError("service too slow")
+        print("worked on attempt", attempt)
+        break
+    except TimeoutError as error:
+        print("attempt", attempt, "failed:", error)</pre>
+    <pre data-snip="plaintext" data-name="Prints">attempt 1 failed: service too slow
+attempt 2 failed: service too slow
+worked on attempt 3</pre>
+    <p>Used in: <a href="#lab-28_reliable_agent">lab 28</a>.</p>
+  </section>
+
+  <section class="part">
+    <h3>Files, JSON and settings</h3>
+    <p><b>Turn a dict into JSON text and back.</b> <i>JSON</i> is a text format every language reads. <code>json.dumps</code> makes text from a dict; <code>json.loads</code> makes a dict from text. Tool inputs and API bodies travel as JSON.</p>
+    <pre data-snip="python">import json
+tool_input = {"city": "Pune", "days": 2}
+text = json.dumps(tool_input)
+print(text)
+print(type(text).__name__)
+back = json.loads(text)
+print(back["city"], back["days"] + 1)
+print(json.dumps(tool_input, indent=2))</pre>
+    <pre data-snip="plaintext" data-name="Prints">{"city": "Pune", "days": 2}
+str
+Pune 3
+{
+  "city": "Pune",
+  "days": 2
+}</pre>
+    <p>Used in: <a href="#lab-13_structured_output">lab 13</a>, <a href="#lab-18_agent">lab 18</a>, <a href="#lab-24_mcp_tools">lab 24</a>, <a href="#lab-29_ai_api_server">lab 29</a>.</p>
+
+    <p><b>Read files with pathlib.</b> A <code>Path</code> is a file location; <code>/</code> joins folder and file names. <code>glob("*.md")</code> finds matching files. The labs find their data with <code>Path(__file__).parent / "data"</code>: "the data folder next to this file".</p>
+    <pre data-snip="python">import tempfile
+from pathlib import Path
+folder = Path(tempfile.mkdtemp())
+(folder / "fees.md").write_text("Fees are due in July.", encoding="utf-8")
+(folder / "exams.md").write_text("Exams start in May.", encoding="utf-8")
+for path in sorted(folder.glob("*.md")):
+    print(path.name, "-&gt;", path.read_text(encoding="utf-8"))</pre>
+    <pre data-snip="plaintext" data-name="Prints">exams.md -&gt; Exams start in May.
+fees.md -&gt; Fees are due in July.</pre>
+    <p>Used in: <a href="#lab-15_chunking">lab 15</a>, <a href="#lab-16_rag_bot">lab 16</a>.</p>
+
+    <p><b>Read a setting from the environment.</b> An <i>environment variable</i> is a setting you type in the terminal before running, like <code>export LOCAL_LLM_MODEL=qwen2.5:3b</code>. <code>os.environ.get</code> reads it, with a default if it is not set.</p>
+    <pre data-snip="python">import os
+os.environ["LOCAL_LLM_MODEL"] = "qwen2.5:3b"   # same as the export line above
+print(os.environ.get("LOCAL_LLM_MODEL", "qwen2.5:7b"))
+print(os.environ.get("NOT_SET_ANYWHERE", "default value"))</pre>
+    <pre data-snip="plaintext" data-name="Prints">qwen2.5:3b
+default value</pre>
+    <p>Used in: the helper <code>labs/llm.py</code> (model name, API key), <a href="#lab-00_check_setup">lab 0</a>.</p>
+
+    <p><b>Read words typed after the file name.</b> <code>sys.argv</code> is the list of words from the command line; item 0 is the file name. Here we fill it by hand to copy <code>python3 16_rag_bot.py --claude refund in July</code>.</p>
+    <pre data-snip="python">import sys
+sys.argv = ["16_rag_bot.py", "--claude", "refund", "in", "July"]
+use_claude = "--claude" in sys.argv
+question = " ".join(word for word in sys.argv[1:] if word != "--claude")
+print(use_claude)
+print(question)</pre>
+    <pre data-snip="plaintext" data-name="Prints">True
+refund in July</pre>
+    <p>Used in: <a href="#lab-16_rag_bot">lab 16</a>, <a href="#lab-19_eval_harness">lab 19</a>, and <code>--claude</code> in every model lab.</p>
+
+    <p><b>Same random numbers every run, and a stopwatch.</b> <code>random.seed(42)</code> fixes the starting point, so "random" numbers repeat exactly. <code>time.perf_counter()</code> is a precise stopwatch; subtract two readings to get seconds. <code>_</code> means "a loop counter I do not need".</p>
+    <pre data-snip="python">import random, time
+random.seed(42)
+first_try = [random.randint(1, 100) for _ in range(3)]
+random.seed(42)
+second_try = [random.randint(1, 100) for _ in range(3)]
+print(first_try, first_try == second_try)
+start = time.perf_counter()
+seconds = time.perf_counter() - start
+print(seconds &lt; 1.0)</pre>
+    <pre data-snip="plaintext" data-name="Prints">[82, 15, 4] True
+True</pre>
+    <p>Used in: <a href="#lab-05_tiny_network">lab 5</a>, <a href="#lab-09_tiny_language_model">lab 9</a>, <a href="#lab-17_vector_index">lab 17</a> (seed); <a href="#lab-21_cost_and_caching">lab 21</a>, <a href="#lab-28_reliable_agent">lab 28</a> (stopwatch).</p>
+  </section>
+
+  <section class="part">
+    <h3>Talking to the web</h3>
+    <p><b>Ask a local server a question with urllib.</b> <code>urllib.request</code> comes with Python, no install. <code>urlopen</code> sends a request and gives back the answer; the <code>with</code> block closes the connection for you. This needs Ollama running, so the output is from one real run.</p>
+    <pre data-snip="python" data-norun>import json, urllib.request
+with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2) as reply:
+    data = json.loads(reply.read())
+names = [model["name"] for model in data["models"]]
+print(names)</pre>
+    <pre data-snip="plaintext" data-name="Prints (with Ollama running)">['qwen2.5:7b']</pre>
+    <p>Used in: <a href="#lab-00_check_setup">lab 0</a>. <a href="#lab-29_ai_api_server">Lab 29</a> also sends a POST: it adds <code>data=json.dumps(body).encode()</code> to a <code>urllib.request.Request</code>, and runs its server on a background <i>thread</i> (a second worker inside the same program).</p>
+  </section>
+
+  <section class="part">
+    <h3>Reading a model reply</h3>
+    <p>The real reply comes from the <code>anthropic</code> package. Here we build a stand-in with <code>SimpleNamespace</code>, a quick object whose fields you name yourself, so the examples run without a model. The field names are the real ones.</p>
+
+    <p><b>Read stop_reason and usage with dots.</b> The reply is an <i>object</i>: you read its fields with a dot, not with <code>["..."]</code>. <code>usage</code> holds the token counts that decide the cost.</p>
+    <pre data-snip="python">from types import SimpleNamespace as Reply
+response = Reply(
+    stop_reason="end_turn",
+    usage=Reply(input_tokens=12, output_tokens=9),
+)
+print(response.stop_reason)
+print(response.usage.input_tokens + response.usage.output_tokens, "tokens in total")</pre>
+    <pre data-snip="plaintext" data-name="Prints">end_turn
+21 tokens in total</pre>
+    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, <a href="#lab-21_cost_and_caching">lab 21</a>, and every model lab that prints tokens.</p>
+
+    <p><b>Join the text blocks; do not trust content[0].text.</b> <code>content</code> is a list of <i>blocks</i>. On many models block 0 is a "thinking" block with no <code>.text</code>. So keep only blocks whose type is <code>"text"</code>, and join them.</p>
+    <pre data-snip="python">from types import SimpleNamespace as Block
+content = [Block(type="thinking", thinking="Plan a short greeting."),
+           Block(type="text", text="Namaste! "),
+           Block(type="text", text="How can I help?")]
+print(content[0].type)
+answer = "".join(block.text for block in content if block.type == "text")
+print(answer)</pre>
+    <pre data-snip="plaintext" data-name="Prints">thinking
+Namaste! How can I help?</pre>
+    <p>Used in: <a href="#lab-10_first_call">lab 10</a>, and <code>text_of</code> in the shared helper.</p>
+
+    <p><b>Answer a tool_use block with a tool_result.</b> When the model wants a tool, a block has <code>type="tool_use"</code>, a <code>name</code>, an <code>id</code> and an <code>input</code> dict. You run the tool and send back a dict with the same id.</p>
+    <pre data-snip="python">from types import SimpleNamespace as Block
+block = Block(type="tool_use", id="toolu_01", name="get_weather", input={"city": "Pune"})
+if block.type == "tool_use":
+    result_text = f"28 C and sunny in {block.input['city']}"
+    tool_result = {"type": "tool_result", "tool_use_id": block.id, "content": result_text}
+    print(block.name)
+    print(tool_result)</pre>
+    <pre data-snip="plaintext" data-name="Prints">get_weather
+{'type': 'tool_result', 'tool_use_id': 'toolu_01', 'content': '28 C and sunny in Pune'}</pre>
+    <p>Used in: <a href="#lab-14_tool_use">lab 14</a>, <a href="#lab-18_agent">lab 18</a>, <a href="#lab-25_plain_agent_loop">lab 25</a>.</p>
+
+    <p><b>Turn token counts into money.</b> Prices are in dollars per million tokens. <code>1_000_000</code> is one million; the underscores are only for easy reading. The free local model costs nothing; this is for <code>--claude</code>.</p>
+    <pre data-snip="python">input_tokens, output_tokens = 1200, 300
+price_in, price_out = 0.10, 0.50   # dollars per million tokens
+cost = input_tokens / 1_000_000 * price_in + output_tokens / 1_000_000 * price_out
+print(f"${cost:.6f}")</pre>
+    <pre data-snip="plaintext" data-name="Prints">$0.000270</pre>
+    <p>Used in: <a href="#lab-21_cost_and_caching">lab 21</a>, and the cost line every model lab prints.</p>
+
+    <div class="callout note"><b>Memory hook</b> "Send a list of dicts, get back an object: read it with dots, join the text blocks."</div>
+  </section>
+</div>

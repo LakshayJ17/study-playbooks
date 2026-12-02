@@ -72,7 +72,11 @@ print("Step 5: the bill for this call")
 print("  input tokens: ", used_in)
 print("  output tokens:", used_out)
 if not USE_CLAUDE:
-    print(f"  cost on your laptop: $0. {LOCAL_MODEL} runs free on your own computer.")
+    import llm as _llm
+    if _llm.PROVIDER == "ollama":
+        print(f"  cost: $0 on your laptop. {LOCAL_MODEL} runs free on your own computer.")
+    else:
+        print(f"  cost: $0 on the free tier of {_llm.PROVIDER} (it has daily limits).")
 label = "cost of this call" if USE_CLAUDE else f"the same tokens on {CLAUDE_MODEL}"
 print(f"  {label}: {used_in} x ${price_in:g}/1M + {used_out} x ${price_out:g}/1M = {dollars(claude_cost(used_in, used_out))}")
 

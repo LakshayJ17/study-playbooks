@@ -64,6 +64,29 @@ python3 10_first_call.py</pre>
   </section>
 
   <section class="part">
+    <h3>No strong laptop? Use a free API key</h3>
+    <p>If Ollama is too slow or makes your laptop hot, let a company's computer run the model instead. Some companies give a <b>free tier</b>: a free account with a daily limit on how many requests you can send. You do not need Ollama for this, and the labs do not change.</p>
+    <p>Two words first. An <b>API key</b> is a long secret password that tells the company the request comes from you. A <b>provider</b> is the company that runs the model. These providers speak the "OpenAI chat completions" format, a different request format from Claude's; <code>labs/llm.py</code> translates it for you.</p>
+    <table class="mini">
+      <tr><th>Provider</th><th>Where to get the free key</th><th>What to set</th><th>Limits, in one line</th></tr>
+      <tr><td>Groq</td><td><a href="https://console.groq.com/keys">console.groq.com/keys</a></td><td><code>LLM_PROVIDER=groq</code><br><code>GROQ_API_KEY</code></td><td>Very fast. Limits per minute and per day, per model.</td></tr>
+      <tr><td>Google Gemini</td><td><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a></td><td><code>LLM_PROVIDER=gemini</code><br><code>GEMINI_API_KEY</code></td><td>Sign in with a Google account. Limits per minute and per day.</td></tr>
+      <tr><td>OpenRouter</td><td><a href="https://openrouter.ai/keys">openrouter.ai/keys</a></td><td><code>LLM_PROVIDER=openrouter</code><br><code>OPENROUTER_API_KEY</code></td><td>Only models whose name ends in <code>:free</code> cost nothing. About 50 requests a day.</td></tr>
+    </table>
+    <ol class="steps">
+      <li>Make a free account with one provider and create a key on the page in the table.</li>
+      <li>In the terminal where you run the labs, set the provider and the key (here for Groq):<pre data-snip="bash">export LLM_PROVIDER=groq
+export GROQ_API_KEY="paste-your-key-here"
+# Windows Command Prompt: set LLM_PROVIDER=groq  and  set GROQ_API_KEY=paste-your-key-here
+python3 10_first_call.py</pre></li>
+      <li>The lab now prints <code>on the free tier of Groq</code> and <code>cost $0</code>. To go back to Ollama, close the terminal or run <code>unset LLM_PROVIDER</code>.</li>
+    </ol>
+    <p>Each provider has a default model in <code>labs/llm.py</code> that can use tools. To try another one, set <code>LLM_MODEL</code> to its exact name from the provider's models page.</p>
+    <div class="callout note"><b>Check the limits yourself</b> Free limits and free models change often. Look at the provider's own limits page before a long session. If a lab says the free limit is used up, wait a minute (or until tomorrow), or switch to another provider.</div>
+    <p>Not in the table: <b>GitHub Models</b> was closed on 30 July 2026, and <b>Amazon Bedrock</b> is a paid service (new AWS accounts get some credits, but they run out and expire). The free key is also a secret: treat it like the bank PIN below.</p>
+  </section>
+
+  <section class="part">
     <h3>Optional, later: Claude through the paid API</h3>
     <p>You never need this for the playbook. Companies use paid APIs such as Claude's because the large models behind them are far more capable than a small laptop model, so it is worth knowing how. If one day you want to try:</p>
     <ol class="steps">
@@ -83,6 +106,7 @@ python3 10_first_call.py</pre>
       <tr><td>The lab says it could not reach Ollama</td><td>Ollama is not running. Open the Ollama app (or run <code>ollama serve</code> in another terminal) and try again.</td></tr>
       <tr><td>The lab says the model is not on this laptop yet</td><td>Run <code>ollama pull qwen2.5:7b</code> (or the model named in <code>labs/llm.py</code>).</td></tr>
       <tr><td>Answers are very slow</td><td>Close heavy apps such as games or many browser tabs, or switch to a smaller model as in step 5. The first call after a while is always slower, because the model has to load.</td></tr>
+      <tr><td>With a free API key: the key is missing, not accepted, or the free limit is used up</td><td>Set the key again in <i>this</i> terminal and check the name, for example <code>GROQ_API_KEY</code>. For the limit, wait or switch <code>LLM_PROVIDER</code> to another provider.</td></tr>
       <tr><td>With <code>--claude</code>: the key is missing or not accepted</td><td>Set the key in <i>this</i> terminal, as in the optional section. Without <code>--claude</code> no key is needed.</td></tr>
     </table>
   </section>
