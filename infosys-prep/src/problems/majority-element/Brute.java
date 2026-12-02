@@ -4,20 +4,21 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                   // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) numbers[i] = sc.nextInt();
 
-        for (int x : a) {                    // each number is a possible answer
+        int answer = -1;
+        for (int number : numbers) {             // each number is a possible answer
             int total = 0;
-            for (int y : a) {                // count its copies by scanning the whole list
-                if (y == x) total++;
+            for (int other : numbers) {          // count its copies by scanning the whole list
+                if (other == number) total++;
             }
-            if (total > n / 2) {             // more than half: with n = 7, n / 2 = 3, so 4 or more
-                System.out.println(x);
-                return;
+            if (total > n / 2) {                 // more than half: with n = 7, n / 2 = 3, so 4 or more
+                answer = number;
+                break;
             }
         }
-        System.out.println(-1);
+        System.out.println(answer);
     }
 }

@@ -2,23 +2,43 @@
   "id": "tsp-bitmask",
   "title": "Shortest Round Trip (TSP)",
   "difficulty": "Hard",
-  "topics": ["dp", "bits"],
+  "topics": [
+    "dp",
+    "bits"
+  ],
   "source": "classic",
   "sourceNote": "The travelling salesman problem with bitmask DP (Held-Karp) is a standard hard DP for small n, often practised for HackWithInfy-level rounds. We found no Infosys report of this exact question, so the statement, limits and input format are our own.",
-  "summary": "Visit all n ≤ 15 cities once, starting and ending at city 0, as cheaply as possible. dp over (set of visited cities as a bitmask, current city).",
+  "summary": "Visit all n ≤ 15 cities once, starting and ending at city 0, as cheaply as possible. A table cheapest[mask][city] over (set of visited cities as a bitmask, current city).",
   "order": 770,
   "practice": [
-    {"name": "LeetCode 847 · Shortest Path Visiting All Nodes", "url": "https://leetcode.com/problems/shortest-path-visiting-all-nodes/"},
-    {"name": "LeetCode 943 · Find the Shortest Superstring", "url": "https://leetcode.com/problems/find-the-shortest-superstring/"},
-    {"name": "LeetCode 1879 · Minimum XOR Sum of Two Arrays", "url": "https://leetcode.com/problems/minimum-xor-sum-of-two-arrays/"}
+    {
+      "name": "LeetCode 847 · Shortest Path Visiting All Nodes",
+      "url": "https://leetcode.com/problems/shortest-path-visiting-all-nodes/"
+    },
+    {
+      "name": "LeetCode 943 · Find the Shortest Superstring",
+      "url": "https://leetcode.com/problems/find-the-shortest-superstring/"
+    },
+    {
+      "name": "LeetCode 1879 · Minimum XOR Sum of Two Arrays",
+      "url": "https://leetcode.com/problems/minimum-xor-sum-of-two-arrays/"
+    }
   ],
   "complexity": {
     "n": "n = the number of cities",
-    "brute": {"idea": "Try every order of the other n − 1 cities", "time": "O(n!)", "space": "O(n)"},
-    "best": {"idea": "dp[mask][i] over every set of visited cities and every current city", "time": "O(2ⁿ × n²)", "space": "O(2ⁿ × n)"},
+    "brute": {
+      "idea": "Try every order of the other n − 1 cities",
+      "time": "O(n!)",
+      "space": "O(n)"
+    },
+    "best": {
+      "idea": "cheapest[mask][i] over every set of visited cities and every current city",
+      "time": "O(2ⁿ × n²)",
+      "space": "O(2ⁿ × n)"
+    },
     "timeWhy": "There are 2ⁿ masks and n current cities, and from each state we try up to n next cities.",
-    "spaceWhy": "The table dp has 2ⁿ rows (one per mask) and n columns (one per city).",
+    "spaceWhy": "The table cheapest has 2ⁿ rows (one per mask) and n columns (one per city).",
     "feel": "For n = 15: 2¹⁵ × 15 × 15 ≈ 7.4 million steps, and half the masks are skipped because they miss city 0. Well under a second in Java, about a second in Python. Trying all 14! ≈ 8.7 × 10¹⁰ orders is far too slow."
   },
-  "revise": "dp[1][0] = 0. For each mask with bit 0, each i with dp[mask][i] < INF, each unvisited j: relax dp[mask | 1<<j][j] with dp[mask][i] + cost[i][j]. Answer: min dp[full][i] + cost[i][0]."
+  "revise": "cheapest[1][0] = 0. For each mask with bit 0, each i with cheapest[mask][i] < INF, each unvisited j: improve cheapest[mask | 1<<j][j]. Answer: min cheapest[full][i] + cost[i][0]."
 }

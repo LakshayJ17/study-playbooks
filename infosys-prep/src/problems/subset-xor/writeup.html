@@ -1,82 +1,86 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers <code>a</code> (<code>n</code> is even). Pick at least 1 and at most <code>budget = n // 2</code> of them. Print the largest XOR of the picked numbers.</p>
+  <p>You get <code>n</code> numbers (<code>n</code> is even). Pick at least 1 and at most <code>budget = n // 2</code> of them. Print the largest XOR of the picked numbers.</p>
   <ul>
-    <li><b>Input:</b> <code>n</code>, then the <code>n</code> numbers.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
     <li><b>Output:</b> the largest XOR you can make.</li>
-    <li><b>Limits:</b> n &le; 120, 1 &le; a[i] &le; 10<sup>6</sup>.</li>
+    <li><b>Limits:</b> n &le; 120, each number from 1 to 10<sup>6</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
 1 2 4 7</pre></div>
     <div><b>Output</b><pre>7</pre></div>
   </div>
-  <p class="why"><b>Why 7?</b> Picking just 7 gives 7. All numbers fit in 3 bits, so nothing can beat 111 = 7.</p>
+  <p class="why"><b>Why 7?</b> The budget is 4 // 2 = 2 numbers. Picking just 7 gives 7. Every number fits in 3 bits, so no XOR can beat 111 in binary, which is 7.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p><b>XOR</b> (written <code>^</code>) compares two numbers bit by bit: the result has a 1 where the bits differ. For example, 5 ^ 3 is 101 ^ 011 = 110, which is 6.</p>
   <table class="mini">
     <tr><th>Statement says</th><th>It really means</th></tr>
-    <tr><td>choose some elements</td><td>a subset: each number used once or not at all</td></tr>
-    <tr><td>at most N/2 elements</td><td>for each XOR value, we need the <b>fewest</b> numbers that make it</td></tr>
-    <tr><td>A[i] &le; 10<sup>6</sup></td><td>every XOR is below 2<sup>20</sup> = 1,048,576, so an array can list them all</td></tr>
+    <tr><td>choose some numbers</td><td>a subset: each number used once or not at all</td></tr>
+    <tr><td>at most n/2 of them</td><td>for each XOR value, we want the <b>fewest</b> numbers that make it</td></tr>
+    <tr><td>each number &le; 10<sup>6</sup></td><td>every XOR is below 2<sup>20</sup> = 1,048,576, so an array can list them all</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"choose a subset"</span><span class="tech">0/1 knapsack style <a href="#concept-dp">DP</a></span></li>
-    <li><span class="clue">"at most N/2"</span><span class="tech">store the fewest numbers for each result</span></li>
-    <li><span class="clue">values &le; 10<sup>6</sup></span><span class="tech">index the DP by the XOR value</span></li>
+    <li><span class="clue">"choose a subset"</span><span class="tech">take-or-skip (0/1 knapsack) <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"at most n/2"</span><span class="tech">store the fewest numbers for each result</span></li>
+    <li><span class="clue">numbers &le; 10<sup>6</sup></span><span class="tech">one table slot per XOR value</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Walk the numbers. For each one, either skip it or take it (only while fewer than <code>budget</code> are taken).</li>
-    <li>Carry the XOR <code>x</code> of the taken numbers along.</li>
-    <li>When every number is decided, keep <code>x</code> if at least one was taken. Print the largest.</li>
+    <li>Go through the numbers. For each one, either skip it or take it. Take it only while fewer than <code>budget</code> are taken, so the limit holds.</li>
+    <li>Carry <code>value</code>, the XOR of the numbers taken so far.</li>
+    <li>When every number is decided, keep <code>value</code> if at least one number was taken. Print the largest.</li>
   </ol>
   <table class="mini">
-    <tr><th>subsets of 1 2 4 7 (budget 2)</th><th>XOR</th></tr>
+    <tr><th>Subsets of 1 2 4 7 (budget 2)</th><th>Their XORs</th></tr>
     <tr><td>{1} {2} {4} {7}</td><td>1, 2, 4, <b>7</b></td></tr>
-    <tr><td>{1,2} {1,4} {1,7}</td><td>3, 5, 6</td></tr>
-    <tr><td>{2,4} {2,7} {4,7}</td><td>6, 5, 3</td></tr>
+    <tr><td>{1, 2} {1, 4} {1, 7}</td><td>3, 5, 6</td></tr>
+    <tr><td>{2, 4} {2, 7} {4, 7}</td><td>6, 5, 3</td></tr>
   </table>
+  <p>The largest is 7.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 40 already has about 6 &times; 10<sup>11</sup> allowed subsets, and n can be 120. Fine for n &le; 20.</p>
+  <p>Too slow for the limits: n = 40 already allows about 6 &times; 10<sup>11</sup> subsets. At 10<sup>8</sup> steps a second that is over 100 minutes, and n can be 120. It is fine for n &le; 20.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> do we need to remember which subset made a value? No. We only need to know how <b>few</b> numbers can make it. If that is at most <code>budget</code>, the value is allowed.</p>
+  <p>All XOR values are small (below 8 in the sample), so a table can hold one count per value.</p>
   <ol class="steps">
-    <li>Find <code>M</code>, the smallest power of two above the largest number, and <code>bits</code> (<code>M = 2<sup>bits</sup></code>). Every XOR is below <code>M</code>.</li>
+    <li>Find <code>limit</code>, the smallest power of two above the largest number, and <code>bits</code> (<code>limit = 2<sup>bits</sup></code>). Every XOR is below <code>limit</code>. In the sample: largest 7, so limit = 8 and bits = 3.</li>
     <li><b>Shortcut:</b> if <code>budget &ge; bits</code>, the budget never matters. Collect every reachable XOR in a set and print the largest.</li>
-    <li>Otherwise make <code>min_count</code> of size <code>M</code>: <code>min_count[x]</code> = fewest numbers whose XOR is <code>x</code>. Start <code>min_count[0] = 0</code>, the rest <code>INF = n + 1</code>.</li>
-    <li>For each number <code>v</code>, for every <code>x</code>: new <code>min_count[x] = min(old min_count[x], old min_count[x ^ v] + 1)</code>.</li>
-    <li>Scan <code>x</code> from <code>M &minus; 1</code> down to 1. The first <code>x</code> with <code>min_count[x] &le; budget</code> is the answer.</li>
+    <li>Otherwise make a list <code>fewest</code> with one slot per value. <code>fewest[value]</code> = the fewest numbers whose XOR is <code>value</code>. Start with <code>fewest[0] = 0</code> (choose nothing). Fill the rest with <code>impossible = n + 1</code>.</li>
+    <li>For each number, update every value: new <code>fewest[value]</code> = the smaller of old <code>fewest[value]</code> (skip the number) and old <code>fewest[value ^ number] + 1</code> (take it).</li>
+    <li>Scan <code>value</code> from <code>limit &minus; 1</code> down to 1. The first one with <code>fewest[value] &le; budget</code> is the answer.</li>
   </ol>
-  <p>Sample: <code>M = 8</code>, <code>bits = 3</code>, <code>budget = 2</code>, so the DP runs. A dash means "cannot be made yet".</p>
+  <p>Sample: limit = 8, bits = 3, budget = 2. Since 2 &lt; 3, the table runs. A dash means "cannot be made yet".</p>
   <table class="mini">
-    <tr><th>after</th><th>x=0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+    <tr><th>After number</th><th>value 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
     <tr><td>start</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 1</td><td>0</td><td>1</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 2</td><td>0</td><td>1</td><td>1</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
-    <tr><td>v = 4</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
-    <tr><td>v = 7</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td><b>1</b></td></tr>
+    <tr><td>1</td><td>0</td><td>1</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+    <tr><td>2</td><td>0</td><td>1</td><td>1</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+    <tr><td>4</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td>3</td></tr>
+    <tr><td>7</td><td>0</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>2</td><td><b>1</b></td></tr>
   </table>
-  <p>With <code>v = 7</code>, <code>min_count[7 ^ 7] + 1 = min_count[0] + 1 = 1</code>. The scan starts at 7: 1 &le; 2, so the answer is 7.</p>
-  <div class="callout tip"><b>Why this works</b> Each number is skipped or taken once, as in 0/1 knapsack. Since <code>(x ^ v) ^ v = x</code>, taking <code>v</code> to reach <code>x</code> means we were at <code>x ^ v</code> before.</div>
+  <p>The scan starts at value 7: <code>fewest[7]</code> = 1 &le; 2, so the answer is 7.</p>
+  <div class="callout tip"><b>Why look at <code>fewest[value ^ number]</code>?</b> To end at 7 by taking the number 7, we must have been at 7 ^ 7 = 0 before, because XOR-ing 7 again undoes it. <code>fewest[0]</code> = 0, so value 7 needs 0 + 1 = 1 number.</div>
   <div class="callout note"><b>Why the shortcut is safe</b> Any XOR that can be made at all can be made with at most <code>bits</code> numbers. So a budget of <code>bits</code> or more never blocks anything.</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>Each row is <code>min_count</code> after one more number. The player always shows the DP.</p>
+  <p>Each row is <code>fewest</code> after one more number. The player always shows the table, even when the code would take the shortcut.</p>
   <div data-tracer="subset-xor"></div>
 </section>
 
@@ -87,17 +91,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How do <code>M</code> and <code>bits</code> come out for the sample?</b> <code>M</code> doubles 1, 2, 4, 8 while <code>M &le; 7</code>. It doubled 3 times, so <code>bits = 3</code>.</p>
-  <p><b>When is the shortcut taken?</b> For big inputs like <code>n = 120</code>: <code>budget = 60</code> is far above 20 bits. The sample has 2 &lt; 3, so it runs the DP.</p>
-  <p><b>Why <code>INF = n + 1</code>?</b> No value needs more than <code>n</code> numbers. It is also small, so <code>+ 1</code> never overflows.</p>
+  <p><b>How do <code>limit</code> and <code>bits</code> come out for the sample?</b> <code>limit</code> doubles 1, 2, 4, 8 while it is at most 7. It doubled 3 times, so bits = 3.</p>
+  <p><b>When is the shortcut taken?</b> For big inputs: with n = 120 the budget is 60, far above 20 bits. The sample has 2 &lt; 3, so it uses the table.</p>
+  <p><b>Why <code>impossible = n + 1</code>?</b> No value needs more than <code>n</code> numbers, so n + 1 can only mean "cannot be made". It is small, so adding 1 never overflows.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Using a number twice. Build the new row from the old row.</li>
-    <li>Answering 0. At least one number is picked, so scan only <code>x &ge; 1</code>.</li>
-    <li>Array too small: 5 ^ 3 = 6 exceeds both inputs. Size it by the next power of two.</li>
+    <li>Using a number twice: build the new row only from the old row.</li>
+    <li>Answering 0: at least one number is picked, so scan only values 1 and up.</li>
+    <li>A table that is too small: 5 ^ 3 = 6 is bigger than both. Size it by the next power of two.</li>
     <li>The budget is <code>n // 2</code>, rounded down.</li>
   </ul>
 </section>

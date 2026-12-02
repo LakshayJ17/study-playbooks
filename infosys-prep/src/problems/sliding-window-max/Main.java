@@ -11,26 +11,30 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        int k = Integer.parseInt(next());
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(next());
-
-        ArrayDeque<Integer> dq = new ArrayDeque<>();   // indexes; their values fall from front to back
-        StringBuilder out = new StringBuilder();
+        int n = Integer.parseInt(next());       // n = how many numbers
+        int width = Integer.parseInt(next());   // width = how many numbers fit in one window
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            if (!dq.isEmpty() && dq.peekFirst() <= i - k) {
-                dq.pollFirst();                        // the front index has slid out of the window a[i-k+1 .. i]
+            numbers[i] = Integer.parseInt(next());
+        }
+
+        // candidates: positions that may still be the biggest of some window.
+        // Their values fall from front to back, so the biggest of the window is always at the front.
+        ArrayDeque<Integer> candidates = new ArrayDeque<>();
+        StringBuilder answers = new StringBuilder();
+        for (int i = 0; i < n; i++) {                  // the window is now positions i - width + 1 .. i
+            if (!candidates.isEmpty() && candidates.peekFirst() <= i - width) {
+                candidates.pollFirst();                // the front position has slid out of the window
             }
-            while (!dq.isEmpty() && a[dq.peekLast()] <= a[i]) {
-                dq.pollLast();                         // a smaller (or equal) number before a[i] can never be a maximum again
+            while (!candidates.isEmpty() && numbers[candidates.peekLast()] <= numbers[i]) {
+                candidates.pollLast();                 // a smaller (or equal) number before this one can never be the biggest again
             }
-            dq.addLast(i);
-            if (i >= k - 1) {
-                if (out.length() > 0) out.append(' ');
-                out.append(a[dq.peekFirst()]);         // the window is full: its maximum sits at the front
+            candidates.addLast(i);
+            if (i >= width - 1) {
+                if (answers.length() > 0) answers.append(' ');
+                answers.append(numbers[candidates.peekFirst()]);   // the window is full: its biggest sits at the front
             }
         }
-        System.out.println(out);
+        System.out.println(answers);
     }
 }

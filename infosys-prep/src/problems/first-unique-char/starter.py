@@ -1,10 +1,10 @@
 # First Non-Repeating Character
 #
 # Input:
-#   line 1: the word s   (no spaces)
+#   line 1: the word   (no spaces)
 # Output:
 #   the first character (from the left)
-#   that appears exactly once in s,
+#   that appears exactly once in it,
 #   or -1 if every character repeats
 #
 # Limits: one word; plan for up to
@@ -16,7 +16,7 @@
 #   p
 
 
-def solve(s):
+def solve(word):
     # Write your logic here and return the answer.
     # Return the character, or -1.
     # your code here
@@ -24,6 +24,6 @@ def solve(s):
     return ""
 
 
-s = input().strip()
+word = input().strip()
 
-print(solve(s))
+print(solve(word))

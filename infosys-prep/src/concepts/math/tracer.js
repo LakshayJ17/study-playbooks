@@ -1,66 +1,66 @@
 TRACE.register('math', {
   inputs: [
-    { id: 'a', label: 'First number a', value: '48' },
-    { id: 'b', label: 'Second number b', value: '18' }
+    { id: 'first', label: 'First number', value: '48' },
+    { id: 'second', label: 'Second number', value: '18' }
   ],
   run(inp, T) {
-    let a = T.int(inp.a, 'a');
-    let b = T.int(inp.b, 'b');
-    T.check(a > 0 && b > 0, 'Use positive whole numbers (1 or more).');
-    T.check(a <= 1e12 && b <= 1e12, 'Use numbers up to 10^12 (1000000000000).');
+    let first = T.int(inp.first, 'First number');
+    let second = T.int(inp.second, 'Second number');
+    T.check(first > 0 && second > 0, 'Use positive whole numbers (1 or more).');
+    T.check(first <= 1e12 && second <= 1e12, 'Use numbers up to 10^12 (1000000000000).');
 
-    const a0 = a, b0 = b;
-    const cells = [];
+    const originalFirst = first, originalSecond = second;   // the gcd loop changes first and second
+    const rows = [];
     const frames = [];
-    const tbl = (cls) => ({
+    const table = (cls) => ({
       title: 'Euclid steps',
-      rowLabels: cells.map((_, k) => 'step ' + (k + 1)),
-      colLabels: ['a', 'b', 'a % b'],
-      cells: T.clone(cells),
+      rowLabels: rows.map((_, r) => 'step ' + (r + 1)),
+      colLabels: ['first', 'second', 'first % second'],
+      cells: T.clone(rows),
       cls: cls || {}
     });
-    const pair = () => ({ label: 'current pair (a, b)', values: [a, b], idx: false });
+    const pair = () => ({ label: 'current pair (first, second)', values: [first, second], idx: false });
 
     frames.push({
-      note: "Euclid's rule: gcd(a, b) = gcd(b, a % b). Any number that divides both a and b also divides the remainder a % b. So we keep replacing the pair (a, b) with (b, a % b) until the remainder is 0.",
+      note: "Euclid's rule: gcd(first, second) = gcd(second, first % second). Any number that divides both first and second also divides the remainder first % second. So we keep replacing the pair (first, second) with (second, first % second) until the remainder is 0.",
       arrays: [pair()],
-      vars: { a, b }
+      vars: { first, second }
     });
 
-    let g;
+    let gcdValue;
     while (true) {
-      const r = a % b;
-      const q = Math.floor(a / b);
-      cells.push([a, b, r]);
-      const row = cells.length - 1;
-      if (r === 0) {
-        g = b;
+      const remainder = first % second;
+      const times = Math.floor(first / second);
+      rows.push([first, second, remainder]);
+      const row = rows.length - 1;
+      if (remainder === 0) {
+        gcdValue = second;
         frames.push({
-          note: `${a} &divide; ${b} = ${q} remainder <b>0</b>. ${b} divides ${a} exactly, so the gcd is <b>${b}</b>.`,
-          table: tbl({ [`${row},1`]: 'ans', [`${row},2`]: 'cur' }),
+          note: `${first} &divide; ${second} = ${times} remainder <b>0</b>. ${second} divides ${first} exactly, so the gcd is <b>${second}</b>.`,
+          table: table({ [`${row},1`]: 'ans', [`${row},2`]: 'cur' }),
           arrays: [pair()],
-          vars: { a, b, 'a % b': r }
+          vars: { first, second, 'first % second': remainder }
         });
         break;
       }
-      const swap = a < b ? ' Here a is smaller than b, so a % b is just a: so this step only swaps the two numbers.' : '';
+      const swap = first < second ? ` Here first is smaller than second, so first % second is just ${first}: this step only swaps the two numbers.` : '';
       frames.push({
-        note: `${a} &divide; ${b} = ${q} remainder ${r}. So gcd(${a}, ${b}) = gcd(${b}, ${r}).${swap}`,
-        table: tbl({ [`${row},0`]: 'cur', [`${row},1`]: 'cur', [`${row},2`]: 'ok' }),
+        note: `${first} &divide; ${second} = ${times} remainder ${remainder}. So gcd(${first}, ${second}) = gcd(${second}, ${remainder}).${swap}`,
+        table: table({ [`${row},0`]: 'cur', [`${row},1`]: 'cur', [`${row},2`]: 'ok' }),
         arrays: [pair()],
-        vars: { a, b, 'a % b': r }
+        vars: { first, second, 'first % second': remainder }
       });
-      a = b;
-      b = r;
+      first = second;
+      second = remainder;
     }
 
-    const lcm = (BigInt(a0) / BigInt(g) * BigInt(b0)).toString();
+    const lcm = (BigInt(originalFirst) / BigInt(gcdValue) * BigInt(originalSecond)).toString();
     frames.push({
-      note: `gcd(${a0}, ${b0}) = <b>${g}</b>, found in ${cells.length} step${cells.length === 1 ? '' : 's'}. The code stores it as g. Bonus: lcm = a / g &times; b = ${a0} / ${g} &times; ${b0} = ${lcm}, using the original a and b (the gcd function only changed its own copies). The template code prints these two numbers as its first two lines.`,
-      table: tbl({ [`${cells.length - 1},1`]: 'ans' }),
-      vars: { g, lcm },
+      note: `gcd(${originalFirst}, ${originalSecond}) = <b>${gcdValue}</b>, found in ${rows.length} step${rows.length === 1 ? '' : 's'}. The code stores it as gcd_value (Java: gcdValue). Bonus: lcm = first / gcd_value &times; second = ${originalFirst} / ${gcdValue} &times; ${originalSecond} = ${lcm}, using the original numbers (the gcd function only changed its own copies). The template code prints these two numbers as its first two lines.`,
+      table: table({ [`${rows.length - 1},1`]: 'ans' }),
+      vars: { gcd_value: gcdValue, lcm },
       done: true,
-      result: `gcd ${g}, lcm ${lcm}`
+      result: `gcd ${gcdValue}, lcm ${lcm}`
     });
     return frames;
   }

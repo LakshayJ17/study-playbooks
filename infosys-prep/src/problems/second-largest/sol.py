@@ -1,22 +1,14 @@
-import sys
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+largest = -1       # the largest value so far (-1 = none yet; every number is at least 1)
+second = -1        # the largest value that is SMALLER than largest (-1 = none yet)
+for number in numbers:
+    if number > largest:
+        second = largest       # the old largest becomes the runner-up
+        largest = number
+    elif number < largest and number > second:
+        second = number        # not a new largest, but a better runner-up
+    # number == largest: another copy of the largest, it changes nothing
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    first = -1     # the largest value so far (-1 = none yet; every number is at least 1)
-    second = -1    # the largest value that is SMALLER than first (-1 = none yet)
-    for x in a:
-        if x > first:
-            second = first     # the old largest becomes the runner-up
-            first = x
-        elif x < first and x > second:
-            second = x         # not a new largest, but a better runner-up
-        # x == first: another copy of the largest, it changes nothing
-
-    print(second)
-
-
-main()
+print(second)

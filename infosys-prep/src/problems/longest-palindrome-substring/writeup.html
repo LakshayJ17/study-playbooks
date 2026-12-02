@@ -1,30 +1,37 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one word <code>s</code> of <code>n</code> lowercase letters. Print its longest <b>palindrome</b> piece: letters next to each other that read the same both ways. On a tie, print the one that starts first.</p>
+  <p>You get one <code>word</code> of <code>n</code> lowercase letters. A <b>palindrome</b> reads the same forwards and backwards, like aba. Print the longest palindrome made of letters that sit next to each other in the word.</p>
+  <p>On a tie, print the one that starts first.</p>
   <ul>
-    <li>Input: one word, no spaces. 1 &le; n &le; 1000.</li>
-    <li>Output: the palindrome piece.</li>
+    <li><b>Input:</b> one word, no spaces. <b>Output:</b> the palindrome piece.</li>
+    <li><b>Limits:</b> up to 1000 letters.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>abaxyzzyxf</pre></div>
     <div><b>Output</b><pre>xyzzyx</pre></div>
   </div>
-  <p class="why"><b>Why xyzzyx?</b> <code>aba</code> has 3 letters, <code>xyzzyx</code> has 6. (For <code>babad</code>, <code>bab</code> and <code>aba</code> tie; <code>bab</code> starts first.)</p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr>
+    <tr><th>Letter</th><td>a</td><td>b</td><td>a</td><td>x</td><td>y</td><td>z</td><td>z</td><td>y</td><td>x</td><td>f</td></tr>
+  </table>
+  <p class="why"><b>Why xyzzyx?</b> aba (positions 0 to 2) has 3 letters. xyzzyx (positions 3 to 8) has 6. For babad, bab and aba tie at 3 letters, and bab starts first.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>A palindrome grows from its middle: one matching letter is added on each side.</li>
-    <li>A middle is a letter (<code>aba</code> grows from <code>b</code>) or a gap between two letters (<code>xyzzyx</code> grows from <code>z|z</code>).</li>
-    <li>A word of <code>n</code> letters has <code>n</code> letter-middles and <code>n &minus; 1</code> gap-middles.</li>
-  </ul>
+  <p>A palindrome grows from its middle: each step adds one matching letter on each side. The middle is either a letter or the gap between two letters:</p>
+  <table class="mini">
+    <tr><th>Palindrome</th><th>Middle</th><th>Grows as</th></tr>
+    <tr><td>aba</td><td>the letter b</td><td>b &rarr; aba</td></tr>
+    <tr><td>xyzzyx</td><td>the gap z|z</td><td>zz &rarr; yzzy &rarr; xyzzyx</td></tr>
+  </table>
+  <p>A word of n letters has n letter-middles and n &minus; 1 gap-middles.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"longest palindromic substring"</span><span class="tech">expand around every centre (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"longest palindromic substring"</span><span class="tech">grow around every middle: <a href="#concept-two-pointers">Two Pointers</a></span></li>
     <li><span class="clue">"reads the same backwards"</span><span class="tech">compare letters from both ends</span></li>
     <li><span class="clue">n up to 1000</span><span class="tech">O(n<sup>2</sup>) is fine; O(n<sup>3</sup>) is risky</span></li>
   </ul>
@@ -33,43 +40,48 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Try every piece <code>s[i..j]</code>.</li>
+    <li>Try every piece, from position <code>i</code> to position <code>j</code>.</li>
     <li>Check it: is it the same as its reverse?</li>
-    <li>If it is a palindrome and strictly longer than <code>best</code>, keep it (<code>start = i</code>).</li>
+    <li>If it is a palindrome and strictly longer than <code>longest</code>, keep it: <code>longest</code> = its length, <code>start = i</code>. A tie never replaces it, so the earliest stays.</li>
   </ol>
   <table class="mini">
-    <tr><th>piece</th><th>reversed</th><th>palindrome?</th><th><code>best</code> after</th></tr>
-    <tr><td>aba (0..2)</td><td>aba</td><td>yes</td><td>3</td></tr>
-    <tr><td>abax (0..3)</td><td>xaba</td><td>no</td><td>3</td></tr>
-    <tr><td>xyzzyx (3..8)</td><td>xyzzyx</td><td>yes</td><td><b>6</b></td></tr>
-    <tr><td>xyzzyxf (3..9)</td><td>fxyzzyx</td><td>no</td><td>6</td></tr>
+    <tr><th>Piece (positions)</th><th>Reversed</th><th>Palindrome?</th><th><code>longest</code> after</th></tr>
+    <tr><td>aba (0 to 2)</td><td>aba</td><td>yes</td><td>3</td></tr>
+    <tr><td>abax (0 to 3)</td><td>xaba</td><td>no</td><td>3</td></tr>
+    <tr><td>xyzzyx (3 to 8)</td><td>xyzzyx</td><td>yes</td><td><b>6</b></td></tr>
+    <tr><td>xyzzyxf (3 to 9)</td><td>fxyzzyx</td><td>no</td><td>6</td></tr>
   </table>
+  <p>Total: the longest palindrome is xyzzyx, 6 letters from position 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup3;)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 1000 gives about 1.7 &times; 10<sup>8</sup> letter checks, seconds in Python and borderline in Java.</p>
+  <p>Too slow for the limits: 1000 letters give about 5 &times; 10<sup>5</sup> pieces and about 1.7 &times; 10<sup>8</sup> letter checks. That takes seconds in Python and is borderline in Java.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> can we check many pieces at once? The brute force checks each piece from scratch, even when a shorter piece with the same middle already failed.</p>
+  <p>Stand in every middle and grow outwards while both sides match. Once they stop matching, no longer piece with that middle can be a palindrome, so we stop there.</p>
   <ol class="steps">
-    <li>Keep the best palindrome so far as <code>start = 0</code>, <code>best = 1</code> (the first letter).</li>
-    <li>For each centre <code>c</code>, try a letter-middle: <code>k = 0</code>, so <code>lo = hi = c</code>.</li>
-    <li>Then try a gap-middle: <code>k = 1</code>, so <code>lo = c</code>, <code>hi = c + 1</code>.</li>
-    <li>While <code>lo</code> and <code>hi</code> are inside the word and <code>s[lo] == s[hi]</code>: <code>lo -= 1</code>, <code>hi += 1</code>.</li>
-    <li>The loop stops one step too far on each side, so the palindrome is <code>s[lo+1 .. hi-1]</code>, of length <code>hi &minus; lo &minus; 1</code>.</li>
-    <li>If that length is <b>bigger</b> than <code>best</code>: <code>best</code> = it, <code>start = lo + 1</code>.</li>
-    <li>At the end, print <code>s[start : start + best]</code>.</li>
+    <li>Keep the best palindrome so far as <code>start</code> (where it begins) and <code>longest</code> (how many letters). Begin with start = 0 and longest = 1: the first letter alone.</li>
+    <li>For each <code>centre</code> position, first try a letter-middle: <code>gap</code> = 0, so <code>left = right = centre</code>.</li>
+    <li>Then try a gap-middle: <code>gap</code> = 1, so <code>left = centre</code> and <code>right = centre + 1</code>.</li>
+    <li>While <code>left</code> and <code>right</code> are inside the word and <code>word[left] == word[right]</code>, grow: <code>left -= 1</code>, <code>right += 1</code>.</li>
+    <li>The loop stops one step too far on each side. So the palindrome is positions left + 1 to right &minus; 1: <code>right &minus; left &minus; 1</code> letters.</li>
+    <li>If that length is <b>bigger</b> than <code>longest</code>, set <code>longest</code> to it and <code>start = left + 1</code>.</li>
+    <li>At the end, print <code>word[start : start + longest]</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>centre</th><th>grows to</th><th>stops at <code>lo</code>, <code>hi</code></th><th>length</th><th><code>start</code>, <code>best</code> after</th></tr>
-    <tr><td><code>c</code> = 1, <code>k</code> = 0 (letter b)</td><td>aba</td><td>&minus;1, 3 (the left edge)</td><td>3 &minus; (&minus;1) &minus; 1 = 3</td><td>0, 3</td></tr>
-    <tr><td><code>c</code> = 5, <code>k</code> = 1 (gap z|z)</td><td>zz, yzzy, xyzzyx</td><td>2, 9 ('a' and 'f' differ)</td><td>9 &minus; 2 &minus; 1 = 6</td><td>3, 6</td></tr>
-    <tr><td>all other centres</td><td>one letter, or nothing</td><td></td><td>1 or 0</td><td>no change</td></tr>
+    <tr><th>Middle</th><th>Grows to</th><th>Stops at <code>left</code>, <code>right</code></th><th>Length</th><th><code>start</code>, <code>longest</code> after</th></tr>
+    <tr><td>the letter at position 1 (b)</td><td>aba</td><td>&minus;1, 3 (the left edge)</td><td>3 &minus; (&minus;1) &minus; 1 = 3</td><td>0, 3</td></tr>
+    <tr><td>the gap between positions 5 and 6 (z|z)</td><td>zz, yzzy, xyzzyx</td><td>2, 9 (a and f differ)</td><td>9 &minus; 2 &minus; 1 = 6</td><td>3, 6</td></tr>
+    <tr><td>every other middle</td><td>one letter, or nothing</td><td></td><td>1 or 0</td><td>no change</td></tr>
   </table>
+  <p>The answer is <code>word[3 : 9]</code> = xyzzyx, the same as the brute force.</p>
   <div class="cells"><span>a</span><span>b</span><span>a</span><span class="ans">x</span><span class="ans">y</span><span class="ans">z</span><span class="ans">z</span><span class="ans">y</span><span class="ans">x</span><span>f</span></div>
   <div class="cells-cap">xyzzyx grows out from the gap between the two z's</div>
-  <div class="callout tip"><b>Why this works</b> Every palindrome has exactly one middle, and we try every middle, growing until the next pair differs. Centres go left to right and a tie never replaces the answer, so the earliest is kept.</div>
-  <div class="callout note"><b>Memory hook</b> "Stand in every middle, a letter or a gap, and grow while both sides match."</div>
+  <div class="callout tip"><b>Why <code>right &minus; left &minus; 1</code> and <code>left + 1</code>?</b> For xyzzyx the loop stops at left = 2 (a) and right = 9 (f), one step past the last match on each side. The palindrome is positions 3 to 8: start = 2 + 1 = 3, length = 9 &minus; 2 &minus; 1 = 6.</div>
+  <div class="callout note"><b>Why a tie keeps the earliest</b> Middles are tried from left to right, and we update only when a length is strictly bigger. In babad, bab is found first, so the later aba (also 3 letters) does not replace it.</div>
 </section>
 
 <section class="part">
@@ -84,30 +96,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a DP table.</b> <code>pal[i][j]</code> is True when <code>s[i..j]</code> is a palindrome: its ends match and the inside <code>s[i+1..j-1]</code> is one. Fill by length, short pieces first.</p>
+  <p><b>Way 2: a DP table.</b> <code>palindrome[i][j]</code> is True when positions i to j form a palindrome. That holds when the two end letters match and the inside, i + 1 to j &minus; 1, is a palindrome too.</p>
+  <p>Fill the table by length, short pieces first, so the inside is always ready.</p>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n<sup>2</sup>)</span></p>
   <table class="mini">
-    <tr><th>piece</th><th><code>i</code>, <code>j</code></th><th>ends match?</th><th>inside</th><th><code>pal[i][j]</code></th></tr>
+    <tr><th>Piece</th><th><code>i</code>, <code>j</code></th><th>Ends match?</th><th>Inside</th><th><code>palindrome[i][j]</code></th></tr>
     <tr><td>zz</td><td>5, 6</td><td>z = z</td><td>empty</td><td>True</td></tr>
-    <tr><td>yzzy</td><td>4, 7</td><td>y = y</td><td><code>pal[5][6]</code> = True</td><td>True</td></tr>
-    <tr><td>xyzzyx</td><td>3, 8</td><td>x = x</td><td><code>pal[4][7]</code> = True</td><td>True: <code>best</code> = 6</td></tr>
+    <tr><td>yzzy</td><td>4, 7</td><td>y = y</td><td><code>palindrome[5][6]</code> = True</td><td>True</td></tr>
+    <tr><td>xyzzyx</td><td>3, 8</td><td>x = x</td><td><code>palindrome[4][7]</code> = True</td><td>True: <code>longest</code> = 6</td></tr>
   </table>
-  <p>Prefer it when many pieces must be checked, such as "count all palindromic substrings".</p>
+  <p>Total: xyzzyx again. Prefer it when many pieces must be checked, such as counting all palindromic pieces.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why try two kinds of centre?</b> <code>xyzzyx</code> has no middle letter; its middle is the gap <code>z|z</code>. With letter-middles only, the code would print <code>aba</code>.</p>
-  <p><b>Why <code>hi &minus; lo &minus; 1</code> and <code>lo + 1</code>?</b> The loop goes one step past the last match: for <code>xyzzyx</code>, <code>lo = 2</code> and <code>hi = 9</code>. The palindrome is places 3 to 8.</p>
-  <p><b>Why <code>&gt;</code> and not <code>&gt;=</code> when updating <code>best</code>?</b> In <code>babad</code>, <code>bab</code> is found first. With <code>&gt;=</code> the later <code>aba</code> would replace it.</p>
+  <p><b>Why try two kinds of middle?</b> xyzzyx has no middle letter; its middle is the gap z|z. With letter-middles only, the code would print aba.</p>
+  <p><b>Is this really faster than the brute force?</b> There are about 2n middles, and each grows at most n / 2 steps. For 1000 letters that is at most about 10<sup>6</sup> steps, not 10<sup>8</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Only letter-middles:</b> even palindromes like <code>abba</code> are missed.</li>
-    <li><b>Reading outside the word:</b> check <code>lo &gt;= 0</code> and <code>hi &lt; n</code> first; Python's <code>s[-1]</code> silently reads the last letter.</li>
-    <li><b>Substring vs subsequence:</b> LeetCode 516 may skip letters; that is a different DP.</li>
+    <li>Only letter-middles: even palindromes like abba are missed.</li>
+    <li>Reading outside the word: check <code>left &gt;= 0</code> and <code>right &lt; n</code> first. In Python <code>word[-1]</code> silently reads the last letter.</li>
+    <li>Using &ge; when updating: babad would print aba instead of bab.</li>
+    <li>Substring vs subsequence: LeetCode 516 may skip letters; that is a different problem.</li>
   </ul>
 </section>

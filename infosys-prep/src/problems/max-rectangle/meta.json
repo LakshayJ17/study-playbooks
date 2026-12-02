@@ -2,24 +2,48 @@
   "id": "max-rectangle",
   "title": "Largest Rectangle of 1s",
   "difficulty": "Hard",
-  "topics": ["stack", "dp"],
+  "topics": [
+    "stack",
+    "dp"
+  ],
   "source": "reported",
   "sourceNote": "A candidate report on Naukri Code360 of an Infosys on-campus process (2022) says the face-to-face round asked for the maximum-size rectangle sub-matrix with all 1s. The statement and input format here are our own. Unverified by Infosys.",
-  "summary": "The biggest all-1 rectangle in a 0/1 grid. Turn each row into a bar chart of column heights and reuse the histogram stack method.",
+  "summary": "The biggest all-1 rectangle in a 0/1 grid. Turn each row into a bar chart of column heights, then find the biggest rectangle under the bars with a stack.",
   "order": 760,
   "practice": [
-    {"name": "LeetCode 85 · Maximal Rectangle", "url": "https://leetcode.com/problems/maximal-rectangle/"},
-    {"name": "LeetCode 84 · Largest Rectangle in Histogram", "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/"},
-    {"name": "LeetCode 221 · Maximal Square", "url": "https://leetcode.com/problems/maximal-square/"}
+    {
+      "name": "LeetCode 85 · Maximal Rectangle",
+      "url": "https://leetcode.com/problems/maximal-rectangle/"
+    },
+    {
+      "name": "LeetCode 84 · Largest Rectangle in Histogram",
+      "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/"
+    },
+    {
+      "name": "LeetCode 221 · Maximal Square",
+      "url": "https://leetcode.com/problems/maximal-square/"
+    }
   ],
   "complexity": {
-    "n": "R = the number of rows, C = the number of columns",
-    "brute": {"idea": "Try every rectangle (two rows, two columns) and check that all its cells are 1", "time": "O(R³ × C³)", "space": "O(1)"},
-    "better": {"idea": "Fix the top and bottom rows, then find the longest run of all-1 columns", "time": "O(R² × C)", "space": "O(C)"},
-    "best": {"idea": "Bar heights per row + nearest shorter bars with a monotonic stack", "time": "O(R × C)", "space": "O(C)"},
-    "timeWhy": "For each of the R rows we update C heights and run the histogram method, which pushes and pops each of the C bars at most once.",
-    "spaceWhy": "We keep the heights h and the left, right and stack lists for one row at a time: a few lists of C numbers.",
+    "n": "rows = the number of rows, cols = the number of columns",
+    "brute": {
+      "idea": "Try every rectangle (top and bottom row, left and right column) and check that all its cells are 1",
+      "time": "O(rows³ × cols³)",
+      "space": "O(1)"
+    },
+    "better": {
+      "idea": "Fix the top and bottom rows, then find the longest run of all-1 columns",
+      "time": "O(rows² × cols)",
+      "space": "O(cols)"
+    },
+    "best": {
+      "idea": "Column heights per row + nearest shorter bars with a stack",
+      "time": "O(rows × cols)",
+      "space": "O(cols)"
+    },
+    "timeWhy": "For each of the rows we update cols heights, then each of the cols bars is pushed onto the stack and popped at most once.",
+    "spaceWhy": "We keep heights, left, right and the stack for one row at a time: a few lists of cols numbers (plus the grid in Java).",
     "feel": "For a 500 × 500 grid: about 250,000 cells, each touched a handful of times, well under a second. On an all-1 grid the brute force would check about 4 × 10¹⁴ cells."
   },
-  "revise": "h[c] = h[c] + 1 if the cell is 1, else 0. For each row run the histogram stack: area = h[i] × (right[i] − left[i] − 1). Keep the best over all rows."
+  "revise": "heights[col] + 1 for a 1, 0 for a 0. For each row: area = heights[i] × (right[i] − left[i] − 1), with the nearest shorter bars from a stack. Keep the best."
 }

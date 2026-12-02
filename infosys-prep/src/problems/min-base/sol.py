@@ -1,47 +1,39 @@
-import sys
-
-
-def all_same(m, base):
-    """True if every digit of m written in this base is the same."""
-    last = m % base
-    while m > 0:
-        if m % base != last:
+def all_same(number, base):
+    # True if every digit of number, written in this base, is the same
+    last_digit = number % base                # the lowest digit
+    while number > 0:
+        if number % base != last_digit:       # number % base is the current lowest digit
             return False
-        m //= base
+        number //= base                       # drop that digit and move to the next one
     return True
 
 
-def main():
-    m = int(sys.stdin.read().split()[0])
+def smallest_base(number):
+    # tiny cases: the number is a single digit
+    if number == 1:
+        return 2                              # "1" in base 2
+    if number == 2:
+        return 3                              # "2" in base 3 (base 2 gives "1 0")
 
-    # tiny cases: one digit only
-    if m == 1:
-        print(2)       # "1" in base 2
-        return
-    if m == 2:
-        print(3)       # "2" in base 3 (base 2 gives "10")
-        return
-
-    # Part 1: small bases. If base*base <= m, m has 3 or more digits, so just check.
+    # Part 1: small bases. If base * base <= number, the number has 3 or more digits, so just check.
     base = 2
-    while base * base <= m:
-        if all_same(m, base):
-            print(base)
-            return
+    while base * base <= number:
+        if all_same(number, base):
+            return base
         base += 1
 
-    # Part 2: bigger bases give at most 2 digits "dd", meaning m = d*base + d = d*(base+1).
-    # so base + 1 must be m / d for some divisor d, with digit d < base.
-    best = m - 1                   # always works: m = "11" in base m-1
-    d = 1
-    while d * d <= m:
-        if m % d == 0:
-            b = m // d - 1
-            if b > d:              # a digit must be smaller than the base
-                best = min(best, b)
-        d += 1
+    # Part 2: bigger bases give 2 digits. Two equal digits mean number = digit * base + digit = digit * (base + 1),
+    # so digit must divide number, and base = number // digit - 1.
+    best = number - 1                         # always works: number is "1 1" in base number - 1
+    digit = 1
+    while digit * digit <= number:            # digit < base, so digit * digit < number
+        if number % digit == 0:
+            base = number // digit - 1
+            if base > digit:                  # a digit must be smaller than its base
+                best = min(best, base)
+        digit += 1
+    return best
 
-    print(best)
 
-
-main()
+number = int(input())                         # the number (M in the statement)
+print(smallest_base(number))

@@ -2,16 +2,16 @@ import java.io.*;
 import java.util.*;
 
 public class Main {
-    static final int BITS = 31;   // numbers are at most 10^9 < 2^30
-    static int n;
-    static long[] cnt = new long[BITS];
+    static final int BITS = 31;   // every number is at most 10^9, which fits in 30 bits
+    static int n;                 // how many numbers
+    static long[] ones = new long[BITS];   // ones[bit] = how many numbers have this bit switched on
 
-    // XorSum(x) computed bit by bit
-    static long value(long x) {
+    // (x ^ numbers[0]) + (x ^ numbers[1]) + ..., worked out one bit column at a time
+    static long xorSum(long x) {
         long total = 0;
-        for (int b = 0; b < BITS; b++) {
-            if (((x >> b) & 1) == 1) total += (n - cnt[b]) << b;  // numbers without the bit light up
-            else total += cnt[b] << b;                              // numbers with the bit light up
+        for (int bit = 0; bit < BITS; bit++) {
+            if (((x >> bit) & 1) == 1) total += (n - ones[bit]) << bit;  // x has a 1: numbers with a 0 here give 2^bit each
+            else total += ones[bit] << bit;                              // x has a 0: numbers with a 1 here give 2^bit each
         }
         return total;
     }
@@ -19,29 +19,27 @@ public class Main {
     public static void main(String[] args) throws IOException {
         StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
         in.nextToken(); n = (int) in.nval;
-        in.nextToken(); long k = (long) in.nval;
-        long[] a = new long[n];
+        in.nextToken(); long limit = (long) in.nval;   // x may be anything from 0 to limit
+        long[] numbers = new long[n];
         for (int i = 0; i < n; i++) {
             in.nextToken();
-            a[i] = (long) in.nval;
+            numbers[i] = (long) in.nval;
         }
 
-        // cnt[b] = how many numbers have bit b switched on
-        for (int i = 0; i < n; i++) {
-            long v = a[i];
-            for (int b = 0; b < BITS; b++) if (((v >> b) & 1) == 1) cnt[b]++;
+        for (long number : numbers) {
+            for (int bit = 0; bit < BITS; bit++) if (((number >> bit) & 1) == 1) ones[bit]++;
         }
 
-        // best pattern if there were no limit
-        long free = 0;
-        for (int b = 0; b < BITS; b++) if (n - cnt[b] > cnt[b]) free |= 1L << b;
+        // ideal = the best x if there were no limit: in each column, take the side that gives more
+        long ideal = 0;
+        for (int bit = 0; bit < BITS; bit++) if (n - ones[bit] > ones[bit]) ideal |= 1L << bit;
 
-        long best = value(k);                          // candidate: x = K
-        for (int b = 0; b < BITS; b++) {
-            if (((k >> b) & 1) == 1) {
-                long high = (k >> (b + 1)) << (b + 1); // K's bits above b, bit b becomes 0
-                long low = free & ((1L << b) - 1);     // free choice below b
-                best = Math.max(best, value(high | low));
+        long best = xorSum(limit);                          // candidate: x = limit itself
+        for (int bit = 0; bit < BITS; bit++) {
+            if (((limit >> bit) & 1) == 1) {
+                long high = (limit >> (bit + 1)) << (bit + 1); // limit's bits above `bit`; this bit becomes 0
+                long low = ideal & ((1L << bit) - 1);          // below `bit`, any choice is allowed: take ideal's bits
+                best = Math.max(best, xorSum(high | low));
             }
         }
         System.out.println(best);

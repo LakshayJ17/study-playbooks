@@ -2,18 +2,19 @@
  * Network Delay Time
  *
  * Input:
- *   line 1: n m src
+ *   line 1: n m source
  *     (n computers 1..n, m cables, and the
- *      signal starts at src at time 0)
- *   next m lines: u v w
- *     (a one-way cable u -> v, takes w time)
+ *      signal starts at source at time 0)
+ *   next m lines: sender receiver delay
+ *     (a one-way cable sender -> receiver,
+ *      takes delay time)
  * Output:
  *   the time the last computer gets the
  *   signal, or -1 if some computer never
  *   gets it
  *
  * Limits: n <= 10^5, m <= 2 * 10^5,
- *         1 <= w <= 10^6
+ *         1 <= delay <= 10^6
  *
  * Sample input:
  *   5 7 1
@@ -34,7 +35,7 @@ public class Main {
     // Write your logic here and return the answer.
     // Times can add up past the int limit, so
     // it returns a long.
-    static long solve(int n, int m, int src, int[][] edges) {
+    static long solve(int n, int m, int source, int[][] cables) {
         // your code here
 
         return 0;
@@ -44,14 +45,14 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
         int m = sc.nextInt();
-        int src = sc.nextInt();
-        int[][] edges = new int[m][3];
+        int source = sc.nextInt();
+        int[][] cables = new int[m][3];
         for (int i = 0; i < m; i++) {
-            edges[i][0] = sc.nextInt();   // u
-            edges[i][1] = sc.nextInt();   // v
-            edges[i][2] = sc.nextInt();   // w
+            cables[i][0] = sc.nextInt();   // sender
+            cables[i][1] = sc.nextInt();   // receiver
+            cables[i][2] = sc.nextInt();   // delay
         }
 
-        System.out.println(solve(n, m, src, edges));
+        System.out.println(solve(n, m, source, cables));
     }
 }

@@ -1,73 +1,73 @@
 TRACE.register('first-occurrence', {
   inputs: [
-    { id: 'a', label: 'a (sorted numbers)', value: '1 2 2 2 3 4 5' },
-    { id: 't', label: 'target', value: '2' }
+    { id: 'numbers', label: 'numbers (sorted)', value: '1 2 2 2 3 4 5' },
+    { id: 'target', label: 'target', value: '2' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'Sorted numbers');
-    const target = T.int(inp.t, 'Target');
-    T.check(a.length <= 16, 'Use 16 numbers or fewer so the steps stay readable.');
-    for (let i = 1; i < a.length; i++) {
-      T.check(a[i - 1] <= a[i], 'The numbers must be sorted from small to big. Binary search only works on sorted data.');
+    const numbers = T.ints(inp.numbers, 'Sorted numbers');
+    const target = T.int(inp.target, 'Target');
+    T.check(numbers.length <= 16, 'Use 16 numbers or fewer so the steps stay readable.');
+    for (let i = 1; i < numbers.length; i++) {
+      T.check(numbers[i - 1] <= numbers[i], 'The numbers must be sorted from small to big. Binary search only works on sorted data.');
     }
 
     const frames = [];
-    let lo = 0, hi = a.length - 1, ans = -1;
+    let low = 0, high = numbers.length - 1, first = -1;
 
     function cls(mid, kind) {
-      const c = {};
-      for (let k = 0; k < a.length; k++) c[k] = (k >= lo && k <= hi) ? 'win' : 'dim';
-      if (ans >= 0) c[ans] = 'ok';
-      if (mid != null) c[mid] = kind || 'cur';
-      return c;
+      const marks = {};
+      for (let k = 0; k < numbers.length; k++) marks[k] = (k >= low && k <= high) ? 'win' : 'dim';
+      if (first >= 0) marks[first] = 'ok';
+      if (mid != null) marks[mid] = kind || 'cur';
+      return marks;
     }
     function ptrs(mid) {
-      const p = {};
-      if (lo <= hi) { p[lo] = 'lo'; p[hi] = lo === hi ? 'lo' : 'hi'; }
-      if (mid != null) p[mid] = 'mid';
-      return p;
+      const labels = {};
+      if (low <= high) { labels[low] = 'low'; labels[high] = low === high ? 'low' : 'high'; }
+      if (mid != null) labels[mid] = 'mid';
+      return labels;
     }
 
     frames.push({
-      note: `We search for ${target}. The teal area (lo..hi) is where the first ${target} could still be. Right now that is the whole list.`,
-      arrays: [{ label: 'a', values: [...a], cls: cls(null), ptrs: ptrs(null) }],
-      vars: { n: a.length, target, lo, hi, ans }
+      note: `We search for ${target}. The teal area (positions low to high) is where the first ${target} could still be. Right now that is the whole list. first = -1 means none found yet.`,
+      arrays: [{ label: 'numbers', values: [...numbers], cls: cls(null), ptrs: ptrs(null) }],
+      vars: { n: numbers.length, target, low, high, first }
     });
 
-    while (lo <= hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      let note = `mid = (${lo} + ${hi}) / 2 = ${mid}. a[${mid}] = ${a[mid]}. `;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      let note = `mid = (${low} + ${high}) / 2 = ${mid}. numbers[${mid}] = ${numbers[mid]}. `;
       const beforeCls = cls(mid, 'cur');
       const beforePtrs = ptrs(mid);
-      if (a[mid] === target) {
-        ans = mid;
-        note += `It equals ${target}. Save ans = ${mid}, but an earlier ${target} might exist, so search the left half: hi = ${mid - 1}.`;
-        hi = mid - 1;
-      } else if (a[mid] < target) {
-        note += `${a[mid]} is smaller than ${target}, so everything at or left of mid is too small. Move right: lo = ${mid + 1}.`;
-        lo = mid + 1;
+      if (numbers[mid] === target) {
+        first = mid;
+        note += `It equals ${target}. Save first = ${mid}, but an earlier ${target} might exist, so search the left half: high = ${mid - 1}.`;
+        high = mid - 1;
+      } else if (numbers[mid] < target) {
+        note += `${numbers[mid]} is smaller than ${target}, so everything at mid or to its left is too small. Move right: low = ${mid + 1}.`;
+        low = mid + 1;
       } else {
-        note += `${a[mid]} is bigger than ${target}, so everything at or right of mid is too big. Move left: hi = ${mid - 1}.`;
-        hi = mid - 1;
+        note += `${numbers[mid]} is bigger than ${target}, so everything at mid or to its right is too big. Move left: high = ${mid - 1}.`;
+        high = mid - 1;
       }
       frames.push({
         note,
-        arrays: [{ label: 'a', values: [...a], cls: beforeCls, ptrs: beforePtrs }],
-        vars: { lo, hi, mid, ans }
+        arrays: [{ label: 'numbers', values: [...numbers], cls: beforeCls, ptrs: beforePtrs }],
+        vars: { low, high, mid, first }
       });
     }
 
-    const c = {};
-    for (let k = 0; k < a.length; k++) c[k] = 'dim';
-    if (ans >= 0) c[ans] = 'ans';
+    const marks = {};
+    for (let k = 0; k < numbers.length; k++) marks[k] = 'dim';
+    if (first >= 0) marks[first] = 'ans';
     frames.push({
-      note: ans >= 0
-        ? `lo (${lo}) has passed hi (${hi}), so the search area is empty. The first ${target} is at index ${ans}.`
-        : `lo (${lo}) has passed hi (${hi}), so the search area is empty. We never saw ${target}, so the answer is -1.`,
-      arrays: [{ label: 'a', values: [...a], cls: c }],
-      vars: { ans },
+      note: first >= 0
+        ? `low (${low}) has passed high (${high}), so the search area is empty. The first ${target} is at position ${first}.`
+        : `low (${low}) has passed high (${high}), so the search area is empty. We never saw ${target}, so the answer is -1.`,
+      arrays: [{ label: 'numbers', values: [...numbers], cls: marks }],
+      vars: { first },
       done: true,
-      result: String(ans)
+      result: String(first)
     });
     return frames;
   }

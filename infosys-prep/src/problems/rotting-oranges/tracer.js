@@ -3,34 +3,34 @@ TRACE.register('rotting-oranges', {
     { id: 'grid', label: 'grid (one row per line: 0 = empty, 1 = fresh, 2 = rotten)', value: '2 1 1 0 1\n1 0 1 1 1\n0 1 1 1 2', type: 'textarea', rows: 4 }
   ],
   run(inp, T) {
-    const g = T.grid(inp.grid);
-    T.check(g.length > 0, 'Type at least one row.');
-    const C = g[0].length;
-    T.check(g.every(row => row.length === C), 'Every row needs the same number of cells.');
-    T.check(g.every(row => row.every(ch => ch === '0' || ch === '1' || ch === '2')), 'Use only 0 (empty), 1 (fresh) and 2 (rotten).');
-    T.check(g.length <= 8 && C <= 8, 'Keep the grid at 8 x 8 or smaller so the steps stay readable.');
+    const lines = T.grid(inp.grid);
+    T.check(lines.length > 0, 'Type at least one row.');
+    const cols = lines[0].length;
+    T.check(lines.every(line => line.length === cols), 'Every row needs the same number of cells.');
+    T.check(lines.every(line => line.every(ch => ch === '0' || ch === '1' || ch === '2')), 'Use only 0 (empty), 1 (fresh) and 2 (rotten).');
+    T.check(lines.length <= 8 && cols <= 8, 'Keep the grid at 8 x 8 or smaller so the steps stay readable.');
 
-    const R = g.length;
-    const grid = g.map(row => row.map(Number));
-    const done = grid.map(row => row.map(() => false));   // rotten and already spread
-    const dr = [-1, 1, 0, 0], dc = [0, 0, -1, 1];
+    const rows = lines.length;
+    const grid = lines.map(line => line.map(Number));
+    const done = grid.map(line => line.map(() => false));   // rotten and already spread
+    const steps = [[-1, 0], [1, 0], [0, -1], [0, 1]];   // up, down, left, right
     const frames = [];
-    const name = ([r, c]) => `(${r}, ${c})`;
+    const name = ([row, col]) => `(${row}, ${col})`;
 
     function table(cur, queue, stuck) {
       const cls = {};
-      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-        if (grid[r][c] === 0) cls[r + ',' + c] = 'dim';
-        else if (done[r][c]) cls[r + ',' + c] = 'bad';
-        else if (stuck && grid[r][c] === 1) cls[r + ',' + c] = 'cur';
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        if (grid[row][col] === 0) cls[row + ',' + col] = 'dim';
+        else if (done[row][col]) cls[row + ',' + col] = 'bad';
+        else if (stuck && grid[row][col] === 1) cls[row + ',' + col] = 'cur';
       }
-      queue.forEach(([r, c]) => { cls[r + ',' + c] = 'win'; });
+      queue.forEach(([row, col]) => { cls[row + ',' + col] = 'win'; });
       if (cur) cls[cur[0] + ',' + cur[1]] = 'cur';
       return {
         title: 'grid',
-        rowLabels: T.range(R).map(String),
-        colLabels: T.range(C).map(String),
-        cells: grid.map(row => [...row]),
+        rowLabels: T.range(rows).map(String),
+        colLabels: T.range(cols).map(String),
+        cells: grid.map(line => [...line]),
         cls
       };
     }
@@ -38,17 +38,17 @@ TRACE.register('rotting-oranges', {
 
     let queue = [];
     let fresh = 0;
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-      if (grid[r][c] === 2) queue.push([r, c]);
-      else if (grid[r][c] === 1) fresh++;
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      if (grid[row][col] === 2) queue.push([row, col]);
+      else if (grid[row][col] === 1) fresh++;
     }
     const startRotten = queue.length;
     frames.push({
       note: `Scan the grid once. Every rotten orange (2) goes into the queue now (teal): ${queue.length ? queue.map(name).join(', ') : 'there are none'}. ` +
-        `They all start spreading together, which is what "multi-source" means. Count the fresh oranges (1): fresh = <b>${fresh}</b>.`,
+        `They all start spreading together: many starting points, or "multi-source". Count the fresh oranges (1): fresh = <b>${fresh}</b>.`,
       table: table(null, queue),
       arrays: [queueArr(queue)],
-      vars: { R, C, minutes: 0, fresh }
+      vars: { rows, cols, minutes: 0, fresh }
     });
 
     let minutes = 0;
@@ -63,19 +63,19 @@ TRACE.register('rotting-oranges', {
       });
       for (let s = 0; s < size; s++) {
         const cell = queue.shift();
-        const [r, c] = cell;
+        const [row, col] = cell;
         const rotted = [];
-        for (let k = 0; k < 4; k++) {
-          const nr = r + dr[k], nc = c + dc[k];
-          if (nr >= 0 && nr < R && nc >= 0 && nc < C && grid[nr][nc] === 1) {
-            grid[nr][nc] = 2;
+        for (const [stepRow, stepCol] of steps) {
+          const nearRow = row + stepRow, nearCol = col + stepCol;
+          if (nearRow >= 0 && nearRow < rows && nearCol >= 0 && nearCol < cols && grid[nearRow][nearCol] === 1) {
+            grid[nearRow][nearCol] = 2;
             fresh--;
-            queue.push([nr, nc]);
-            rotted.push(name([nr, nc]));
+            queue.push([nearRow, nearCol]);
+            rotted.push(name([nearRow, nearCol]));
           }
         }
         frames.push({
-          note: `Take (r, c) = ${name(cell)} from the front (amber) and look up, down, left and right. ` +
+          note: `Take (row, col) = ${name(cell)} from the front (amber) and look up, down, left and right. ` +
             (rotted.length
               ? `Fresh orange${rotted.length === 1 ? '' : 's'} at ${rotted.join(', ')}: ${rotted.length === 1 ? 'it rots' : 'they rot'} now (1 becomes 2) and ${rotted.length === 1 ? 'joins' : 'join'} the back of the queue. fresh = ${fresh}.`
               : 'No fresh orange next to it, so nothing new rots.'),
@@ -83,7 +83,7 @@ TRACE.register('rotting-oranges', {
           arrays: [queueArr(queue)],
           vars: { minutes, fresh }
         });
-        done[r][c] = true;
+        done[row][col] = true;
       }
     }
 

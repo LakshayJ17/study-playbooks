@@ -2,14 +2,14 @@
  * String Compression (Run Lengths)
  *
  * Input:
- *   line 1: s   (a word of lowercase letters)
+ *   line 1: word   (lowercase letters only)
  * Output:
  *   each run of the same letter written as
  *   the letter and its length:
  *   aaabbc becomes a3b2c1
  *   (always write the count, even 1)
  *
- * Limits: 1 <= length of s <= 10^5
+ * Limits: 1 <= length of word <= 10^5
  *
  * Sample input:
  *   aaabbcaa
@@ -21,7 +21,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static String solve(String s) {
+    static String solve(String word) {
         // your code here
 
         return "";
@@ -29,8 +29,8 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String word = sc.next();
 
-        System.out.println(solve(s));
+        System.out.println(solve(word));
     }
 }

@@ -1,41 +1,41 @@
 import java.util.*;
 
 public class Main {
-    // Another way: group the ways by k, the number of 2-steps; each group has C(n - k, k) ways.
+    // Another way: group the ways by 'twos', the number of 2-steps; each group has C(n - twos, twos) ways.
     static final long MOD = 1000000007L;
 
-    static long power(long x, long e) {      // x^e % MOD by repeated squaring
+    static long power(long base, long exponent) {   // base^exponent % MOD by repeated squaring
         long result = 1;
-        x %= MOD;
-        while (e > 0) {
-            if ((e & 1) == 1) result = result * x % MOD;
-            x = x * x % MOD;
-            e >>= 1;
+        base %= MOD;
+        while (exponent > 0) {
+            if ((exponent & 1) == 1) result = result * base % MOD;
+            base = base * base % MOD;
+            exponent >>= 1;
         }
         return result;
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
+        int n = sc.nextInt();                       // n = how many steps
 
-        // fact[i] = i! % MOD, for i = 0 .. n
-        long[] fact = new long[n + 1];
-        fact[0] = 1;
-        for (int i = 1; i <= n; i++) fact[i] = fact[i - 1] * i % MOD;
+        // factorial[i] = i! % MOD, for i = 0 .. n
+        long[] factorial = new long[n + 1];
+        factorial[0] = 1;
+        for (int i = 1; i <= n; i++) factorial[i] = factorial[i - 1] * i % MOD;
 
-        // inv[i] = the number that undoes "times i!" under % MOD
+        // inverse[i] = the number that undoes "times i!" under % MOD
         // (Fermat's rule: x to the power MOD - 2 undoes x, because MOD is prime)
-        long[] inv = new long[n + 1];
-        inv[n] = power(fact[n], MOD - 2);
-        for (int i = n; i > 0; i--) inv[i - 1] = inv[i] * i % MOD;
+        long[] inverse = new long[n + 1];
+        inverse[n] = power(factorial[n], MOD - 2);
+        for (int i = n; i > 0; i--) inverse[i - 1] = inverse[i] * i % MOD;
 
         long total = 0;
-        for (int k = 0; k <= n / 2; k++) {    // k = how many 2-steps the way uses
-            int moves = n - k;                // k two-steps and n - 2k one-steps
-            // pick which k of the moves are the 2-steps: C(moves, k) = moves! / (k! (moves - k)!)
-            long ways = fact[moves] * inv[k] % MOD * inv[moves - k] % MOD;
-            total = (total + ways) % MOD;
+        for (int twos = 0; twos <= n / 2; twos++) { // twos = how many 2-steps the way uses
+            int moves = n - twos;                   // twos 2-steps plus (n - 2 * twos) 1-steps
+            // choose which of the moves are the 2-steps: C(moves, twos)
+            long group = factorial[moves] * inverse[twos] % MOD * inverse[moves - twos] % MOD;
+            total = (total + group) % MOD;
         }
 
         System.out.println(total);

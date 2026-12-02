@@ -50,38 +50,43 @@
   <h3>How it works</h3>
   <p><b>The node.</b> In Python:</p>
 <pre>class Node:
-    def __init__(self, val):
-        self.val = val
+    def __init__(self, value):
+        self.value = value
         self.next = None     # None means "this is the last node"</pre>
-  <p>In Java it is <code>class Node { int val; Node next; }</code>. "No next node" is <code>null</code> in Java and <code>None</code> in Python.</p>
+  <p>In Java it is <code>class Node { int value; Node next; }</code>. "No next node" is <code>null</code> in Java and <code>None</code> in Python.</p>
   <p><b>Walking the list</b> (traversal): start at the head and follow the arrows until you fall off the end.</p>
-<pre>cur = head
-while cur is not None:
-    print(cur.val)
-    cur = cur.next</pre>
+<pre>node = head
+while node is not None:
+    print(node.value)
+    node = node.next</pre>
 
-  <p><b>Reversing the list</b> uses three pointers: <code>prev</code> (the part already reversed), <code>cur</code> (the node we are fixing) and <code>nxt</code> (the rest).</p>
+  <p><b>Reversing the list</b> uses three pointers:</p>
+  <ul>
+    <li><code>previous</code>: the first node of the part already reversed;</li>
+    <li><code>current</code>: the node whose arrow we are turning now;</li>
+    <li><code>rest</code>: the first node of the part not yet reached.</li>
+  </ul>
   <ol class="steps">
-    <li>Start with <code>prev = None</code> and <code>cur = head</code>.</li>
-    <li><b>Save</b> the rest: <code>nxt = cur.next</code>. If you skip this, the rest of the list is lost.</li>
-    <li><b>Flip</b> the arrow: <code>cur.next = prev</code>.</li>
-    <li><b>Step</b> forward: <code>prev = cur</code>, <code>cur = nxt</code>.</li>
-    <li>When <code>cur</code> is None, <code>prev</code> is the new head.</li>
+    <li>Start with <code>previous = None</code> (nothing reversed yet) and <code>current = head</code>.</li>
+    <li><b>Save</b> the rest: <code>rest = current.next</code>. The next line overwrites that arrow, so without this the rest of the list is lost.</li>
+    <li><b>Flip</b> the arrow: <code>current.next = previous</code>. Now this node points backwards.</li>
+    <li><b>Step</b> forward: <code>previous = current</code>, <code>current = rest</code>.</li>
+    <li>When <code>current</code> is None, every arrow is turned, and <code>previous</code> is the new head.</li>
   </ol>
   <p><b>Dry run</b> on <code>1 &rarr; 2 &rarr; 3</code>:</p>
   <table class="mini">
-    <tr><th>round</th><th><code>nxt = cur.next</code></th><th><code>cur.next = prev</code></th><th><code>prev</code> after</th><th><code>cur</code> after</th><th>reversed part</th></tr>
+    <tr><th>Round</th><th>Save: <code>rest = current.next</code></th><th>Flip: <code>current.next = previous</code></th><th><code>previous</code> after</th><th><code>current</code> after</th><th>Reversed part</th></tr>
     <tr><td>start</td><td></td><td></td><td>None</td><td>1</td><td>(empty)</td></tr>
     <tr><td>1</td><td>2</td><td>1 now points to None</td><td>1</td><td>2</td><td><code>1 &rarr; None</code></td></tr>
     <tr><td>2</td><td>3</td><td>2 now points to 1</td><td>2</td><td>3</td><td><code>2 &rarr; 1 &rarr; None</code></td></tr>
     <tr><td>3</td><td>None</td><td>3 now points to 2</td><td>3</td><td>None</td><td><code>3 &rarr; 2 &rarr; 1 &rarr; None</code></td></tr>
   </table>
-  <p>Now <code>cur</code> is None, so we stop. <code>prev</code> = 3 is the new head.</p>
+  <p>Now <code>current</code> is None, so we stop. <code>previous</code> is the node holding 3, the new head.</p>
 
   <p><b>Slow and fast pointers.</b> Move <code>slow</code> one node at a time and <code>fast</code> two nodes at a time.</p>
   <ul>
-    <li><b>Middle of the list:</b> when <code>fast</code> reaches the end, <code>slow</code> is in the middle (fast went twice as far).</li>
-    <li><b>Does the list loop back on itself?</b> On a circular track a faster runner always laps a slower one. So with a loop, <code>fast</code> lands on <code>slow</code>; if <code>fast</code> reaches None, there is no loop.</li>
+    <li><b>Middle of the list:</b> when <code>fast</code> reaches the end, <code>slow</code> is in the middle, because fast went twice as far. For 1 &rarr; 2 &rarr; 3 &rarr; 4 &rarr; 5, slow stops on 3.</li>
+    <li><b>Does the list loop back on itself?</b> On a circular track a faster runner always laps a slower one. So with a loop, <code>fast</code> lands on <code>slow</code>. If <code>fast</code> reaches None, there is no loop.</li>
   </ul>
 <pre>slow = fast = head
 while fast is not None and fast.next is not None:
@@ -109,7 +114,7 @@ while fast is not None and fast.next is not None:
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program reads <code>n</code> and <code>n</code> values, builds a linked list, reverses it with the three pointers, and prints the reversed list.</p>
+  <p>Line 1 has <code>n</code>, line 2 has <code>n</code> values. The program builds a linked list, reverses it with the three pointers, and prints the reversed list.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1) extra for the reversal</span></p>
   <p>Each node is visited once. The reversal only uses three pointers, however long the list is.</p>
@@ -119,7 +124,7 @@ while fast is not None and fast.next is not None:
 <section class="part">
   <h3>Clue words</h3>
   <ul class="clues">
-    <li><span class="clue">"reverse the linked list"</span><span class="tech">prev / cur / nxt: save, flip, step</span></li>
+    <li><span class="clue">"reverse the linked list"</span><span class="tech">previous / current / rest: save, flip, step</span></li>
     <li><span class="clue">"middle node"</span><span class="tech">slow and fast pointers</span></li>
     <li><span class="clue">"detect a cycle"</span><span class="tech">slow and fast pointers (Floyd)</span></li>
     <li><span class="clue">"n-th node from the end"</span><span class="tech">fast goes n steps ahead, then both move</span></li>
@@ -131,14 +136,14 @@ while fast is not None and fast.next is not None:
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why keep a <code>tail</code> pointer?</b> Without it, each new node walks from <code>head</code> to the end: about 5 &times; 10<sup>9</sup> hops for 10<sup>5</sup> values. With it, <code>tail.next = node; tail = node</code> is one step.</p>
-  <p><b>Why <code>head = prev</code> and not <code>head = cur</code>?</b> The loop stops only when <code>cur</code> is None. Then <code>prev</code> is 3, the old last node, which now starts <code>3 &rarr; 2 &rarr; 1</code>.</p>
+  <p><b>Why <code>head = previous</code> and not <code>head = current</code>?</b> The loop stops only when <code>current</code> is None. Then <code>previous</code> holds 3, the old last node, which now starts <code>3 &rarr; 2 &rarr; 1</code>.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Changing <code>cur.next</code> before saving it:</b> the rest of the list is lost. Save <code>nxt</code> first.</li>
-    <li><b>Returning the old head:</b> after reversing, the new head is <code>prev</code>.</li>
+    <li><b>Changing <code>current.next</code> before saving it:</b> the rest of the list is lost. Save <code>rest</code> first.</li>
+    <li><b>Returning the old head:</b> after reversing 1 &rarr; 2 &rarr; 3, the old head 1 is now last. The new head is <code>previous</code>.</li>
     <li><b>Null pointer errors:</b> check <code>fast is not None and fast.next is not None</code> before <code>fast.next.next</code>.</li>
     <li><b>Forgetting the last carry:</b> 999 + 1 needs one extra node for the final 1.</li>
   </ul>
@@ -152,5 +157,5 @@ while fast is not None and fast.next is not None:
     <li><b>Remove the n-th node from the end:</b> from a dummy before the head, move fast n steps ahead, then both until fast is last. Slow is just before the node to delete.</li>
     <li><b>Merge two sorted lists:</b> attach the smaller head to the tail, move on.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> Save next, flip the arrow, step forward. The new head is prev.</div>
+  <div class="callout note"><b>Memory hook</b> Save the rest, flip the arrow, step forward. The new head is previous.</div>
 </section>

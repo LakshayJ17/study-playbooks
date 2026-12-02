@@ -1,25 +1,30 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A number in a row is a <b>leader</b> if it is <b>strictly bigger</b> than every number to its right. The last number is always a leader. Print all leaders in row order.</p>
+  <p>You get <code>n</code> numbers in a row. A number is a <b>leader</b> if it is <b>strictly bigger</b> than every number to its right. The last number is always a leader, because nothing is to its right.</p>
+  <p>Print all leaders, in the row's order.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers (the array <code>a</code>). 1 &le; n &le; 10<sup>5</sup>; numbers may be negative.</li>
-    <li>Output: the leaders on one line, separated by spaces.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> the leaders on one line, separated by spaces.</li>
+    <li><b>Limits:</b> n up to 10<sup>5</sup>; numbers may be negative.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
 16 17 4 3 5 2</pre></div>
     <div><b>Output</b><pre>17 5 2</pre></div>
   </div>
-  <p class="why"><b>Why 17 5 2?</b> 17 beats 4, 3, 5, 2; 5 beats 2; 2 is last. 16 loses to 17, and 4 and 3 lose to 5.</p>
+  <p class="why"><b>Why 17 5 2?</b> 17 is bigger than 4, 3, 5 and 2. 5 is bigger than 2. 2 is last. But 16 has 17 to its right, and 4 and 3 have 5 to their right.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>"Bigger than all numbers to its right" = bigger than the <b>biggest</b> number to its right.</li>
-    <li>Strictly bigger: in <code>5 5</code>, only the last 5 is a leader.</li>
-    <li>Print in row order, even if you find the leaders another way.</li>
-  </ul>
+  <p>"Bigger than every number to its right" is the same as "bigger than the <b>biggest</b> number to its right". So each number needs one comparison, if we know that biggest number.</p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Number</th><td>16</td><td>17</td><td>4</td><td>3</td><td>5</td><td>2</td></tr>
+    <tr><th>Biggest to its right</th><td>17</td><td>5</td><td>5</td><td>5</td><td>2</td><td>none</td></tr>
+    <tr><th>Leader?</th><td>no</td><td><b>yes</b></td><td>no</td><td>no</td><td><b>yes</b></td><td><b>yes</b></td></tr>
+  </table>
+  <p>Strictly bigger: in 5 5, only the last 5 is a leader.</p>
 </section>
 
 <section class="part">
@@ -34,37 +39,41 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Judge every place <code>i</code>, from left to right.</li>
-    <li>Compare <code>a[i]</code> with every number to its right.</li>
-    <li>If none of them is equal or bigger, <code>a[i]</code> is a leader. Add it to <code>leaders</code>.</li>
-    <li>The leaders come out in row order, so print them as they are.</li>
+    <li>Judge every position <code>i</code>, from left to right.</li>
+    <li>Compare <code>numbers[i]</code> with every number to its right, at each position <code>j</code> after <code>i</code>.</li>
+    <li>If none of them is equal or bigger, <code>numbers[i]</code> is a leader. Add it to <code>leaders</code>.</li>
+    <li>We judged from left to right, so the leaders are already in row order. Print them.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>a[i]</code></th><th>numbers to its right</th><th>leader?</th></tr>
+    <tr><th>Number</th><th>Numbers to its right</th><th>Leader?</th></tr>
     <tr><td>16</td><td>17 4 3 5 2</td><td>no: 17 is bigger</td></tr>
     <tr><td>17</td><td>4 3 5 2</td><td><b>yes</b></td></tr>
     <tr><td>4</td><td>3 5 2</td><td>no: 5 is bigger</td></tr>
     <tr><td>3</td><td>5 2</td><td>no: 5 is bigger</td></tr>
     <tr><td>5</td><td>2</td><td><b>yes</b></td></tr>
-    <tr><td>2</td><td>(nothing)</td><td><b>yes</b></td></tr>
+    <tr><td>2</td><td>nothing</td><td><b>yes</b></td></tr>
   </table>
+  <p>Total: the leaders are 17, 5 and 2.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> comparisons when the row goes down (5 4 3 2 1).</p>
+  <p>Too slow for the limits: a falling row like 5 4 3 2 1 with 10<sup>5</sup> numbers needs about 5 &times; 10<sup>9</sup> comparisons, around 50 seconds even in Java.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what is the biggest number to the right of position <code>i</code>? The brute force looks at all of them again for every <code>i</code>.</p>
+  <p>Walk from the right instead, and carry that biggest number with you. Then each position needs one comparison.</p>
   <ol class="steps">
-    <li>The last number <code>a[n-1]</code> is a leader. Put it in the list <code>leaders</code>.</li>
-    <li>Set <code>best = a[n-1]</code>: the biggest number to the right of the place we look at next.</li>
-    <li>Walk <code>i</code> from <code>n &minus; 2</code> down to 0.</li>
-    <li>If <code>a[i] &gt; best</code>, it beats everything to its right: add it to <code>leaders</code> and set <code>best = a[i]</code>.</li>
-    <li>Otherwise do nothing: <code>best</code>, to its right, is at least as big.</li>
+    <li>The last number, <code>numbers[n &minus; 1]</code>, is a leader. Put it in the list <code>leaders</code>.</li>
+    <li>Set <code>biggest = numbers[n &minus; 1]</code>. <code>biggest</code> means: the biggest number to the right of the position we look at next.</li>
+    <li>Walk <code>i</code> from n &minus; 2 down to 0.</li>
+    <li>If <code>numbers[i] &gt; biggest</code>, it beats everything to its right: add it to <code>leaders</code> and set <code>biggest = numbers[i]</code>.</li>
+    <li>Otherwise do nothing: <code>biggest</code>, which sits to its right, is at least as big.</li>
     <li>The leaders were found right to left, so reverse <code>leaders</code> and print it.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th><code>best</code> before</th><th>leader?</th><th><code>leaders</code> after</th></tr>
+    <tr><th>Position <code>i</code></th><th>Number</th><th><code>biggest</code> before</th><th>Leader?</th><th><code>leaders</code> after</th></tr>
     <tr><td>5</td><td>2</td><td>none</td><td>yes (last)</td><td>[2]</td></tr>
     <tr><td>4</td><td>5</td><td>2</td><td>yes, 5 &gt; 2</td><td>[2, 5]</td></tr>
     <tr><td>3</td><td>3</td><td>5</td><td>no</td><td>[2, 5]</td></tr>
@@ -72,11 +81,11 @@
     <tr><td>1</td><td>17</td><td>5</td><td>yes, 17 &gt; 5</td><td>[2, 5, 17]</td></tr>
     <tr><td>0</td><td>16</td><td>17</td><td>no</td><td>[2, 5, 17]</td></tr>
   </table>
-  <p>Reversed, <code>leaders</code> is [17, 5, 2], printed as <code>17 5 2</code>.</p>
+  <p>Reversed, <code>leaders</code> is [17, 5, 2], printed as 17 5 2: the sample output.</p>
   <div class="cells"><span>16</span><span class="ans">17</span><span>4</span><span>3</span><span class="ans">5</span><span class="ans">2</span></div>
   <div class="cells-cap">the leaders of the sample, in green</div>
-  <div class="callout tip"><b>Why this works</b> Walking from the right, <code>best</code> is always the biggest number to the right of <code>i</code>. So each place is judged with one comparison.</div>
-  <div class="callout note"><b>Memory hook</b> "Walk from the right, carry the tallest."</div>
+  <div class="callout tip"><b>Why is one comparison enough?</b> At position 3 (number 3), <code>biggest</code> = 5 already stands for everything to the right (5 and 2). If 3 cannot beat 5, it cannot beat them all.</div>
+  <div class="callout note"><b>Why start <code>biggest</code> at the last number, not at 0?</b> Numbers can be negative. For &minus;3 &minus;1 &minus;2 &minus;5, the test &minus;2 &gt; 0 fails, so &minus;2 and &minus;1 would be missed. The right answer is &minus;1 &minus;2 &minus;5.</div>
 </section>
 
 <section class="part">
@@ -91,31 +100,32 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a stack, walking from the left.</b> For each new <code>x</code>, pop every top number <code>&le; x</code>: they can never be leaders. Push <code>x</code>. The stack, bottom to top, ends as the leaders in row order.</p>
+  <p><b>Way 2: a stack, walking from the left.</b> A stack is a pile: we add (push) and remove (pop) only at the top.</p>
+  <p>For each new number, pop every top number that is &le; it: those can never be leaders now. Then push the new number. The stack, from bottom to top, ends as the leaders in row order.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>x</code></th><th>popped</th><th><code>stack</code> after (bottom to top)</th></tr>
+    <tr><th>Number</th><th>Popped</th><th><code>stack</code> after (bottom to top)</th></tr>
+    <tr><td>16</td><td>nothing</td><td>16</td></tr>
     <tr><td>17</td><td>16</td><td>17</td></tr>
+    <tr><td>4, then 3</td><td>nothing</td><td>17 4 3</td></tr>
     <tr><td>5</td><td>3, then 4</td><td>17 5</td></tr>
     <tr><td>2</td><td>nothing</td><td>17 5 <b>2</b></td></tr>
   </table>
-  <p>Useful when the numbers arrive one by one and you must always know the current leaders.</p>
+  <p>Total: 17 5 2. This helps when numbers arrive one by one and you must always know the current leaders.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why walk from the right?</b> From the left, standing on 16 you do not yet know what is to its right. From the right, <code>best</code> already sums it up in one number.</p>
+  <p><b>Why walk from the right?</b> Standing on 16 and walking from the left, you do not yet know what is to its right. From the right, <code>biggest</code> already sums it up in one number.</p>
   <p><b>Why reverse at the end?</b> The walk meets the leaders as 2, 5, 17, but the row order is 17, 5, 2.</p>
-  <p><b>Why start <code>best</code> at <code>a[n-1]</code> and not at 0?</b> Numbers can be negative. With <code>-3 -1 -2 -5</code>, a start of 0 would miss -1 and -2.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b><code>&gt;=</code> instead of <code>&gt;</code>:</b> in <code>7 3 7 1</code> the first 7 is not a leader; the answer is <code>7 1</code>.</li>
-    <li><b>Forgetting to reverse:</b> <code>2 5 17</code> is wrong.</li>
-    <li><b>Forgetting the last number:</b> it is always a leader, even if negative.</li>
-    <li><b>Starting <code>best</code> at 0:</b> breaks on negative numbers.</li>
+    <li>Using &ge; instead of &gt;: in 7 3 7 1 the first 7 is not a leader, because an equal 7 is to its right. The answer is 7 1.</li>
+    <li>Forgetting to reverse: printing 2 5 17 is wrong.</li>
+    <li>Forgetting the last number: it is always a leader, even if it is negative.</li>
   </ul>
 </section>

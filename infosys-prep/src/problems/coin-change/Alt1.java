@@ -7,25 +7,28 @@ public class Main {
         int n = sc.nextInt();
         int amount = sc.nextInt();
         int[] coins = new int[n];
-        for (int i = 0; i < n; i++) { coins[i] = sc.nextInt(); }
+        for (int i = 0; i < n; i++) {
+            coins[i] = sc.nextInt();
+        }
 
-        // dist[x] = fewest coins to make exactly x; -1 means "not reached yet"
-        int[] dist = new int[amount + 1];
-        Arrays.fill(dist, -1);
-        dist[0] = 0;
-        ArrayDeque<Integer> queue = new ArrayDeque<>();   // amounts to grow from, in order of coins used
+        // fewest[value] = the fewest coins that make exactly value; -1 means "not reached yet"
+        int[] fewest = new int[amount + 1];
+        Arrays.fill(fewest, -1);
+        fewest[0] = 0;
+        ArrayDeque<Integer> queue = new ArrayDeque<>();   // values to grow from, in order of coins used
         queue.add(0);
 
         while (!queue.isEmpty()) {
-            int x = queue.poll();
-            for (int c : coins) {
-                long y = (long) x + c;                    // add one more coin (long: a coin may be near 10^9)
-                if (y <= amount && dist[(int) y] == -1) {
-                    dist[(int) y] = dist[x] + 1;          // first visit = fewest coins, since the queue goes level by level
-                    queue.add((int) y);
+            int value = queue.poll();
+            for (int coin : coins) {
+                long nextValue = (long) value + coin;     // add one more coin (long: a coin may be near 10^9)
+                if (nextValue <= amount && fewest[(int) nextValue] == -1) {
+                    // the first visit uses the fewest coins, because the queue goes level by level
+                    fewest[(int) nextValue] = fewest[value] + 1;
+                    queue.add((int) nextValue);
                 }
             }
         }
-        System.out.println(dist[amount]);                 // still -1 if amount was never reached
+        System.out.println(fewest[amount]);               // still -1 if the amount was never reached
     }
 }

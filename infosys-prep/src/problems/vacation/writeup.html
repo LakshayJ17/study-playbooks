@@ -1,33 +1,33 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Days are numbered 1 to <code>n</code>. <code>m</code> of them are busy. You may cancel at most <code>k</code> busy days. Print the longest run of free days in a row.</p>
+  <p>Days are numbered 1 to <code>n</code>. <code>m</code> of them are busy. You may cancel at most <code>cancels</code> busy days. Print the longest run of free days in a row.</p>
   <ul>
-    <li><b>Input:</b> <code>n m k</code>, then the <code>m</code> busy days (any order, may repeat).</li>
-    <li><b>Output:</b> the longest run of consecutive free days.</li>
-    <li><b>Limits:</b> n up to 10<sup>6</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>, <code>m</code> and <code>cancels</code>. Line 2 has the <code>m</code> busy days (any order, may repeat).</li>
+    <li><b>Output:</b> the length of the longest run of free days in a row.</li>
+    <li><b>Limits:</b> n up to 10<sup>6</sup> (10 lakh).</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>10 5 2
 6 9 3 2 7</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> Cancel 6 and 7. Busy days 3 and 9 remain, so days 4 to 8 are free.</p>
+  <p class="why"><b>Why 5?</b> Cancel days 6 and 7. Busy days 3 and 9 remain, so days 4 to 8 are free: 5 days.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <div class="cells"><span class="dim">0</span><span>1</span><span class="bad">2</span><span class="bad">3</span><span>4</span><span>5</span><span class="cur">6</span><span class="cur">7</span><span>8</span><span class="bad">9</span><span>10</span><span class="dim">11</span></div>
-  <div class="cells-cap">Red = busy. Amber = the two busy days we cancel. Grey 0 and 11 are pretend walls at the ends. Free run from 4 to 8 = 5 days.</div>
+  <div class="cells-cap">Red = busy. Amber = the two busy days we cancel. Grey 0 and 11 are pretend walls at the ends. The free run from 4 to 8 is 5 days.</div>
   <ul>
-    <li>Busy days are walls. A free run is the space between two walls left standing.</li>
-    <li>To join free days into one run, cancel busy days that sit <b>next to each other</b>.</li>
+    <li>Think of busy days as walls. A free run is the space between two walls left standing.</li>
+    <li>To join free days into one long run, cancel busy days that sit <b>next to each other</b> in sorted order.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"longest run, at most k changes"</span><span class="tech"><a href="#concept-sliding-window">sliding window</a></span></li>
+    <li><span class="clue">"longest run, at most a few changes"</span><span class="tech"><a href="#concept-sliding-window">sliding window</a></span></li>
     <li><span class="clue">days unsorted, may repeat</span><span class="tech">sort and remove repeats first</span></li>
     <li><span class="clue">n up to 10<sup>6</sup></span><span class="tech">avoid O(n<sup>2</sup>)</span></li>
   </ul>
@@ -36,39 +36,44 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Mark the busy days in <code>is_busy</code>.</li>
-    <li>From every <code>start</code> day, walk <code>end</code> right. Cancel each busy day met, while <code>used &lt; k</code>.</li>
-    <li>Stop at the next busy day once <code>used == k</code>. The run is <code>end &minus; start</code> days. Keep the best.</li>
+    <li>Mark the busy days in a list <code>is_busy</code> (Java: <code>isBusy</code>), so each day can be checked in one step.</li>
+    <li>Try every day as the <code>start</code> of a run. Walk <code>end</code> to the right. Cancel each busy day you meet, while <code>used</code> (cancellations so far) is below <code>cancels</code>.</li>
+    <li>Stop at the next busy day once no cancellations are left. The run is <code>end &minus; start</code> days. Keep the best.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>start</code></th><th>cancels</th><th>stops at busy day</th><th>run</th></tr>
-    <tr><td>1</td><td>2, 3</td><td>6</td><td>days 1&ndash;5 = <b>5</b></td></tr>
-    <tr><td>4</td><td>6, 7</td><td>9</td><td>days 4&ndash;8 = <b>5</b></td></tr>
-    <tr><td>7</td><td>7, 9</td><td>none (end of year)</td><td>days 7&ndash;10 = 4</td></tr>
+    <tr><th>Start day</th><th>Busy days cancelled</th><th>Stops at busy day</th><th>Run</th></tr>
+    <tr><td>1</td><td>2, 3</td><td>6</td><td>days 1 to 5 = <b>5</b></td></tr>
+    <tr><td>4</td><td>6, 7</td><td>9</td><td>days 4 to 8 = <b>5</b></td></tr>
+    <tr><td>7</td><td>7, 9</td><td>none (the last day is reached)</td><td>days 7 to 10 = 4</td></tr>
   </table>
+  <p>The other start days give shorter runs, so the best is 5.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 10<sup>6</sup> can take about 10<sup>12</sup> steps. Fine for n up to a few thousand.</p>
+  <p>Too slow for the limits: with 10<sup>6</sup> days and many cancellations, it can take about 10<sup>12</sup> steps. That is hours, even at 10<sup>8</sup> steps a second. It is fine for n up to a few thousand.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> where can the best run be? It always sits between two walls left standing, and every busy day between them was cancelled.</p>
+  <p>Those cancelled days are neighbours in the sorted list of busy days. So we never need to walk the free days one by one: we only look at the sorted busy days.</p>
   <ol class="steps">
-    <li>Sort the busy days and drop repeats: <code>busy</code>.</li>
-    <li>If <code>k &ge; len(busy)</code>, cancel them all and print <code>n</code>.</li>
-    <li>Add pretend walls at day 0 and day <code>n + 1</code>: <code>fence = [0, busy..., n + 1]</code>.</li>
-    <li>Cancel the <code>k</code> busy days just after <code>fence[i]</code>. The next wall left is <code>fence[i + k + 1]</code>.</li>
-    <li>Free days between them: <code>free = fence[i + k + 1] &minus; fence[i] &minus; 1</code>. Keep the biggest in <code>best</code>.</li>
+    <li>Sort the busy days and drop repeats. Call the result <code>busy</code>. In the sample: [2, 3, 6, 7, 9].</li>
+    <li>If <code>cancels &ge; len(busy)</code>, cancel them all and print <code>n</code>.</li>
+    <li>Add pretend walls at day 0 and day <code>n + 1</code>, so runs at the edges are measured the same way: <code>walls = [0, busy..., n + 1]</code>.</li>
+    <li>For each position <code>i</code>, cancel the <code>cancels</code> busy days just after <code>walls[i]</code>. The next wall left standing is <code>walls[i + cancels + 1]</code>.</li>
+    <li>The free days between them: <code>free = walls[i + cancels + 1] &minus; walls[i] &minus; 1</code>. Keep the biggest in <code>best</code>.</li>
   </ol>
-  <p>Sample: <code>fence = [0, 2, 3, 6, 7, 9, 11]</code>, <code>k = 2</code>.</p>
+  <p>Sample: <code>walls = [0, 2, 3, 6, 7, 9, 11]</code> and <code>cancels = 2</code>, so the second wall is 3 positions later.</p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>fence[i]</code></th><th>cancelled</th><th><code>fence[i + 3]</code></th><th><code>free</code></th><th><code>best</code></th></tr>
+    <tr><th><code>i</code></th><th>Left wall <code>walls[i]</code></th><th>Busy days cancelled</th><th>Right wall <code>walls[i + 3]</code></th><th><code>free</code></th><th><code>best</code></th></tr>
     <tr><td>0</td><td>0</td><td>2, 3</td><td>6</td><td>6 &minus; 0 &minus; 1 = 5</td><td>5</td></tr>
     <tr><td>1</td><td>2</td><td>3, 6</td><td>7</td><td>7 &minus; 2 &minus; 1 = 4</td><td>5</td></tr>
     <tr><td>2</td><td>3</td><td>6, 7</td><td>9</td><td>9 &minus; 3 &minus; 1 = 5</td><td>5</td></tr>
     <tr><td>3</td><td>6</td><td>7, 9</td><td>11</td><td>11 &minus; 6 &minus; 1 = 4</td><td><b>5</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> A best run lies between two walls left standing, and every busy day between them was cancelled. Those are <code>k</code> neighbours in the sorted list, and we try every such group.</div>
+  <p>The answer is 5, the same as the brute force.</p>
+  <div class="callout tip"><b>Why the &minus; 1?</b> The walls themselves are not free. Between walls 3 and 9 lie days 4, 5, 6, 7, 8 (6 and 7 cancelled): 9 &minus; 3 &minus; 1 = 5 days.</div>
+  <div class="callout note"><b>Why the pretend walls 0 and <code>n + 1</code>?</b> At i = 0, the run starts at day 1. The wall 0 makes 6 &minus; 0 &minus; 1 = 5 count days 1 to 5, with no special case.</div>
 </section>
 
 <section class="part">
@@ -83,30 +88,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: slide a window over the days.</b> Move <code>right</code> from day 1 to <code>n</code>. Count busy days inside in <code>used</code>. When <code>used &gt; k</code>, move <code>left</code> on until it is <code>k</code> again.</p>
+  <p><b>Way 2: slide a window over the days.</b> Move <code>right</code> from day 1 to day <code>n</code>. Count the busy days inside the window in <code>used</code>.</p>
+  <p>When <code>used</code> goes above <code>cancels</code>, move <code>left</code> forward until it fits again. The window length is <code>right &minus; left + 1</code>.</p>
   <p class="cx"><span>Time: O(n + m)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>right</code></th><th><code>used</code></th><th><code>left</code></th><th>length</th></tr>
-    <tr><td>5</td><td>2</td><td>1</td><td><b>5</b></td></tr>
-    <tr><td>6 (busy)</td><td>3 &rarr; 2</td><td>3</td><td>4</td></tr>
-    <tr><td>8</td><td>2</td><td>4</td><td><b>5</b></td></tr>
+    <tr><th><code>right</code></th><th><code>used</code></th><th><code>left</code></th><th>Window length</th></tr>
+    <tr><td>5</td><td>2 (days 2, 3)</td><td>1</td><td><b>5</b></td></tr>
+    <tr><td>6 (busy)</td><td>3, then 2</td><td>3</td><td>4</td></tr>
+    <tr><td>8</td><td>2 (days 6, 7)</td><td>4</td><td><b>5</b></td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why do the pretend walls 0 and <code>n + 1</code> help?</b> Runs at the edges are measured the same way. For <code>i = 0</code>, 6 &minus; 0 &minus; 1 = 5 counts days 1 to 5.</p>
-  <p><b>Why does <code>i</code> stop at <code>len(fence) &minus; k &minus; 2</code>?</b> <code>fence[i + k + 1]</code> must exist. With 7 walls and <code>k = 2</code>, <code>i</code> runs 0 to 3.</p>
-  <p><b>Why always cancel exactly <code>k</code>?</b> One more cancellation next to a run can only make it longer.</p>
+  <p><b>Why does <code>i</code> stop at <code>len(walls) &minus; cancels &minus; 2</code>?</b> <code>walls[i + cancels + 1]</code> must exist. With 7 walls and cancels = 2, <code>i</code> runs from 0 to 3.</p>
+  <p><b>Why always cancel exactly <code>cancels</code> days?</b> Cancelling one more busy day next to a run can only make the run longer, never shorter.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Repeated busy days waste a cancellation. Remove repeats first.</li>
-    <li>Forgetting free days before the first and after the last busy day.</li>
-    <li>Off by one: between walls 3 and 9 lie 9 &minus; 3 &minus; 1 = 5 days.</li>
-    <li><code>k</code> larger than the busy days: print <code>n</code> first.</li>
+    <li>Repeated busy days: in <code>3 3 3</code>, day 3 is one wall. Without removing repeats, it would use up three cancellations.</li>
+    <li>Forgetting the free days before the first and after the last busy day: use the pretend walls.</li>
+    <li>Off by one: between walls 3 and 9 lie 9 &minus; 3 &minus; 1 = 5 days, not 6.</li>
+    <li><code>cancels</code> larger than the number of busy days: print <code>n</code> first, or <code>walls[i + cancels + 1]</code> runs off the end.</li>
   </ul>
 </section>

@@ -1,61 +1,61 @@
 TRACE.register('subset-xor', {
   inputs: [
-    { id: 'a', label: 'a (the numbers, an even count)', value: '1 2 4 7' }
+    { id: 'numbers', label: 'numbers (an even count)', value: '1 2 4 7' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'a');
-    T.check(a.length % 2 === 0, 'This problem needs an even count of numbers.');
-    T.check(a.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
-    T.check(a.every(v => v >= 1 && v <= 15), 'Use numbers from 1 to 15 so the table fits on screen.');
+    const numbers = T.ints(inp.numbers, 'numbers');
+    T.check(numbers.length % 2 === 0, 'This problem needs an even count of numbers.');
+    T.check(numbers.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
+    T.check(numbers.every(number => number >= 1 && number <= 15), 'Use numbers from 1 to 15 so the table fits on screen.');
 
-    const n = a.length;
+    const n = numbers.length;
     const budget = Math.floor(n / 2);
-    let M = 1, bits = 0;
-    while (M <= Math.max(...a)) { M *= 2; bits++; }
-    const INF = n + 1;
-    const show = row => row.map(c => (c >= INF ? '–' : c));
-    const colLabels = T.range(M).map(x => `x=${x}`);
-    let mc = Array(M).fill(INF);
-    mc[0] = 0;
-    const rows = [show(mc)];
+    let limit = 1, bits = 0;
+    while (limit <= Math.max(...numbers)) { limit *= 2; bits++; }
+    const impossible = n + 1;
+    const show = row => row.map(count => (count >= impossible ? '–' : count));
+    const colLabels = T.range(limit).map(String);
+    let fewest = Array(limit).fill(impossible);
+    fewest[0] = 0;
+    const rows = [show(fewest)];
     const rowLabels = ['start'];
     const frames = [];
 
     frames.push({
-      note: `The largest number is ${Math.max(...a)}, so M = ${M} (bits = ${bits}) and XOR values can only be 0 to ${M - 1}. budget = ${n} // 2 = ${budget}` +
+      note: `The largest number is ${Math.max(...numbers)}, so limit = ${limit} (bits = ${bits}) and XOR values can only be 0 to ${limit - 1}. budget = ${n} // 2 = ${budget}` +
         (budget >= bits ? `. (Here budget &ge; bits, so the code would take the shortcut; the DP below gives the same answer.)` : `, which is less than bits = ${bits}, so the code runs this DP.`) +
-        ` min_count[x] is the fewest numbers that XOR to x. At the start only x = 0 is possible (choose nothing).`,
-      table: { title: 'min_count', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls: { '0,0': 'ok' } },
-      vars: { n, budget, M, bits }
+        ` fewest[value] is the fewest numbers whose XOR is value (each column is one value; a dash means it cannot be made yet). At the start only value 0 is possible: choose nothing.`,
+      table: { title: 'fewest (column = XOR value)', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls: { '0,0': 'ok' } },
+      vars: { n, budget, limit, bits }
     });
 
     for (let i = 0; i < n; i++) {
-      const v = a[i];
-      const next = T.range(M).map(x => Math.min(mc[x], mc[x ^ v] + 1));
+      const number = numbers[i];
+      const updated = T.range(limit).map(value => Math.min(fewest[value], fewest[value ^ number] + 1));
       const cls = {};
       const changed = [];
-      for (let x = 0; x < M; x++) if (next[x] < mc[x]) { cls[`${i + 1},${x}`] = 'cur'; changed.push(`${x} (from ${x ^ v} ^ ${v})`); }
-      mc = next;
-      rows.push(show(mc));
-      rowLabels.push(`after ${v}`);
+      for (let value = 0; value < limit; value++) if (updated[value] < fewest[value]) { cls[`${i + 1},${value}`] = 'cur'; changed.push(`${value} (from ${value ^ number} ^ ${number})`); }
+      fewest = updated;
+      rows.push(show(fewest));
+      rowLabels.push(`after ${number}`);
       frames.push({
-        note: `v = ${v}. Each x may skip it, or take it on top of x ^ ${v}: new min_count[x] = min(min_count[x], min_count[x ^ ${v}] + 1). ` +
+        note: `number = ${number}. Each value may skip it, or take it on top of value ^ ${number}: new fewest[value] = min(fewest[value], fewest[value ^ ${number}] + 1). ` +
           (changed.length ? `New or cheaper values (amber): ${changed.join(', ')}.` : 'Nothing gets cheaper.'),
-        table: { title: 'min_count', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls },
-        vars: { v, budget }
+        table: { title: 'fewest (column = XOR value)', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls },
+        vars: { number, budget }
       });
     }
 
     let answer = 0;
-    for (let x = M - 1; x >= 1; x--) if (mc[x] <= budget) { answer = x; break; }
+    for (let value = limit - 1; value >= 1; value--) if (fewest[value] <= budget) { answer = value; break; }
     const cls = {};
     const last = rows.length - 1;
-    for (let x = 1; x < M; x++) cls[`${last},${x}`] = mc[x] <= budget ? (x === answer ? 'ans' : 'ok') : 'bad';
+    for (let value = 1; value < limit; value++) cls[`${last},${value}`] = fewest[value] <= budget ? (value === answer ? 'ans' : 'ok') : 'bad';
     frames.push({
-      note: `budget = ${budget} numbers. Values in green have min_count[x] &le; budget, red ones need too many. Scan x from ${M - 1} down to 1: the first green value is answer = ${answer}.`,
+      note: `budget = ${budget} numbers. Values in green have fewest[value] &le; budget; red ones need too many numbers. Scan from ${limit - 1} down to 1: the first green value is answer = ${answer}.`,
       done: true,
       result: String(answer),
-      table: { title: 'min_count', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls },
+      table: { title: 'fewest (column = XOR value)', rowLabels: [...rowLabels], colLabels, cells: T.clone(rows), cls },
       vars: { budget, answer }
     });
     return frames;

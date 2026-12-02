@@ -1,30 +1,21 @@
-import sys
-
 MOD = 10**9 + 7
 
+rows, cols = map(int, input().split())            # rows and cols = the size of the grid
+grid = []                                         # grid[i][j] = 1 if cell (row i, column j) is blocked, 0 if open
+for i in range(rows):
+    grid.append(list(map(int, input().split())))
 
-def main():
-    data = sys.stdin.read().split()
-    R, C = int(data[0]), int(data[1])
-    grid = []
-    for r in range(R):
-        start = 2 + r * C
-        grid.append([int(x) for x in data[start:start + C]])
+# paths[i][j] = number of paths from the start (0, 0) to cell (i, j), modulo MOD
+paths = [[0] * cols for i in range(rows)]
+for i in range(rows):                 # top row first, so the row above is always ready
+    for j in range(cols):             # left to right, so the cell on the left is ready
+        if grid[i][j] == 1:
+            paths[i][j] = 0           # blocked: no path can stand here
+        elif i == 0 and j == 0:
+            paths[i][j] = 1           # the start: exactly one way to be here
+        else:
+            up = paths[i - 1][j] if i > 0 else 0       # paths that arrive from above
+            left = paths[i][j - 1] if j > 0 else 0     # paths that arrive from the left
+            paths[i][j] = (up + left) % MOD
 
-    # dp[r][c] = number of paths from the start (0, 0) to cell (r, c), modulo MOD
-    dp = [[0] * C for _ in range(R)]
-    for r in range(R):                # top row first, so the row above is always ready
-        for c in range(C):            # left to right, so the cell on the left is ready
-            if grid[r][c] == 1:
-                dp[r][c] = 0          # blocked: no path can stand here
-            elif r == 0 and c == 0:
-                dp[r][c] = 1          # the start: exactly one way to be here
-            else:
-                up = dp[r - 1][c] if r > 0 else 0      # paths that arrive from above
-                left = dp[r][c - 1] if c > 0 else 0    # paths that arrive from the left
-                dp[r][c] = (up + left) % MOD
-
-    print(dp[R - 1][C - 1])
-
-
-main()
+print(paths[rows - 1][cols - 1])

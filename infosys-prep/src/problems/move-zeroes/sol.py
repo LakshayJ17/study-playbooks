@@ -1,18 +1,11 @@
-import sys
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+write = 0                                     # the next position that should receive a non-zero number
+for i in range(n):                            # i reads every position from left to right
+    if numbers[i] != 0:
+        # swap: the non-zero moves down to position write, the 0 waiting there moves up to i
+        numbers[write], numbers[i] = numbers[i], numbers[write]
+        write += 1                            # positions 0 .. write-1 now hold the non-zeros, in their old order
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    w = 0                                  # the next place that should receive a non-zero number
-    for i in range(n):
-        if a[i] != 0:
-            a[w], a[i] = a[i], a[w]        # the non-zero moves down to place w, the zero at w moves up to i
-            w += 1                         # places 0 .. w-1 now hold the non-zeros, in their old order
-
-    print(' '.join(map(str, a)))
-
-
-main()
+print(' '.join(map(str, numbers)))

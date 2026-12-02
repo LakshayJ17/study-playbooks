@@ -1,27 +1,24 @@
+# Brute force: fill the places one by one, trying every value 1..n that is a multiple of the last one
 import sys
 
 MOD = 10000   # the modulus reported for this problem; check your statement
 
 
-def count(n, k, last, length):
-    # number of ways to finish an array that has `length` elements and ends with `last`
-    if length == k:
+def count(last, filled):
+    # how many ways to finish an array that has 'filled' elements and ends with 'last'
+    if filled == length:
         return 1                              # the array is full: one valid array
     total = 0
-    for nxt in range(1, n + 1):               # try every value for the next place
-        if nxt % last == 0:                   # it must be a multiple of the last element
-            total = (total + count(n, k, nxt, length + 1)) % MOD
+    for next_value in range(1, n + 1):        # try every value for the next place
+        if next_value % last == 0:            # it must be a multiple of the last element
+            total = (total + count(next_value, filled + 1)) % MOD
     return total
 
 
-def main():
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
+# n and length may come on one line or on two lines, so read all the numbers at once
+n, length = map(int, sys.stdin.read().split())
 
-    total = 0
-    for first in range(1, n + 1):             # any value can start the array
-        total = (total + count(n, k, first, 1)) % MOD
-    print(total)
-
-
-main()
+total = 0
+for first in range(1, n + 1):                 # any value can start the array
+    total = (total + count(first, 1)) % MOD
+print(total)

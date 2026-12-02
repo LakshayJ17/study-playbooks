@@ -3,36 +3,43 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
-        in.nextToken(); int n = (int) in.nval;
-        in.nextToken(); int k = (int) in.nval;
-        long[] raw = new long[n];
-        for (int i = 0; i < n; i++) { in.nextToken(); raw[i] = (long) in.nval; }
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        int n = Integer.parseInt(st.nextToken());        // how many gifts
+        int k = Integer.parseInt(st.nextToken());        // how many boxes
+        st = new StringTokenizer(br.readLine());
+        long[] types = new long[n];              // types[i] = the type of gift i (a number up to 10^9)
+        for (int i = 0; i < n; i++) {
+            types[i] = Long.parseLong(st.nextToken());
+        }
 
-        if (k > n) { System.out.println(-1); return; }   // cannot make k non-empty boxes
+        if (k > n) { System.out.println(-1); return; }   // k boxes cannot all get a gift
 
-        // map each type to a small id 0..n-1 so it can index the seen array
-        Map<Long, Integer> id = new HashMap<>();
+        // give each type a small id 0..n-1, so it can be a position in the 'seen' array
+        Map<Long, Integer> idOf = new HashMap<>();
         int[] gifts = new int[n];
-        for (int i = 0; i < n; i++) gifts[i] = id.computeIfAbsent(raw[i], x -> id.size());
+        for (int i = 0; i < n; i++) gifts[i] = idOf.computeIfAbsent(types[i], type -> idOf.size());
 
-        // dp[b][i] = best total for the first i gifts packed into b boxes (-1 = impossible)
-        int[][] dp = new int[k + 1][n + 1];
-        for (int[] row : dp) Arrays.fill(row, -1);
-        dp[0][0] = 0;
+        // most[used][i] = the best total worth for the first i gifts packed into 'used' boxes (-1 = impossible)
+        int[][] most = new int[k + 1][n + 1];
+        for (int[] row : most) Arrays.fill(row, -1);
+        most[0][0] = 0;                          // no gifts in no boxes: worth 0
 
-        for (int b = 1; b <= k; b++) {
-            for (int i = b; i <= n; i++) {
-                boolean[] seen = new boolean[n];   // seen[type] = true once that type is inside the last box
-                int distinct = 0;                  // how many different types the last box holds
+        for (int used = 1; used <= k; used++) {
+            for (int i = used; i <= n; i++) {
+                boolean[] seen = new boolean[n]; // seen[id] = true once that type is inside the last box
+                int distinct = 0;                // how many different types the last box holds
                 int best = -1;
-                for (int j = i - 1; j >= b - 1; j--) {          // last box = gifts j .. i-1
-                    if (!seen[gifts[j]]) { seen[gifts[j]] = true; distinct++; }   // grow the box one gift to the left
-                    if (dp[b - 1][j] >= 0) best = Math.max(best, dp[b - 1][j] + distinct);
+                for (int j = i - 1; j >= used - 1; j--) {      // the last box starts at gift j; grow it to the left
+                    if (!seen[gifts[j]]) {
+                        seen[gifts[j]] = true;
+                        distinct++;              // a new type for this box
+                    }
+                    if (most[used - 1][j] >= 0) best = Math.max(best, most[used - 1][j] + distinct);
                 }
-                dp[b][i] = best;
+                most[used][i] = best;
             }
         }
-        System.out.println(dp[k][n]);
+        System.out.println(most[k][n]);
     }
 }

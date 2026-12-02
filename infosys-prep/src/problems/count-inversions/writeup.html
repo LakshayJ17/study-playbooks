@@ -1,24 +1,25 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Count the pairs of places <code>i &lt; j</code> where <code>a[i] &gt; a[j]</code>: a bigger number stands before a smaller one. Such a pair is an <b>inversion</b>. Equal numbers do not count.</p>
+  <p>You get a list of <code>numbers</code>. Count the pairs of positions <code>i &lt; j</code> where <code>numbers[i] &gt; numbers[j]</code>: a bigger number stands before a smaller one.</p>
+  <p>Such a pair is called an <b>inversion</b>. Equal numbers do not count.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers. 1 &le; n &le; 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>.</li>
-    <li>Output: the number of inversions.</li>
+    <li><b>Input:</b> <code>n</code> on line 1, the <code>n</code> numbers on line 2. 1 &le; n &le; 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>.</li>
+    <li><b>Output:</b> how many inversions there are.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>5
 5 3 2 4 1</pre></div>
     <div><b>Output</b><pre>8</pre></div>
   </div>
-  <p class="why"><b>Why 8?</b> 5 beats the 4 numbers after it, 3 beats 2 and 1, 2 beats 1, and 4 beats 1: 4 + 2 + 1 + 1 = 8.</p>
+  <p class="why"><b>Why 8?</b> 5 is bigger than all 4 numbers after it. 3 is bigger than 2 and 1. 2 is bigger than 1, and 4 is bigger than 1. 4 + 2 + 1 + 1 = 8.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <ul>
     <li>An inversion is a "wrong pair": a taller student standing in front of a shorter one.</li>
-    <li>A sorted list has 0 inversions. A list sorted backwards has the most.</li>
-    <li>The count equals the number of neighbour swaps a bubble sort needs.</li>
+    <li>A sorted list like 1 2 3 has 0 inversions. A list sorted backwards like 3 2 1 has the most: 3.</li>
+    <li>The count tells how far the list is from being sorted.</li>
   </ul>
 </section>
 
@@ -34,52 +35,55 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Set <code>inv = 0</code>.</li>
-    <li>For every place <code>i</code>, look at every later place <code>j</code>.</li>
-    <li>If <code>a[i] &gt; a[j]</code>, add 1 to <code>inv</code>.</li>
+    <li>Set <code>inversions = 0</code>.</li>
+    <li>For every position <code>i</code>, look at every later position <code>j</code>.</li>
+    <li>If <code>numbers[i] &gt; numbers[j]</code>, add 1 to <code>inversions</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th><code>a[i]</code></th><td>5</td><td>3</td><td>2</td><td>4</td><td>1</td></tr>
-    <tr><th>smaller numbers after it</th><td>3, 2, 4, 1</td><td>2, 1</td><td>1</td><td>1</td><td>none</td></tr>
-    <tr><th><code>inv</code> after</th><td>4</td><td>6</td><td>7</td><td>8</td><td><b>8</b></td></tr>
+    <tr><th>Position i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Number</th><td>5</td><td>3</td><td>2</td><td>4</td><td>1</td></tr>
+    <tr><th>Smaller numbers after it</th><td>3, 2, 4, 1</td><td>2, 1</td><td>1</td><td>1</td><td>none</td></tr>
+    <tr><th>Inversions so far</th><td>4</td><td>6</td><td>7</td><td>8</td><td><b>8</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> that is about 5 &times; 10<sup>9</sup> checks. Fine for a few thousand numbers (partial marks).</p>
+  <p>Too slow: for n = 10<sup>5</sup> that is about 5 &times; 10<sup>9</sup> checks, around 50 seconds at 10<sup>8</sup> steps a second. Fine for a few thousand numbers (partial marks).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> can we count many inversions in one step? The brute force counts them one pair at a time.</p>
+  <p>If both halves of the list are sorted, we can. When a right-half number is smaller than a left-half number, it is also smaller than every left number after it.</p>
+  <p>Merge sort gives us sorted halves for free. So we count while merge sort joins the halves.</p>
   <ol class="steps">
-    <li><code>sort_count(a, temp, lo, hi)</code> (Java <code>sortCount</code>) sorts <code>a[lo:hi]</code> and returns its inversions.</li>
-    <li>A part with 0 or 1 numbers returns 0.</li>
-    <li>Split at <code>mid = (lo + hi) // 2</code>. Count inside each half; add both into <code>inv</code>. Both halves are now sorted.</li>
-    <li>Merge with two pointers: <code>i</code> walks the left half, <code>j</code> the right half; the smaller number goes into <code>temp[k]</code>.</li>
-    <li>If <code>a[i] &lt;= a[j]</code>, take <code>a[i]</code>: no new inversion.</li>
-    <li>Otherwise take <code>a[j]</code> and add <code>mid - i</code>: it is smaller than every left number still waiting.</li>
-    <li>Copy the leftovers, copy <code>temp[lo:hi]</code> back into <code>a</code>, and return <code>inv</code>.</li>
+    <li>The function <code>sort_count(numbers, merged, low, high)</code> (Java <code>sortCount</code>) sorts the positions <code>low</code> to <code>high - 1</code> and returns how many inversions are inside them.</li>
+    <li>A part with 0 or 1 numbers has no inversions: return 0.</li>
+    <li>Split at <code>mid = (low + high) // 2</code>. Call the function on each half. Add both answers into <code>inversions</code>. Both halves now come back sorted.</li>
+    <li>Merge the halves: <code>i</code> walks the left half and <code>j</code> walks the right half. The smaller number goes into the helper list <code>merged</code> at position <code>slot</code>.</li>
+    <li>If <code>numbers[i] &lt;= numbers[j]</code>, take the left number. No new inversion.</li>
+    <li>Otherwise take the right number and add <code>mid - i</code>. That is how many left numbers are still waiting, and all of them are bigger.</li>
+    <li>Copy the leftovers, copy <code>merged</code> back into <code>numbers</code>, and return <code>inversions</code>.</li>
   </ol>
   <p>Every merge on the sample:</p>
   <table class="mini">
-    <tr><th>left half</th><th>right half</th><th>inversions added</th><th>sorted result</th></tr>
-    <tr><td>[5]</td><td>[3]</td><td>1 (5, 3)</td><td>[3, 5]</td></tr>
-    <tr><td>[4]</td><td>[1]</td><td>1 (4, 1)</td><td>[1, 4]</td></tr>
-    <tr><td>[2]</td><td>[1, 4]</td><td>1 (2, 1)</td><td>[1, 2, 4]</td></tr>
+    <tr><th>Left half</th><th>Right half</th><th>Inversions found across them</th><th>Sorted result</th></tr>
+    <tr><td>[5]</td><td>[3]</td><td>1: (5, 3)</td><td>[3, 5]</td></tr>
+    <tr><td>[4]</td><td>[1]</td><td>1: (4, 1)</td><td>[1, 4]</td></tr>
+    <tr><td>[2]</td><td>[1, 4]</td><td>1: (2, 1)</td><td>[1, 2, 4]</td></tr>
     <tr><td>[3, 5]</td><td>[1, 2, 4]</td><td>5</td><td>[1, 2, 3, 4, 5]</td></tr>
   </table>
-  <p>Inside the last merge (<code>lo = 0</code>, <code>mid = 2</code>):</p>
+  <p>Inside the last merge (<code>low = 0</code>, <code>mid = 2</code>, <code>high = 5</code>):</p>
   <table class="mini">
-    <tr><th>taken</th><th>left numbers still waiting</th><th><code>mid - i</code> added</th><th>added so far</th></tr>
-    <tr><td>1 (right)</td><td>3, 5</td><td>2</td><td>2</td></tr>
-    <tr><td>2 (right)</td><td>3, 5</td><td>2</td><td>4</td></tr>
-    <tr><td>3 (left)</td><td>5</td><td>0</td><td>4</td></tr>
-    <tr><td>4 (right)</td><td>5</td><td>1</td><td>5</td></tr>
-    <tr><td>5 (left)</td><td>none</td><td>0</td><td>5</td></tr>
+    <tr><th>Number taken</th><th>Left numbers still waiting</th><th>Added (mid &minus; i)</th><th>Added so far</th></tr>
+    <tr><td>1 (from the right)</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>2</td></tr>
+    <tr><td>2 (from the right)</td><td>3, 5</td><td>2 &minus; 0 = 2</td><td>4</td></tr>
+    <tr><td>3 (from the left)</td><td>5</td><td>0</td><td>4</td></tr>
+    <tr><td>4 (from the right)</td><td>5</td><td>2 &minus; 1 = 1</td><td>5</td></tr>
+    <tr><td>5 (from the left)</td><td>none</td><td>0</td><td>5</td></tr>
   </table>
-  <p>Total: 1 + 1 + 1 + 5 = 8.</p>
-  <div class="callout tip"><b>Why this works</b> Each pair is split apart at exactly one merge, where it is counted once. Sorting a half does not change which numbers sit on the left and which on the right.</div>
-  <div class="callout note"><b>Memory hook</b> "When a right number jumps ahead, it jumps over everyone still waiting on the left."</div>
+  <p>Total: 1 + 1 + 1 + 5 = 8, the sample output.</p>
+  <div class="callout tip"><b>Why add <code>mid - i</code>, not just 1?</b> When 1 jumps ahead of the waiting 3 and 5, both are bigger than 1. Adding only 1 would miss the pair (5, 1).</div>
+  <div class="callout note"><b>Why is each pair counted once?</b> Two numbers start in the same part and are split apart at exactly one merge. That is the only merge where one is on the left and the other on the right.</div>
 </section>
 
 <section class="part">
@@ -94,11 +98,13 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk left to right with a Fenwick tree.</b> At place <code>i</code>, <code>query(r)</code> counts earlier numbers not bigger than <code>a[i]</code> (<code>not_bigger</code>). The other <code>i - not_bigger</code> are inversions.</p>
-  <p>Values are first turned into ranks 1, 2, 3, ... so the tree stays small.</p>
+  <p><b>Way 2: walk left to right with a counting tree.</b> A Fenwick tree is a list that can answer "how many earlier numbers are at most this one?" in about 17 steps.</p>
+  <p>At position <code>i</code> there are <code>i</code> earlier numbers. Those not bigger are <code>not_bigger</code> (Java <code>notBigger</code>). The other <code>i - not_bigger</code> are inversions.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th><code>not_bigger</code></th><th><code>i - not_bigger</code></th><th><code>inv</code></th></tr>
+    <tr><th>Position i</th><th>Number</th><th>Earlier, not bigger</th><th>Earlier, bigger (i &minus; not_bigger)</th><th>Inversions</th></tr>
+    <tr><td>0</td><td>5</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>1</td><td>3</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><td>2</td><td>2</td><td>0</td><td>2</td><td>3</td></tr>
     <tr><td>3</td><td>4</td><td>2 (the 3 and the 2)</td><td>1</td><td>4</td></tr>
     <tr><td>4</td><td>1</td><td>0</td><td>4</td><td><b>8</b></td></tr>
@@ -108,17 +114,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why add <code>mid - i</code>, not just 1?</b> When 1 jumps ahead of [3, 5], both 3 and 5 are bigger. Adding 1 would miss (5, 1).</p>
-  <p><b>Why <code>a[i] &lt;= a[j]</code>, not <code>&lt;</code>?</b> On a tie the left number goes first and nothing is counted. Equal numbers are not an inversion.</p>
-  <p><b>Why copy <code>temp</code> back into <code>a</code>?</b> The merge one level up needs sorted halves. Without the copy it would see [5, 3] and count wrongly.</p>
+  <p><b>Why <code>numbers[i] &lt;= numbers[j]</code>, not <code>&lt;</code>?</b> On a tie the left number goes first and nothing is counted. For 2 2, equal numbers are not an inversion, so the answer must be 0.</p>
+  <p><b>Why copy <code>merged</code> back into <code>numbers</code>?</b> The merge one level up needs sorted halves. Without the copy it would see [5, 3] instead of [3, 5] and count wrongly.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Counting equal numbers.</b> Use <code>&lt;=</code> in the merge.</li>
-    <li><b>Overflow.</b> 70,000 falling numbers give 2,449,965,000: use <code>long</code> in Java.</li>
-    <li><b>Wrong count.</b> The left numbers waiting are places <code>i</code> to <code>mid - 1</code>: <code>mid - i</code> of them.</li>
-    <li><b>A new list at every merge.</b> Slow; one shared <code>temp</code> of size <code>n</code> is enough.</li>
+    <li><b>Counting equal numbers.</b> Use <code>&lt;=</code> in the merge, so 7 7 gives 0.</li>
+    <li><b>Overflow.</b> 70,000 falling numbers give 2,449,965,000 inversions: use <code>long</code> in Java.</li>
+    <li><b>Wrong count.</b> The waiting left numbers sit at positions <code>i</code> to <code>mid - 1</code>: <code>mid - i</code> of them, not <code>mid - i + 1</code>.</li>
+    <li><b>A new list at every merge.</b> Slow; one shared <code>merged</code> list of size <code>n</code> is enough.</li>
   </ul>
 </section>

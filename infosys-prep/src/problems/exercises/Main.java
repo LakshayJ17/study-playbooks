@@ -3,26 +3,33 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
-        in.nextToken(); long energy = (long) in.nval;
-        in.nextToken(); int n = (int) in.nval;
-        Integer[] drain = new Integer[n];
-        for (int i = 0; i < n; i++) { in.nextToken(); drain[i] = (int) in.nval; }
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        long energy = Long.parseLong(st.nextToken());     // starting energy
+        int n = Integer.parseInt(st.nextToken());         // how many exercises
+        st = new StringTokenizer(br.readLine());
+        Integer[] drains = new Integer[n];                // drains[i] = the energy exercise i removes
+        for (int i = 0; i < n; i++) {
+            drains[i] = Integer.parseInt(st.nextToken());
+        }
 
         // strongest exercises first: each one removes the most energy
-        Arrays.sort(drain, Collections.reverseOrder());
+        Arrays.sort(drains, Collections.reverseOrder());
 
-        int count = 0;
-        for (int d : drain) {
-            for (int t = 0; t < 2; t++) {   // each exercise can be done at most twice (t = 0, then t = 1)
-                energy -= d;
-                count++;
-                if (energy <= 0) {          // tired: done
-                    System.out.println(count);
-                    return;
+        int count = 0;                            // exercises done so far
+        for (int drain : drains) {
+            for (int use = 0; use < 2; use++) {   // each exercise can be done at most twice
+                if (energy > 0) {                 // not tired yet: do it once more
+                    energy -= drain;
+                    count++;
                 }
             }
         }
-        System.out.println(-1);             // used everything twice and still not tired
+
+        if (energy <= 0) {
+            System.out.println(count);            // tired after 'count' exercises
+        } else {
+            System.out.println(-1);               // used everything twice and still not tired
+        }
     }
 }

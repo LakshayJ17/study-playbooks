@@ -3,14 +3,14 @@
  *
  * Input:
  *   line 1: n   (how many numbers arrive)
- *   line 2: the n numbers a[0] .. a[n-1],
+ *   line 2: the n numbers,
  *           in arrival order
  * Output:
  *   after each number, the median so far,
  *   with one decimal (5.0, 7.5), all on one
  *   line, separated by spaces
  *
- * Limits: n <= 10^5, |a[i]| <= 10^9
+ * Limits: n <= 10^5, |number| <= 10^9
  *
  * Sample input:
  *   6
@@ -24,10 +24,10 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the n medians; main prints each
-    // with one decimal. Adding two numbers
-    // near 10^9 passes the int limit, so add
-    // them as long.
-    static double[] solve(int n, int[] a) {
+    // with one decimal. Two numbers near 10^9
+    // add up close to the int limit, so add
+    // them as long to be safe.
+    static double[] solve(int n, int[] numbers) {
         // your code here
 
         return new double[0];
@@ -36,18 +36,18 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int[] a = new int[n];
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            numbers[i] = sc.nextInt();
         }
 
-        double[] medians = solve(n, a);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < medians.length; i++) {
-            if (i > 0) sb.append(' ');
+        double[] medians = solve(n, numbers);
+        StringBuilder printed = new StringBuilder();
+        for (double median : medians) {
+            if (printed.length() > 0) printed.append(' ');
             // Locale.US: always a dot, never a comma
-            sb.append(String.format(Locale.US, "%.1f", medians[i]));
+            printed.append(String.format(Locale.US, "%.1f", median));
         }
-        System.out.println(sb);
+        System.out.println(printed);
     }
 }

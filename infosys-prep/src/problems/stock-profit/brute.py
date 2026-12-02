@@ -1,18 +1,10 @@
-# Brute force: try every buy day i with every later sell day j
-import sys
+# Brute force: try every buy day with every later sell day
+n = int(input())                              # n = how many days
+prices = list(map(int, input().split()))      # the price on each day, in day order
 
+best = 0                          # not trading at all gives profit 0
+for i in range(n):                # i = position of the buy day
+    for j in range(i + 1, n):     # j = position of a later sell day
+        best = max(best, prices[j] - prices[i])
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    price = list(map(int, data[1:1 + n]))
-
-    best = 0                          # not trading at all gives profit 0
-    for i in range(n):                # buy on day i
-        for j in range(i + 1, n):     # sell on a later day j
-            best = max(best, price[j] - price[i])
-
-    print(best)
-
-
-main()
+print(best)

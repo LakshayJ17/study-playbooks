@@ -11,25 +11,25 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(next());
+        int n = Integer.parseInt(next());       // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) numbers[i] = Integer.parseInt(next());
 
         ArrayList<Integer> leaders = new ArrayList<>();
-        leaders.add(a[n - 1]);            // the last number has nothing to its right, so it is always a leader
-        int best = a[n - 1];              // the biggest number to the right of place i (so far)
-        for (int i = n - 2; i >= 0; i--) {        // walk from the second-last place down to place 0
-            if (a[i] > best) {                    // bigger than everything to its right: a leader
-                leaders.add(a[i]);
-                best = a[i];                      // it is also the new biggest for the places further left
+        leaders.add(numbers[n - 1]);      // the last number has nothing to its right, so it is always a leader
+        int biggest = numbers[n - 1];     // the biggest number to the right of position i (so far)
+        for (int i = n - 2; i >= 0; i--) {        // walk from the second-last position down to position 0
+            if (numbers[i] > biggest) {           // bigger than everything to its right: a leader
+                leaders.add(numbers[i]);
+                biggest = numbers[i];             // it is also the new biggest for the positions further left
             }
         }
 
-        Collections.reverse(leaders);     // we found them right to left; print them in the array's order
+        Collections.reverse(leaders);     // we found them right to left; print them in the row's order
         StringBuilder out = new StringBuilder();
-        for (int j = 0; j < leaders.size(); j++) {
-            if (j > 0) out.append(' ');
-            out.append(leaders.get(j));
+        for (int leader : leaders) {
+            if (out.length() > 0) out.append(' ');
+            out.append(leader);
         }
         System.out.println(out);
     }

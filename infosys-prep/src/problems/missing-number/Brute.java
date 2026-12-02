@@ -1,20 +1,22 @@
-// Brute force: for each value 1 to n, search the whole list for it.
+// Brute force: for each value 1 to n, search the whole list of cards for it.
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n - 1];                 // the n - 1 numbers we were given
-        for (int i = 0; i < n - 1; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                     // the cards were numbered 1 to n
+        int[] cards = new int[n - 1];             // the n - 1 cards that are left
+        for (int i = 0; i < n - 1; i++) {
+            cards[i] = sc.nextInt();
+        }
 
-        for (int v = 1; v <= n; v++) {            // try every value from 1 to n
+        for (int value = 1; value <= n; value++) {   // try every value from 1 to n
             boolean found = false;
-            for (int x : a) {                     // search the whole list for v
-                if (x == v) { found = true; break; }
+            for (int card : cards) {                 // search the whole list for this value
+                if (card == value) { found = true; break; }
             }
             if (!found) {
-                System.out.println(v);            // the first value we cannot find is the missing one
+                System.out.println(value);        // the first value we cannot find is the lost card
                 return;
             }
         }

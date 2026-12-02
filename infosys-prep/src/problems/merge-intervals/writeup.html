@@ -1,9 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A hall has <code>n</code> bookings <code>[s, e]</code>, in no particular order. Join bookings that <b>overlap</b> or <b>touch</b> (one ends exactly when the next starts) into busy blocks.</p>
+  <p>A hall has <code>n</code> bookings. Each booking has a <code>start</code> time and an <code>end</code> time. They come in no particular order.</p>
+  <p>Join bookings that <b>overlap</b> or <b>touch</b> (one ends exactly when the next starts) into busy blocks, and print the blocks.</p>
   <ul>
-    <li>Input: <code>n</code>, then <code>n</code> lines <code>s e</code>. Limits: n &le; 10<sup>5</sup>, 0 &le; s &le; e &le; 10<sup>9</sup>.</li>
-    <li>Output: the blocks in order of start, one per line, as <code>start end</code>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Then <code>n</code> lines, each <code>start end</code>.</li>
+    <li><b>Output:</b> the busy blocks in order of start, one per line, as <code>start end</code>.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>, 0 &le; start &le; end &le; 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
@@ -18,7 +20,7 @@
 8 12
 15 20</pre></div>
   </div>
-  <p class="why"><b>Why these three?</b> [1, 3], [2, 6] and [4, 5] overlap into [1, 6]. [8, 10] and [10, 12] touch at 10. [15, 18] and [17, 20] overlap.</p>
+  <p class="why"><b>Why these three?</b> [1, 3], [2, 6] and [4, 5] overlap into [1, 6]. [8, 10] and [10, 12] touch at 10, so they make [8, 12]. [15, 18] and [17, 20] overlap into [15, 20].</p>
   <svg viewBox="0 0 420 192" width="100%" role="img" aria-label="Seven bookings on a time line from 0 to 20, and below them the three merged busy blocks 1 to 6, 8 to 12 and 15 to 20">
     <rect class="d-box" x="39" y="10" width="38" height="12" rx="3"/><text class="d-muted" x="81" y="20" font-size="10">[1, 3]</text>
     <rect class="d-box" x="58" y="28" width="76" height="12" rx="3"/><text class="d-muted" x="138" y="38" font-size="10">[2, 6]</text>
@@ -44,18 +46,20 @@
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a booking</td><td>an interval <code>[s, e]</code></td></tr>
-    <tr><td>overlap or touch</td><td>the next interval starts at or before the last block ends: <code>s &lt;= merged[-1][1]</code></td></tr>
-    <tr><td>busy block</td><td>one merged interval</td></tr>
+    <tr><td>a booking from 2 to 6</td><td>the pair [2, 6]: start 2, end 6</td></tr>
+    <tr><td>[1, 3] and [2, 6] overlap</td><td>they share the time from 2 to 3</td></tr>
+    <tr><td>[8, 10] and [10, 12] touch</td><td>one ends at 10 just as the other starts; they join too</td></tr>
+    <tr><td>a busy block</td><td>one pair that covers several bookings with no gap</td></tr>
     <tr><td>in no particular order</td><td>we are free to sort them first</td></tr>
   </table>
+  <p>In the picture above, each busy block is a stretch of the time line with no gap.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"merge overlapping intervals"</span><span class="tech">sort by start, then grow the current block (<a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>)</span></li>
-    <li><span class="clue">"touching ones also merge"</span><span class="tech">compare with <code>&lt;=</code>, not <code>&lt;</code></span></li>
+    <li><span class="clue">"merge overlapping bookings"</span><span class="tech">sort by start, then grow the current block (<a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>)</span></li>
+    <li><span class="clue">"touching ones also join"</span><span class="tech">compare with <code>&lt;=</code>, not <code>&lt;</code></span></li>
     <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one sort and one pass</span></li>
   </ul>
 </section>
@@ -63,47 +67,51 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Look at every pair of bookings <code>a</code>, <code>b</code>.</li>
-    <li>They overlap or touch when <code>a[0] &lt;= b[1]</code> and <code>b[0] &lt;= a[1]</code>.</li>
-    <li>Replace such a pair with one booking: smaller start, larger end.</li>
-    <li>Look again from the beginning. Stop when no pair joins.</li>
+    <li>Look at every pair of bookings, <code>first</code> and <code>second</code>. In each pair, <code>[0]</code> is the start and <code>[1]</code> is the end.</li>
+    <li>They overlap or touch when each one starts no later than the other ends: <code>first[0] &le; second[1]</code> and <code>second[0] &le; first[1]</code>.</li>
+    <li>Replace the two with one booking that covers both: the smaller start and the larger end.</li>
+    <li>Search again from the beginning, because the bigger booking may now reach others. Stop when no pair joins.</li>
     <li>Sort what is left by start and print it.</li>
   </ol>
   <table class="mini">
-    <tr><th>join</th><th>pair found</th><th>becomes</th></tr>
-    <tr><td>1</td><td>[8, 10] and [10, 12] (touch)</td><td>[8, 12]</td></tr>
+    <tr><th>Join number</th><th>Pair found</th><th>Becomes</th></tr>
+    <tr><td>1</td><td>[8, 10] and [10, 12] (they touch)</td><td>[8, 12]</td></tr>
     <tr><td>2</td><td>[1, 3] and [2, 6]</td><td>[1, 6]</td></tr>
     <tr><td>3</td><td>[1, 6] and [4, 5]</td><td>[1, 6]</td></tr>
     <tr><td>4</td><td>[15, 18] and [17, 20]</td><td>[15, 20]</td></tr>
-    <tr><td>5</td><td>no pair left</td><td>sorted: [1, 6] [8, 12] [15, 20]</td></tr>
+    <tr><td>5</td><td>no pair left</td><td>sorted: [1, 6], [8, 12], [15, 20]</td></tr>
   </table>
+  <p>Three blocks are left, matching the sample output.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup3;)</span><span>Space: O(n)</span></p>
-  <p>Too slow: for 10<sup>5</sup> bookings, one look at all pairs is already 5 &times; 10<sup>9</sup> checks.</p>
+  <p>Too slow: with 1 lakh bookings, one search over all pairs is already about 5 &times; 10<sup>9</sup> checks. At 10<sup>8</sup> steps a second that is 50 seconds, and we may search many times.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force searches the whole list for a pair to join, again and again.</p>
+  <p>If we first sort the bookings by start time, a booking can only join the block just before it. So one walk from left to right is enough.</p>
   <ol class="steps">
-    <li>Sort <code>intervals</code> by start. Each <code>s</code> stays with its own <code>e</code>.</li>
-    <li>Keep a list <code>merged</code> of blocks; <code>merged[-1]</code> is the last block (<code>last</code> in Java).</li>
-    <li>Take the bookings <code>[s, e]</code> one by one.</li>
-    <li>If <code>s &lt;= merged[-1][1]</code>: join. Set the end to <code>max(merged[-1][1], e)</code>.</li>
-    <li>Otherwise (a gap, or the first booking): add <code>[s, e]</code> as a new block.</li>
+    <li>Sort the bookings by start time. We sort the pairs, so each start keeps its own end. Sorted: [1, 3], [2, 6], [4, 5], [8, 10], [10, 12], [15, 18], [17, 20].</li>
+    <li>Keep a list <code>merged</code> of busy blocks, each <code>[start, end]</code>. <code>merged[-1]</code> means the last block (in Python, &minus;1 is the last item), and <code>merged[-1][1]</code> is its end. Java keeps the last block in a variable <code>last</code>.</li>
+    <li>Take the bookings in sorted order. If <code>start &le; merged[-1][1]</code>, the booking begins before (or exactly when) the last block ends, so it joins. Set the block's end to <code>max(merged[-1][1], end)</code>.</li>
+    <li>Otherwise there is a gap (or <code>merged</code> is empty): add <code>[start, end]</code> as a new block.</li>
     <li>Print every block in <code>merged</code>.</li>
   </ol>
-  <p>Dry run. After sorting: [1,3] [2,6] [4,5] [8,10] [10,12] [15,18] [17,20].</p>
   <table class="mini">
-    <tr><th>Booking [s, e]</th><th><code>merged[-1]</code> before</th><th>Decision</th><th><code>merged[-1]</code> after</th></tr>
+    <tr><th>Booking [start, end]</th><th>Last block before</th><th>Starts by the block's end?</th><th>Last block after</th></tr>
     <tr><td>[1, 3]</td><td>none</td><td>first booking: new block</td><td>[1, 3]</td></tr>
-    <tr><td>[2, 6]</td><td>[1, 3]</td><td>2 &le; 3: join, end = max(3, 6) = 6</td><td>[1, 6]</td></tr>
-    <tr><td>[4, 5]</td><td>[1, 6]</td><td>4 &le; 6: join, end = max(6, 5) = 6</td><td>[1, 6]</td></tr>
+    <tr><td>[2, 6]</td><td>[1, 3]</td><td>2 &le; 3: joins, end = max(3, 6) = 6</td><td>[1, 6]</td></tr>
+    <tr><td>[4, 5]</td><td>[1, 6]</td><td>4 &le; 6: joins, end = max(6, 5) = 6</td><td>[1, 6]</td></tr>
     <tr><td>[8, 10]</td><td>[1, 6]</td><td>8 &gt; 6: gap, new block</td><td>[8, 10]</td></tr>
-    <tr><td>[10, 12]</td><td>[8, 10]</td><td>10 &le; 10: touch, join, end = 12</td><td>[8, 12]</td></tr>
+    <tr><td>[10, 12]</td><td>[8, 10]</td><td>10 &le; 10: touches, joins, end = 12</td><td>[8, 12]</td></tr>
     <tr><td>[15, 18]</td><td>[8, 12]</td><td>15 &gt; 12: gap, new block</td><td>[15, 18]</td></tr>
-    <tr><td>[17, 20]</td><td>[15, 18]</td><td>17 &le; 18: join, end = 20</td><td>[15, 20]</td></tr>
+    <tr><td>[17, 20]</td><td>[15, 18]</td><td>17 &le; 18: joins, end = 20</td><td>[15, 20]</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> After sorting, later bookings start even later. So once a booking starts after the block's end, nothing can reach back into that block: it is finished.</div>
+  <p><code>merged</code> ends as [1, 6], [8, 12], [15, 20]: the sample output.</p>
+  <div class="callout tip"><b>Why <code>max</code>, and not just the booking's end?</b> [4, 5] joins the block [1, 6]. Setting the end to 5 would shrink the block and lose the time from 5 to 6. <code>max(6, 5)</code> keeps 6.</div>
+  <div class="callout note"><b>Why one walk is enough</b> After sorting, later bookings start even later. Booking [8, 10] starts after the block [1, 6] ends, so every booking after it starts at 8 or later too. Nothing can reach back into [1, 6]: that block is finished.</div>
 </section>
 
 <section class="part">
@@ -118,31 +126,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort the starts and the ends as two separate lists.</b> A block closes at <code>ends[i]</code> when <code>starts[i + 1] &gt; ends[i]</code>, or at the last <code>i</code>. Then the hall is empty.</p>
+  <p><b>Way 2: sort the starts and the ends separately.</b> Just after <code>ends[i]</code>, <code>i + 1</code> bookings have ended. If the next start, <code>starts[i + 1]</code>, comes later, the hall is empty: a block finishes at <code>ends[i]</code>.</p>
+  <p>Each start loses its own end, but that is fine: we only need to know when the hall is empty.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
-  <p><code>starts</code> = 1, 2, 4, 8, 10, 15, 17 and <code>ends</code> = 3, 5, 6, 10, 12, 18, 20.</p>
   <table class="mini">
-    <tr><th>i</th><th>test</th><th>block closed</th></tr>
-    <tr><td>2</td><td>8 &gt; 6: yes</td><td>1 6</td></tr>
-    <tr><td>4</td><td>15 &gt; 12: yes</td><td>8 12</td></tr>
-    <tr><td>6</td><td>last one</td><td>15 20</td></tr>
+    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th><code>starts</code> (sorted)</th><td>1</td><td>2</td><td>4</td><td>8</td><td>10</td><td>15</td><td>17</td></tr>
+    <tr><th><code>ends</code> (sorted)</th><td>3</td><td>5</td><td>6</td><td>10</td><td>12</td><td>18</td><td>20</td></tr>
+    <tr><th>Next start later than <code>ends[i]</code>?</th><td>no (2)</td><td>no (4)</td><td>yes (8)</td><td>no (10)</td><td>yes (15)</td><td>no (17)</td><td>last</td></tr>
+    <tr><th>Block printed</th><td></td><td></td><td>1 6</td><td></td><td>8 12</td><td></td><td>15 20</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why must we sort first?</b> The sample starts with [8, 10] and then [1, 3]. Unsorted, the code would wrongly join [1, 3] into [8, 10].</p>
-  <p><b>What is <code>merged[-1][1]</code>?</b> Index <code>-1</code> is the last item in Python. So it is the end of the last block.</p>
-  <p><b>Why change only the end, never the start?</b> Bookings come in order of start. A joining booking starts later, so only the end can move.</p>
+  <p><b>Why must we sort first?</b> The sample starts with [8, 10], then [1, 3]. Unsorted, [1, 3] is compared with the block [8, 10]: 1 &le; 10, so it would wrongly join.</p>
+  <p><b>Why change only the end, never the start?</b> Blocks are built in order of start. A joining booking starts at the same time or later, so only the end can grow.</p>
+  <p><b>Why does Java use <code>Comparator.comparingInt(booking -&gt; booking[0])</code>?</b> It tells the sort to compare bookings by <code>booking[0]</code>, the start time.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Forgetting <code>max</code>.</b> [1, 10] then [2, 3] must stay [1, 10].</li>
-    <li><b><code>&lt;</code> instead of <code>&lt;=</code>.</b> [8, 10] and [10, 12] must join here.</li>
-    <li><b>Sorting the starts alone.</b> Each start then gets another booking's end. Sort pairs.</li>
-    <li><b>Java comparator.</b> Use <code>Integer.compare(a[0], b[0])</code>, not <code>a[0] - b[0]</code>.</li>
+    <li>Forgetting <code>max</code>: [1, 10] then [2, 3] must stay [1, 10], not shrink to [1, 3].</li>
+    <li>Using <code>&lt;</code> instead of <code>&lt;=</code>: [8, 10] and [10, 12] touch and must join into [8, 12].</li>
+    <li>Sorting the starts alone in the main method: each start then gets another booking's end. Sort the pairs.</li>
   </ul>
 </section>

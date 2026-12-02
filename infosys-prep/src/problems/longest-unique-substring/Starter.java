@@ -2,13 +2,13 @@
  * Longest Substring Without Repeats
  *
  * Input:
- *   line 1: the string s (small letters)
+ *   line 1: the string text (small letters)
  * Output:
  *   the length of the longest block of
  *   neighbouring letters in which no
  *   letter appears twice
  *
- * Limits: 1 <= length of s <= 10^5
+ * Limits: 1 <= length of text <= 10^5
  *
  * Sample input:
  *   programming
@@ -20,7 +20,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(String s) {
+    static int solve(String text) {
         // your code here
 
         return 0;
@@ -28,8 +28,8 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String text = sc.next();
 
-        System.out.println(solve(s));
+        System.out.println(solve(text));
     }
 }

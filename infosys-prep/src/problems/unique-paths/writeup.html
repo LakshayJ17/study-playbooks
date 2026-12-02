@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A robot starts at the top-left cell and must reach the bottom-right cell. Each step goes <b>one right</b> or <b>one down</b>. Blocked cells cannot be entered.</p>
+  <p>A robot starts at the top-left cell of a grid and must reach the bottom-right cell. Each step goes <b>one cell right</b> or <b>one cell down</b>. Blocked cells cannot be entered. Count the different paths.</p>
   <ul>
-    <li><b>Input:</b> <code>R C</code>, then <code>R</code> lines of <code>C</code> numbers (0 = open, 1 = blocked).</li>
-    <li><b>Output:</b> the number of paths modulo 10<sup>9</sup> + 7 (0 if the start or end is blocked).</li>
-    <li><b>Limits:</b> 1 &le; R, C &le; 500.</li>
+    <li><b>Input:</b> line 1 has <code>rows</code> and <code>cols</code>. Then <code>rows</code> lines of <code>cols</code> numbers: 0 = open, 1 = blocked.</li>
+    <li><b>Output:</b> the number of paths modulo 10<sup>9</sup> + 7 (the remainder after dividing by 1,000,000,007). Print 0 if the start or end is blocked.</li>
+    <li><b>Limits:</b> 1 &le; rows, cols &le; 500.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>3 4
@@ -13,15 +13,16 @@
 0 0 0 0</pre></div>
     <div><b>Output</b><pre>4</pre></div>
   </div>
-  <p class="why"><b>Why 4?</b> Without the block there are 10 paths. 6 of them pass the blocked cell (1, 1).</p>
+  <p class="why"><b>Why 4?</b> Without the block there are 10 paths. 6 of them pass through the blocked cell (row 1, column 1), so 10 &minus; 6 = 4 remain.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Cell (i, j) means row <code>i</code>, column <code>j</code>, both counted from 0.</p>
   <ul>
-    <li>Cell (r, c) can only be entered from above (r &minus; 1, c) or from the left (r, c &minus; 1).</li>
+    <li>Cell (i, j) can only be entered from above, (i &minus; 1, j), or from the left, (i, j &minus; 1).</li>
     <li>A blocked cell has 0 paths through it.</li>
-    <li>Counts get huge, so keep only the remainder after each addition.</li>
+    <li>The counts get huge, so we keep only the remainder after each addition.</li>
   </ul>
 </section>
 
@@ -37,37 +38,41 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Start at (0, 0). Off the grid or on a block: return 0.</li>
-    <li>On the end cell: return 1 (one path found).</li>
-    <li>Otherwise return <code>walk(r + 1, c) + walk(r, c + 1)</code>: try down, then right.</li>
+    <li>Start <code>walk(0, 0)</code>. If the cell is off the grid or blocked, return 0: this path is a dead end.</li>
+    <li>If the cell is the end cell, return 1: one path found.</li>
+    <li>Otherwise return <code>walk(i + 1, j) + walk(i, j + 1)</code>: try a step down, then a step right, and add the paths found both ways.</li>
   </ol>
   <table class="mini">
-    <tr><th>paths (R = right, D = down)</th><th>pass the block (1, 1)?</th><th>counted</th></tr>
+    <tr><th>Paths (R = step right, D = step down)</th><th>Through the block at (1, 1)?</th><th>Counted</th></tr>
     <tr><td>RRRDD, RRDRD, RRDDR, DDRRR</td><td>no</td><td>4</td></tr>
     <tr><td>RDRRD, RDRDR, RDDRR, DRRRD, DRRDR, DRDRR</td><td>yes: dead end</td><td>0</td></tr>
   </table>
+  <p>Total: 4 paths.</p>
   <div data-brute></div>
-  <p class="cx"><span>Time: O(2<sup>R+C</sup>)</span><span>Space: O(R + C)</span></p>
-  <p>Too slow: an empty 30 &times; 30 grid already has about 3 &times; 10<sup>16</sup> paths, and 500 &times; 500 about 10<sup>299</sup>.</p>
+  <p class="cx"><span>Time: O(2<sup>rows + cols</sup>)</span><span>Space: O(rows + cols)</span></p>
+  <p>Too slow for the limits: it walks every path one by one. An empty 30 &times; 30 grid already has about 3 &times; 10<sup>16</sup> paths, and a 500 &times; 500 grid about 10<sup>299</sup>.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how many paths reach cell (i, j)? The last step into it is either down (from the cell above) or right (from the cell on the left).</p>
+  <p>So the count for a cell is the count above it plus the count on its left. We work out each cell once, in a table, instead of walking every path.</p>
   <ol class="steps">
-    <li>Make <code>dp</code> with <code>R</code> rows and <code>C</code> columns: <code>dp[r][c]</code> = paths from (0, 0) to (r, c), modulo <code>MOD</code>.</li>
-    <li>Fill the cells row by row, left to right.</li>
-    <li>A blocked cell gets 0. The open start (0, 0) gets 1.</li>
-    <li>Any other cell gets <code>(up + left) % MOD</code>, with <code>up = dp[r - 1][c]</code> and <code>left = dp[r][c - 1]</code> (0 outside the grid).</li>
-    <li>Print <code>dp[R - 1][C - 1]</code>.</li>
+    <li>Make a table <code>paths</code> with <code>rows</code> rows and <code>cols</code> columns. <code>paths[i][j]</code> = the number of paths from the start (0, 0) to cell (i, j), modulo <code>MOD</code> (10<sup>9</sup> + 7).</li>
+    <li>Fill the cells row by row, left to right. Then the cell above and the cell on the left are always ready.</li>
+    <li>A blocked cell gets 0. The open start (0, 0) gets 1: there is one way to be there, by not moving.</li>
+    <li>Any other cell gets <code>(up + left) % MOD</code>, where <code>up = paths[i - 1][j]</code> and <code>left = paths[i][j - 1]</code>. Outside the grid, use 0.</li>
+    <li>Print <code>paths[rows - 1][cols - 1]</code>, the count for the end cell.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>dp</code></th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
-    <tr><th>r = 0</th><td>1</td><td>1</td><td>1</td><td>1</td></tr>
-    <tr><th>r = 1</th><td>1</td><td># (0)</td><td>0 + 1 = 1</td><td>1 + 1 = 2</td></tr>
-    <tr><th>r = 2</th><td>1</td><td>0 + 1 = 1</td><td>1 + 1 = 2</td><td>2 + 2 = <b>4</b></td></tr>
+    <tr><th><code>paths</code></th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr>
+    <tr><th>row 0</th><td>1</td><td>0 + 1 = 1</td><td>0 + 1 = 1</td><td>0 + 1 = 1</td></tr>
+    <tr><th>row 1</th><td>1 + 0 = 1</td><td>blocked: 0</td><td>1 + 0 = 1</td><td>1 + 1 = 2</td></tr>
+    <tr><th>row 2</th><td>1 + 0 = 1</td><td>0 + 1 = 1</td><td>1 + 1 = 2</td><td>2 + 2 = <b>4</b></td></tr>
   </table>
-  <p>Each cell shows <code>up + left</code>. For (2, 1), <code>up</code> is the blocked cell, so it adds 0.</p>
-  <div class="callout tip"><b>Why this works</b> Every path into (r, c) ends with a step down or a step right, never both. So the two groups never overlap, and we add their sizes.</div>
+  <p>Each cell shows <code>up + left</code>. The end cell holds 4, the same as the brute force.</p>
+  <div class="callout tip"><b>Why can we simply add?</b> Every path into (2, 3) ends with a step down (from (1, 3), 2 paths) or a step right (from (2, 2), 2 paths), never both. The two groups never overlap, so the total is 2 + 2 = 4.</div>
+  <div class="callout note"><b>How the block does its job</b> (1, 1) holds 0. So (1, 2) gets only its 1 path from above, and (2, 1) gets only its 1 path from the left.</div>
 </section>
 
 <section class="part">
@@ -82,29 +87,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: count from the end (recursion with a memo).</b> The brute force walk plus a memo: <code>ways(r, c) = ways(r + 1, c) + ways(r, c + 1)</code>, saved in <code>memo[r][c]</code>, so each cell is solved once.</p>
-  <p class="cx"><span>Time: O(R &times; C)</span><span>Space: O(R &times; C)</span></p>
+  <p><b>Way 2: count from the end (recursion with a memo).</b> It is the brute-force walk with a memory. <code>ways(i, j)</code> = paths from cell (i, j) to the end = <code>ways(i + 1, j) + ways(i, j + 1)</code>.</p>
+  <p>Each answer is saved in <code>memo[i][j]</code>, so every cell is worked out only once.</p>
+  <p class="cx"><span>Time: O(rows &times; cols)</span><span>Space: O(rows &times; cols)</span></p>
   <table class="mini">
-    <tr><th><code>memo</code></th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
-    <tr><th>r = 0</th><td><b>4</b></td><td>3</td><td>3</td><td>1</td></tr>
-    <tr><th>r = 1</th><td>1</td><td>#</td><td>2</td><td>1</td></tr>
-    <tr><th>r = 2</th><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><th>Paths to the end</th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3</th></tr>
+    <tr><th>row 0</th><td><b>4</b></td><td>3</td><td>3</td><td>1</td></tr>
+    <tr><th>row 1</th><td>1</td><td>blocked: 0</td><td>2</td><td>1</td></tr>
+    <tr><th>row 2</th><td>1</td><td>1</td><td>1</td><td>1</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>dp[0][0] = 1</code>, not 0?</b> There is one way to be at the start: do not move. Every other count grows from it.</p>
-  <p><b>Why <code>% MOD</code> after every addition?</b> An empty 30 &times; 30 grid already has about 3 &times; 10<sup>16</sup> paths. Java's <code>long</code> would soon overflow.</p>
+  <p><b>Why <code>paths[0][0] = 1</code>, not 0?</b> There is one way to be at the start: do not move. Every other count grows from it. With 0, every cell would stay 0.</p>
+  <p><b>Why <code>% MOD</code> after every addition?</b> An empty 30 &times; 30 grid already has about 3 &times; 10<sup>16</sup> paths. Without the remainder, Java's <code>long</code> would soon overflow.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>A blocked start or end: the answer is 0. Check blocks before the start.</li>
-    <li>Filling the first row with 1s blindly. A block cuts off every cell after it.</li>
-    <li>Mixing up rows and columns: <code>grid[r][c]</code> is row <code>r</code>, column <code>c</code>.</li>
-    <li>Taking the modulo only at the end.</li>
+    <li>A blocked start or end: the answer is 0. Check for a block before setting the start to 1.</li>
+    <li>Filling the first row with 1s blindly: in a row 0 1 0, the cell after the block gets 0, not 1.</li>
+    <li>Mixing up rows and columns: <code>grid[i][j]</code> is row <code>i</code>, column <code>j</code>.</li>
+    <li>Taking the remainder only at the end: the numbers overflow long before that.</li>
   </ul>
 </section>

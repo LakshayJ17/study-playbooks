@@ -1,10 +1,12 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> words. Two words are <b>anagrams</b> if they use the same letters, the same number of times (<code>eat</code>, <code>tea</code>, <code>ate</code>). Put anagrams into groups.</p>
+  <p>You get <code>n</code> words. Two words are <b>anagrams</b> if they use the same letters, each the same number of times. For example, <code>eat</code>, <code>tea</code> and <code>ate</code>.</p>
+  <p>Put anagrams into groups.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> words (lowercase, 1 to 20 letters). 1 &le; n &le; 10<sup>5</sup>.</li>
-    <li>Output: one group per line, words separated by spaces.</li>
-    <li>Groups come in the order their first word appears. Inside a group, words keep input order; repeats are kept.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Then come the <code>n</code> words, on one line or one per line.</li>
+    <li><b>Output:</b> one group per line, words separated by spaces.</li>
+    <li><b>Order:</b> groups come in the order their first word appears. Inside a group, words keep their input order. Repeated words are kept.</li>
+    <li><b>Limits:</b> up to 10<sup>5</sup> (1 lakh) words of 1 to 20 lowercase letters.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
@@ -13,24 +15,25 @@ eat tea tan ate nat bat</pre></div>
 tan nat
 bat</pre></div>
   </div>
-  <p class="why"><b>Why this output?</b> <code>eat tea ate</code> share a, e, t; <code>tan nat</code> share a, n, t; <code>bat</code> is alone. Their first words come in the order eat, tan, bat.</p>
+  <p class="why"><b>Why this output?</b> eat, tea and ate use a, e, t. tan and nat use a, n, t. bat is alone. The groups start at eat, tan and bat, in that order.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Anagrams = same letters with the same counts, in any order.</li>
-    <li>Give each word a <b>label</b> that all its anagrams share: its letters in alphabetical order (<code>eat</code> &rarr; <code>aet</code>).</li>
-    <li>Then grouping is just "collect the words that have the same label".</li>
-  </ul>
+  <p>Anagrams have the same letters in a different order. So if we sort the letters of each word, all anagrams turn into the same text. We call this sorted text the word's <b>key</b>.</p>
+  <table class="mini">
+    <tr><th>Word</th><td>eat</td><td>tea</td><td>tan</td><td>ate</td><td>nat</td><td>bat</td></tr>
+    <tr><th>Key (letters sorted)</th><td>aet</td><td>aet</td><td>ant</td><td>aet</td><td>ant</td><td>abt</td></tr>
+  </table>
+  <p>Now the task becomes: put the words with the same key in the same group.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"group", "anagrams"</span><span class="tech">map from a shared key to a list (<a href="#concept-hashing">Hashing</a>)</span></li>
-    <li><span class="clue">"same letters, any order"</span><span class="tech">sorted letters make the key</span></li>
-    <li><span class="clue">"in the order they appear"</span><span class="tech">Python <code>dict</code> / Java <code>LinkedHashMap</code></span></li>
+    <li><span class="clue">"group", "anagrams"</span><span class="tech">a map from a shared key to a list of words: <a href="#concept-hashing">Hashing</a></span></li>
+    <li><span class="clue">"same letters, any order"</span><span class="tech">the sorted letters make the key</span></li>
+    <li><span class="clue">"in the order they appear"</span><span class="tech">a map that remembers order: Python <code>dict</code>, Java <code>LinkedHashMap</code></span></li>
   </ul>
 </section>
 
@@ -38,42 +41,46 @@ bat</pre></div>
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Take the first word that has no group yet. It starts a new group.</li>
-    <li>Compare it with every later word that has no group yet.</li>
-    <li>Two words match if their 26 letter counts are equal. Add each match to the group.</li>
-    <li>Print the group and repeat until every word has a group.</li>
+    <li>Compare it with every later word that has no group yet. Two words are anagrams if each letter from a to z appears the same number of times in both.</li>
+    <li>Every later word that matches joins the group. Mark it as used, so it is not put in a second group.</li>
+    <li>Print the group. Repeat until every word has a group.</li>
   </ol>
   <table class="mini">
-    <tr><th>starts group</th><th>compared with</th><th>joins</th><th>printed</th></tr>
+    <tr><th>Word that starts the group</th><th>Later words it is compared with</th><th>Words that join</th><th>Line printed</th></tr>
     <tr><td>eat</td><td>tea, tan, ate, nat, bat</td><td>tea, ate</td><td>eat tea ate</td></tr>
-    <tr><td>tan</td><td>nat, bat</td><td>nat</td><td>tan nat</td></tr>
-    <tr><td>bat</td><td>(nobody left)</td><td>&ndash;</td><td>bat</td></tr>
+    <tr><td>tan</td><td>nat, bat (ate is already used)</td><td>nat</td><td>tan nat</td></tr>
+    <tr><td>bat</td><td>none left</td><td>none</td><td>bat</td></tr>
   </table>
+  <p>Total: 3 groups, the same as the sample output.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2; &times; L)</span><span>Space: O(n)</span></p>
-  <p>Too slow: 10<sup>5</sup> words make about 5 &times; 10<sup>9</sup> pairs, each counting up to 40 letters. Fine for small tests (partial marks).</p>
+  <p>Too slow for the limits: 1 lakh different words make about 5 &times; 10<sup>9</sup> pairs, and each comparison counts up to 40 letters. That is about 2 &times; 10<sup>11</sup> steps, around half an hour even in Java.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how do we find a word's group without comparing it with the other words? The brute force compares each word with every later word.</p>
+  <p>Instead, we give each word its key (its letters sorted). Anagrams share a key, so a map from key to group finds the right group in one lookup.</p>
   <ol class="steps">
-    <li>Make an empty map <code>groups</code>: key &rarr; list of words.</li>
-    <li>For each word <code>w</code>, make <code>key</code> = its letters sorted.</li>
-    <li>In Java: put the letters in a <code>char[] letters</code>, sort it, then <code>key = new String(letters)</code>.</li>
-    <li>If <code>key</code> is new, start an empty list for it.</li>
-    <li>Add <code>w</code> to the list of <code>key</code>.</li>
-    <li>Print each list on its own line, in the map's order.</li>
+    <li>Make an empty map called <code>groups</code>. <code>groups[key]</code> means: the list of words that have this key, in input order. For example, <code>{"aet": [eat, tea]}</code> means eat and tea are in the group with key aet.</li>
+    <li>Go through the words from left to right. For the current <code>word</code>, sort its letters to get <code>key</code>. In Java: copy the letters into a <code>char[] letters</code>, sort it, then <code>key = new String(letters)</code>.</li>
+    <li>If <code>key</code> is not in the map yet, this word starts a new group, so add an empty list for it. The map puts new keys at the end, so groups stay in the order they started.</li>
+    <li>Add <code>word</code> to the end of the list <code>groups[key]</code>.</li>
+    <li>After the last word, print each list on its own line, in the map's order.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>w</code></th><th><code>key</code></th><th>new group?</th><th><code>groups</code> after</th></tr>
+    <tr><th>Word</th><th>Key (letters sorted)</th><th>New group?</th><th><code>groups</code> after this word</th></tr>
     <tr><td>eat</td><td>aet</td><td>yes</td><td>aet: eat</td></tr>
-    <tr><td>tea</td><td>aet</td><td>no</td><td>aet: eat tea</td></tr>
+    <tr><td>tea</td><td>aet</td><td>no, joins aet</td><td>aet: eat tea</td></tr>
     <tr><td>tan</td><td>ant</td><td>yes</td><td>aet: eat tea | ant: tan</td></tr>
-    <tr><td>ate</td><td>aet</td><td>no</td><td>aet: eat tea ate | ant: tan</td></tr>
-    <tr><td>nat</td><td>ant</td><td>no</td><td>aet: eat tea ate | ant: tan nat</td></tr>
+    <tr><td>ate</td><td>aet</td><td>no, joins aet</td><td>aet: eat tea ate | ant: tan</td></tr>
+    <tr><td>nat</td><td>ant</td><td>no, joins ant</td><td>aet: eat tea ate | ant: tan nat</td></tr>
     <tr><td>bat</td><td>abt</td><td>yes</td><td>aet: eat tea ate | ant: tan nat | abt: bat</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Two words are anagrams exactly when their sorted letters are equal. The map adds a new key at the end, so groups come out in first-seen order.</div>
-  <div class="callout note"><b>Memory hook</b> "Sort the letters to get the label; same label, same group."</div>
+  <p>The three lists print as <code>eat tea ate</code>, <code>tan nat</code> and <code>bat</code>: the sample output.</p>
+  <div class="callout tip"><b>Why sort the letters?</b> Two words are anagrams exactly when their sorted letters are equal. eat and tea both become aet. tan becomes ant, which is different, so tan goes to another group.</div>
+  <div class="callout note"><b>Why the groups print in the right order</b> A Python <code>dict</code> and a Java <code>LinkedHashMap</code> remember the order keys were added. aet was added first (at eat), ant second (at tan) and abt last (at bat).</div>
 </section>
 
 <section class="part">
@@ -88,30 +95,32 @@ bat</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: count the letters instead of sorting.</b> The key is the 26 letter counts: a <code>tuple</code> in Python, <code>Arrays.toString(count)</code> in Java. No sorting, so it wins when words are very long.</p>
+  <p><b>Way 2: count the letters instead of sorting.</b> The key is the word's 26 letter counts: how many a's, how many b's, and so on to z. Anagrams have equal counts, so they share a key.</p>
+  <p>Python stores the counts as a <code>tuple</code>, because a list cannot be a map key. Java turns them into text with <code>Arrays.toString(counts)</code>.</p>
   <p class="cx"><span>Time: O(n &times; (L + 26))</span><span>Space: O(n &times; L)</span></p>
   <table class="mini">
-    <tr><th><code>w</code></th><th>non-zero counts</th><th>same key as</th></tr>
-    <tr><td>eat, tea, ate</td><td>a = 1, e = 1, t = 1</td><td>each other</td></tr>
-    <tr><td>tan, nat</td><td>a = 1, n = 1, t = 1</td><td>each other</td></tr>
-    <tr><td>bat</td><td>a = 1, b = 1, t = 1</td><td>nobody</td></tr>
+    <tr><th>Words</th><th>Letter counts (only those above 0)</th><th>Group</th></tr>
+    <tr><td>eat, tea, ate</td><td>a = 1, e = 1, t = 1</td><td>first</td></tr>
+    <tr><td>tan, nat</td><td>a = 1, n = 1, t = 1</td><td>second</td></tr>
+    <tr><td>bat</td><td>a = 1, b = 1, t = 1</td><td>third</td></tr>
   </table>
+  <p>Total: the same 3 groups. No word is sorted, so this wins when words are very long.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>LinkedHashMap</code> and not <code>HashMap</code>?</b> A <code>HashMap</code> returns keys in its own order, so <code>bat</code> could print first. A <code>LinkedHashMap</code> (like a Python <code>dict</code>) keeps the order keys were added.</p>
-  <p><b>Why <code>new String(letters)</code> and not <code>letters.toString()</code>?</b> On a <code>char[]</code>, <code>toString()</code> gives a memory address like <code>[C@1b6d3586</code>, so no two words would match. <code>new String(letters)</code> gives <code>"aet"</code>.</p>
-  <p><b>Is sorting every word slow?</b> A 20-letter word takes about 90 steps to sort. 10<sup>5</sup> words take about 10<sup>7</sup> steps, well under a second.</p>
+  <p><b>Why <code>LinkedHashMap</code> and not <code>HashMap</code>?</b> A <code>HashMap</code> keeps keys in its own mixed-up order, so <code>bat</code> could print first. A <code>LinkedHashMap</code>, like a Python <code>dict</code>, keeps the order keys were added.</p>
+  <p><b>Why <code>new String(letters)</code> and not <code>letters.toString()</code>?</b> On a <code>char[]</code>, <code>toString()</code> gives a memory address like <code>[C@1b6d3586</code>, different for every array, so no two words would match. <code>new String(letters)</code> gives <code>"aet"</code>.</p>
+  <p><b>Is sorting every word slow?</b> A 20-letter word takes about 90 steps to sort. 1 lakh words take about 10<sup>7</sup> steps, well under a second.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Set of letters as key:</b> <code>aab</code> and <code>abb</code> share {a, b} but are not anagrams.</li>
-    <li><b>Plain <code>HashMap</code> in Java:</b> breaks the group order. Use <code>LinkedHashMap</code>.</li>
-    <li><b>Dropping repeats:</b> <code>eat eat tea</code> prints both copies of <code>eat</code>.</li>
-    <li><b>Order rule:</b> LeetCode accepts any order; an exam may not. Follow your statement.</li>
+    <li>Using the set of letters as the key: <code>aab</code> and <code>abb</code> both have the letters {a, b}, but they are not anagrams.</li>
+    <li>A plain <code>HashMap</code> in Java: for <code>eat tan</code> it may print <code>tan</code> first. Use <code>LinkedHashMap</code>.</li>
+    <li>Dropping repeats: for <code>eat eat tea</code>, print all three words.</li>
+    <li>Reading line by line: the words may be one per line. Read word by word (<code>sc.next()</code>, or split the whole input in Python).</li>
   </ul>
 </section>

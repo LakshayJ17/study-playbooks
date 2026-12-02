@@ -3,10 +3,9 @@
  *
  * Input:
  *   line 1: energy n   (starting energy,
- *           n exercises)
- *   line 2: n numbers drain[0] ..
- *           drain[n-1]   (energy each
- *           exercise removes)
+ *           n = how many exercises)
+ *   line 2: the n drains (the energy
+ *           each exercise removes)
  * Output:
  *   the fewest exercises to reach energy
  *   0 or less, doing each one at most
@@ -25,7 +24,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(long energy, int n, int[] drain) {
+    static int solve(long energy, int n, int[] drains) {
         // your code here
 
         return 0;
@@ -35,11 +34,11 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         long energy = sc.nextLong();
         int n = sc.nextInt();
-        int[] drain = new int[n];
+        int[] drains = new int[n];
         for (int i = 0; i < n; i++) {
-            drain[i] = sc.nextInt();
+            drains[i] = sc.nextInt();
         }
 
-        System.out.println(solve(energy, n, drain));
+        System.out.println(solve(energy, n, drains));
     }
 }

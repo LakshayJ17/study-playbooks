@@ -1,14 +1,14 @@
 # Count Inversions
 #
 # Input:
-#   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 1: n   (n = how many numbers)
+#   line 2: the n numbers
 # Output:
 #   how many pairs i < j have
-#   a[i] > a[j]
+#   numbers[i] > numbers[j]
 #
 # Limits: 1 <= n <= 10^5,
-#         1 <= a[i] <= 10^9
+#         1 <= each number <= 10^9
 #
 # Sample input:
 #   5
@@ -17,7 +17,7 @@
 #   8
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
     # your code here
 
@@ -25,6 +25,6 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-print(solve(n, a))
+print(solve(n, numbers))

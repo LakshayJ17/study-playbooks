@@ -3,39 +3,41 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), m = sc.nextInt();
-        List<List<Integer>> adj = new ArrayList<>();   // adj.get(u) = the courses that need u first
-        for (int u = 0; u < n; u++) adj.add(new ArrayList<>());
-        int[] indeg = new int[n];                      // indeg[v] = prerequisites of v that are not finished yet
-        for (int e = 0; e < m; e++) {
-            int u = sc.nextInt(), v = sc.nextInt();
-            adj.get(u).add(v);                         // u must come before v
-            indeg[v]++;
+        int n = sc.nextInt();                          // how many courses (numbered 0 .. n-1)
+        int m = sc.nextInt();                          // how many pairs
+        List<List<Integer>> unlocks = new ArrayList<>();   // unlocks.get(course) = the courses that need it first
+        for (int course = 0; course < n; course++) unlocks.add(new ArrayList<>());
+        int[] missing = new int[n];                    // missing[course] = prerequisites not finished yet
+        for (int pair = 0; pair < m; pair++) {
+            int before = sc.nextInt(), after = sc.nextInt();   // finish 'before' first, then 'after'
+            unlocks.get(before).add(after);
+            missing[after]++;
         }
 
-        // round 1: every course with no prerequisite at all
+        // round 1: every course that needs nothing
         List<Integer> ready = new ArrayList<>();
-        for (int v = 0; v < n; v++) if (indeg[v] == 0) ready.add(v);
+        for (int course = 0; course < n; course++) if (missing[course] == 0) ready.add(course);
         List<Integer> order = new ArrayList<>();
         while (!ready.isEmpty()) {
             Collections.sort(ready);                   // inside one round, smaller numbers first
             List<Integer> nextReady = new ArrayList<>();
-            for (int u : ready) {
-                order.add(u);                          // finish course u
-                for (int v : adj.get(u)) {
-                    indeg[v]--;                        // one prerequisite of v is now done
-                    if (indeg[v] == 0) nextReady.add(v);   // all of v's prerequisites are done: next round
+            for (int course : ready) {
+                order.add(course);                     // finish this course
+                for (int later : unlocks.get(course)) {    // 'later' needs this course
+                    missing[later]--;                  // one of its prerequisites is now done
+                    if (missing[later] == 0) nextReady.add(later);   // nothing missing: next round
                 }
             }
             ready = nextReady;
         }
 
         if (order.size() == n) {
-            StringBuilder sb = new StringBuilder("Yes\n");
-            for (int t = 0; t < n; t++) sb.append(t > 0 ? " " : "").append(order.get(t));
-            System.out.println(sb);
+            StringBuilder line = new StringBuilder();
+            for (int course : order) line.append(course).append(' ');
+            System.out.println("Yes");
+            System.out.println(line.toString().trim());
         } else {
-            System.out.println("No");                  // the missing courses sit in a cycle, or wait for one
+            System.out.println("No");                  // the courses left out sit in a cycle, or wait for one
         }
     }
 }

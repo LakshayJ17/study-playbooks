@@ -1,62 +1,62 @@
 TRACE.register('string-compression', {
   inputs: [
-    { id: 's', label: 's (word)', value: 'aaabbcaa' }
+    { id: 'word', label: 'word', value: 'aaabbcaa' }
   ],
   run(inp, T) {
-    const s = T.str(inp.s);
-    T.check(s.length > 0, 'Type a word first.');
-    T.check(!/\s/.test(s), 'Use one word without spaces.');
-    T.check(/^[a-z]+$/.test(s), 'Use lowercase letters a to z only.');
-    T.check(s.length <= 14, 'Use 14 letters or fewer so the steps stay readable.');
+    const word = T.str(inp.word);
+    T.check(word.length > 0, 'Type a word first.');
+    T.check(!/\s/.test(word), 'Use one word without spaces.');
+    T.check(/^[a-z]+$/.test(word), 'Use lowercase letters a to z only.');
+    T.check(word.length <= 14, 'Use 14 letters or fewer so the steps stay readable.');
 
-    const chars = s.split('');
+    const chars = word.split('');
     const n = chars.length;
     const frames = [];
-    const out = [];
+    const compressed = [];
 
-    function look(i, j, stopped) {
+    function look(start, end, stopped) {
       const cls = {};
-      for (let k = 0; k < i; k++) cls[k] = 'dim';
-      for (let k = i; k < j; k++) cls[k] = 'win';
-      if (j < n) cls[j] = stopped ? 'bad' : 'cur';
-      const ptrs = { [i]: 'i' };
-      if (j < n) ptrs[j] = (i === j ? 'i,j' : 'j');
-      return { label: 's', values: [...chars], cls, ptrs };
+      for (let k = 0; k < start; k++) cls[k] = 'dim';
+      for (let k = start; k < end; k++) cls[k] = 'win';
+      if (end < n) cls[end] = stopped ? 'bad' : 'cur';
+      const ptrs = { [start]: 'start' };
+      if (end < n) ptrs[end] = (start === end ? 'start, end' : 'end');
+      return { label: 'word', values: [...chars], cls, ptrs };
     }
 
     frames.push({
-      note: '<code>i</code> marks where a run of equal letters starts. <code>j</code> starts at <code>i</code> and moves right while it sees the same letter as <code>s[i]</code>. Teal = the run so far.',
-      arrays: [{ label: 's', values: [...chars] }],
-      vars: { n, out: '(empty)' }
+      note: '<code>start</code> marks where a run of equal letters starts. <code>end</code> begins at <code>start</code> and moves right while it sees the same letter as <code>word[start]</code>. Teal = the run so far.',
+      arrays: [{ label: 'word', values: [...chars] }],
+      vars: { n, compressed: '(empty)' }
     });
 
-    let i = 0;
-    while (i < n) {
-      let j = i;
-      while (j < n && chars[j] === chars[i]) {
+    let start = 0;
+    while (start < n) {
+      let end = start;
+      while (end < n && chars[end] === chars[start]) {
         frames.push({
-          note: `<code>s[${j}]</code> = '${chars[j]}' is the same as <code>s[${i}]</code> = '${chars[i]}', so it belongs to this run. <code>j</code> moves on to ${j + 1}.`,
-          arrays: [look(i, j, false)],
-          vars: { i, j, out: out.join('') || '(empty)' }
+          note: `<code>word[${end}]</code> = '${chars[end]}' is the same as <code>word[${start}]</code> = '${chars[start]}', so it belongs to this run. <code>end</code> moves on to ${end + 1}.`,
+          arrays: [look(start, end, false)],
+          vars: { start, end, compressed: compressed.join('') || '(empty)' }
         });
-        j++;
+        end++;
       }
-      const stop = j < n ? `<code>s[${j}]</code> = '${chars[j]}' is a different letter` : `<code>j</code> = ${j} is past the end of the word`;
-      out.push(chars[i], String(j - i));
+      const stop = end < n ? `<code>word[${end}]</code> = '${chars[end]}' is a different letter` : `<code>end</code> = ${end} is past the last letter`;
+      compressed.push(chars[start], String(end - start));
       frames.push({
-        note: `${stop}, so the run stops. It covers places ${i} to ${j - 1}: <code>j &minus; i</code> = ${j} &minus; ${i} = <b>${j - i}</b> letter${j - i === 1 ? '' : 's'}. Write '${chars[i]}' and ${j - i}. Then <code>i</code> jumps to ${j}.`,
-        arrays: [look(i, j, true)],
-        vars: { i, j, 'j - i': j - i, out: out.join('') }
+        note: `${stop}, so the run stops. It covers positions ${start} to ${end - 1}: <code>end &minus; start</code> = ${end} &minus; ${start} = <b>${end - start}</b> letter${end - start === 1 ? '' : 's'}. Write '${chars[start]}' and ${end - start}. Then <code>start</code> jumps to ${end}.`,
+        arrays: [look(start, end, true)],
+        vars: { start, end, 'end - start': end - start, compressed: compressed.join('') }
       });
-      i = j;
+      start = end;
     }
 
     frames.push({
-      note: `<code>i</code> reached the end of the word. Gluing the pieces together gives <b>${out.join('')}</b>.`,
-      arrays: [{ label: 's', values: [...chars], cls: Object.fromEntries(chars.map((_, k) => [k, 'dim'])) }],
-      vars: { out: out.join('') },
+      note: `<code>start</code> reached the end of the word. Gluing the pieces together gives <b>${compressed.join('')}</b>.`,
+      arrays: [{ label: 'word', values: [...chars], cls: Object.fromEntries(chars.map((_, k) => [k, 'dim'])) }],
+      vars: { compressed: compressed.join('') },
       done: true,
-      result: out.join('')
+      result: compressed.join('')
     });
     return frames;
   }

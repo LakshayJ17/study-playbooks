@@ -1,27 +1,21 @@
-import sys
+rows, cols = map(int, input().split())            # rows and cols = the size of the grid
+grid = []
+for i in range(rows):
+    grid.append(list(map(int, input().split())))  # row i of the grid
 
+# the four directions in turning order: right, down, left, up
+row_step = [0, 1, 0, -1]           # how the row changes for one step in each direction
+col_step = [1, 0, -1, 0]           # how the column changes
+printed = [[False] * cols for i in range(rows)]
+row, col, direction = 0, 0, 0      # start at the top-left cell, facing right (direction 0)
+order = []
+for step in range(rows * cols):    # every cell is printed exactly once
+    order.append(grid[row][col])
+    printed[row][col] = True
+    next_row, next_col = row + row_step[direction], col + col_step[direction]    # the cell straight ahead
+    if not (0 <= next_row < rows and 0 <= next_col < cols) or printed[next_row][next_col]:
+        direction = (direction + 1) % 4                                          # a wall or a printed cell: turn right
+        next_row, next_col = row + row_step[direction], col + col_step[direction]
+    row, col = next_row, next_col
 
-def main():
-    data = sys.stdin.read().split()
-    r, c = int(data[0]), int(data[1])
-    vals = list(map(int, data[2:2 + r * c]))
-    mat = [vals[i * c:(i + 1) * c] for i in range(r)]
-
-    dr = [0, 1, 0, -1]             # the four directions in turning order: right, down, left, up
-    dc = [1, 0, -1, 0]
-    seen = [[False] * c for _ in range(r)]
-    i, j, d = 0, 0, 0              # current cell and current direction (0 = right)
-    out = []
-    for _ in range(r * c):         # every cell is printed exactly once
-        out.append(mat[i][j])
-        seen[i][j] = True
-        ni, nj = i + dr[d], j + dc[d]                          # the next cell straight ahead
-        if not (0 <= ni < r and 0 <= nj < c) or seen[ni][nj]:  # a wall or a printed cell: turn right
-            d = (d + 1) % 4
-            ni, nj = i + dr[d], j + dc[d]
-        i, j = ni, nj
-
-    print(' '.join(map(str, out)))
-
-
-main()
+print(' '.join(map(str, order)))

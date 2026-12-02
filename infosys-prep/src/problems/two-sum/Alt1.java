@@ -1,33 +1,45 @@
 import java.util.*;
 
 public class Main {
-    // Another way: sort, then for each a[i] count copies of need = k - a[i] to its right with binary search.
+    // Another way: sort the cards, then for each card count the copies of its partner to its right with binary search.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        long k = sc.nextLong();
-        long[] a = new long[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextLong();
-        Arrays.sort(a);   // equal values now sit side by side
-
-        long pairs = 0;   // can reach about 5 * 10^9, too big for int
+        long target = sc.nextLong();
+        long[] cards = new long[n];
         for (int i = 0; i < n; i++) {
-            long need = k - a[i];
-            // copies of need in a[i+1 .. n-1] = (first index > need) - (first index >= need)
-            pairs += firstAbove(a, i + 1, need) - firstAtLeast(a, i + 1, need);
+            cards[i] = sc.nextLong();
+        }
+        Arrays.sort(cards);                    // after sorting, equal values sit side by side
+
+        long pairs = 0;                        // long, because the count can reach about 5 * 10^9
+        for (int i = 0; i < n; i++) {
+            long partner = target - cards[i];
+            // copies of partner to the right of i = (first position after the last copy) - (first copy)
+            int first = firstAtLeast(cards, i + 1, partner);
+            int afterLast = firstGreater(cards, i + 1, partner);
+            pairs += afterLast - first;
         }
         System.out.println(pairs);
     }
 
-    static int firstAtLeast(long[] a, int lo, long x) {   // smallest index >= lo with a[index] >= x
-        int hi = a.length;
-        while (lo < hi) { int mid = (lo + hi) >>> 1; if (a[mid] < x) lo = mid + 1; else hi = mid; }
-        return lo;
+    // the first position (from 'low' onwards) whose value is >= value
+    static int firstAtLeast(long[] cards, int low, long value) {
+        int high = cards.length;
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (cards[mid] < value) low = mid + 1; else high = mid;
+        }
+        return low;
     }
 
-    static int firstAbove(long[] a, int lo, long x) {     // smallest index >= lo with a[index] > x
-        int hi = a.length;
-        while (lo < hi) { int mid = (lo + hi) >>> 1; if (a[mid] <= x) lo = mid + 1; else hi = mid; }
-        return lo;
+    // the first position (from 'low' onwards) whose value is > value
+    static int firstGreater(long[] cards, int low, long value) {
+        int high = cards.length;
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (cards[mid] <= value) low = mid + 1; else high = mid;
+        }
+        return low;
     }
 }

@@ -1,11 +1,12 @@
 # Edit Distance
 #
 # Input:
-#   the words a and b, on one line
-#   (a b) or on two lines
+#   the words source and target, on one
+#   line or on two lines
 # Output:
 #   the fewest edits (insert, delete or
-#   replace one letter) to turn a into b
+#   replace one letter) to turn source
+#   into target
 #
 # Limits: each word has 1 to 1000
 #         lowercase letters
@@ -17,7 +18,7 @@
 import sys
 
 
-def solve(a, b):
+def solve(source, target):
     # Write your logic here and return the answer.
     # your code here
 
@@ -26,8 +27,6 @@ def solve(a, b):
 
 # the words may be on one line or two, so read
 # all the words at once
-data = sys.stdin.read().split()
-a = data[0]
-b = data[1]
+source, target = sys.stdin.read().split()
 
-print(solve(a, b))
+print(solve(source, target))

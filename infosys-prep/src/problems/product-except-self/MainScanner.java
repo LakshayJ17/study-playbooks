@@ -3,25 +3,29 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-
-        long[] left = new long[n];           // left[i] = product of everything BEFORE place i (1 if nothing is before)
-        left[0] = 1;
-        for (int i = 1; i < n; i++) left[i] = left[i - 1] * a[i - 1];
-
-        long[] right = new long[n];          // right[i] = product of everything AFTER place i (1 if nothing is after)
-        right[n - 1] = 1;
-        for (int i = n - 2; i >= 0; i--) right[i] = right[i + 1] * a[i + 1];
-
-        long[] ans = new long[n];            // long: a product can pass 2 * 10^9 quickly
-        StringBuilder out = new StringBuilder();
+        int n = sc.nextInt();                    // n = how many numbers
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            ans[i] = left[i] * right[i];     // (everything before i) times (everything after i)
-            if (i > 0) out.append(' ');
-            out.append(ans[i]);
+            numbers[i] = sc.nextInt();
         }
-        System.out.println(out);
+
+        // before[i] = product of all the numbers BEFORE position i (1 if nothing is before it)
+        long[] before = new long[n];             // long: a product can pass 2 * 10^9 quickly
+        before[0] = 1;
+        for (int i = 1; i < n; i++) before[i] = before[i - 1] * numbers[i - 1];
+
+        // after[i] = product of all the numbers AFTER position i (1 if nothing is after it)
+        long[] after = new long[n];
+        after[n - 1] = 1;
+        for (int i = n - 2; i >= 0; i--) after[i] = after[i + 1] * numbers[i + 1];
+
+        long[] answer = new long[n];
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            answer[i] = before[i] * after[i];    // (everything before i) times (everything after i)
+            if (i > 0) output.append(' ');
+            output.append(answer[i]);
+        }
+        System.out.println(output);
     }
 }

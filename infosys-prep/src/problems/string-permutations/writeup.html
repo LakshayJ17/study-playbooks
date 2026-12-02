@@ -1,6 +1,6 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a word <code>s</code>. Print every <b>different</b> word you can make by arranging all its letters, each letter used once.</p>
+  <p>You get a <code>word</code>. Print every <b>different</b> word you can make by arranging all its letters, using each letter once.</p>
   <ul>
     <li><b>Input:</b> one word of lowercase letters, length 1 to 8. Letters may repeat.</li>
     <li><b>Output:</b> each different word once, in dictionary order, one per line.</li>
@@ -11,28 +11,26 @@
 aba
 baa</pre></div>
   </div>
-  <p class="why"><b>Why only 3 lines?</b> 3 tiles give 3! = 6 orders, but swapping the two a's gives the same word. So 6 / 2 = 3.</p>
+  <p class="why"><b>Why only 3 lines?</b> Three letters can be ordered in 3! = 3 &times; 2 &times; 1 = 6 ways. But swapping the two a's gives the same word, so only 6 / 2 = 3 words are different.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Think of each letter as a tile. We lay the tiles down one at a time to build a new word.</p>
   <table class="mini">
     <tr><th>Letters</th><th>Different words</th></tr>
     <tr><td><code>abc</code></td><td>3! = 6</td></tr>
-    <tr><td><code>aab</code></td><td>3! / 2! = 3</td></tr>
+    <tr><td><code>aab</code></td><td>3! / 2! = 3 (the two a's can swap)</td></tr>
     <tr><td><code>abcdefgh</code></td><td>8! = 40,320 (the largest output)</td></tr>
   </table>
-  <ul>
-    <li>Fill the places one by one. Each place takes any tile that is still free.</li>
-    <li>Equal letters must not make the same word twice.</li>
-  </ul>
+  <p>Two equal tiles must never make the same word twice.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"print all arrangements"</span><span class="tech">backtracking: <a href="#concept-recursion">Recursion</a></span></li>
-    <li><span class="clue">"letters may repeat", "each once"</span><span class="tech">sort, then a skip rule for twins</span></li>
+    <li><span class="clue">"letters may repeat", "each once"</span><span class="tech">sort, then a skip rule for equal tiles</span></li>
     <li><span class="clue">length at most 8</span><span class="tech">8! = 40,320, so listing all is fine</span></li>
   </ul>
 </section>
@@ -40,40 +38,44 @@ baa</pre></div>
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Build every order of the tiles, repeats included (n! orders).</li>
-    <li>Put each word into a set, which keeps one copy of each.</li>
-    <li>Sort the set and print it.</li>
+    <li>Build every order of the tiles, repeats included. With <code>n</code> tiles there are n! orders.</li>
+    <li>Put each word into a set. A set keeps only one copy of each word, so the repeats disappear.</li>
+    <li>Sort the set into dictionary order and print it.</li>
   </ol>
   <table class="mini">
-    <tr><th>tile order</th><th>0 1 2</th><th>0 2 1</th><th>1 0 2</th><th>1 2 0</th><th>2 0 1</th><th>2 1 0</th></tr>
-    <tr><th>word</th><td>aab</td><td>aba</td><td>aab</td><td>aba</td><td>baa</td><td>baa</td></tr>
+    <tr><th>Tile order (positions in the word)</th><th>0 1 2</th><th>0 2 1</th><th>1 0 2</th><th>1 2 0</th><th>2 0 1</th><th>2 1 0</th></tr>
+    <tr><th>Word built</th><td>aab</td><td>aba</td><td>aab</td><td>aba</td><td>baa</td><td>baa</td></tr>
   </table>
-  <p>The set keeps {aab, aba, baa}: 6 orders built, 3 thrown away.</p>
+  <p>The set keeps {aab, aba, baa}: 6 orders built, 3 of them thrown away as repeats.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n! &times; n &times; log(n!))</span><span>Space: O(n! &times; n)</span></p>
-  <p>It passes for n &le; 8, but wastes work: <code>aaaaaaaa</code> builds 40,320 copies of one word. Interviewers want no repeats built.</p>
+  <p>Fast enough here: 8 letters give 8! = 40,320 orders of 8 letters, about 320,000 steps, well under a second.</p>
+  <p>But it wastes work: <code>aaaaaaaa</code> builds 40,320 copies of one word. Interviewers often ask for a way that never builds a repeat.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> why does the brute force build aab twice? Once it puts the first a down first, and once the second a. The two a tiles are twins, and swapping them changes nothing.</p>
+  <p>So we make a rule: twins are always used in left-to-right order. The second a may be used only after the first a is already down. Then each word is built exactly once.</p>
   <ol class="steps">
-    <li>Sort the letters into <code>letters</code>, so equal letters sit side by side: <code>a a b</code>.</li>
-    <li>Keep <code>used[i]</code> (is tile <code>i</code> on the path?) and <code>path</code> (letters placed so far).</li>
-    <li>If <code>path</code> has <code>n</code> letters, add it to <code>out</code> and return.</li>
-    <li>Otherwise try each tile <code>i</code> from left to right. Pass over it if <code>used[i]</code>.</li>
-    <li><b>Skip rule:</b> also pass over it if <code>letters[i] == letters[i - 1]</code> and tile <code>i - 1</code> is not used.</li>
-    <li>Choose it (mark used, add to <code>path</code>), call <code>solve()</code>, then undo both.</li>
+    <li>Sort the letters into <code>letters</code>, so twins sit side by side: <code>a a b</code>. Tile <code>i</code> means <code>letters[i]</code>. Sorting also makes the words come out in dictionary order.</li>
+    <li>Keep <code>used[i]</code> (True while tile <code>i</code> is in the word being built) and <code>path</code> (the letters placed so far).</li>
+    <li><code>build()</code>: if <code>path</code> has <code>n</code> letters, the word is finished. Add it to <code>words</code> and return.</li>
+    <li>Otherwise try each tile <code>i</code> from left to right for the next letter. Pass over it if <code>used[i]</code> is True.</li>
+    <li><b>Skip rule:</b> also pass over tile <code>i</code> if it shows the same letter as tile <code>i &minus; 1</code> and tile <code>i &minus; 1</code> is not used. This keeps twins in order.</li>
+    <li>Choose the tile: set <code>used[i] = True</code> and add its letter to <code>path</code>. Call <code>build()</code> to fill the rest. Then undo both, so the tile is free for the next try.</li>
   </ol>
   <table class="mini">
-    <tr><th>step</th><th>place</th><th>tile tried</th><th>decision</th><th><code>path</code> after</th><th><code>out</code></th></tr>
+    <tr><th>Step</th><th>Filling letter number</th><th>Tile tried</th><th>Decision</th><th><code>path</code> after</th><th><code>words</code></th></tr>
     <tr><td>1</td><td>1</td><td>0 (a)</td><td>free: choose</td><td>a</td><td></td></tr>
-    <tr><td>2</td><td>2</td><td>1 (a)</td><td>twin tile 0 is used: choose</td><td>a a</td><td></td></tr>
-    <tr><td>3</td><td>3</td><td>2 (b)</td><td>choose, word done</td><td>a a b</td><td>aab</td></tr>
+    <tr><td>2</td><td>2</td><td>1 (a)</td><td>its twin, tile 0, is used: choose</td><td>a a</td><td></td></tr>
+    <tr><td>3</td><td>3</td><td>2 (b)</td><td>choose: word finished</td><td>a a b</td><td>aab</td></tr>
     <tr><td>4</td><td>2</td><td>2 (b)</td><td>choose</td><td>a b</td><td>aab</td></tr>
-    <tr><td>5</td><td>3</td><td>1 (a)</td><td>twin tile 0 is used: choose, word done</td><td>a b a</td><td>aab, aba</td></tr>
+    <tr><td>5</td><td>3</td><td>1 (a)</td><td>twin tile 0 is used: choose, word finished</td><td>a b a</td><td>aab, aba</td></tr>
     <tr><td>6</td><td>1</td><td>1 (a)</td><td>twin tile 0 is free: <b>skip</b></td><td>(empty)</td><td>aab, aba</td></tr>
-    <tr><td>7</td><td>1, 2, 3</td><td>2, 0, 1</td><td>choose b, a, a</td><td>b a a</td><td>aab, aba, baa</td></tr>
+    <tr><td>7</td><td>1, 2, 3</td><td>2, then 0, then 1</td><td>choose b, a, a</td><td>b a a</td><td>aab, aba, baa</td></tr>
   </table>
+  <p>The answer is aab, aba, baa: the same 3 words as the brute force, each built once.</p>
   <svg viewBox="0 0 520 280" width="100%" role="img" aria-label="Search tree for aab. From the start, the first a and b are chosen, and the second a is skipped. Under a, the words aab and aba are built. Under b, the word baa is built, and the second a is skipped again. The three green leaves are aab, aba and baa.">
     <line x1="260" y1="40" x2="110" y2="80" class="d-line"/>
     <line x1="260" y1="40" x2="260" y2="80" class="d-line"/>
@@ -109,7 +111,8 @@ baa</pre></div>
     <text x="360" y="240" text-anchor="middle" font-size="14" class="d-text">baa</text>
     <text x="260" y="272" text-anchor="middle" font-size="12" class="d-muted">Red: cut by the skip rule. Green: the 3 words, each built once.</text>
   </svg>
-  <div class="callout tip"><b>Why this works</b> Twins go in tile order: the second <code>a</code> waits until the first is on the path. So each word is built exactly once, and sorted letters make the words come out in dictionary order.</div>
+  <div class="callout tip"><b>Why skip tile 1 in step 6?</b> We are choosing the first letter, and tile 0 (a) is free. Starting with tile 1 (the other a) would build aab and aba all over again. Inside "a a" (step 2), tile 0 is already used, so tile 1 is allowed.</div>
+  <div class="callout note"><b>Why the words come out in dictionary order</b> The tiles are sorted and tried from left to right, so a smaller letter is always tried before a bigger one.</div>
 </section>
 
 <section class="part">
@@ -124,40 +127,43 @@ baa</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: next permutation.</b> Start from the sorted word. Find the rightmost <code>i</code> with <code>letters[i] &lt; letters[i + 1]</code>, swap it with the rightmost bigger letter <code>j</code>, then reverse the part after <code>i</code>.</p>
+  <p><b>Way 2: next permutation.</b> Start from the sorted word. To get the next word, find the rightmost position <code>i</code> with <code>letters[i] &lt; letters[i + 1]</code>.</p>
+  <p>Swap it with the rightmost bigger letter (position <code>j</code>), then reverse everything after <code>i</code>. Stop when no such <code>i</code> exists.</p>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>word now</th><th><code>i</code></th><th><code>j</code>, swap</th><th>reverse after <code>i</code></th></tr>
+    <tr><th>Word now</th><th><code>i</code></th><th><code>j</code>, word after the swap</th><th>After reversing the part after <code>i</code></th></tr>
     <tr><td>aab</td><td>1</td><td>2: aba</td><td><b>aba</b></td></tr>
     <tr><td>aba</td><td>0</td><td>1: baa</td><td><b>baa</b></td></tr>
-    <tr><td>baa</td><td>none</td><td colspan="2">stop: the letters fall all the way</td></tr>
+    <tr><td>baa</td><td>none</td><td colspan="2">stop: the letters only go down, so this is the last word</td></tr>
   </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: count the letters.</b> Keep <code>count[c]</code>, the free tiles of letter <code>c</code>. Each place tries each letter a to z with <code>count[c] &gt; 0</code> once, so no skip rule is needed.</p>
+  <p><b>Way 3: count the letters.</b> Keep <code>count[letter]</code>, the free tiles of each letter. For the next letter of the word, try each letter a to z that still has a free tile, once.</p>
+  <p>Twins are one letter here, so no skip rule is needed.</p>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n) plus 26 counts</span></p>
   <table class="mini">
-    <tr><th>path</th><th><code>count[0]</code> (a)</th><th><code>count[1]</code> (b)</th></tr>
-    <tr><td>(empty)</td><td>2</td><td>1</td></tr>
-    <tr><td>a a</td><td>0</td><td>1, so place b: <b>aab</b></td></tr>
-    <tr><td>a b</td><td>1</td><td>0, so place a: <b>aba</b></td></tr>
+    <tr><th><code>path</code></th><th>Free a tiles</th><th>Free b tiles</th><th>Next step</th></tr>
+    <tr><td>(empty)</td><td>2</td><td>1</td><td>try a, then b</td></tr>
+    <tr><td>a a</td><td>0</td><td>1</td><td>place b: <b>aab</b></td></tr>
+    <tr><td>a b</td><td>1</td><td>0</td><td>place a: <b>aba</b></td></tr>
+    <tr><td>b</td><td>2</td><td>0</td><td>place a, a: <b>baa</b></td></tr>
   </table>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>used</code> mark tiles, not letters?</b> <code>a a b</code> has two a tiles. The word aab needs both, so we must tell them apart.</p>
-  <p><b>Why look at <code>used[i - 1]</code>?</b> If the first a is free, starting with the second a repeats its branch. If it is on the path, the second a is allowed.</p>
-  <p><b>Why does each place start <code>i</code> from 0?</b> Any free tile may go next. baa puts tile 2 first, then tiles 0 and 1.</p>
+  <p><b>Why does <code>used</code> mark tiles, not letters?</b> <code>a a b</code> has two a tiles. The word aab needs both, so we must know which one is already down.</p>
+  <p><b>Why does every letter start <code>i</code> from 0?</b> Any free tile may go next. baa puts tile 2 down first, then tiles 0 and 1.</p>
+  <p><b>What does <code>path.pop()</code> do?</b> It takes the last letter off <code>path</code>. After aab is saved, pops remove b and then the second a. <code>path</code> is back to "a", ready to try "a b".</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Forgetting to sort. The twins are then not neighbours, and words repeat.</li>
-    <li>Skipping every repeat. Skip a twin only while the earlier one is free.</li>
-    <li>Forgetting to undo <code>used[i]</code> and <code>path</code> after the call.</li>
-    <li>Saving <code>path</code> itself. Save <code>''.join(path)</code>, and print once at the end.</li>
+    <li>Forgetting to sort: in <code>aba</code> the two a's are not neighbours, so the skip rule misses them and words repeat.</li>
+    <li>Skipping every repeated letter: then tile 1 is never used after tile 0, and aab is never built.</li>
+    <li>Forgetting to undo <code>used[i]</code> and <code>path</code> after the call: tiles stay used, and only aab is found.</li>
+    <li>Saving <code>path</code> itself: it keeps changing. Save <code>''.join(path)</code>.</li>
   </ul>
 </section>

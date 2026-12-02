@@ -1,44 +1,45 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     public static void main(String[] args) {
-        // the Scanner is called "input" here because "sc" is used below for the start column
-        Scanner input = new Scanner(System.in);
-        int R = input.nextInt(), C = input.nextInt();
-        input.nextLine();   // skip the rest of the number's line
-        char[][] grid = new char[R][];
-        for (int r = 0; r < R; r++) grid[r] = input.nextLine().trim().toCharArray();
+        Scanner sc = new Scanner(System.in);
+        int rows = sc.nextInt(), cols = sc.nextInt();   // the grid size
+        char[][] grid = new char[rows][];
+        for (int row = 0; row < rows; row++) {
+            grid[row] = sc.next().toCharArray();       // each row is one word like "S..#"
+        }
 
         // find the start S and the end E
-        int sr = 0, sc = 0, er = 0, ec = 0;
-        for (int r = 0; r < R; r++)
-            for (int c = 0; c < C; c++) {
-                if (grid[r][c] == 'S') { sr = r; sc = c; }
-                else if (grid[r][c] == 'E') { er = r; ec = c; }
+        int startRow = 0, startCol = 0, endRow = 0, endCol = 0;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                if (grid[row][col] == 'S') { startRow = row; startCol = col; }
+                else if (grid[row][col] == 'E') { endRow = row; endCol = col; }
             }
+        }
 
-        int[][] dist = new int[R][C];
-        for (int[] row : dist) Arrays.fill(row, -1);     // -1 means "not visited yet"
-        dist[sr][sc] = 0;
-        ArrayDeque<int[]> q = new ArrayDeque<>();
-        q.add(new int[]{sr, sc});
-        int[] dr = {-1, 1, 0, 0};                         // up, down, left, right
-        int[] dc = {0, 0, -1, 1};
+        // steps[row][col] = the fewest steps from S to this cell; -1 means "not visited yet"
+        int[][] steps = new int[rows][cols];
+        for (int[] line : steps) Arrays.fill(line, -1);
+        steps[startRow][startCol] = 0;
+        ArrayDeque<int[]> queue = new ArrayDeque<>();        // cells {row, col} waiting to be explored, oldest first
+        queue.add(new int[]{startRow, startCol});
+        int[][] moves = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};  // {row change, column change}: up, down, left, right
 
-        while (!q.isEmpty()) {
-            int[] cur = q.poll();                         // oldest cell first: that is BFS
-            int r = cur[0], c = cur[1];
-            if (r == er && c == ec) break;                // reached E with the fewest steps
-            for (int k = 0; k < 4; k++) {
-                int nr = r + dr[k], nc = c + dc[k];
-                // inside the grid, not a wall, not visited before
-                if (nr >= 0 && nr < R && nc >= 0 && nc < C && grid[nr][nc] != '#' && dist[nr][nc] == -1) {
-                    dist[nr][nc] = dist[r][c] + 1;        // mark visited when we ADD it
-                    q.add(new int[]{nr, nc});
+        while (!queue.isEmpty()) {
+            int[] cell = queue.poll();                       // oldest cell first: that is what makes it BFS
+            int row = cell[0], col = cell[1];
+            if (row == endRow && col == endCol) break;       // reached E with the fewest steps
+            for (int[] move : moves) {
+                int nextRow = row + move[0], nextCol = col + move[1];
+                if (nextRow >= 0 && nextRow < rows && nextCol >= 0 && nextCol < cols) {     // inside the grid
+                    if (grid[nextRow][nextCol] != '#' && steps[nextRow][nextCol] == -1) {  // open and not visited
+                        steps[nextRow][nextCol] = steps[row][col] + 1;   // mark it visited the moment we ADD it
+                        queue.add(new int[]{nextRow, nextCol});
+                    }
                 }
             }
         }
-        System.out.println(dist[er][ec]);                 // still -1 if E was never reached
+        System.out.println(steps[endRow][endCol]);           // still -1 if E was never reached
     }
 }

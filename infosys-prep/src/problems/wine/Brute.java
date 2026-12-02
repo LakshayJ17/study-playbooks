@@ -4,20 +4,22 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                  // how many houses
+        int[] orders = new int[n];             // > 0: the house buys that many bottles; < 0: it sells
+        for (int i = 0; i < n; i++) {
+            orders[i] = sc.nextInt();
+        }
 
         long work = 0;
         while (true) {
-            int i = 0;
-            while (i < n && a[i] <= 0) i++;   // the leftmost house that still wants a bottle
-            if (i == n) break;                // nobody wants bottles any more
-            int j = 0;
-            while (a[j] >= 0) j++;            // the leftmost house that still has a bottle to sell
-            a[i]--;                           // one bottle walks from house j to house i
-            a[j]++;
-            work += Math.abs(i - j);          // it crosses |i - j| gaps
+            int buyer = 0;
+            while (buyer < n && orders[buyer] <= 0) buyer++;   // the leftmost house that still wants a bottle
+            if (buyer == n) break;                             // nobody wants bottles any more
+            int seller = 0;
+            while (orders[seller] >= 0) seller++;              // the leftmost house that still has a bottle to sell
+            orders[buyer]--;                                   // one bottle walks from the seller to the buyer
+            orders[seller]++;
+            work += Math.abs(buyer - seller);                  // it crosses |buyer - seller| gaps
         }
 
         System.out.println(work);

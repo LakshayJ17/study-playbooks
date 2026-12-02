@@ -1,15 +1,15 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You may <b>rearrange the letters</b> of string <code>s</code>, then cut it into pieces that are <b>all exactly the same</b>. Print the <b>largest number of pieces</b>.</p>
+  <p>You get a string of letters, <code>text</code>. You may <b>rearrange its letters</b>, then cut it into pieces that are <b>all exactly the same</b>. Print the <b>largest number of pieces</b>.</p>
   <ul>
-    <li>Input: the string <code>s</code>, lowercase letters, 1 &le; length &le; 2 &times; 10<sup>5</sup>.</li>
-    <li>Output: one number, the most pieces.</li>
+    <li><b>Input:</b> one line, the string: small letters, 1 to 2 &times; 10<sup>5</sup> of them.</li>
+    <li><b>Output:</b> one number, the most pieces.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>abccdcabacda</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> Counts are a: 4, b: 2, c: 4, d: 2. <code>aabccd | aabccd</code> works; three pieces cannot share the two b's.</p>
+  <p class="why"><b>Why 2?</b> The string has 4 a, 2 b, 4 c and 2 d. <code>aabccd | aabccd</code> works. Three pieces cannot share the two b's equally.</p>
 </section>
 
 <section class="part">
@@ -25,7 +25,7 @@
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"rearrange the characters"</span><span class="tech">count letters (<a href="#concept-hashing">Hashing</a>)</span></li>
-    <li><span class="clue">"identical groups"</span><span class="tech">group count divides every count</span></li>
+    <li><span class="clue">"identical groups"</span><span class="tech">the number of groups divides every count</span></li>
     <li><span class="clue">"maximum number of groups"</span><span class="tech">gcd of the counts (<a href="#concept-math">Math</a>)</span></li>
   </ul>
 </section>
@@ -33,40 +33,43 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Count each letter.</li>
-    <li>Try every piece count <code>p</code> from the length of <code>s</code> down to 1.</li>
-    <li>If <code>p</code> divides every letter count, print it and stop: it is the largest that works.</li>
+    <li>Count each letter: <code>count[letter]</code> = how many times it appears.</li>
+    <li>Try every number of <code>pieces</code> from the length of the string down to 1.</li>
+    <li>It works if it divides every count with nothing left over. The first one that works is the largest: print it.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>p</code></th><th>divides 4, 2, 4, 2?</th></tr>
-    <tr><td>12 down to 5</td><td>no: 4 is smaller than <code>p</code></td></tr>
+    <tr><th>Pieces tried</th><th>Divides 4, 2, 4 and 2?</th></tr>
+    <tr><td>12 down to 5</td><td>no: 4 is smaller than the pieces</td></tr>
     <tr><td>4</td><td>no: 2 % 4 = 2</td></tr>
     <tr><td>3</td><td>no: 4 % 3 = 1</td></tr>
     <tr><td>2</td><td><b>yes</b>: print 2</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(L &times; 26)</span><span>Space: O(1)</span></p>
-  <p>Fast enough here: 2 &times; 10<sup>5</sup> &times; 26 &asymp; 5 &times; 10<sup>6</sup> checks. The gcd way below is shorter and needs no search.</p>
+  <p>Fast enough here: 2 &times; 10<sup>5</sup> tries &times; 26 letters &asymp; 5 &times; 10<sup>6</sup> checks. The gcd way below is shorter and needs no search.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which number divides every count, and is as big as possible? That number has a name: the <b>gcd</b> (greatest common divisor). The brute force searches for it one try at a time.</p>
+  <p>The gcd of many numbers can be built up one number at a time, so we never search.</p>
   <ol class="steps">
-    <li>Count how many times each letter <code>ch</code> appears, in <code>count</code>.</li>
+    <li>Count each letter in a map <code>count</code>. <code>count[letter]</code> means: how many times that letter appears. On the sample: <code>{a: 4, b: 2, c: 4, d: 2}</code>.</li>
     <li>Start with <code>pieces = 0</code>.</li>
-    <li>For every count <code>c</code>, set <code>pieces = gcd(pieces, c)</code>.</li>
+    <li>For every count <code>times</code>, set <code>pieces = gcd(pieces, times)</code>. gcd(4, 2) = 2, because 2 is the biggest number that divides both 4 and 2.</li>
     <li>Print <code>pieces</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>letter</th><th><code>c</code></th><th><code>pieces</code> before</th><th><code>gcd(pieces, c)</code></th></tr>
+    <tr><th>Letter</th><th>Times it appears</th><th>Pieces before</th><th>gcd(pieces, times)</th></tr>
     <tr><td>a</td><td>4</td><td>0</td><td>gcd(0, 4) = 4</td></tr>
     <tr><td>b</td><td>2</td><td>4</td><td>gcd(4, 2) = 2</td></tr>
     <tr><td>c</td><td>4</td><td>2</td><td>gcd(2, 4) = 2</td></tr>
     <tr><td>d</td><td>2</td><td>2</td><td>gcd(2, 2) = <b>2</b></td></tr>
   </table>
   <div class="cells"><span class="win">a:4</span><span class="win">b:2</span><span class="win">c:4</span><span class="win">d:2</span><span class="ans">gcd = 2</span></div>
-  <div class="cells-cap">Each of the 2 pieces gets a, a, b, c, c, d.</div>
-  <div class="callout tip"><b>Why this works</b> <code>p</code> pieces work exactly when <code>p</code> divides every count: give each piece <code>count / p</code> of each letter. The largest such <code>p</code> is the gcd.</div>
+  <div class="cells-cap">Each of the 2 pieces gets 4/2 = 2 a, 1 b, 2 c and 1 d: "aabccd".</div>
+  <div class="callout tip"><b>Why the gcd?</b> 2 pieces work because 2 divides every count: each piece gets count / 2 of each letter. 3 pieces fail because 3 does not divide 2. The biggest number that divides all the counts is the gcd.</div>
+  <div class="callout note"><b>Why start at 0, not 1?</b> gcd(0, 4) is 4, so after the first letter <code>pieces</code> is just its count. Starting at 1 would give gcd(1, anything) = 1 every time.</div>
 </section>
 
 <section class="part">
@@ -81,15 +84,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>pieces</code> start at 0, not 1?</b> gcd(1, anything) is 1. gcd(0, c) is c, so after the first letter <code>pieces</code> is just its count.</p>
-  <p><b>How does <code>count[ch]++</code> work in Java?</b> A <code>char</code> is a number: <code>'a'</code> is 97. So it adds 1 to box 97 of a 256-box array.</p>
-  <p><b>Why does Java check <code>c &gt; 0</code>?</b> Most of the 256 boxes stay 0. Python's dictionary holds only letters that appear.</p>
+  <p><b>How does <code>count[letter]++</code> work in Java?</b> A <code>char</code> is a number: <code>'a'</code> is 97. So it adds 1 to box 97 of a 256-box array.</p>
+  <p><b>Why does Java check <code>times &gt; 0</code>?</b> Most of the 256 boxes stay 0. Python's map holds only letters that appear.</p>
+  <p><b>Why not the smallest count?</b> Counts 4 and 6: the smallest is 4, but 4 does not divide 6. The gcd is 2.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Taking the minimum count.</b> Counts 4 and 6: min 4 does not divide 6; the gcd is 2.</li>
-    <li><b>No gcd for ints in Java.</b> Write your own 1-line gcd, as the code does.</li>
+    <li><b>Taking the smallest count.</b> For "aaaabbbbbb" (4 a, 6 b) it gives 4, but the answer is 2.</li>
+    <li><b>Starting <code>pieces</code> at 1.</b> Every gcd then stays 1: "zzzzz" would print 1, not 5.</li>
+    <li><b>No gcd for <code>int</code> in Java.</b> Write your own one-line gcd, as the code does.</li>
   </ul>
 </section>

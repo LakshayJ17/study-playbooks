@@ -1,7 +1,7 @@
 # Rotate a Matrix by 90 Degrees
 #
 # Input:
-#   line 1: n   (an n x n grid)
+#   line 1: n   (n = how many rows and columns)
 #   next n lines: n numbers each (a row)
 # Output:
 #   the grid turned 90 degrees clockwise:
@@ -22,7 +22,7 @@
 #   9 6 3
 
 
-def solve(n, mat):
+def solve(n, grid):
     # Write your logic here and return the answer.
     # Return the rotated grid (a list of rows).
     # your code here
@@ -31,10 +31,10 @@ def solve(n, mat):
 
 
 n = int(input())
-mat = []
-for i in range(n):
-    mat.append(list(map(int, input().split())))
+grid = []
+for row in range(n):
+    grid.append(list(map(int, input().split())))
 
-ans = solve(n, mat)
-for row in ans:
-    print(' '.join(map(str, row)))
+rotated = solve(n, grid)
+for line in rotated:
+    print(' '.join(map(str, line)))

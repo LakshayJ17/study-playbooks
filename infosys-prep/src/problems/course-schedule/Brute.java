@@ -5,35 +5,35 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt(), m = sc.nextInt();
-        List<List<Integer>> pre = new ArrayList<>();     // pre.get(v) = the courses that must come before v
-        for (int v = 0; v < n; v++) pre.add(new ArrayList<>());
-        for (int e = 0; e < m; e++) {
-            int u = sc.nextInt(), v = sc.nextInt();
-            pre.get(v).add(u);
+        List<List<Integer>> needs = new ArrayList<>();   // needs.get(course) = the courses that must come before it
+        for (int course = 0; course < n; course++) needs.add(new ArrayList<>());
+        for (int pair = 0; pair < m; pair++) {
+            int before = sc.nextInt(), after = sc.nextInt();
+            needs.get(after).add(before);
         }
 
-        boolean[] taken = new boolean[n];                // taken[v] = v is already in the order
+        boolean[] taken = new boolean[n];                // taken[course] = the course is already in the order
         List<Integer> order = new ArrayList<>();
         while (order.size() < n) {
-            // this round: scan every course; take it if all its prerequisites were taken in earlier rounds
-            List<Integer> now = new ArrayList<>();
-            for (int v = 0; v < n; v++) {
-                if (taken[v]) continue;
+            // this round: take every course whose prerequisites were all taken in earlier rounds
+            List<Integer> thisRound = new ArrayList<>();
+            for (int course = 0; course < n; course++) {
+                if (taken[course]) continue;
                 boolean allDone = true;
-                for (int u : pre.get(v)) if (!taken[u]) allDone = false;
-                if (allDone) now.add(v);
+                for (int earlier : needs.get(course)) if (!taken[earlier]) allDone = false;
+                if (allDone) thisRound.add(course);
             }
-            if (now.isEmpty()) {
+            if (thisRound.isEmpty()) {
                 System.out.println("No");                // nobody can start: the rest wait on a cycle
                 return;
             }
-            for (int v : now) taken[v] = true;           // mark them only after the scan
-            order.addAll(now);
+            for (int course : thisRound) taken[course] = true;   // mark them only after the scan
+            order.addAll(thisRound);
         }
 
-        StringBuilder sb = new StringBuilder();
-        for (int v : order) sb.append(v).append(' ');
+        StringBuilder line = new StringBuilder();
+        for (int course : order) line.append(course).append(' ');
         System.out.println("Yes");
-        System.out.println(sb.toString().trim());
+        System.out.println(line.toString().trim());
     }
 }

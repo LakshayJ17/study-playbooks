@@ -1,22 +1,18 @@
-import sys
+# Brute force: try base 2, 3, 4, ... until all digits of the number are the same
 
 
-def all_same(m, base):
-    """True if every digit of m written in this base is the same."""
-    last = m % base
-    while m > 0:
-        if m % base != last:
+def all_same(number, base):
+    # True if every digit of number, written in this base, is the same
+    last_digit = number % base                # the lowest digit
+    while number > 0:
+        if number % base != last_digit:
             return False
-        m //= base
+        number //= base                       # drop that digit
     return True
 
 
-def main():
-    m = int(sys.stdin.read().split()[0])
-    base = 2
-    while not all_same(m, base):   # try every base in order: the first that works is the smallest
-        base += 1
-    print(base)                    # it always stops: base m - 1 writes m as "11"
-
-
-main()
+number = int(input())
+base = 2
+while not all_same(number, base):             # try every base in order: the first that works is the smallest
+    base += 1
+print(base)                                   # it always stops: base number - 1 writes it as "1 1"

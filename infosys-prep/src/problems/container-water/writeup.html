@@ -1,17 +1,17 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p><code>n</code> thin poles stand in a line, 1 metre apart. Pole <code>i</code> is <code>h[i]</code> tall. Pick <b>two</b> poles and fill water between them.</p>
+  <p><code>n</code> thin poles stand in a line, 1 metre apart. <code>heights[i]</code> is how tall the pole at position <code>i</code> is. Pick <b>two</b> poles and fill water between them.</p>
   <ul>
-    <li>Water held by poles <code>i</code> and <code>j</code>: <code>min(h[i], h[j]) &times; (j - i)</code>. Poles in between do not matter.</li>
-    <li>Input: <code>n</code>, then the <code>n</code> heights. 2 &le; n &le; 10<sup>5</sup>, 0 &le; h[i] &le; 10<sup>9</sup>.</li>
-    <li>Output: the <b>largest</b> amount of water.</li>
+    <li>Poles <code>i</code> and <code>j</code> hold <code>min(heights[i], heights[j]) &times; (j - i)</code> water. Poles in between do not matter.</li>
+    <li><b>Input:</b> <code>n</code> on line 1, the <code>n</code> heights on line 2. 2 &le; n &le; 10<sup>5</sup>, each height 0 to 10<sup>9</sup>.</li>
+    <li><b>Output:</b> the <b>largest</b> amount of water.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>8
 2 7 3 6 4 8 1 5</pre></div>
     <div><b>Output</b><pre>30</pre></div>
   </div>
-  <p class="why"><b>Why 30?</b> Poles 1 (height 7) and 7 (height 5): the water stops at 5, the width is 6, and 5 &times; 6 = 30.</p>
+  <p class="why"><b>Why 30?</b> Take the poles at positions 1 (height 7) and 7 (height 5). The water stops at 5, the width is 7 &minus; 1 = 6, and 5 &times; 6 = 30.</p>
   <svg viewBox="0 0 400 178" width="100%" role="img" aria-label="Eight poles with heights 2 7 3 6 4 8 1 5. Poles 1 and 7 are chosen; water fills between them up to height 5, width 6, so 30 units.">
     <text class="d-muted" x="230" y="16" font-size="11" text-anchor="middle">poles 1 and 7: height 5 (the shorter pole) &#215; width 6 = 30</text>
     <rect class="d-hl" x="114" y="70" width="232" height="70"/>
@@ -49,7 +49,7 @@
   <h3>Understand it</h3>
   <p>Wide is good and tall is good, but only the shorter pole counts:</p>
   <table class="mini">
-    <tr><th>Poles</th><th>Heights</th><th><code>height</code> (shorter)</th><th><code>width</code></th><th><code>height * width</code></th></tr>
+    <tr><th>Poles (positions)</th><th>Heights</th><th>Water level (shorter pole)</th><th>Width</th><th>Water (level &times; width)</th></tr>
     <tr><td>0 and 7 (widest)</td><td>2, 5</td><td>2</td><td>7</td><td>14</td></tr>
     <tr><td>1 and 5 (tallest)</td><td>7, 8</td><td>7</td><td>4</td><td>28</td></tr>
     <tr><td>1 and 7</td><td>7, 5</td><td>5</td><td>6</td><td><b>30</b></td></tr>
@@ -69,45 +69,40 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Set <code>best = 0</code>.</li>
-    <li>For every pair <code>i &lt; j</code>, work out <code>min(h[i], h[j]) &times; (j - i)</code>.</li>
+    <li>For every pair of positions <code>i &lt; j</code>, work out the water: <code>min(heights[i], heights[j]) &times; (j - i)</code>.</li>
     <li>If it beats <code>best</code>, save it. Print <code>best</code> at the end.</li>
   </ol>
-  <p>On the sample there are 8 &times; 7 / 2 = 28 pairs. The table in "Understand it" shows three of them; pair (1, 7) gives the most, 30.</p>
+  <p>On the sample there are 8 &times; 7 / 2 = 28 pairs. The table in "Understand it" shows three of them. The pair at positions 1 and 7 gives the most, 30.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> there are about 5 &times; 10<sup>9</sup> pairs. Fine for n up to a few thousand (partial marks).</p>
+  <p>Too slow: for n = 10<sup>5</sup> there are about 5 &times; 10<sup>9</sup> pairs, around 50 seconds at 10<sup>8</sup> steps a second. Fine for n up to a few thousand (partial marks).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which pole can we throw away without losing the answer? The brute force keeps every pole and tries all 28 pairs.</p>
+  <p>Start with the widest tank: the first and the last pole. The <b>shorter</b> of the two can never do better with a closer partner, so we throw it away. Each step throws away one pole.</p>
   <ol class="steps">
-    <li>Put <code>L</code> at the first pole and <code>R</code> at the last. Set <code>best = 0</code>.</li>
-    <li>Work out <code>width = R - L</code> and <code>height = min(h[L], h[R])</code>.</li>
-    <li>If <code>height * width</code> beats <code>best</code>, save it.</li>
-    <li>If <code>h[L] &lt; h[R]</code>, move <code>L</code> one step right.</li>
-    <li>Otherwise (right pole shorter, or equal), move <code>R</code> one step left.</li>
-    <li>Repeat while <code>L &lt; R</code>. Then print <code>best</code>.</li>
+    <li>Put the pointer <code>left</code> at position 0 and <code>right</code> at position n &minus; 1. Set <code>best = 0</code>.</li>
+    <li>Work out <code>width = right - left</code> and <code>level = min(heights[left], heights[right])</code>. The level is how high the water can rise.</li>
+    <li>The tank holds <code>water = level * width</code>. If it beats <code>best</code>, save it.</li>
+    <li>If the left pole is shorter, move <code>left</code> one step right. Otherwise (right pole shorter, or equal), move <code>right</code> one step left.</li>
+    <li>Repeat while <code>left &lt; right</code>. Then print <code>best</code>.</li>
   </ol>
   <p>Each row is one turn of the loop on the sample:</p>
   <table class="mini">
-    <tr><th><code>L</code></th><th><code>R</code></th><th><code>h[L]</code>, <code>h[R]</code></th><th><code>height</code></th><th><code>width</code></th><th><code>height * width</code></th><th><code>best</code> after</th><th>move</th></tr>
-    <tr><td>0</td><td>7</td><td>2, 5</td><td>2</td><td>7</td><td>14</td><td>14</td><td>2 &lt; 5: L moves</td></tr>
-    <tr><td>1</td><td>7</td><td>7, 5</td><td>5</td><td>6</td><td>30</td><td><b>30</b></td><td>R moves</td></tr>
-    <tr><td>1</td><td>6</td><td>7, 1</td><td>1</td><td>5</td><td>5</td><td>30</td><td>R moves</td></tr>
-    <tr><td>1</td><td>5</td><td>7, 8</td><td>7</td><td>4</td><td>28</td><td>30</td><td>7 &lt; 8: L moves</td></tr>
-    <tr><td>2</td><td>5</td><td>3, 8</td><td>3</td><td>3</td><td>9</td><td>30</td><td>L moves</td></tr>
-    <tr><td>3</td><td>5</td><td>6, 8</td><td>6</td><td>2</td><td>12</td><td>30</td><td>L moves</td></tr>
-    <tr><td>4</td><td>5</td><td>4, 8</td><td>4</td><td>1</td><td>4</td><td>30</td><td>L moves</td></tr>
+    <tr><th>Left pole (position: height)</th><th>Right pole (position: height)</th><th>Level (shorter)</th><th>Width</th><th>Water</th><th>Best so far</th><th>Which pole is dropped</th></tr>
+    <tr><td>0: 2</td><td>7: 5</td><td>2</td><td>7</td><td>14</td><td>14</td><td>left (2 &lt; 5)</td></tr>
+    <tr><td>1: 7</td><td>7: 5</td><td>5</td><td>6</td><td>30</td><td><b>30</b></td><td>right (5 &lt; 7)</td></tr>
+    <tr><td>1: 7</td><td>6: 1</td><td>1</td><td>5</td><td>5</td><td>30</td><td>right (1 &lt; 7)</td></tr>
+    <tr><td>1: 7</td><td>5: 8</td><td>7</td><td>4</td><td>28</td><td>30</td><td>left (7 &lt; 8)</td></tr>
+    <tr><td>2: 3</td><td>5: 8</td><td>3</td><td>3</td><td>9</td><td>30</td><td>left (3 &lt; 8)</td></tr>
+    <tr><td>3: 6</td><td>5: 8</td><td>6</td><td>2</td><td>12</td><td>30</td><td>left (6 &lt; 8)</td></tr>
+    <tr><td>4: 4</td><td>5: 8</td><td>4</td><td>1</td><td>4</td><td>30</td><td>left (4 &lt; 8)</td></tr>
   </table>
-  <p>Now <code>L = R = 5</code>, so the loop stops and prints 30. Only 7 of the 28 pairs were checked.</p>
-  <p>Why is dropping pole 0 safe in the first row?</p>
-  <ul>
-    <li>Pole 0 with pole 7 holds 2 &times; 7 = 14.</li>
-    <li>Any other partner is narrower, and the water still cannot pass 2. So at most 2 &times; 6 = 12.</li>
-    <li>Pole 0 has given its best already. Dropping the taller pole 7 instead would lose the pair (1, 7) = 30.</li>
-  </ul>
-  <div class="callout tip"><b>Why this works</b> The shorter pole can never do better with a narrower partner, so dropping it loses nothing. Each step drops one pole, so one pass is enough.</div>
-  <div class="callout note"><b>Memory hook</b> "The shorter pole has given its best. Drop it."</div>
+  <p>Now both pointers are at position 5, so the loop stops and prints 30. Only 7 of the 28 pairs were checked.</p>
+  <div class="callout tip"><b>Why is dropping the shorter pole safe?</b> In the first row, pole 0 (height 2) with pole 7 holds 2 &times; 7 = 14. Any other partner is closer, and the water still cannot rise above 2. So it holds at most 2 &times; 6 = 12. Pole 0 has given its best.</div>
+  <div class="callout warn"><b>Why not drop the taller pole?</b> Dropping pole 7 (height 5) in the first row would lose the pair at positions 1 and 7, which holds the answer 30.</div>
 </section>
 
 <section class="part">
@@ -122,29 +117,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: tallest pole first.</b> Visit poles from tallest to shortest. Every earlier pole is at least as tall, so pole <code>i</code> pairs best with the farthest one: <code>width = max(i - leftmost, rightmost - i)</code>.</p>
+  <p><b>Way 2: tallest pole first.</b> Visit poles from tallest to shortest. Every pole seen earlier is at least as tall, so pole <code>i</code> sets the level. It pairs best with the farthest earlier pole: <code>leftmost</code> or <code>rightmost</code>.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>pole <code>i</code> (height)</th><th><code>leftmost</code>, <code>rightmost</code> before</th><th><code>h[i] * width</code></th><th><code>best</code></th></tr>
-    <tr><td>1 (7)</td><td>5, 5</td><td>7 &times; 4 = 28</td><td>28</td></tr>
-    <tr><td>3 (6)</td><td>1, 5</td><td>6 &times; 2 = 12</td><td>28</td></tr>
-    <tr><td>7 (5)</td><td>1, 5</td><td>5 &times; 6 = 30</td><td><b>30</b></td></tr>
+    <tr><th>Pole visited (position: height)</th><th>Leftmost, rightmost seen before</th><th>Water</th><th>Best</th></tr>
+    <tr><td>5: 8</td><td>first pole, nothing yet</td><td>&ndash;</td><td>0</td></tr>
+    <tr><td>1: 7</td><td>5, 5</td><td>7 &times; 4 = 28</td><td>28</td></tr>
+    <tr><td>3: 6</td><td>1, 5</td><td>6 &times; 2 = 12</td><td>28</td></tr>
+    <tr><td>7: 5</td><td>1, 5</td><td>5 &times; 6 = 30</td><td><b>30</b></td></tr>
   </table>
+  <p>The shorter poles after this give less, so the answer stays 30.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>h[L] &lt; h[R]</code> and not <code>&lt;=</code>?</b> It only decides who moves on a tie. On a tie either pole may go, because both have given their best.</p>
-  <p><b>Why <code>long</code> in Java?</b> <code>1000000000 3 1000000000 3 1000000000</code> gives 4,000,000,000. <code>int</code> stops at 2,147,483,647.</p>
-  <p><b>Is this Trapping Rain Water?</b> No. There every bar matters. Here only the two chosen poles matter.</p>
+  <p><b>What if both poles are the same height?</b> The code moves <code>right</code>. Either choice is safe: both poles have already given their best, so one can go.</p>
+  <p><b>Why <code>long</code> in Java?</b> Heights <code>1000000000 3 1000000000 3 1000000000</code> give 10<sup>9</sup> &times; 4 = 4,000,000,000. <code>int</code> stops at 2,147,483,647.</p>
+  <p><b>Is this Trapping Rain Water?</b> No. There every bar holds water. Here only the two chosen poles matter.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Moving the taller pole.</b> On the sample it prints 14 instead of 30.</li>
+    <li><b>Moving the taller pole.</b> On the sample the code then misses 30 and prints a smaller answer.</li>
     <li><b>Overflow.</b> 10<sup>9</sup> &times; 10<sup>5</sup> needs <code>long</code> in Java.</li>
-    <li><b>Width off by one.</b> Use <code>R - L</code>, not <code>R - L + 1</code>.</li>
+    <li><b>Width off by one.</b> Poles at positions 1 and 7 are 6 apart: use <code>right - left</code>, not <code>right - left + 1</code>.</li>
   </ul>
 </section>

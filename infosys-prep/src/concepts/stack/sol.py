@@ -1,27 +1,21 @@
-import sys
+brackets = input().strip()               # one line of brackets, like {[()]}
 
+# opener_for[closer] = the opening bracket that this closing bracket must meet
+opener_for = {')': '(', ']': '[', '}': '{'}
+stack = []                               # openers still waiting for their partner; the top is stack[-1]
+balanced = True
 
-def main():
-    data = sys.stdin.read().split()
-    s = data[0] if data else ""
+for bracket in brackets:
+    if bracket in '([{':
+        stack.append(bracket)            # opener: wait on the stack for its partner
+    else:
+        # closer: the most recent opener still waiting must be its partner
+        opener = opener_for[bracket]
+        if not stack or stack[-1] != opener:
+            balanced = False             # nothing to close, or the brackets cross
+            break
+        stack.pop()                      # a matched pair: remove the opener
 
-    # each closing bracket and the opening bracket it needs
-    partner = {')': '(', ']': '[', '}': '{'}
-    stack = []
-
-    for ch in s:
-        if ch in '([{':
-            stack.append(ch)                 # opener: wait on the stack for its partner
-        else:
-            # closer: the most recent unclosed opener must be its partner
-            need = partner[ch]               # the opener this closer needs
-            if not stack or stack[-1] != need:
-                print("NO")
-                return
-            stack.pop()                      # matched pair, remove the opener
-
-    # leftover openers were never closed
-    print("YES" if not stack else "NO")
-
-
-main()
+if stack:                                # leftover openers were never closed
+    balanced = False
+print("YES" if balanced else "NO")

@@ -48,14 +48,14 @@
     <li><b>Recursive step:</b> do a small piece of work, then call the same function on a smaller input.</li>
     <li><b>Trust the call.</b> Assume the smaller call returns the right answer. Only think about how to use it.</li>
   </ol>
-  <p>Tiny example: the sum <code>1 + 2 + ... + n</code>.</p>
-<pre>def total(n):
-    if n == 0:              # base case: nothing to add
+  <p>Tiny example: <code>total(last)</code> = the sum <code>1 + 2 + ... + last</code>.</p>
+<pre>def total(last):
+    if last == 0:                 # base case: nothing to add
         return 0
-    return n + total(n - 1) # my number + the answer for the smaller problem</pre>
+    return last + total(last - 1) # my number + the answer for the smaller problem</pre>
   <p>Calls go down until the base case, then answers come back up:</p>
   <table class="mini">
-    <tr><th>call</th><th>waits for</th><th>returns</th></tr>
+    <tr><th>Call</th><th>Waits for</th><th>Returns</th></tr>
     <tr><td><code>total(3)</code></td><td><code>total(2)</code></td><td>3 + 3 = <b>6</b></td></tr>
     <tr><td><code>total(2)</code></td><td><code>total(1)</code></td><td>2 + 1 = 3</td></tr>
     <tr><td><code>total(1)</code></td><td><code>total(0)</code></td><td>1 + 0 = 1</td></tr>
@@ -66,13 +66,13 @@
   <p><b>Backtracking recipe</b> (choose, explore, un-choose):</p>
   <ol class="steps">
     <li>If every decision is made, record the answer and return.</li>
-    <li>For each allowed choice at this step: <b>make</b> it (push onto the path).</li>
+    <li>For each allowed choice at this step: <b>make</b> it. Here that means pushing a number onto <code>path</code>, the list of numbers taken so far.</li>
     <li><b>Explore</b>: call yourself for the next step.</li>
-    <li><b>Undo</b> it (pop from the path) so the next choice starts clean.</li>
+    <li><b>Undo</b> it (pop from <code>path</code>) so the next choice starts clean.</li>
   </ol>
-  <p><b>Dry run</b> of the template on <code>nums = [1, 2]</code>. <code>solve(i)</code> decides <code>nums[i]</code>; <code>solve(2)</code> is the base case.</p>
+  <p><b>Dry run</b> of the template on the numbers 1 2. <code>solve(i)</code> decides whether to take <code>nums[i]</code>, the number at position <code>i</code>. With 2 numbers, <code>solve(2)</code> has nothing left to decide: it is the base case.</p>
   <table class="mini">
-    <tr><th>step</th><th>call</th><th>action</th><th><code>path</code> after</th><th>printed</th></tr>
+    <tr><th>Step</th><th>Call</th><th>What it does</th><th><code>path</code> after</th><th>Printed</th></tr>
     <tr><td>1</td><td><code>solve(0)</code></td><td>take 1</td><td>[1]</td><td></td></tr>
     <tr><td>2</td><td><code>solve(1)</code></td><td>take 2</td><td>[1, 2]</td><td></td></tr>
     <tr><td>3</td><td><code>solve(2)</code></td><td>base case, record</td><td>[1, 2]</td><td>{1 2}</td></tr>
@@ -109,7 +109,7 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program reads <code>n</code> and the <code>n</code> numbers <code>nums</code>, then prints every subset on its own line, like <code>{1 2}</code>.</p>
+  <p>Line 1 has <code>n</code>, line 2 has the <code>n</code> numbers. The program prints every subset on its own line, like <code>{1 2}</code>.</p>
   <ul>
     <li>It tries "take" before "leave", so the full set comes first and <code>{}</code> comes last.</li>
     <li>It is meant for n up to 20 (about a million subsets).</li>
@@ -142,9 +142,9 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why is the base case <code>i == n</code>, not <code>i == n - 1</code>?</b> <code>i</code> is the index being decided now. For n = 2, <code>solve(1)</code> still has to decide 2; only <code>solve(2)</code> has nothing left.</p>
+  <p><b>Why is the base case <code>i == n</code>, not <code>i == n - 1</code>?</b> <code>i</code> is the position being decided now. For n = 2, <code>solve(1)</code> still has to decide the 2; only <code>solve(2)</code> has nothing left.</p>
   <p><b>Why does <code>solve(0)</code> pop before its second call?</b> After the "take 1" branch, <code>path</code> is [1]. The pop empties it, so the "leave 1" branch prints <code>{2}</code> and <code>{}</code>, not <code>{1 2}</code> and <code>{1}</code> again.</p>
-  <p><b>Why are <code>n</code>, <code>nums</code>, <code>path</code> and <code>out</code> <code>static</code> fields in Java?</b> A Java method cannot sit inside another method, so <code>solve</code> is separate. The variables it shares with <code>main</code> live in the class.</p>
+  <p><b>Why are <code>n</code>, <code>nums</code>, <code>path</code> and <code>subsets</code> <code>static</code> fields in Java?</b> <code>solve</code> is a separate method, outside <code>main</code>. The variables both of them use must live in the class.</p>
 </section>
 
 <section class="part">
@@ -152,7 +152,7 @@
   <ul class="traps">
     <li><b>No base case, or one never reached:</b> the program crashes with a stack overflow.</li>
     <li><b>Forgetting to undo:</b> numbers from an old path leak into the next answer.</li>
-    <li><b>Saving <code>path</code> itself:</b> <code>out.append(path)</code> keeps changing; save <code>path[:]</code> or a string.</li>
+    <li><b>Saving <code>path</code> itself:</b> <code>subsets.append(path)</code> stores the same list, which keeps changing and ends empty. Save a copy, <code>path[:]</code>, or a string.</li>
     <li><b>Python's recursion limit</b> is about 1000 calls; use <code>sys.setrecursionlimit(10**6)</code> or a loop.</li>
   </ul>
 </section>
@@ -160,7 +160,7 @@
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Permutations:</b> choose any unused number; mark it in <code>used[]</code> and unmark after the call. See <a href="#problem-string-permutations">Permutations of a String</a>.</li>
+    <li><b>Permutations:</b> choose any unused number; mark it in <code>used</code> and unmark it after the call. See <a href="#problem-string-permutations">Permutations of a String</a>.</li>
     <li><b>Combination sum:</b> stop early (prune) when the running sum goes over the target.</li>
     <li><b>N-Queens:</b> one queen per row; check the column and both diagonals first. See <a href="#problem-n-queens">N Queens</a>.</li>
     <li><b>Subset sum for small n:</b> the same take/leave tree; answer yes when a leaf hits the target.</li>

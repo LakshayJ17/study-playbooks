@@ -1,32 +1,37 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> non-negative numbers <code>a</code>. Pick a <b>subsequence</b> (keep the order, skip any you like) that follows two rules:</p>
+  <p>You get <code>n</code> numbers, each 0 or more. Pick a <b>subsequence</b> (keep the order, skip any numbers) that follows two rules:</p>
   <ul>
     <li>Rule 1: it is strictly increasing.</li>
-    <li>Rule 2: for every two neighbours <code>x</code> then <code>y</code>, <code>(x &amp; y) * 2 &lt; (x | y)</code>.</li>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers. Output: the length of the longest such pick (at least 1).</li>
+    <li>Rule 2: for every two neighbours in it, <code>left</code> then <code>right</code>: <code>(left &amp; right) * 2 &lt; (left | right)</code>.</li>
+  </ul>
+  <p>Print its longest possible length. <code>&amp;</code> is bitwise AND; <code>|</code> is bitwise OR.</p>
+  <ul>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers. <b>Limits:</b> n up to 10<sup>5</sup>; numbers up to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
 17 16 12 2 8 17 17</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> Take <code>2, 8, 17</code>. It increases; <code>2 &amp; 8 = 0 &lt; 10 = 2 | 8</code>; <code>8 &amp; 17 = 0 &lt; 25 = 8 | 17</code>. No pick of 4 works.</p>
+  <p class="why"><b>Why 3?</b> Take 2, 8, 17. It increases. 2 &amp; 8 = 0 &lt; 10 = 2 | 8, and 8 &amp; 17 = 0 &lt; 25 = 8 | 17. No pick of 4 works.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Without Rule 2 this is the classic Longest Increasing Subsequence (LIS). Rule 2 adds one check before extending a chain.</li>
-    <li><code>&amp;</code> keeps bits on in both, <code>|</code> bits on in either: <code>6 &amp; 12 = 4</code>, <code>6 | 12 = 14</code>, and 8 &lt; 14, so 6 and 12 may be neighbours.</li>
-    <li>Rule 2 secretly says: neighbours must have different highest bits (shown below).</li>
-  </ul>
+  <p>Without Rule 2 this is the classic Longest Increasing Subsequence (LIS). Rule 2 adds one check before a number may follow another.</p>
+  <p><code>&amp;</code> keeps the bits that are on in both numbers; <code>|</code> keeps the bits on in either. 6 is 110 and 12 is 1100 in binary:</p>
+  <table class="mini">
+    <tr><th>6 &amp; 12</th><th>6 | 12</th><th>Rule 2</th></tr>
+    <tr><td>0100 = 4</td><td>1110 = 14</td><td>4 &times; 2 = 8 &lt; 14, so 6 then 12 is allowed</td></tr>
+  </table>
+  <p>Rule 2 hides a simple fact about the highest bit, shown in the smart idea.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"longest subsequence"</span><span class="tech">LIS <a href="#concept-dp">DP</a>: best length ending at each index</span></li>
+    <li><span class="clue">"longest subsequence"</span><span class="tech">LIS <a href="#concept-dp">DP</a>: best length ending at each position</span></li>
     <li><span class="clue">a rule about neighbouring pairs</span><span class="tech">one extra check inside the DP loop</span></li>
     <li><span class="clue">&amp; and | in the rule</span><span class="tech">look at the highest <a href="#concept-bits">bit</a></span></li>
   </ul>
@@ -36,80 +41,84 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Start a chain at every position <code>i</code>.</li>
-    <li>From the last number of the chain, try every later number that may follow it (bigger, and passes Rule 2).</li>
+    <li>From the last number of the chain, try every later number that may follow it: bigger, and passing Rule 2.</li>
     <li>Go deeper from each one, saving nothing, so every valid chain is walked.</li>
     <li>Keep the longest chain length in <code>best</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>chain so far</th><th>next try</th><th>allowed?</th></tr>
-    <tr><td>16</td><td>17</td><td>no: <code>16 &amp; 17 = 16</code>, and 32 is not below 17</td></tr>
-    <tr><td>2</td><td>8</td><td>yes: 0 &lt; 10, chain 2, 8</td></tr>
-    <tr><td>2, 8</td><td>17</td><td>yes: 0 &lt; 25, chain 2, 8, 17: length <b>3</b></td></tr>
+    <tr><th>Chain so far</th><th>Next try</th><th>Allowed?</th></tr>
+    <tr><td>16</td><td>17</td><td>no: 16 &amp; 17 = 16, and 32 is not below 16 | 17 = 17</td></tr>
+    <tr><td>2</td><td>8</td><td>yes: 0 &lt; 10; chain 2, 8</td></tr>
+    <tr><td>2, 8</td><td>17</td><td>yes: 0 &lt; 25; chain 2, 8, 17, length <b>3</b></td></tr>
   </table>
+  <p>Total: no chain of 4 passes, so <code>best</code> = 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n)</span><span>Space: O(n)</span></p>
-  <p>Too slow: the sorted array 1, 2, ..., 10<sup>5</sup> has more than 10<sup>40</sup> valid chains. Fine for about 20 numbers.</p>
+  <p>Too slow: the numbers 1, 2, 3, ..., 10<sup>5</sup> have more than 10<sup>40</sup> valid chains. It is fine for about 20 numbers, for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what is the longest valid chain that <b>ends</b> at each number? The brute force walks every chain again from scratch.</p>
+  <p>A chain ending at position <code>i</code> is a chain ending at some earlier position, plus <code>numbers[i]</code>. So we build the answers from left to right (Level 1). Then a bit trick makes each step tiny (Level 2).</p>
   <p><b>Level 1: LIS DP, O(n<sup>2</sup>).</b></p>
   <ol class="steps">
-    <li><code>dp[i]</code> = length of the best valid chain that <b>ends</b> at position <code>i</code>. Start every <code>dp[i] = 1</code>.</li>
-    <li>For each <code>i</code>, look at every earlier <code>j &lt; i</code>.</li>
-    <li>If <code>a[j] &lt; a[i]</code> <b>and</b> <code>(a[j] &amp; a[i]) * 2 &lt; (a[j] | a[i])</code>, extend: <code>dp[i] = max(dp[i], dp[j] + 1)</code>.</li>
-    <li>The answer is the largest value in <code>dp</code>.</li>
+    <li><code>longest[i]</code> means: the length of the best valid chain that ends at position <code>i</code>. Every <code>longest[i]</code> starts at 1, the number alone.</li>
+    <li>For each <code>i</code>, look at every earlier position <code>j</code>.</li>
+    <li>If <code>numbers[j]</code> can come right before <code>numbers[i]</code> (smaller, and Rule 2 holds), extend that chain: <code>longest[i] = max(longest[i], longest[j] + 1)</code>.</li>
+    <li>The answer is the largest value in <code>longest</code>.</li>
   </ol>
 <pre>for i in range(n):
-    dp[i] = 1
+    longest[i] = 1
     for j in range(i):
-        if a[j] &lt; a[i] and (a[j] &amp; a[i]) * 2 &lt; (a[j] | a[i]):
-            dp[i] = max(dp[i], dp[j] + 1)
-answer = max(dp)</pre>
+        left, right = numbers[j], numbers[i]
+        if left &lt; right and (left &amp; right) * 2 &lt; (left | right):
+            longest[i] = max(longest[i], longest[j] + 1)
+answer = max(longest)</pre>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th>earlier <code>j</code> that pass both rules</th><th><code>dp[i]</code></th></tr>
+    <tr><th>Position <code>i</code></th><th>Number</th><th>Earlier numbers that may come right before it</th><th><code>longest[i]</code></th></tr>
     <tr><td>0 to 3</td><td>17, 16, 12, 2</td><td>none</td><td>1 each</td></tr>
-    <tr><td>4</td><td>8</td><td>the 2 (<code>dp</code> 1)</td><td>2</td></tr>
-    <tr><td>5</td><td>17</td><td>12 (1), 2 (1), 8 (2); not 16</td><td><b>3</b></td></tr>
-    <tr><td>6</td><td>17</td><td>the same three</td><td>3</td></tr>
+    <tr><td>4</td><td>8</td><td>the 2 (longest 1)</td><td>2</td></tr>
+    <tr><td>5</td><td>17</td><td>12 (1), 2 (1), 8 (2); not 16, which fails Rule 2</td><td><b>3</b></td></tr>
+    <tr><td>6</td><td>17</td><td>the same three; not the other 17, which is not smaller</td><td>3</td></tr>
   </table>
-  <p>This is enough for <code>n</code> up to about 5,000.</p>
-
-  <p><b>Level 2: the bit trick, O(32 &middot; n).</b> Test a few pairs and a pattern appears:</p>
+  <p>This is enough for n up to about 5,000.</p>
+  <p><b>Level 2: the bit trick, O(32 &middot; n).</b> The <b>bit length</b> of a number is how many binary digits it has: 12 = 1100 has bit length 4, and 0 has bit length 0. Test a few pairs:</p>
   <table class="mini">
-    <tr><th>x</th><th>y</th><th>top bit of x</th><th>top bit of y</th><th>(x&amp;y)*2 &lt; (x|y)?</th></tr>
-    <tr><td>5 (101)</td><td>6 (110)</td><td>4</td><td>4</td><td>8 &lt; 7? <b>no</b></td></tr>
-    <tr><td>6 (110)</td><td>12 (1100)</td><td>4</td><td>8</td><td>8 &lt; 14? <b>yes</b></td></tr>
-    <tr><td>16 (10000)</td><td>17 (10001)</td><td>16</td><td>16</td><td>32 &lt; 17? <b>no</b></td></tr>
-    <tr><td>2 (10)</td><td>8 (1000)</td><td>2</td><td>8</td><td>0 &lt; 10? <b>yes</b></td></tr>
+    <tr><th><code>left</code></th><th><code>right</code></th><th>Bit lengths</th><th>(left &amp; right) &times; 2 &lt; (left | right)?</th></tr>
+    <tr><td>5 (101)</td><td>6 (110)</td><td>3 and 3</td><td>8 &lt; 7? <b>no</b></td></tr>
+    <tr><td>6 (110)</td><td>12 (1100)</td><td>3 and 4</td><td>8 &lt; 14? <b>yes</b></td></tr>
+    <tr><td>16 (10000)</td><td>17 (10001)</td><td>5 and 5</td><td>32 &lt; 17? <b>no</b></td></tr>
+    <tr><td>2 (10)</td><td>8 (1000)</td><td>2 and 4</td><td>0 &lt; 10? <b>yes</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> A shared highest bit <code>2<sup>h</sup></code> makes <code>(x &amp; y) * 2 &ge; 2<sup>h+1</sup> &gt; x | y</code>, so the test fails; different highest bits always pass. So in a chain, the bit length must strictly go up.</div>
+  <div class="callout tip"><b>Why the bit lengths decide</b> With the same highest bit, say 16, <code>left &amp; right</code> keeps that 16, so doubled it is at least 32, while <code>left | right</code> stays below 32: the test fails. With different bit lengths, <code>left &amp; right</code> fits inside the shorter number, so doubled it stays below the longer number: the test passes.</div>
+  <p>So in a valid chain the bit lengths must strictly go up. Rising bit lengths also mean rising numbers, so Rule 1 comes for free.</p>
   <ol class="steps">
-    <li>Turn each number <code>x</code> into its bit length <code>L</code> (12 &rarr; 4, 2 &rarr; 2, 0 &rarr; 0).</li>
-    <li>Python: <code>x.bit_length()</code>. Java: <code>64 - Long.numberOfLeadingZeros(x)</code>.</li>
-    <li>Keep <code>best[L]</code> = longest chain so far that ends with a number of bit length <code>L</code>.</li>
-    <li>For each number: <code>cur = 1 + max(best[0..L-1])</code>, then <code>best[L] = max(best[L], cur)</code>.</li>
+    <li>Turn each number into its bit length, <code>bits</code>. Python: <code>number.bit_length()</code>. Java: <code>64 - Long.numberOfLeadingZeros(number)</code>.</li>
+    <li><code>best[bits]</code> means: the longest valid chain so far that ends with a number of this bit length. All boxes start at 0.</li>
+    <li>For each number: <code>chain</code> = 1 + the biggest of <code>best[0]</code> to <code>best[bits &minus; 1]</code>. Only smaller bit lengths may come right before it.</li>
+    <li>Then <code>best[bits] = max(best[bits], chain)</code>.</li>
     <li>The answer is the largest value in <code>best</code>.</li>
-    <li>Rising bit lengths mean rising numbers, so Rule 1 comes for free.</li>
   </ol>
   <p>On the sample the bit lengths are 5, 5, 4, 2, 4, 5, 5. Boxes 0 to 5:</p>
   <table class="mini">
-    <tr><th>x</th><th>L</th><th>max of best[0..L-1]</th><th>cur</th><th>best[0..5] after</th></tr>
+    <tr><th>Number</th><th><code>bits</code></th><th>Biggest of <code>best[0]</code> to <code>best[bits &minus; 1]</code></th><th><code>chain</code></th><th><code>best[0..5]</code> after</th></tr>
     <tr><td>17</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
     <tr><td>16</td><td>5</td><td>0</td><td>1</td><td>0 0 0 0 0 1</td></tr>
     <tr><td>12</td><td>4</td><td>0</td><td>1</td><td>0 0 0 0 1 1</td></tr>
     <tr><td>2</td><td>2</td><td>0</td><td>1</td><td>0 0 1 0 1 1</td></tr>
-    <tr><td>8</td><td>4</td><td>1 (from best[2], the 2)</td><td>2</td><td>0 0 1 0 2 1</td></tr>
-    <tr><td>17</td><td>5</td><td>2 (from best[4], the 8)</td><td>3</td><td>0 0 1 0 2 3</td></tr>
+    <tr><td>8</td><td>4</td><td>1 (from <code>best[2]</code>, the 2)</td><td>2</td><td>0 0 1 0 2 1</td></tr>
+    <tr><td>17</td><td>5</td><td>2 (from <code>best[4]</code>, the 8)</td><td>3</td><td>0 0 1 0 2 3</td></tr>
     <tr><td>17</td><td>5</td><td>2</td><td>3</td><td>0 0 1 0 2 <b>3</b></td></tr>
   </table>
+  <p>The answer is the biggest box, <code>best[5]</code> = 3: the same as the brute force.</p>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
   <p>The first player shows Level 1 (the O(n<sup>2</sup>) DP), the pattern you will reuse in other problems.</p>
   <div data-tracer="lis-bitwise"></div>
-  <p>The second player runs the code below (Level 2): one box <code>best[L]</code> per bit length, filled one number at a time.</p>
+  <p>The second player runs the code below (Level 2): one box <code>best[bits]</code> per bit length, filled one number at a time.</p>
   <div data-tracer="lis-bitwise-code"></div>
 </section>
 
@@ -121,30 +130,36 @@ answer = max(dp)</pre>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: plain LIS on the bit lengths.</b> Find the longest increasing subsequence of bit lengths. <code>tails[k]</code> = smallest bit length ending a chain of length <code>k + 1</code>; replace the first tail &ge; <code>L</code>, or append.</p>
+  <p><b>Way 2: LIS on the bit lengths, with binary search.</b> Turn the numbers into bit lengths (5 5 4 2 4 5 5) and find their longest strictly increasing subsequence.</p>
+  <p><code>tails[k]</code> means: the smallest bit length that can end a chain of length k + 1. For each bit length, replace the first tail &ge; it, or append it if there is none.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>x</th><th>L</th><th>first tail &ge; L</th><th><code>tails</code> after</th></tr>
-    <tr><td>2</td><td>2</td><td>tails[0] = 4</td><td>[2]</td></tr>
-    <tr><td>8</td><td>4</td><td>none, append</td><td>[2, 4]</td></tr>
-    <tr><td>17</td><td>5</td><td>none, append</td><td>[2, 4, 5]: length <b>3</b></td></tr>
+    <tr><th>Number</th><th><code>bits</code></th><th>First tail &ge; <code>bits</code></th><th><code>tails</code> after</th></tr>
+    <tr><td>17</td><td>5</td><td>none: append</td><td>[5]</td></tr>
+    <tr><td>16</td><td>5</td><td><code>tails[0]</code> = 5</td><td>[5]</td></tr>
+    <tr><td>12</td><td>4</td><td><code>tails[0]</code> = 5</td><td>[4]</td></tr>
+    <tr><td>2</td><td>2</td><td><code>tails[0]</code> = 4</td><td>[2]</td></tr>
+    <tr><td>8</td><td>4</td><td>none: append</td><td>[2, 4]</td></tr>
+    <tr><td>17</td><td>5</td><td>none: append</td><td>[2, 4, 5]</td></tr>
+    <tr><td>17</td><td>5</td><td><code>tails[2]</code> = 5</td><td>[2, 4, 5]</td></tr>
   </table>
+  <p>Total: <code>tails</code> holds 3 values, so the answer is 3.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop stop before <code>best[L]</code> itself?</b> Two numbers with the same bit length can never be neighbours. For 16 and 17: <code>16 &amp; 17 = 16</code>, and 32 is not below 17.</p>
+  <p><b>Why does the loop stop before <code>best[bits]</code> itself?</b> Two numbers with the same bit length can never be neighbours. For 16 and 17: 16 &amp; 17 = 16, and 32 is not below 17.</p>
   <p><b>Why 64 boxes?</b> Numbers up to 10<sup>9</sup> need at most 30 bits. 64 is a safe round size; the extra boxes stay 0.</p>
-  <p><b>What does <code>default=0</code> do?</b> For <code>x = 0</code>, <code>best[:0]</code> is empty, and <code>max</code> of an empty list is an error. <code>default=0</code> makes <code>cur = 1</code>.</p>
+  <p><b>What does <code>default=0</code> do?</b> For the number 0, <code>bits</code> = 0 and <code>best[:0]</code> is empty. <code>max</code> of an empty list stops Python with an error; <code>default=0</code> gives 0 instead, so <code>chain</code> = 1.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Precedence:</b> <code>x &amp; y * 2</code> means <code>x &amp; (y * 2)</code>. Write <code>(x &amp; y) * 2</code>.</li>
-    <li><b>Strictly increasing:</b> the two 17s can never be neighbours.</li>
-    <li><b>The answer is never 0:</b> one number alone is a chain.</li>
-    <li><b>Bit length of 0 is 0:</b> a 0 can sit before any positive number.</li>
+    <li>Precedence: <code>left &amp; right * 2</code> means <code>left &amp; (right * 2)</code>. Write <code>(left &amp; right) * 2</code>.</li>
+    <li>Strictly increasing: the two 17s at the end can never be neighbours.</li>
+    <li>The answer is never 0: one number alone is a chain.</li>
+    <li>Bit length of 0 is 0: a 0 can sit before any positive number.</li>
   </ul>
 </section>

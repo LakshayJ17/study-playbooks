@@ -11,58 +11,62 @@
     <li><b>Too short</b> together: the short monitor steps one place right.</li>
     <li>Exactly right: done.</li>
   </ul>
-  <svg viewBox="0 0 520 120" width="100%" role="img" aria-label="Two pointers L and R start at both ends of a sorted array and move toward each other">
+  <svg viewBox="0 0 520 120" width="100%" role="img" aria-label="Two pointers, left and right, start at both ends of a sorted array and move toward each other">
     <rect class="d-amber" x="10" y="30" width="60" height="40" rx="6"/><text class="d-text" x="40" y="56" font-size="15" text-anchor="middle">1</text>
     <rect class="d-box" x="80" y="30" width="60" height="40" rx="6"/><text class="d-text" x="110" y="56" font-size="15" text-anchor="middle">2</text>
     <rect class="d-box" x="150" y="30" width="60" height="40" rx="6"/><text class="d-text" x="180" y="56" font-size="15" text-anchor="middle">4</text>
     <rect class="d-box" x="220" y="30" width="60" height="40" rx="6"/><text class="d-text" x="250" y="56" font-size="15" text-anchor="middle">7</text>
     <rect class="d-box" x="290" y="30" width="60" height="40" rx="6"/><text class="d-text" x="320" y="56" font-size="15" text-anchor="middle">11</text>
     <rect class="d-amber" x="360" y="30" width="60" height="40" rx="6"/><text class="d-text" x="390" y="56" font-size="15" text-anchor="middle">15</text>
-    <text class="d-text" x="40" y="96" font-size="14" text-anchor="middle">L</text>
-    <line class="d-arrow" x1="52" y1="92" x2="96" y2="92"/>
-    <text class="d-text" x="390" y="96" font-size="14" text-anchor="middle">R</text>
-    <line class="d-arrow" x1="378" y1="92" x2="334" y2="92"/>
+    <text class="d-text" x="40" y="96" font-size="14" text-anchor="middle">left</text>
+    <line class="d-arrow" x1="64" y1="92" x2="104" y2="92"/>
+    <text class="d-text" x="390" y="96" font-size="14" text-anchor="middle">right</text>
+    <line class="d-arrow" x1="366" y1="92" x2="326" y2="92"/>
     <text class="d-muted" x="426" y="48" font-size="13">sum too big?</text>
-    <text class="d-muted" x="440" y="64" font-size="13">move R left</text>
+    <text class="d-muted" x="426" y="64" font-size="13">move right in</text>
     <text class="d-muted" x="10" y="18" font-size="13">sorted, smallest on the left</text>
   </svg>
 </section>
 
 <section class="part">
   <h3>How it works</h3>
-  <p><b>Opposite ends (pair with a target sum in a sorted array):</b></p>
+  <p><b>Opposite ends (a pair with a target sum in a sorted array):</b></p>
   <ol class="steps">
-    <li>Set <code>L = 0</code> (smallest) and <code>R = n − 1</code> (largest).</li>
-    <li>While <code>L &lt; R</code>, compute <code>s = a[L] + a[R]</code> (the code calls the sum <code>s</code>).</li>
-    <li>If <code>s == target</code>, you found the pair.</li>
-    <li>If <code>s &gt; target</code>, move <code>R</code> one step left. The sum must get smaller, and only a smaller right value can do that.</li>
-    <li>If <code>s &lt; target</code>, move <code>L</code> one step right to make the sum bigger.</li>
-    <li>If <code>L</code> and <code>R</code> meet, there is no pair.</li>
+    <li>Set <code>left = 0</code> (the smallest number) and <code>right = n − 1</code> (the largest).</li>
+    <li>While <code>left &lt; right</code>, add the two numbers: <code>total = nums[left] + nums[right]</code>.</li>
+    <li>If <code>total == target</code>, you found the pair.</li>
+    <li>If <code>total &gt; target</code>, the sum must get smaller. Only a smaller right number can do that, so move <code>right</code> one step left (<code>right −= 1</code>).</li>
+    <li>If <code>total &lt; target</code>, the sum must get bigger, so move <code>left</code> one step right (<code>left += 1</code>).</li>
+    <li>If <code>left</code> and <code>right</code> meet, there is no pair.</li>
   </ol>
-  <p><b>Dry run.</b> <code>a = [1, 2, 4, 7, 11, 15]</code>, <code>target = 15</code>.</p>
+  <p><b>Dry run</b> on the sorted numbers below, with <code>target = 15</code>.</p>
   <table class="mini">
-    <tr><th><code>L</code></th><th><code>R</code></th><th><code>s = a[L] + a[R]</code></th><th>Decision</th></tr>
-    <tr><td>0</td><td>5</td><td>1 + 15 = 16</td><td>too big, R moves left</td></tr>
-    <tr><td>0</td><td>4</td><td>1 + 11 = 12</td><td>too small, L moves right</td></tr>
-    <tr><td>1</td><td>4</td><td>2 + 11 = 13</td><td>too small, L moves right</td></tr>
-    <tr><td>2</td><td>4</td><td>4 + 11 = 15</td><td>found it</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>nums</th><td>1</td><td>2</td><td>4</td><td>7</td><td>11</td><td>15</td></tr>
   </table>
-  <p><b>Key insight:</b> each move drops a number that cannot be in any answer. This only works because the array is <b>sorted</b>.</p>
+  <table class="mini">
+    <tr><th><code>left</code></th><th><code>right</code></th><th>total = nums[left] + nums[right]</th><th>What we do</th></tr>
+    <tr><td>0</td><td>5</td><td>1 + 15 = 16</td><td>too big: right −= 1</td></tr>
+    <tr><td>0</td><td>4</td><td>1 + 11 = 12</td><td>too small: left += 1</td></tr>
+    <tr><td>1</td><td>4</td><td>2 + 11 = 13</td><td>too small: left += 1</td></tr>
+    <tr><td>2</td><td>4</td><td>4 + 11 = 15</td><td>found it: positions 2 and 4</td></tr>
+  </table>
+  <p><b>Why it is safe:</b> each move drops a number that cannot be in any answer. This only works because the numbers are <b>sorted</b>.</p>
   <ul>
     <li>Row 1: 1 + 15 is too big, and 1 is the smallest partner 15 has. So no partner works with 15: drop it.</li>
     <li>Row 2: 1 + 11 is too small, and 11 is the biggest partner 1 still has. So drop 1.</li>
     <li>Each step drops one number, so there are at most <code>n</code> steps.</li>
   </ul>
 
-  <p><b>Same direction (slow and fast pointers).</b> Example: remove duplicates from sorted <code>[1, 1, 2, 2, 2, 3]</code>.</p>
+  <p><b>Same direction (slow and fast pointers).</b> Example: remove the repeats from the sorted numbers 1 1 2 2 2 3, keeping one of each.</p>
   <ol class="steps">
-    <li>The slow pointer <code>i = 0</code> marks the last kept element.</li>
-    <li>The fast pointer <code>j</code> reads every element from index 1.</li>
-    <li>If <code>a[j] != a[i]</code>: move <code>i</code> forward and copy <code>a[j]</code> there.</li>
-    <li>At the end, the first <code>i + 1</code> cells hold the answer.</li>
+    <li>The slow pointer <code>slow = 0</code> marks the last number we kept.</li>
+    <li>The fast pointer <code>fast</code> reads every number from position 1 onwards.</li>
+    <li>If <code>nums[fast] != nums[slow]</code>, it is a new value: move <code>slow</code> one step forward and copy <code>nums[fast]</code> there.</li>
+    <li>At the end, the first <code>slow + 1</code> cells hold the answer.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>j</code></th><th><code>a[j]</code></th><th><code>a[j] != a[i]</code>?</th><th><code>i</code> after</th><th>kept cells</th></tr>
+    <tr><th><code>fast</code></th><th><code>nums[fast]</code></th><th>New value? (differs from <code>nums[slow]</code>)</th><th><code>slow</code> after</th><th>Kept part</th></tr>
     <tr><td>1</td><td>1</td><td>no</td><td>0</td><td>[1]</td></tr>
     <tr><td>2</td><td>2</td><td>yes, copy</td><td>1</td><td>[1, 2]</td></tr>
     <tr><td>3</td><td>2</td><td>no</td><td>1</td><td>[1, 2]</td></tr>
@@ -79,7 +83,7 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>Task: read <code>n</code>, a sorted array <code>a</code> of <code>n</code> numbers, and a <code>target</code>. Print the 0-based indices <code>L R</code> of the pair found, or <code>-1</code> if no pair adds up to the target.</p>
+  <p>Task: line 1 has <code>n</code>, line 2 has <code>n</code> sorted numbers, line 3 has <code>target</code>. Print the positions <code>left right</code> of the pair found (counting from 0), or <code>-1</code> if no pair adds up to the target.</p>
   <p>Limits: n up to 10<sup>5</sup>, each number from &minus;10<sup>9</sup> to 10<sup>9</sup>.</p>
   <div class="sample">
     <div><b>Input</b><pre>6
@@ -87,10 +91,10 @@
 15</pre></div>
     <div><b>Output</b><pre>2 4</pre></div>
   </div>
-  <p class="why"><b>Why 2 4?</b> <code>a[2] + a[4] = 4 + 11 = 15</code>, the last row of the dry run. The player runs the same input.</p>
+  <p class="why"><b>Why 2 4?</b> <code>nums[2] + nums[4] = 4 + 11 = 15</code>, the last row of the dry run. The player runs the same input.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
-  <p>If the array is not sorted, sort it first (O(n log n)), but remember sorting changes the original positions.</p>
+  <p>If the numbers are not sorted, sort them first (O(n log n)), but remember that sorting changes the original positions.</p>
 </section>
 
 <section class="part">
@@ -107,15 +111,15 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>while L &lt; R</code> and not <code>L &lt;= R</code>?</b> For <code>a = [5]</code> and target 10, <code>&lt;=</code> would print <code>0 0</code>, using the same 5 twice. With <code>&lt;</code> the code prints <code>-1</code>.</p>
-  <p><b>Which pair is printed if several pairs work?</b> The one with the smallest <code>L</code>, and for that <code>L</code> the largest <code>R</code>. For <code>[7, 7, 7]</code> and target 14, it prints <code>0 2</code>.</p>
+  <p><b>Why <code>while left &lt; right</code> and not <code>left &lt;= right</code>?</b> For the single number 5 and target 10, <code>&lt;=</code> would print <code>0 0</code>, using the same 5 twice. With <code>&lt;</code> the code prints <code>-1</code>.</p>
+  <p><b>Which pair is printed if several pairs work?</b> The one with the smallest <code>left</code>, and for that <code>left</code> the largest <code>right</code>. For 7 7 7 and target 14, it prints <code>0 2</code>.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Using it on an unsorted array.</b> The "too big, move R left" rule is only true when the array is sorted.</li>
-    <li><b><code>L &lt;= R</code> instead of <code>L &lt; R</code>.</b> With <code>&lt;=</code> you may pair an element with itself.</li>
+    <li><b>Using it on an unsorted array.</b> The "too big, so <code>right −= 1</code>" rule is only true when the array is sorted.</li>
+    <li><b><code>left &lt;= right</code> instead of <code>left &lt; right</code>.</b> With <code>&lt;=</code> a single 5 pairs with itself for target 10.</li>
     <li><b>Infinite loop.</b> Every branch of the loop must move at least one pointer.</li>
     <li><b>Counting pairs with duplicates.</b> When counting all pairs, equal values at both ends need extra care (count how many repeat on each side).</li>
   </ul>
@@ -124,8 +128,8 @@
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Count pairs with sum &lt; target:</b> if <code>a[L] + a[R] &lt; target</code>, all pairs <code>(L, L+1..R)</code> work: add <code>R − L</code> and move <code>L</code>.</li>
-    <li><b>3-sum:</b> sort, loop <code>i</code>, then two pointers on <code>i+1 .. n−1</code> looking for <code>−a[i]</code>.</li>
+    <li><b>Count pairs with sum &lt; target:</b> if <code>nums[left] + nums[right] &lt; target</code>, then nums[left] pairs with every position from left + 1 to right. Add <code>right − left</code> and move <code>left</code>.</li>
+    <li><b>3-sum:</b> sort, loop <code>i</code>, then two pointers on positions <code>i+1 .. n−1</code> looking for <code>−nums[i]</code>.</li>
     <li><b>Trapping rain water:</b> move the side with the lower wall. See <a href="#problem-trapping-rain">Trapping Rain Water</a>.</li>
     <li><b>Container with the most water:</b> always move the shorter line inward. See <a href="#problem-container-water">Container With Most Water</a>.</li>
   </ul>

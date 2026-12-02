@@ -2,9 +2,9 @@
   <h3>The question in simple words</h3>
   <p>You have <code>n</code> coin values and an <b>unlimited supply</b> of each. Find the <b>fewest coins</b> that add up to exactly <code>amount</code>. If no mix works, print <code>-1</code>.</p>
   <ul>
-    <li>Input: <code>n</code> and <code>amount</code>, then the <code>n</code> coin values.</li>
-    <li>Limits: 1 &le; n &le; 100, 0 &le; amount &le; 10<sup>4</sup>, every coin &ge; 1.</li>
-    <li>Output: one number, the fewest coins, or <code>-1</code>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> (how many coin values) and <code>amount</code>. Line 2 has the <code>n</code> coin values.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 100, 0 &le; amount &le; 10<sup>4</sup>, every coin &ge; 1.</li>
+    <li><b>Output:</b> the fewest coins, or <code>-1</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4 11
@@ -17,7 +17,7 @@
 <section class="part">
   <h3>Understand it</h3>
   <ul>
-    <li><b>Greedy fails:</b> biggest-first takes 9 + 1 + 1 = 3 coins, but 5 + 6 needs only 2.</li>
+    <li><b>Taking the biggest coin first fails:</b> it takes 9 + 1 + 1 = 3 coins, but 5 + 6 needs only 2.</li>
     <li>"Unlimited supply" means a coin can be used again and again.</li>
     <li>An amount of 0 needs 0 coins. Coin 2 alone cannot make 3, so that prints -1.</li>
   </ul>
@@ -26,23 +26,23 @@
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"fewest ... to make X"</span><span class="tech"><a href="#concept-dp">DP</a> over amounts 0..X</span></li>
+    <li><span class="clue">"fewest ... to make X"</span><span class="tech">a table for every value 0 to X: <a href="#concept-dp">DP</a></span></li>
     <li><span class="clue">"unlimited supply"</span><span class="tech">a coin may be the last coin again</span></li>
-    <li><span class="clue">"-1 if not possible"</span><span class="tech">fill the table with infinity first</span></li>
+    <li><span class="clue">"-1 if not possible"</span><span class="tech">start every cell at "cannot make it"</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>For the first coin, try taking 0, 1, 2, ... copies, as many as still fit.</li>
-    <li>For each choice, do the same with the next coin, on the amount that is left.</li>
-    <li>After the last coin, if exactly 0 is left, this mix works: count its coins.</li>
-    <li>Keep the fewest count. If no mix works, print <code>-1</code>.</li>
+    <li>For the first coin, try taking 0, 1, 2, ... copies, as many as still fit in the amount.</li>
+    <li>For each choice, do the same with the next coin, on the amount that is <code>left</code>.</li>
+    <li>After the last coin, if exactly 0 is left, this mix works. Count its coins.</li>
+    <li>Keep the smallest count. If no mix works, print <code>-1</code>.</li>
   </ol>
   <p>All the mixes that make 11 on the sample:</p>
   <table class="mini">
-    <tr><th>copies of 1</th><th>of 5</th><th>of 6</th><th>of 9</th><th>coins</th></tr>
+    <tr><th>Copies of 1</th><th>Copies of 5</th><th>Copies of 6</th><th>Copies of 9</th><th>Coins used</th></tr>
     <tr><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td></tr>
     <tr><td>6</td><td>1</td><td>0</td><td>0</td><td>7</td></tr>
     <tr><td>1</td><td>2</td><td>0</td><td>0</td><td>3</td></tr>
@@ -50,36 +50,39 @@
     <tr><td>0</td><td>1</td><td>1</td><td>0</td><td><b>2</b></td></tr>
     <tr><td>2</td><td>0</td><td>0</td><td>1</td><td>3</td></tr>
   </table>
+  <p>The smallest is 2 coins.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O((amount + 1)<sup>n</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: with 100 coin types and amount 10<sup>4</sup>, the mixes are far more than 10<sup>100</sup>. Fine for a few coins and small amounts.</p>
+  <p>Too slow: with 100 coin values and amount 10<sup>4</sup>, the mixes are far more than 10<sup>100</sup>. No computer can try them all. Fine for a few coins and small amounts.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what was the last coin? If the last coin is 5, the coins before it made 11 &minus; 5 = 6. So we need the best answer for the smaller value 6.</p>
+  <p>The brute force works out answers for small values again and again. Instead, we work out the answer for every value from 0 up to <code>amount</code> once, and keep it in a list.</p>
   <ol class="steps">
-    <li>Make <code>dp</code> of size <code>amount + 1</code>. <code>dp[x]</code> = fewest coins to make exactly <code>x</code>.</li>
-    <li>Set <code>dp[0] = 0</code>. Fill the rest with <code>INF = amount + 1</code> (12 on the sample): no real answer needs that many.</li>
-    <li>For <code>x</code> from 1 to <code>amount</code>, try every coin <code>c &le; x</code>.</li>
-    <li>If <code>dp[x - c] + 1</code> is smaller than <code>dp[x]</code>, store it.</li>
-    <li>If <code>dp[amount]</code> is still <code>INF</code>, print <code>-1</code>. Otherwise print <code>dp[amount]</code>.</li>
+    <li>Make a list <code>fewest</code> with <code>amount + 1</code> cells. <code>fewest[value]</code> means: the fewest coins that make exactly <code>value</code>.</li>
+    <li>Set <code>fewest[0] = 0</code>: zero coins make 0. Fill every other cell with <code>TOO_MANY = amount + 1</code> (12 on the sample). No real answer needs that many coins, so it means "cannot make this yet".</li>
+    <li>For each <code>value</code> from 1 to <code>amount</code>, try every <code>coin</code> that is not bigger than <code>value</code> as the last coin.</li>
+    <li>That choice needs <code>fewest[value - coin] + 1</code> coins. If this is smaller than <code>fewest[value]</code>, store it.</li>
+    <li>At the end, if <code>fewest[amount]</code> is still <code>TOO_MANY</code>, print <code>-1</code>. Otherwise print it.</li>
   </ol>
-  <p>The table on the sample, coins 1, 5, 6, 9:</p>
+  <p>The finished list on the sample, coins 1, 5, 6, 9:</p>
   <table class="mini">
-    <tr><th>x</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
-    <tr><th>dp[x]</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>1</td><td>2</td><td>3</td><td>1</td><td>2</td><td><b>2</b></td></tr>
+    <tr><th>Value</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
+    <tr><th>fewest[value]</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>1</td><td>2</td><td>3</td><td>1</td><td>2</td><td><b>2</b></td></tr>
   </table>
-  <p>The inner loop for the last cell, <code>x = 11</code>. <code>dp[11]</code> starts at <code>INF</code> = 12.</p>
+  <p>How the last cell, value 11, is filled. <code>fewest[11]</code> starts at 12.</p>
   <table class="mini">
-    <tr><th><code>c</code></th><th><code>x - c</code></th><th><code>dp[x - c] + 1</code></th><th><code>dp[11]</code> after</th></tr>
+    <tr><th>Last coin</th><th>Value before it (11 &minus; coin)</th><th>Coins needed (fewest[before] + 1)</th><th>fewest[11] after</th></tr>
     <tr><td>1</td><td>10</td><td>2 + 1 = 3</td><td>3 (smaller than 12)</td></tr>
     <tr><td>5</td><td>6</td><td>1 + 1 = 2</td><td><b>2</b> (smaller than 3)</td></tr>
     <tr><td>6</td><td>5</td><td>1 + 1 = 2</td><td>2 (not smaller, stays)</td></tr>
     <tr><td>9</td><td>2</td><td>2 + 1 = 3</td><td>2</td></tr>
   </table>
-  <p>The winning last coin is 5. It lands on 6, which one coin already makes: 5 + 6.</p>
-  <div class="callout tip"><b>Why this works</b> Every mix that makes <code>x</code> has a last coin <code>c</code>, and before it we made <code>x - c</code> in <code>dp[x - c]</code> coins. Smaller amounts are filled first, so <code>dp[x - c]</code> is always ready.</div>
-  <div class="callout note"><b>Memory hook</b> "What was my last coin?"</div>
+  <p>The answer is <code>fewest[11] = 2</code>: the coin 5 on top of value 6, which one coin makes. So 5 + 6.</p>
+  <div class="callout tip"><b>Why go from small values up?</b> To fill value 11 we read values 10, 6, 5 and 2. They are all smaller than 11, so they are already final when we reach 11.</div>
+  <div class="callout note"><b>How does -1 come out?</b> Coin 2, amount 3: the list ends as <code>[0, 4, 1, 4]</code>. <code>fewest[3]</code> is still <code>TOO_MANY</code> = 4, so the code prints <code>-1</code>.</div>
 </section>
 
 <section class="part">
@@ -94,10 +97,11 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: breadth-first search (BFS) from 0.</b> Each amount is a stop and each coin is a hop forward. Visit stops level by level with a queue; the first visit to <code>y</code> gives <code>dist[y]</code>, the fewest coins.</p>
+  <p><b>Way 2: breadth-first search from 0.</b> Start at value 0. Each coin is a hop forward. Visit values in rounds: all values one coin away, then two coins away, and so on.</p>
+  <p>The first round that reaches a value gives its fewest coins. A queue keeps the values in round order.</p>
   <p class="cx"><span>Time: O(amount &times; n)</span><span>Space: O(amount)</span></p>
   <table class="mini">
-    <tr><th>coins used</th><th>amounts first reached</th></tr>
+    <tr><th>Coins used</th><th>Values reached for the first time</th></tr>
     <tr><td>1</td><td>1, 5, 6, 9</td></tr>
     <tr><td>2</td><td>2, 7, 10, <b>11</b> (5 + 6)</td></tr>
   </table>
@@ -106,17 +110,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>x</code> go up from 1?</b> <code>dp[11]</code> reads <code>dp[10]</code>, <code>dp[6]</code>, <code>dp[5]</code> and <code>dp[2]</code>. Going upwards, those are already final.</p>
-  <p><b>Why the check <code>c &lt;= x</code>?</b> For <code>x = 3</code> and <code>c = 5</code>, <code>x - c</code> is &minus;2. Java crashes on <code>dp[-2]</code>, and Python quietly reads the wrong cell.</p>
-  <p><b>How does <code>-1</code> come out?</b> Coin 2, amount 3: <code>dp</code> ends as <code>[0, 4, 1, 4]</code>. <code>dp[3]</code> is still <code>INF</code> = 4, so the code prints <code>-1</code>.</p>
+  <p><b>Why check <code>coin &lt;= value</code>?</b> For value 3 and coin 5, <code>value - coin</code> is &minus;2. Java crashes on <code>fewest[-2]</code>, and Python quietly reads the wrong cell (position &minus;2 counts from the end).</p>
+  <p><b>Why not a very big number instead of <code>amount + 1</code>?</b> We add 1 to it. In Java, <code>Integer.MAX_VALUE + 1</code> wraps around to a negative number, which looks like a great answer.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using greedy.</b> Biggest-first fails for coins 1, 5, 6, 9.</li>
-    <li><b>Infinity overflow.</b> <code>Integer.MAX_VALUE + 1</code> turns negative; use <code>amount + 1</code>.</li>
-    <li><b>Amount 0.</b> The answer is 0, not -1.</li>
-    <li><b>"Number of ways" is different.</b> It adds counts instead of taking a <code>min</code>.</li>
+    <li><b>Taking the biggest coin first.</b> For coins 1, 5, 6, 9 and amount 11 it uses 3 coins, not 2.</li>
+    <li><b>Amount 0.</b> The answer is 0 coins, not -1.</li>
+    <li><b>Printing <code>TOO_MANY</code>.</b> Coin 2 and amount 3 must print -1, not 4.</li>
+    <li><b>"Number of ways" is a different question.</b> It adds the counts instead of keeping the smallest.</li>
   </ul>
 </section>

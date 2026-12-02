@@ -1,142 +1,142 @@
 TRACE.register('prime-queries', {
   inputs: [
-    { id: 'q', label: 'queries (one "l r" pair per line)', value: '1 10\n6 20\n14 16\n13 13', type: 'textarea', rows: 5 }
+    { id: 'queries', label: 'queries (one "low high" pair per line)', value: '1 10\n6 20\n14 16\n13 13', type: 'textarea', rows: 5 }
   ],
   run(inp, T) {
-    const lines = T.lines(inp.q);
+    const lines = T.lines(inp.queries);
     T.check(lines.length >= 1, 'Type at least one query, like 1 10.');
     T.check(lines.length <= 6, 'Use 6 queries or fewer so the steps stay readable.');
-    const queries = lines.map((line, i) => {
-      const v = T.ints(line, `Query ${i + 1}`);
-      T.check(v.length === 2, `Query ${i + 1} needs exactly two numbers: l and r.`);
-      T.check(v[0] >= 1 && v[0] <= v[1], `In query ${i + 1}, l must be at least 1 and not bigger than r.`);
-      T.check(v[1] <= 50, 'Keep every r at 50 or less so the number grid stays readable.');
-      return v;
+    const queries = lines.map((line, pos) => {
+      const pair = T.ints(line, `Query ${pos + 1}`);
+      T.check(pair.length === 2, `Query ${pos + 1} needs exactly two numbers: low and high.`);
+      T.check(pair[0] >= 1 && pair[0] <= pair[1], `In query ${pos + 1}, low must be at least 1 and not bigger than high.`);
+      T.check(pair[1] <= 50, 'Keep every high at 50 or less so the number grid stays readable.');
+      return pair;
     });
 
-    const n = Math.max(...queries.map(v => v[1]));
-    const isPrime = T.range(n + 1).map(x => x >= 2);
-    const rows = Math.floor(n / 10) + 1;
-    const key = x => Math.floor(x / 10) + ',' + (x % 10);
+    const limit = Math.max(...queries.map(pair => pair[1]));
+    const isPrime = T.range(limit + 1).map(number => number >= 2);
+    const rows = Math.floor(limit / 10) + 1;
+    const key = number => Math.floor(number / 10) + ',' + (number % 10);
     const frames = [];
 
-    // the sieve picture: numbers 0..n in rows of 10
+    // the sieve picture: numbers 0..limit in rows of 10
     function sieveTable(cls) {
-      const cells = T.range(rows).map(r => T.range(10).filter(c => r * 10 + c <= n).map(c => r * 10 + c));
-      return { title: 'numbers 0 to ' + n, cells, cls };
+      const cells = T.range(rows).map(row => T.range(10).filter(col => row * 10 + col <= limit).map(col => row * 10 + col));
+      return { title: 'numbers 0 to ' + limit, cells, cls };
     }
     function baseCls(doneUpTo) {
       const cls = {};
-      for (let x = 0; x <= n; x++) {
-        if (!isPrime[x]) cls[key(x)] = 'dim';
-        else if (x <= doneUpTo) cls[key(x)] = 'ok';
+      for (let number = 0; number <= limit; number++) {
+        if (!isPrime[number]) cls[key(number)] = 'dim';
+        else if (number <= doneUpTo) cls[key(number)] = 'ok';
       }
       return cls;
     }
 
     frames.push({
-      note: `The biggest r is ${n}, so n = ${n}: we only need primes up to ${n}. Write the numbers 0 to ${n}. 0 and 1 are not prime, so they start crossed out (grey). Every other number is "maybe prime" for now.`,
+      note: `The biggest high is ${limit}, so limit = ${limit}: we only need primes up to ${limit}. Write the numbers 0 to ${limit}. 0 and 1 are not prime, so they start crossed out (grey). Every other number is "maybe prime" for now.`,
       table: sieveTable(baseCls(-1)),
-      vars: { n }
+      vars: { limit }
     });
 
     let i = 2;
-    while (i * i <= n) {
+    while (i * i <= limit) {
       if (!isPrime[i]) {
         const cls = baseCls(i - 1);
         cls[key(i)] = 'cur';
         frames.push({
           note: `i = ${i} is already crossed out (it is a multiple of a smaller prime), so we skip it. Its multiples were crossed out already too.`,
           table: sieveTable(cls),
-          vars: { i, 'i * i': i * i, n }
+          vars: { i, 'i * i': i * i, limit }
         });
       } else {
         const crossed = [];
-        for (let j = i * i; j <= n; j += i) { isPrime[j] = false; crossed.push(j); }
+        for (let multiple = i * i; multiple <= limit; multiple += i) { isPrime[multiple] = false; crossed.push(multiple); }
         const cls = baseCls(i - 1);
-        crossed.forEach(j => { cls[key(j)] = 'bad'; });
+        crossed.forEach(multiple => { cls[key(multiple)] = 'bad'; });
         cls[key(i)] = 'cur';
         frames.push({
           note: `i = ${i} is not crossed out, so ${i} is prime. Cross out its multiples, starting at ${i} × ${i} = ${i * i}: <b>${crossed.join(', ')}</b> (red). ` +
             (i === 2 ? '2 itself stays, because it is prime.' : `Smaller multiples like ${2 * i} were already crossed out by a smaller prime.`),
           table: sieveTable(cls),
-          vars: { i, 'i * i': i * i, n }
+          vars: { i, 'i * i': i * i, limit }
         });
       }
       i++;
     }
-    const primes = T.range(n + 1).filter(x => isPrime[x]);
+    const primes = T.range(limit + 1).filter(number => isPrime[number]);
     frames.push({
-      note: `Next is i = ${i}, but ${i} × ${i} = ${i * i} is more than ${n}, so we stop. A crossed-out number always has a factor no bigger than its square root, so everything still standing is prime: <b>${primes.length ? primes.join(', ') : 'none'}</b> (green).`,
-      table: sieveTable(baseCls(n)),
-      vars: { i, 'i * i': i * i, n }
+      note: `Next is i = ${i}, but ${i} × ${i} = ${i * i} is more than ${limit}, so we stop. Every non-prime up to ${limit} has a factor smaller than ${i}, so it is already crossed out. Everything still standing is prime: <b>${primes.length ? primes.join(', ') : 'none'}</b> (green).`,
+      table: sieveTable(baseCls(limit)),
+      vars: { i, 'i * i': i * i, limit }
     });
 
-    // the count picture: two rows per group of ten (the number, then count[x] under it)
-    const count = Array(n + 1).fill(null);
+    // the count picture: two rows per group of ten (the number, then count[number] under it)
+    const count = Array(limit + 1).fill(null);
     function countTable(extra) {
       const cells = [], rowLabels = [], cls = {};
-      for (let r = 0; r < rows; r++) {
-        const xs = T.range(10).map(c => r * 10 + c).filter(x => x <= n);
-        cells.push(xs);
-        cells.push(xs.map(x => (count[x] !== null ? count[x] : '')));
-        rowLabels.push('x', 'count');
-        T.range(10).forEach(c => { if (r * 10 + c <= n && isPrime[r * 10 + c]) cls[(2 * r) + ',' + c] = 'ok'; });
+      for (let row = 0; row < rows; row++) {
+        const numbers = T.range(10).map(col => row * 10 + col).filter(number => number <= limit);
+        cells.push(numbers);
+        cells.push(numbers.map(number => (count[number] !== null ? count[number] : '')));
+        rowLabels.push('number', 'count');
+        T.range(10).forEach(col => { if (row * 10 + col <= limit && isPrime[row * 10 + col]) cls[(2 * row) + ',' + col] = 'ok'; });
       }
-      (extra || []).forEach(([x, row, c]) => { cls[(2 * Math.floor(x / 10) + row) + ',' + (x % 10)] = c; });
-      return { title: 'count[x] = primes from 1 to x', rowLabels, cells, cls };
+      (extra || []).forEach(([number, line, c]) => { cls[(2 * Math.floor(number / 10) + line) + ',' + (number % 10)] = c; });
+      return { title: 'count[number] = primes from 1 to number', rowLabels, cells, cls };
     }
 
     count[0] = 0;
     frames.push({
-      note: 'Now we build <code>count[x]</code> = how many primes there are from 1 to x. <code>count[0] = 0</code>, because there are no numbers yet. The rule: <code>count[x] = count[x − 1] + 1</code> if x is prime, otherwise <code>count[x] = count[x − 1]</code>.',
+      note: 'Now we build <code>count[number]</code> = how many primes there are from 1 to number. <code>count[0] = 0</code>. The rule: if the number is prime, <code>count[number] = count[number − 1] + 1</code>; otherwise <code>count[number] = count[number − 1]</code>.',
       table: countTable([[0, 1, 'cur']]),
-      vars: { x: 0, 'count[x]': 0 }
+      vars: { number: 0, 'count[number]': 0 }
     });
-    const oneByOne = n <= 12 ? n : 10;
-    for (let x = 1; x <= oneByOne; x++) {
-      count[x] = count[x - 1] + (isPrime[x] ? 1 : 0);
+    const oneByOne = limit <= 12 ? limit : 10;
+    for (let number = 1; number <= oneByOne; number++) {
+      count[number] = count[number - 1] + (isPrime[number] ? 1 : 0);
       frames.push({
-        note: isPrime[x]
-          ? `x = ${x} is prime, so the count goes up: count[${x}] = count[${x - 1}] + 1 = ${count[x - 1]} + 1 = <b>${count[x]}</b>.`
-          : `x = ${x} is not prime, so the count stays: count[${x}] = count[${x - 1}] = <b>${count[x]}</b>.`,
-        table: countTable([[x, 1, 'cur'], [x - 1, 1, 'cmp']]),
-        vars: { x, 'count[x]': count[x] }
+        note: isPrime[number]
+          ? `${number} is prime, so the count goes up: count[${number}] = count[${number - 1}] + 1 = ${count[number - 1]} + 1 = <b>${count[number]}</b>.`
+          : `${number} is not prime, so the count stays: count[${number}] = count[${number - 1}] = <b>${count[number]}</b>.`,
+        table: countTable([[number, 1, 'cur'], [number - 1, 1, 'cmp']]),
+        vars: { number, 'count[number]': count[number] }
       });
     }
-    for (let start = oneByOne + 1; start <= n; start = Math.floor(start / 10) * 10 + 10) {
-      const end = Math.min(n, Math.floor(start / 10) * 10 + 9);
-      for (let x = start; x <= end; x++) count[x] = count[x - 1] + (isPrime[x] ? 1 : 0);
-      const ps = primes.filter(p => p >= start && p <= end);
-      const extra = T.range(end - start + 1).map(d => [start + d, 1, 'cur']);
+    for (let start = oneByOne + 1; start <= limit; start = Math.floor(start / 10) * 10 + 10) {
+      const end = Math.min(limit, Math.floor(start / 10) * 10 + 9);
+      for (let number = start; number <= end; number++) count[number] = count[number - 1] + (isPrime[number] ? 1 : 0);
+      const found = primes.filter(p => p >= start && p <= end);
+      const extra = T.range(end - start + 1).map(step => [start + step, 1, 'cur']);
       frames.push({
-        note: `The same rule for ${start === end ? start : start + ' to ' + end}: the count goes up by 1 only at ${ps.length ? 'the green numbers (' + ps.join(', ') + ')' : 'green numbers, and there are none here'}. So count[${end}] = <b>${count[end]}</b>.`,
+        note: `The same rule for ${start === end ? start : start + ' to ' + end}: the count goes up by 1 only at ${found.length ? 'the green numbers (' + found.join(', ') + ')' : 'green numbers, and there are none here'}. So count[${end}] = <b>${count[end]}</b>.`,
         table: countTable(extra),
-        vars: { x: end, 'count[x]': count[end] }
+        vars: { number: end, 'count[number]': count[end] }
       });
     }
 
     const answers = [];
-    queries.forEach(([l, r]) => {
-      const ans = count[r] - count[l - 1];
-      answers.push(ans);
+    queries.forEach(([low, high]) => {
+      const answer = count[high] - count[low - 1];
+      answers.push(answer);
       const extra = [];
-      for (let x = l; x <= r; x++) extra.push([x, 0, isPrime[x] ? 'ans' : 'win']);
-      extra.push([l - 1, 1, 'cmp'], [r, 1, 'cur']);
-      const inside = primes.filter(p => p >= l && p <= r);
+      for (let number = low; number <= high; number++) extra.push([number, 0, isPrime[number] ? 'ans' : 'win']);
+      extra.push([low - 1, 1, 'cmp'], [high, 1, 'cur']);
+      const inside = primes.filter(p => p >= low && p <= high);
       frames.push({
-        note: `Query l = ${l}, r = ${r}. Primes from 1 to ${r}: count[${r}] = ${count[r]}. ` +
-          (l === 1 ? 'Nothing comes before l = 1, so we subtract count[0] = 0. ' : `Primes from 1 to ${l - 1} (just before l): count[${l - 1}] = ${count[l - 1]}. `) +
-          `So count[r] − count[l − 1] = ${count[r]} − ${count[l - 1]} = <b>${ans}</b> ${ans === 1 ? 'prime lies' : 'primes lie'} in [${l}, ${r}]${inside.length ? ': ' + inside.join(', ') : ''}. One subtraction, no loop.`,
+        note: `Query low = ${low}, high = ${high}. Primes from 1 to ${high}: count[${high}] = ${count[high]}. ` +
+          (low === 1 ? 'Nothing comes before low = 1, so we subtract count[0] = 0. ' : `Primes from 1 to ${low - 1} (just before low): count[${low - 1}] = ${count[low - 1]}. `) +
+          `So count[high] − count[low − 1] = ${count[high]} − ${count[low - 1]} = <b>${answer}</b> ${answer === 1 ? 'prime lies' : 'primes lie'} from ${low} to ${high}${inside.length ? ': ' + inside.join(', ') : ''}. One subtraction, no loop.`,
         table: countTable(extra),
-        vars: { l, r, 'count[r]': count[r], 'count[l - 1]': count[l - 1], 'count[r] - count[l - 1]': ans }
+        vars: { low, high, 'count[high]': count[high], 'count[low - 1]': count[low - 1], answer }
       });
     });
 
     frames.push({
       note: `Every query took one subtraction. The program prints the answers one per line: ${answers.join(', ')}.`,
       table: countTable(),
-      vars: { q: queries.length },
+      vars: { queries: queries.length },
       done: true,
       result: answers.join(', ')
     });

@@ -11,14 +11,15 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next()), k = Integer.parseInt(next());
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(next());
+        int n = Integer.parseInt(next());       // how many numbers
+        int k = Integer.parseInt(next());       // we want the k-th biggest
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) numbers[i] = Integer.parseInt(next());
 
         // a min-heap: the k biggest numbers seen so far; peek() is the smallest of them
         PriorityQueue<Integer> heap = new PriorityQueue<>();
-        for (int x : a) {
-            heap.add(x);
+        for (int number : numbers) {
+            heap.add(number);
             if (heap.size() > k) {         // one too many: throw away the smallest, it cannot be in the top k
                 heap.poll();
             }

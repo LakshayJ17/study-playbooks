@@ -1,21 +1,13 @@
-import sys
+n = int(input())                          # n = how many numbers
+nums = list(map(int, input().split()))
 
+count = {}      # count[value] = how many times we have seen this value so far
+order = []      # each value once, in the order it first appeared
+for num in nums:
+    if num not in count:                  # first time we meet this value
+        count[num] = 0
+        order.append(num)
+    count[num] += 1                       # every number, new or not, adds 1 to its own count
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    nums = list(map(int, data[1:1 + n]))
-
-    count = {}      # value -> how many times we have seen it
-    order = []      # values in the order they first appeared
-    for x in nums:
-        if x not in count:
-            count[x] = 0
-            order.append(x)
-        count[x] += 1
-
-    for x in order:
-        print(x, count[x])
-
-
-main()
+for num in order:
+    print(num, count[num])

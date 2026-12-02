@@ -6,25 +6,28 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         long energy = sc.nextLong();
         int n = sc.nextInt();
-        int[] drain = new int[n];
-        int top = 0;
-        for (int i = 0; i < n; i++) { drain[i] = sc.nextInt(); top = Math.max(top, drain[i]); }
+        int[] drains = new int[n];
+        int strongest = 0;
+        for (int i = 0; i < n; i++) {
+            drains[i] = sc.nextInt();
+            strongest = Math.max(strongest, drains[i]);
+        }
 
-        int[] cnt = new int[top + 1];         // cnt[v] = how many exercises drain exactly v
-        for (int d : drain) cnt[d]++;
+        int[] howMany = new int[strongest + 1];   // howMany[value] = how many exercises drain exactly value
+        for (int drain : drains) howMany[drain]++;
 
         long count = 0;
-        for (int v = top; v >= 1; v--) {      // strongest value first, no sorting needed
-            long uses = 2L * cnt[v];          // each of these exercises can be done twice
+        for (int value = strongest; value >= 1; value--) {   // strongest value first, no sorting needed
+            long uses = 2L * howMany[value];      // each of these exercises can be done twice
             if (uses == 0) continue;
-            long need = (energy + v - 1) / v; // uses of v that would finish the job (energy / v, rounded up)
-            if (need <= uses) {
-                System.out.println(count + need);
+            long enough = (energy + value - 1) / value;   // uses of this value that would finish the job (rounded up)
+            if (enough <= uses) {
+                System.out.println(count + enough);       // tired part-way through this value
                 return;
             }
-            energy -= uses * v;               // not enough: use them all and move on
+            energy -= uses * value;               // not enough: use them all and move on
             count += uses;
         }
-        System.out.println(-1);               // used everything twice and still not tired
+        System.out.println(-1);                   // used everything twice and still not tired
     }
 }

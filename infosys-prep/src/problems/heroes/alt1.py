@@ -1,30 +1,21 @@
-import sys
+n, m, health = map(int, input().split())     # n = how many villains, m = how many heroes
+villains = list(map(int, input().split()))
 
+hero_total = m * health                       # total health of all heroes together
 
-def main():
-    data = sys.stdin.read().split()
-    n, m, h = int(data[0]), int(data[1]), int(data[2])
-    villains = list(map(int, data[3:3 + n]))
+# prefix[i] = total health of the first i villains (the ones that go when we remove i)
+prefix = [0] * (n + 1)
+for i in range(n):
+    prefix[i + 1] = prefix[i] + villains[i]
 
-    # total health of all heroes together
-    hero_total = m * h
+# "i removals are enough" is no, no, ..., yes, yes: removing more never hurts.
+# Binary search for the first i that is enough (i = n, remove everyone, always is).
+low, high = 0, n
+while low < high:
+    mid = (low + high) // 2
+    if prefix[n] - prefix[mid] <= hero_total:   # the villains left after mid removals fit
+        high = mid
+    else:
+        low = mid + 1
 
-    # prefix[r] = total health of the first r villains (the ones that go when we remove r)
-    prefix = [0] * (n + 1)
-    for i in range(n):
-        prefix[i + 1] = prefix[i] + villains[i]
-
-    # "r removals are enough" is false, false, ..., true, true: removing more never hurts.
-    # binary search for the first r that is enough (r = n, remove everyone, always is)
-    lo, hi = 0, n
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if prefix[n] - prefix[mid] <= hero_total:   # villains left after mid removals fit
-            hi = mid
-        else:
-            lo = mid + 1
-
-    print(lo)
-
-
-main()
+print(low)

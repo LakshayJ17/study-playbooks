@@ -3,7 +3,7 @@
  *
  * Input:
  *   line 1: n   (how many numbers)
- *   line 2: n numbers a[0] .. a[n-1]
+ *   line 2: the n numbers
  * Output:
  *   the leaders, left to right, on one line,
  *   separated by spaces (a leader is bigger
@@ -24,7 +24,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the leaders, left to right.
-    static List<Integer> solve(int n, int[] a) {
+    static List<Integer> solve(int n, int[] numbers) {
         // your code here
 
         return new ArrayList<>();
@@ -33,17 +33,17 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int[] a = new int[n];
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            numbers[i] = sc.nextInt();
         }
 
-        List<Integer> leaders = solve(n, a);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < leaders.size(); i++) {
-            if (i > 0) sb.append(' ');
-            sb.append(leaders.get(i));
+        List<Integer> leaders = solve(n, numbers);
+        StringBuilder out = new StringBuilder();
+        for (int leader : leaders) {
+            if (out.length() > 0) out.append(' ');
+            out.append(leader);
         }
-        System.out.println(sb);
+        System.out.println(out);
     }
 }

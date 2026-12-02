@@ -13,10 +13,15 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        long total = 0;                       // long: the sum can pass 2 * 10^9
+        int n = Integer.parseInt(next());      // how many numbers
+        long[] nums = new long[n];
         for (int i = 0; i < n; i++) {
-            total += Long.parseLong(next());  // one pass over the numbers: O(n)
+            nums[i] = Long.parseLong(next());
+        }
+
+        long total = 0;                        // long: the sum can pass 2 * 10^9
+        for (long num : nums) {                // one pass over the numbers: O(n)
+            total += num;
         }
 
         // PrintWriter collects output and prints it in one go (much faster than many println calls)

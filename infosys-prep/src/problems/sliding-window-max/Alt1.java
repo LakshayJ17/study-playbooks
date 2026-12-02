@@ -1,27 +1,29 @@
 import java.util.*;
 
 public class Main {
-    // Another way: a max-heap of (value, index); before reading the top, throw away tops that slid out of the window.
+    // Another way: a max-heap of (value, position); before reading the top, throw away tops that slid out of the window.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int k = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-
-        // biggest value on top; each entry is {value, index}
-        PriorityQueue<int[]> heap = new PriorityQueue<>((p, q) -> Integer.compare(q[0], p[0]));
-        StringBuilder out = new StringBuilder();
+        int n = sc.nextInt();                  // n = how many numbers
+        int width = sc.nextInt();              // width = how many numbers fit in one window
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            heap.add(new int[]{a[i], i});
-            if (i >= k - 1) {
-                while (heap.peek()[1] <= i - k) {
-                    heap.poll();                       // the top is outside the window: throw it away now (lazy removal)
+            numbers[i] = sc.nextInt();
+        }
+
+        // biggest value on top; each entry is {value, position}
+        PriorityQueue<int[]> heap = new PriorityQueue<>((first, second) -> Integer.compare(second[0], first[0]));
+        StringBuilder answers = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            heap.add(new int[]{numbers[i], i});
+            if (i >= width - 1) {
+                while (heap.peek()[1] <= i - width) {
+                    heap.poll();               // the top has slid out of the window: throw it away only now ("lazy removal")
                 }
-                if (out.length() > 0) out.append(' ');
-                out.append(heap.peek()[0]);            // the top is the biggest value still inside the window
+                if (answers.length() > 0) answers.append(' ');
+                answers.append(heap.peek()[0]);    // the top is the biggest value still inside the window
             }
         }
-        System.out.println(out);
+        System.out.println(answers);
     }
 }

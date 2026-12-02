@@ -1,19 +1,11 @@
-import sys
+low, high = map(int, input().split())   # the range: every number from low to high
 
+shift = 0                                # how many binary digits we have chopped off
+# chop the last binary digit off both numbers until they become equal
+while low < high:
+    low >>= 1                            # >> 1 drops the last binary digit: 5 = 101 becomes 2 = 10
+    high >>= 1
+    shift += 1
 
-def main():
-    data = sys.stdin.read().split()
-    L, R = int(data[0]), int(data[1])
-
-    shift = 0
-    # chop the last bit off both numbers until they become equal
-    while L < R:
-        L >>= 1
-        R >>= 1
-        shift += 1
-
-    # what is left is the common prefix; pad it back with zeros
-    print(L << shift)
-
-
-main()
+# what is left is the part low and high share; put the chopped digits back as zeros
+print(low << shift)

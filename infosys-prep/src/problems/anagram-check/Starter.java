@@ -2,10 +2,10 @@
  * Are Two Words Anagrams?
  *
  * Input:
- *   line 1: the word s
- *   line 2: the word t
+ *   line 1: the first word
+ *   line 2: the second word
  * Output:
- *   YES if s and t use the same letters,
+ *   YES if both words use the same letters,
  *   each the same number of times,
  *   otherwise NO
  *
@@ -24,7 +24,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return true for YES, false for NO.
-    static boolean solve(String s, String t) {
+    static boolean solve(String first, String second) {
         // your code here
 
         return false;
@@ -32,9 +32,9 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
-        String t = sc.next();
+        String first = sc.next();
+        String second = sc.next();
 
-        System.out.println(solve(s, t) ? "YES" : "NO");
+        System.out.println(solve(first, second) ? "YES" : "NO");
     }
 }

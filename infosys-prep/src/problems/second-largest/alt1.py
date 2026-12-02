@@ -1,24 +1,17 @@
-import sys
+# Another way: two passes. Pass 1 finds the largest; pass 2 finds the largest value below it.
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+# pass 1: find the largest value
+largest = -1
+for number in numbers:
+    if number > largest:
+        largest = number
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
+# pass 2: the largest value that is strictly smaller than largest
+second = -1
+for number in numbers:
+    if number < largest and number > second:
+        second = number
 
-    # pass 1: find the largest value
-    first = -1
-    for x in a:
-        if x > first:
-            first = x
-
-    # pass 2: the largest value that is strictly smaller than first
-    second = -1
-    for x in a:
-        if x < first and x > second:
-            second = x
-
-    print(second)
-
-
-main()
+print(second)

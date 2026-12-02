@@ -1,24 +1,25 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long S = sc.nextLong();
-        long[] a = new long[n];                 // positive numbers
-        for (int i = 0; i < n; i++) { a[i] = sc.nextLong(); }
+        int n = sc.nextInt();                  // how many numbers
+        long limit = sc.nextLong();            // a block's sum must stay <= limit (up to 10^14)
+        long[] nums = new long[n];             // positive numbers
+        for (int i = 0; i < n; i++) {
+            nums[i] = sc.nextLong();
+        }
 
-        int L = 0;
-        long windowSum = 0;
-        int best = 0;
-        for (int R = 0; R < n; R++) {
-            windowSum += a[R];                  // expand: a[R] comes in
-            while (windowSum > S) {             // too big: shrink from the left
-                windowSum -= a[L];
-                L++;
+        int left = 0;                          // the window is nums[left..right], both ends included
+        long windowSum = 0;                    // the sum of the numbers inside the window
+        int best = 0;                          // the longest valid window found so far
+        for (int right = 0; right < n; right++) {
+            windowSum += nums[right];          // expand: nums[right] comes in on the right
+            while (windowSum > limit) {        // too big: shrink from the left
+                windowSum -= nums[left];       // nums[left] leaves the window
+                left++;
             }
-            best = Math.max(best, R - L + 1);   // window L..R is valid now
+            best = Math.max(best, right - left + 1);   // the window is valid now; count its numbers
         }
         System.out.println(best);
     }

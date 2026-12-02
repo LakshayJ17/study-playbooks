@@ -18,74 +18,83 @@
   <h3>How it works</h3>
   <p><b>Decimal to binary:</b></p>
   <ol class="steps">
-    <li>Divide by 2 and write down the remainder.</li>
-    <li>Repeat with the quotient until it is 0.</li>
+    <li>Divide the number by 2 and write down the remainder (0 or 1).</li>
+    <li>Repeat with the result of the division, until it becomes 0.</li>
     <li>Read the remainders from the bottom up.</li>
   </ol>
   <table class="mini">
-    <tr><th>Number</th><th>&divide; 2</th><th>Remainder</th></tr>
+    <tr><th>Number</th><th>Number &divide; 2</th><th>Remainder</th></tr>
     <tr><td>13</td><td>6</td><td>1</td></tr>
     <tr><td>6</td><td>3</td><td>0</td></tr>
     <tr><td>3</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>0</td><td>1</td></tr>
   </table>
-  <p>Upwards that gives <code>1101</code>. The same method works for any base, see <a href="#concept-math">Maths for Coding</a>.</p>
+  <p>Read upwards, that gives <code>1101</code>. Why it works: the remainder says if the number is odd, which is exactly the switch worth 1. Dividing by 2 then slides every other switch one place to the right.</p>
+  <p>The same method works for any base, see <a href="#concept-math">Maths for Coding</a>.</p>
 
-  <p><b>The three main operators</b> work on each column of switches separately:</p>
+  <p><b>The three main operators</b> work on each column of switches separately. They take one bit from each number:</p>
   <table class="mini">
-    <tr><th>a</th><th>b</th><th>a AND b (<code>&amp;</code>)</th><th>a OR b (<code>|</code>)</th><th>a XOR b (<code>^</code>)</th></tr>
+    <tr><th>First bit</th><th>Second bit</th><th>AND (<code>&amp;</code>)</th><th>OR (<code>|</code>)</th><th>XOR (<code>^</code>)</th></tr>
     <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
     <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
   </table>
   <ul>
-    <li><b>AND</b> is 1 only if both are 1.</li>
-    <li><b>OR</b> is 1 if at least one is 1.</li>
-    <li><b>XOR</b> is 1 if exactly one is 1 ("are they different?").</li>
+    <li><b>AND</b> is 1 only if both bits are 1.</li>
+    <li><b>OR</b> is 1 if at least one bit is 1.</li>
+    <li><b>XOR</b> is 1 if exactly one bit is 1. It answers "are they different?".</li>
   </ul>
-  <p>Example with 12 = <code>1100</code> and 10 = <code>1010</code>: AND = <code>1000</code> = 8, OR = <code>1110</code> = 14, XOR = <code>0110</code> = 6.</p>
-
-  <p><b>Shifts and NOT:</b></p>
-  <ul>
-    <li><code>x &lt;&lt; k</code> slides the switches left by k places, which multiplies by 2<sup>k</sup>: <code>5 &lt;&lt; 1 = 10</code>, <code>5 &lt;&lt; 3 = 40</code>.</li>
-    <li><code>x &gt;&gt; k</code> slides them right, which divides by 2<sup>k</sup> and drops the remainder: <code>20 &gt;&gt; 2 = 5</code>, <code>7 &gt;&gt; 1 = 3</code>.</li>
-    <li><code>~x</code> flips every switch; in Python <code>~x</code> equals <code>-x - 1</code>.</li>
-  </ul>
-
-  <p><b>Tricks worth memorising</b></p>
+  <p><b>Example</b> with 12 and 10, one column at a time:</p>
   <table class="mini">
-    <tr><th>Code</th><th>What it gives</th><th>Example</th></tr>
-    <tr><td><code>x &amp; 1</code></td><td>1 if x is odd, 0 if even (the last switch)</td><td><code>13 &amp; 1 = 1</code></td></tr>
-    <tr><td><code>x &amp; (x - 1)</code></td><td>x with its lowest 1 switched off</td><td><code>12 &amp; 11</code>: <code>1100 &amp; 1011 = 1000</code> = 8</td></tr>
-    <tr><td><code>x &gt; 0 and (x &amp; (x - 1)) == 0</code></td><td>x is a power of two (only one switch on)</td><td><code>8 &amp; 7 = 1000 &amp; 0111 = 0</code></td></tr>
-    <tr><td><code>(x &gt;&gt; k) &amp; 1</code></td><td>is switch k on?</td><td><code>(13 &gt;&gt; 2) &amp; 1 = 1</code></td></tr>
-    <tr><td><code>x | (1 &lt;&lt; k)</code></td><td>turn switch k on</td><td><code>9 | 4 = 13</code></td></tr>
-    <tr><td><code>x &amp; ~(1 &lt;&lt; k)</code></td><td>turn switch k off</td><td><code>13 &amp; ~4 = 9</code></td></tr>
-    <tr><td><code>x ^ (1 &lt;&lt; k)</code></td><td>flip switch k</td><td><code>13 ^ 1 = 12</code></td></tr>
+    <tr><th>Worth of the column</th><th>8</th><th>4</th><th>2</th><th>1</th><th>Value</th></tr>
+    <tr><td>12</td><td>1</td><td>1</td><td>0</td><td>0</td><td>12</td></tr>
+    <tr><td>10</td><td>1</td><td>0</td><td>1</td><td>0</td><td>10</td></tr>
+    <tr><td>12 AND 10</td><td>1</td><td>0</td><td>0</td><td>0</td><td>8</td></tr>
+    <tr><td>12 OR 10</td><td>1</td><td>1</td><td>1</td><td>0</td><td>14</td></tr>
+    <tr><td>12 XOR 10</td><td>0</td><td>1</td><td>1</td><td>0</td><td>6</td></tr>
   </table>
 
-  <p><b>Counting the switches that are on</b> (set bits):</p>
+  <p><b>Shifts and NOT</b> (here <code>k</code> means "how many places"):</p>
+  <ul>
+    <li><code>num &lt;&lt; k</code> slides the switches left by <code>k</code> places, which multiplies by 2<sup>k</sup>: <code>5 &lt;&lt; 1 = 10</code>, <code>5 &lt;&lt; 3 = 40</code>.</li>
+    <li><code>num &gt;&gt; k</code> slides them right, which divides by 2<sup>k</sup> and drops the remainder: <code>20 &gt;&gt; 2 = 5</code>, <code>7 &gt;&gt; 1 = 3</code>.</li>
+    <li><code>~num</code> flips every switch. In Python, <code>~num</code> equals <code>-num - 1</code>, so <code>~5</code> is <code>-6</code>.</li>
+  </ul>
+
+  <p><b>Tricks worth memorising.</b> Here <code>k</code> is a switch number, counting from 0 at the right. Switch 0 is worth 1, switch 2 is worth 4.</p>
+  <table class="mini">
+    <tr><th>Code</th><th>What it gives</th><th>Example</th></tr>
+    <tr><td><code>num &amp; 1</code></td><td>1 if num is odd, 0 if even (the last switch)</td><td><code>13 &amp; 1 = 1</code></td></tr>
+    <tr><td><code>num &amp; (num - 1)</code></td><td>num with its lowest 1 switched off</td><td><code>12 &amp; 11</code>: <code>1100 &amp; 1011 = 1000</code> = 8</td></tr>
+    <tr><td><code>num &gt; 0 and (num &amp; (num - 1)) == 0</code></td><td>num is a power of two (only one switch on)</td><td><code>8 &amp; 7 = 1000 &amp; 0111 = 0</code></td></tr>
+    <tr><td><code>(num &gt;&gt; k) &amp; 1</code></td><td>is switch k on?</td><td>k = 2: <code>(13 &gt;&gt; 2) &amp; 1 = 3 &amp; 1 = 1</code>, yes</td></tr>
+    <tr><td><code>num | (1 &lt;&lt; k)</code></td><td>turn switch k on</td><td>k = 2: <code>9 | 4 = 13</code></td></tr>
+    <tr><td><code>num &amp; ~(1 &lt;&lt; k)</code></td><td>turn switch k off</td><td>k = 2: <code>13 &amp; ~4 = 9</code></td></tr>
+    <tr><td><code>num ^ (1 &lt;&lt; k)</code></td><td>flip switch k</td><td>k = 0: <code>13 ^ 1 = 12</code></td></tr>
+  </table>
+
+  <p><b>Counting the switches that are on</b> (also called set bits):</p>
   <ol class="steps">
-    <li>Copy <code>x</code> into <code>y</code> (the loop destroys <code>y</code>).</li>
-    <li>While <code>y &gt; 0</code>: do <code>y &amp;= y - 1</code> (switch off the lowest 1) and add 1 to <code>ones</code>.</li>
-    <li>When <code>y</code> is 0, <code>ones</code> is the count.</li>
+    <li>Copy <code>num</code> into <code>remaining</code>. The loop wipes <code>remaining</code> out, and we still need <code>num</code> later.</li>
+    <li>While <code>remaining &gt; 0</code>: do <code>remaining &amp;= remaining - 1</code>, which switches off its lowest 1. Add 1 to <code>ones</code>.</li>
+    <li>When <code>remaining</code> is 0, every 1 was switched off exactly once, so <code>ones</code> is the count.</li>
   </ol>
   <table class="mini">
-    <tr><th>Round (x = 13)</th><th>y</th><th>ones</th></tr>
+    <tr><th>Round (num = 13)</th><th>remaining</th><th>ones</th></tr>
     <tr><td>start</td><td><code>1101</code></td><td>0</td></tr>
     <tr><td>1</td><td><code>1100</code></td><td>1</td></tr>
     <tr><td>2</td><td><code>1000</code></td><td>2</td></tr>
     <tr><td>3</td><td><code>0000</code></td><td>3</td></tr>
   </table>
   <ul>
-    <li><b>Why one 1 goes each time:</b> <code>y - 1</code> turns the lowest 1 into 0 and the 0s right of it into 1s (<code>110 − 1 = 101</code>). So AND drops just that 1: <code>110 &amp; 101 = 100</code>.</li>
-    <li><b>Built-ins:</b> <code>bin(x).count('1')</code> in Python, <code>Long.bitCount(x)</code> in Java.</li>
+    <li><b>Why one 1 goes each time:</b> subtracting 1 turns the lowest 1 into 0 and the 0s to its right into 1s (<code>110 − 1 = 101</code>). So the AND drops just that 1: <code>110 &amp; 101 = 100</code>.</li>
+    <li><b>Built-ins:</b> <code>bin(num).count('1')</code> in Python, <code>Long.bitCount(num)</code> in Java.</li>
   </ul>
 
   <p><b>XOR's cancelling power:</b></p>
   <ul>
-    <li><code>a ^ a = 0</code> and <code>a ^ 0 = a</code>, and the order does not matter.</li>
+    <li><code>num ^ num = 0</code> and <code>num ^ 0 = num</code>, and the order does not matter.</li>
     <li>So if every number appears twice except one, XOR them all and the pairs vanish.</li>
     <li><code>4 ^ 7 ^ 4 ^ 9 ^ 7 = (4 ^ 4) ^ (7 ^ 7) ^ 9 = 0 ^ 0 ^ 9 = 9</code>.</li>
   </ul>
@@ -98,7 +107,7 @@
   <p>Pick two numbers and watch AND, OR and XOR worked out one column at a time.</p>
   <p>Then the player runs the template below on the same two numbers (input <code>2</code> then <code>12 10</code>). It:</p>
   <ul>
-    <li>counts the 1s with <code>y &amp;= y - 1</code>;</li>
+    <li>counts the 1s with <code>remaining &amp;= remaining - 1</code>;</li>
     <li>checks for a power of two;</li>
     <li>builds <code>total_xor</code> (Java: <code>totalXor</code>).</li>
   </ul>
@@ -107,16 +116,16 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>Task: read <code>n</code>, then <code>n</code> non-negative numbers. For each one, print:</p>
+  <p>Task: line 1 has <code>n</code>. Line 2 has <code>n</code> numbers, each 0 or more. For each number, print one line with:</p>
   <ul>
     <li>the number and its binary form;</li>
-    <li>how many bits are set;</li>
+    <li>how many of its bits are 1 (<code>ones</code>);</li>
     <li>YES or NO for "is it a power of two?".</li>
   </ul>
-  <p>The last line is the XOR of all of them.</p>
+  <p>The last line is <code>XOR</code> and then the XOR of all the numbers.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n &middot; log max)</span><span>Space: O(1) besides the output</span></p>
-  <p>Each number has about log<sub>2</sub>(value) bits, so about 30 steps per number near 10<sup>9</sup>.</p>
+  <p>Here max is the biggest number. Each number has about log<sub>2</sub>(number) bits, so about 30 steps per number near 10<sup>9</sup>.</p>
   <p>For the input <code>3</code> / <code>5 8 6</code> it prints:</p>
 <pre>5 101 2 NO
 8 1000 1 YES
@@ -124,7 +133,7 @@
 XOR 11</pre>
   <p>How <code>total_xor</code> reaches 11:</p>
   <table class="mini">
-    <tr><th>x</th><th>total_xor before</th><th>total_xor after</th></tr>
+    <tr><th>Number</th><th>total_xor before</th><th>total_xor after</th></tr>
     <tr><td>5</td><td>0 (<code>0000</code>)</td><td>5 (<code>0101</code>)</td></tr>
     <tr><td>8</td><td>5 (<code>0101</code>)</td><td>13 (<code>1101</code>)</td></tr>
     <tr><td>6</td><td>13 (<code>1101</code>)</td><td>11 (<code>1011</code>)</td></tr>
@@ -133,8 +142,8 @@ XOR 11</pre>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why copy <code>x</code> into <code>y</code> before counting?</b> The loop wipes the number out: for x = 5, <code>y</code> goes 5, 4, 0. We still need <code>x</code> to print it, test it and add it to <code>total_xor</code>.</p>
-  <p><b>What does <code>bin(x)[2:]</code> do?</b> <code>bin(8)</code> is the text <code>'0b1000'</code>, and <code>[2:]</code> drops the <code>0b</code>. Java's <code>Long.toBinaryString(8)</code> gives <code>"1000"</code> directly.</p>
+  <p><b>Why copy <code>num</code> into <code>remaining</code> before counting?</b> The loop wipes the number out: for 5, <code>remaining</code> goes 5, 4, 0. We still need <code>num</code> to print it, test it and add it to <code>total_xor</code>.</p>
+  <p><b>What does <code>bin(num)[2:]</code> do?</b> <code>bin(8)</code> is the text <code>'0b1000'</code>, and <code>[2:]</code> drops the <code>0b</code>. Java's <code>Long.toBinaryString(8)</code> gives <code>"1000"</code> directly.</p>
   <p><b>Why did nothing cancel for 5, 8, 6?</b> No number repeats. In <code>7 7 3 9 3</code> the 7s and the 3s cancel, leaving 9.</p>
 </section>
 
@@ -143,7 +152,7 @@ XOR 11</pre>
   <ul class="clues">
     <li><span class="clue">"XOR", "AND", "OR" in the statement</span><span class="tech">think one bit column at a time</span></li>
     <li><span class="clue">"appears twice except one"</span><span class="tech">XOR everything</span></li>
-    <li><span class="clue">"power of two"</span><span class="tech"><code>x &gt; 0 and (x &amp; (x - 1)) == 0</code></span></li>
+    <li><span class="clue">"power of two"</span><span class="tech"><code>num &gt; 0 and (num &amp; (num - 1)) == 0</code></span></li>
     <li><span class="clue">"maximise the XOR"</span><span class="tech">greedy from the highest bit down</span></li>
     <li><span class="clue">"all subsets" with n &le; 20</span><span class="tech">bitmask: <code>mask</code> from 0 to 2<sup>n</sup> - 1</span></li>
   </ul>
@@ -153,20 +162,20 @@ XOR 11</pre>
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Precedence:</b> in Java <code>x &amp; 1 == 0</code> reads as <code>x &amp; (1 == 0)</code> and fails. Always write <code>(x &amp; 1) == 0</code>.</li>
+    <li><b>Precedence:</b> in Java <code>num &amp; 1 == 0</code> reads as <code>num &amp; (1 == 0)</code> and fails. Always write <code>(num &amp; 1) == 0</code>.</li>
     <li><b>Shifting past 31 bits:</b> in Java <code>1 &lt;&lt; 40</code> silently gives 256. Write <code>1L &lt;&lt; 40</code>.</li>
-    <li><b>0 is not a power of two</b>, yet <code>0 &amp; (0 - 1) == 0</code>. Check <code>x &gt; 0</code> too.</li>
-    <li><b>Python's NOT:</b> <code>~5</code> is <code>-6</code>. For a fixed width, use <code>~x &amp; 0xFFFFFFFF</code>.</li>
+    <li><b>0 is not a power of two</b>, yet <code>0 &amp; (0 - 1) == 0</code>. Check <code>num &gt; 0</code> too.</li>
+    <li><b>Python's NOT:</b> <code>~5</code> is <code>-6</code>. For a fixed width, use <code>~num &amp; 0xFFFFFFFF</code>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Bitmask subsets:</b> for every <code>mask</code> from 0 to 2<sup>n</sup> - 1, number i is taken when <code>(mask &gt;&gt; i) &amp; 1</code> is 1.</li>
+    <li><b>Bitmask subsets:</b> for every <code>mask</code> from 0 to 2<sup>n</sup> - 1, the number at position i is taken when <code>(mask &gt;&gt; i) &amp; 1</code> is 1.</li>
     <li><b>AND of a whole range L..R:</b> shift both ends right until they are equal, then shift back (<a href="#problem-range-and">full problem</a>).</li>
-    <li><b>Maximise a sum of XORs:</b> count how many numbers have each bit on, then pick each bit of x from the top (<a href="#problem-xor-sum">full problem</a>).</li>
+    <li><b>Maximise a sum of XORs:</b> count how many numbers have each bit on, then choose the answer's bits from the top (<a href="#problem-xor-sum">full problem</a>).</li>
     <li><b>Largest XOR of a chosen group:</b> a DP over all XOR values (<a href="#problem-subset-xor">full problem</a>).</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> AND: both. OR: either. XOR: exactly one. <code>x &amp; (x - 1)</code> switches off the lowest 1.</div>
+  <div class="callout note"><b>Memory hook</b> AND: both. OR: either. XOR: exactly one. <code>num &amp; (num - 1)</code> switches off the lowest 1.</div>
 </section>

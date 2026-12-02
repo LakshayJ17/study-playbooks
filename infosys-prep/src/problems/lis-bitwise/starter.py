@@ -2,14 +2,14 @@
 #
 # Input:
 #   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1], all >= 0
+#   line 2: the n numbers, all >= 0
 # Output:
 #   the length of the longest subsequence
 #   that is strictly increasing and where
-#   every two neighbours x then y have
-#   (x & y) * 2 < (x | y)
+#   every two neighbours, left then right,
+#   have (left & right) * 2 < (left | right)
 #
-# Limits: n <= 10^5, 0 <= a[i] <= 10^9
+# Limits: n <= 10^5, 0 <= each number <= 10^9
 #
 # Sample input:
 #   5
@@ -18,7 +18,7 @@
 #   2
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
     # your code here
 
@@ -26,6 +26,6 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-print(solve(n, a))
+print(solve(n, numbers))

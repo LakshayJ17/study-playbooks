@@ -1,15 +1,15 @@
 # 0/1 Knapsack
 #
 # Input:
-#   line 1: n W   (n items, the bag
-#           holds at most W kg)
-#   line 2: n weights wt[0] .. wt[n-1]
-#   line 3: n values val[0] .. val[n-1]
+#   line 1: n capacity   (n items, the
+#           bag holds at most capacity kg)
+#   line 2: the n weights
+#   line 3: the n values
 # Output:
 #   the largest total value that fits,
 #   taking each item once or not at all
 #
-# Limits: plan for n * W up to 10^7,
+# Limits: plan for n * capacity up to 10^7,
 #         values up to 10^9
 #
 # Sample input:
@@ -20,15 +20,15 @@
 #   3
 
 
-def solve(n, W, wt, val):
+def solve(n, capacity, weights, values):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-n, W = map(int, input().split())
-wt = list(map(int, input().split()))
-val = list(map(int, input().split()))
+n, capacity = map(int, input().split())
+weights = list(map(int, input().split()))
+values = list(map(int, input().split()))
 
-print(solve(n, W, wt, val))
+print(solve(n, capacity, weights, values))

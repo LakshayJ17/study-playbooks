@@ -1,16 +1,16 @@
 # Count Subarrays with Sum K
 #
 # Input:
-#   line 1: n k   (n days, target k)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 1: n target   (n = how many days)
+#   line 2: the n profits, one per day
 #           (losses are negative)
 # Output:
 #   how many stretches of consecutive days
-#   add up to exactly k
+#   add up to exactly target
 #
 # Limits: n <= 10^5,
-#         -10^9 <= a[i] <= 10^9,
-#         |k| <= 10^14
+#         -10^9 <= profit <= 10^9,
+#         |target| <= 10^14
 #
 # Sample input:
 #   6 3
@@ -19,14 +19,14 @@
 #   5
 
 
-def solve(n, k, a):
+def solve(n, target, profits):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-n, k = map(int, input().split())
-a = list(map(int, input().split()))
+n, target = map(int, input().split())
+profits = list(map(int, input().split()))
 
-print(solve(n, k, a))
+print(solve(n, target, profits))

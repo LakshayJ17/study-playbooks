@@ -1,31 +1,26 @@
 import sys
+sys.setrecursionlimit(10000)          # the calls go up to rows + cols = 1000 deep; Python stops at 1000 by default
 
 MOD = 10**9 + 7
 
+rows, cols = map(int, input().split())            # rows and cols = the size of the grid
+grid = []                                         # grid[i][j] = 1 if cell (row i, column j) is blocked, 0 if open
+for i in range(rows):
+    grid.append(list(map(int, input().split())))
 
-def main():
-    data = sys.stdin.read().split()
-    R, C = int(data[0]), int(data[1])
-    grid = []
-    for r in range(R):
-        start = 2 + r * C
-        grid.append([int(x) for x in data[start:start + C]])
-    sys.setrecursionlimit(10000)      # the calls go at most R + C = 1000 deep
-
-    # memo[r][c] = number of paths from cell (r, c) to the end; -1 = not worked out yet
-    memo = [[-1] * C for _ in range(R)]
-
-    def ways(r, c):
-        if r >= R or c >= C or grid[r][c] == 1:
-            return 0                  # off the grid or blocked: no path from here
-        if r == R - 1 and c == C - 1:
-            return 1                  # standing on the end: one path (stop here)
-        if memo[r][c] != -1:
-            return memo[r][c]         # asked before: reuse the saved answer
-        memo[r][c] = (ways(r + 1, c) + ways(r, c + 1)) % MOD   # step down, or step right
-        return memo[r][c]
-
-    print(ways(0, 0))
+# memo[i][j] = number of paths from cell (i, j) to the end; -1 = not worked out yet
+memo = [[-1] * cols for i in range(rows)]
 
 
-main()
+def ways(i, j):
+    if i >= rows or j >= cols or grid[i][j] == 1:
+        return 0                      # off the grid or blocked: no path from here
+    if i == rows - 1 and j == cols - 1:
+        return 1                      # standing on the end: one path (stop here)
+    if memo[i][j] != -1:
+        return memo[i][j]             # asked before: reuse the saved answer
+    memo[i][j] = (ways(i + 1, j) + ways(i, j + 1)) % MOD   # step down, or step right
+    return memo[i][j]
+
+
+print(ways(0, 0))

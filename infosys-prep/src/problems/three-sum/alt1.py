@@ -1,41 +1,34 @@
-import sys
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+count = {}                                    # count[value] = how many times value appears
+for number in numbers:
+    count[number] = count.get(number, 0) + 1
+values = sorted(count)                        # each different value once, smallest first
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
+triplets = []
+for i in range(len(values)):
+    smallest = values[i]
+    for j in range(i, len(values)):
+        middle = values[j]
+        largest = -smallest - middle          # the third number is forced: the three must add up to 0
+        if largest < middle:
+            break                             # we only build smallest <= middle <= largest
+        if largest not in count:
+            continue
+        # a value used twice needs two copies, a value used three times needs three
+        if smallest == middle == largest:
+            enough = count[smallest] >= 3
+        elif smallest == middle:
+            enough = count[smallest] >= 2
+        elif middle == largest:
+            enough = count[middle] >= 2
+        else:
+            enough = True                     # three different values: one copy each is enough
+        if enough:
+            triplets.append((smallest, middle, largest))
 
-    count = {}                               # value -> how many times it appears
-    for v in map(int, data[1:1 + n]):
-        count[v] = count.get(v, 0) + 1
-    vals = sorted(count)                     # each different value once, smallest first
-
-    found = []
-    for p in range(len(vals)):
-        x = vals[p]
-        for q in range(p, len(vals)):
-            y = vals[q]
-            z = -x - y                       # the third number is forced: x + y + z = 0
-            if z < y:
-                break                        # we only build x <= y <= z, and z only shrinks as y grows
-            if z not in count:
-                continue
-            # a value used twice needs two copies, a value used three times needs three
-            if x == y == z:
-                ok = count[x] >= 3
-            elif x == y:
-                ok = count[x] >= 2
-            elif y == z:
-                ok = count[y] >= 2
-            else:
-                ok = True                    # three different values, one copy each is enough
-            if ok:
-                found.append((x, y, z))
-
-    lines = [str(len(found))]
-    for x, y, z in found:
-        lines.append(f"{x} {y} {z}")
-    print('\n'.join(lines))
-
-
-main()
+lines = [str(len(triplets))]
+for triplet in triplets:
+    lines.append(f"{triplet[0]} {triplet[1]} {triplet[2]}")
+print('\n'.join(lines))

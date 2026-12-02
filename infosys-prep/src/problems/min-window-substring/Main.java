@@ -2,42 +2,35 @@ import java.io.*;
 import java.util.*;
 
 public class Main {
-    static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-    static StringTokenizer st = new StringTokenizer("");
-
-    static String next() throws IOException {   // the next word of the input, whatever line it is on
-        while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());
-        return st.nextToken();
-    }
-
     public static void main(String[] args) throws IOException {
-        String s = next();
-        String t = next();
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        String text = br.readLine().trim();     // the long text
+        String target = br.readLine().trim();   // the letters the window must contain
 
-        int[] need = new int[128];      // need[ch] = how many more ch the window still needs (below 0 = spare copies)
-        for (char ch : t.toCharArray()) need[ch]++;
-        int missing = t.length();       // how many characters of t the window does not cover yet
+        int[] wanted = new int[128];      // wanted[letter] = how many more copies the window still needs (below 0 = spare copies)
+        for (char letter : target.toCharArray()) wanted[letter]++;
+        int missing = target.length();    // how many letters of target the window does not cover yet
 
         int left = 0;
-        int bestLen = s.length() + 1;   // longer than any real window: means "nothing found yet"
+        int bestLen = text.length() + 1;  // longer than any real window: means "nothing found yet"
         int bestStart = 0;
-        for (int right = 0; right < s.length(); right++) {
-            char ch = s.charAt(right);
-            if (need[ch] > 0) missing--;            // ch was still needed, so one fewer is missing
-            need[ch]--;
-            while (missing == 0) {                  // s[left .. right] covers all of t: record it, then try to shrink
+        for (int right = 0; right < text.length(); right++) {
+            char letter = text.charAt(right);           // this letter comes into the window
+            if (wanted[letter] > 0) missing--;          // the window was short of it, so one fewer is missing
+            wanted[letter]--;
+            while (missing == 0) {                      // text[left .. right] covers all of target: record it, then try to shrink
                 if (right - left + 1 < bestLen) {
                     bestLen = right - left + 1;
                     bestStart = left;
                 }
-                char gone = s.charAt(left);
-                need[gone]++;                       // gone leaves the window
-                if (need[gone] > 0) missing++;      // we just gave away a character that t needs
+                char leaving = text.charAt(left);       // this letter leaves the window from the left
+                wanted[leaving]++;
+                if (wanted[leaving] > 0) missing++;     // we just gave away a letter that target needs
                 left++;
             }
         }
 
-        if (bestLen > s.length()) System.out.println(-1);
-        else System.out.println(s.substring(bestStart, bestStart + bestLen));
+        if (bestLen > text.length()) System.out.println(-1);
+        else System.out.println(text.substring(bestStart, bestStart + bestLen));
     }
 }

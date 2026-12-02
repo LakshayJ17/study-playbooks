@@ -1,79 +1,79 @@
 TRACE.register('linked-list', {
   inputs: [
-    { id: 'vals', label: 'vals (values in the list)', value: '1 2 3' }
+    { id: 'values', label: 'values (the values in the list, head first)', value: '1 2 3' }
   ],
   run(inp, T) {
-    const vals = T.ints(inp.vals, 'vals');
-    T.check(vals.length <= 8, 'Use 8 values or fewer so the steps stay readable.');
+    const values = T.ints(inp.values, 'values');
+    T.check(values.length <= 8, 'Use 8 values or fewer so the steps stay readable.');
 
-    const n = vals.length;
-    // next[k] = index of the node that node k points to, or -1 for null
-    const next = T.range(n).map(k => (k + 1 < n ? k + 1 : -1));
+    const n = values.length;
+    // pointsTo[p] = the position of the node that node p points to, or -1 for null
+    const pointsTo = T.range(n).map(p => (p + 1 < n ? p + 1 : -1));
     const flipped = {};
     const frames = [];
-    const name = k => (k === -1 ? 'null' : String(vals[k]));
-    const arrows = () => next.map(k => '→ ' + name(k));
-    const rows = (prev, cur, nxt) => {
+    const name = p => (p === -1 ? 'null' : String(values[p]));
+    const arrows = () => pointsTo.map(p => '→ ' + name(p));
+    const rows = (previous, current, rest) => {
       const ptrs = {};
-      if (prev !== -1) ptrs[prev] = 'prev';
-      if (cur !== -1) ptrs[cur] = 'cur';
-      if (nxt !== -1 && nxt !== undefined) ptrs[nxt] = 'nxt';
+      if (previous !== -1) ptrs[previous] = 'previous';
+      if (current !== -1) ptrs[current] = 'current';
+      if (rest !== -1 && rest !== undefined) ptrs[rest] = 'rest';
       const nodeCls = {};
-      if (cur !== -1) nodeCls[cur] = 'cur';
+      if (current !== -1) nodeCls[current] = 'cur';
       return [
-        { label: 'node', values: [...vals], cls: nodeCls, ptrs },
+        { label: 'node', values: [...values], cls: nodeCls, ptrs },
         { label: 'next (where it points)', values: arrows(), cls: Object.assign({}, flipped), idx: false }
       ];
     };
     const readFrom = (start) => {
-      const out = [];
-      let k = start, guard = 0;
-      while (k !== -1 && guard++ < 20) { out.push(vals[k]); k = next[k]; }
-      return out.concat(['null']).join(' → ');
+      const chain = [];
+      let p = start, guard = 0;
+      while (p !== -1 && guard++ < 20) { chain.push(values[p]); p = pointsTo[p]; }
+      return chain.concat(['null']).join(' → ');
     };
 
     frames.push({
-      note: `The list is ${readFrom(0)}. We start with prev = null (None in Python) and cur = head, the node holding ${vals[0]}. Our job is to turn every arrow around.`,
+      note: `The list is ${readFrom(0)}. We start with previous = null (None in Python), because nothing is reversed yet, and current = head, the node holding ${values[0]}. Our job is to turn every arrow around.`,
       arrays: rows(-1, 0),
-      vars: { prev: 'null', cur: name(0) }
+      vars: { previous: 'null', current: name(0) }
     });
 
-    let prev = -1, cur = 0;
-    while (cur !== -1) {
-      const nxt = next[cur];
+    let previous = -1, current = 0;
+    while (current !== -1) {
+      const rest = pointsTo[current];
       frames.push({
-        note: `<b>Save:</b> nxt = cur.next = ${name(nxt)}. We must remember it, because we are about to overwrite ${vals[cur]}'s arrow.`,
-        arrays: rows(prev, cur, nxt),
-        vars: { prev: name(prev), cur: name(cur), nxt: name(nxt) }
+        note: `<b>Save:</b> rest = current.next = ${name(rest)}. We must remember it, because we are about to overwrite ${values[current]}'s arrow.`,
+        arrays: rows(previous, current, rest),
+        vars: { previous: name(previous), current: name(current), rest: name(rest) }
       });
-      next[cur] = prev;
-      flipped[cur] = 'ok';
+      pointsTo[current] = previous;
+      flipped[current] = 'ok';
       frames.push({
-        note: `<b>Flip:</b> cur.next = prev, so ${vals[cur]} now points to ${name(prev)}. ${prev === -1 ? 'It will be the last node of the reversed list.' : 'The reversed part grows by one.'}`,
-        arrays: rows(prev, cur, nxt),
-        vars: { prev: name(prev), cur: name(cur), nxt: name(nxt) }
+        note: `<b>Flip:</b> current.next = previous, so ${values[current]} now points to ${name(previous)}. ${previous === -1 ? 'It will be the last node of the reversed list.' : 'The reversed part grows by one.'}`,
+        arrays: rows(previous, current, rest),
+        vars: { previous: name(previous), current: name(current), rest: name(rest) }
       });
-      prev = cur;
-      cur = nxt;
+      previous = current;
+      current = rest;
       frames.push({
-        note: `<b>Step:</b> prev moves to ${name(prev)} and cur moves to ${name(cur)}.${cur === -1 ? ' cur is null, so the loop stops.' : ''}`,
-        arrays: rows(prev, cur),
-        vars: { prev: name(prev), cur: name(cur) }
+        note: `<b>Step:</b> previous moves to ${name(previous)} and current moves to ${name(current)}.${current === -1 ? ' current is null, so the loop stops.' : ''}`,
+        arrays: rows(previous, current),
+        vars: { previous: name(previous), current: name(current) }
       });
     }
 
-    const order = readFrom(prev);
+    const printed = readFrom(previous).replace(/ → null$/, '').split(' → ').join(' ');
     const allAns = {};
-    T.range(n).forEach(k => { allAns[k] = 'ans'; });
+    T.range(n).forEach(p => { allAns[p] = 'ans'; });
     frames.push({
-      note: `Every arrow is turned. cur fell off the end, but prev is the old last node, ${vals[prev]}, so the code sets head = prev. Walking from head and printing each val gives <b>${order.replace(/ → null$/, '').split(' → ').join(' ')}</b>.`,
+      note: `Every arrow is turned. current fell off the end, but previous is the old last node, ${values[previous]}, so the code sets head = previous. Walking from head and printing each value gives <b>${printed}</b>.`,
       arrays: [
-        { label: 'node', values: [...vals], cls: allAns, ptrs: { [prev]: 'head' } },
+        { label: 'node', values: [...values], cls: allAns, ptrs: { [previous]: 'head' } },
         { label: 'next (where it points)', values: arrows(), cls: Object.assign({}, flipped), idx: false }
       ],
-      vars: { head: name(prev), prev: name(prev), cur: 'null' },
+      vars: { head: name(previous), previous: name(previous), current: 'null' },
       done: true,
-      result: order.replace(/ → null$/, '').split(' → ').join(' ')
+      result: printed
     });
     return frames;
   }

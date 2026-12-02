@@ -26,49 +26,49 @@
 
 <section class="part">
   <h3>How it works</h3>
-  <p><b>1. GCD by Euclid.</b> Rule: <code>gcd(a, b) = gcd(b, a % b)</code>, and <code>gcd(a, 0) = a</code>.</p>
+  <p><b>1. GCD by Euclid.</b> The gcd of two numbers is the biggest number that divides both. Rule: <code>gcd(first, second) = gcd(second, first % second)</code>, and when <code>second</code> is 0 the answer is <code>first</code>.</p>
   <table class="mini">
-    <tr><th>a</th><th>b</th><th>a % b</th></tr>
+    <tr><th>first</th><th>second</th><th>first % second</th></tr>
     <tr><td>48</td><td>18</td><td>12</td></tr>
     <tr><td>18</td><td>12</td><td>6</td></tr>
     <tr><td>12</td><td>6</td><td>0, so the answer is 6</td></tr>
   </table>
   <ul>
-    <li><b>Why it works:</b> a number that divides both a and b also divides <code>a - b</code>, <code>a - 2b</code>, ..., so it divides <code>a % b</code>.</li>
+    <li><b>Why it works:</b> a number that divides both 48 and 18 also divides 48 − 18 = 30 and 48 − 2 &times; 18 = 12. So it divides the remainder 12, and the gcd does not change.</li>
     <li><b>Fast:</b> even for numbers near 10<sup>18</sup> it needs at most about 90 steps.</li>
-    <li><b>LCM</b> = <code>a / g * b</code>, where <code>g</code> is the gcd: lcm(48, 18) = 48 / 6 &times; 18 = 144. Divide first, so the middle value stays small.</li>
+    <li><b>LCM</b> (the smallest number both divide) = <code>first / gcd_value * second</code>, where <code>gcd_value</code> is the gcd: lcm(48, 18) = 48 / 6 &times; 18 = 144. Divide first, so the middle value stays small.</li>
   </ul>
 
-  <p><b>2. Divisors pair up around &radic;n.</b> The divisors of 36 come in pairs:</p>
+  <p><b>2. Divisors pair up around &radic;number.</b> The divisors of 36 come in pairs:</p>
   <table class="mini">
-    <tr><th><code>i</code></th><td>1</td><td>2</td><td>3</td><td>4</td><td>6</td></tr>
-    <tr><th><code>n / i</code></th><td>36</td><td>18</td><td>12</td><td>9</td><td>6</td></tr>
+    <tr><th>Small divisor <code>i</code></th><td>1</td><td>2</td><td>3</td><td>4</td><td>6</td></tr>
+    <tr><th>Its partner <code>36 / i</code></th><td>36</td><td>18</td><td>12</td><td>9</td><td>6</td></tr>
   </table>
   <ol class="steps">
-    <li>After 6 (= &radic;36) the pairs only repeat, flipped.</li>
-    <li>So test <code>i</code> only while <code>i * i &le; n</code>. Each <code>i</code> that divides gives two divisors: <code>i</code> and <code>n / i</code>.</li>
-    <li><b>Prime check:</b> n is prime if no <code>i</code> from 2 to &radic;n divides it. For n = 10<sup>12</sup> that is only 10<sup>6</sup> checks.</li>
+    <li>After 6 (= &radic;36) the pairs only repeat, flipped: 9 pairs with 4, 12 with 3.</li>
+    <li>So test <code>i</code> only while <code>i * i &le; number</code>. Each <code>i</code> that divides gives two divisors: <code>i</code> and <code>number / i</code>.</li>
+    <li><b>Prime check:</b> a number is prime if no <code>i</code> from 2 to its square root divides it. For 10<sup>12</sup> that is only 10<sup>6</sup> checks.</li>
   </ol>
-<pre>def is_prime(n):
-    if n &lt; 2:
+<pre>def is_prime(number):
+    if number &lt; 2:
         return False
     i = 2
-    while i * i &lt;= n:         # only up to the square root
-        if n % i == 0:
+    while i * i &lt;= number:    # only up to the square root
+        if number % i == 0:
             return False
         i += 1
     return True</pre>
 
-  <p><b>3. Sieve of Eratosthenes</b> (all primes up to n at once).</p>
+  <p><b>3. Sieve of Eratosthenes</b> (all primes up to <code>limit</code> at once).</p>
   <ol class="steps">
-    <li>Write 2 to n. Nothing is crossed out yet.</li>
+    <li>Write 2 to <code>limit</code>. Nothing is crossed out yet.</li>
     <li>Take the next number <code>i</code> that is not crossed out. It is prime.</li>
-    <li>Cross out its multiples, starting at <code>i * i</code>. Smaller multiples were already crossed by smaller primes.</li>
-    <li>Stop when <code>i * i &gt; n</code>. Every number not crossed out is prime.</li>
+    <li>Cross out its multiples, starting at <code>i * i</code>. Smaller multiples were already crossed out by smaller primes: 2 &times; 3 = 6 went with the 2s.</li>
+    <li>Stop when <code>i * i &gt; limit</code>. Every number not crossed out is prime.</li>
   </ol>
-  <p>Dry run for n = 30:</p>
+  <p>Dry run for limit = 30:</p>
   <table class="mini">
-    <tr><th><code>i</code></th><th>crossed out already?</th><th>newly crossed out</th></tr>
+    <tr><th><code>i</code></th><th>Crossed out already?</th><th>Newly crossed out</th></tr>
     <tr><td>2</td><td>no, so prime</td><td>4, 6, 8, ..., 30 (14 numbers)</td></tr>
     <tr><td>3</td><td>no, so prime</td><td>9, 15, 21, 27</td></tr>
     <tr><td>4</td><td>yes, skip</td><td>none</td></tr>
@@ -77,50 +77,50 @@
   </table>
   <div class="cells"><span class="ok">2</span><span class="ok">3</span><span class="dim">4</span><span class="ok">5</span><span class="dim">6</span><span class="ok">7</span><span class="dim">8</span><span class="dim">9</span><span class="dim">10</span><span class="ok">11</span><span class="dim">12</span><span class="ok">13</span><span class="dim">14</span><span class="dim">15</span><span class="dim">16</span><span class="ok">17</span><span class="dim">18</span><span class="ok">19</span><span class="dim">20</span><span class="dim">21</span><span class="dim">22</span><span class="ok">23</span><span class="dim">24</span><span class="dim">25</span><span class="dim">26</span><span class="dim">27</span><span class="dim">28</span><span class="ok">29</span><span class="dim">30</span></div>
   <div class="cells-cap">2 to 30 after the sieve: the 10 green numbers are prime, grey ones were crossed out</div>
-  <p><b>Key insight:</b> every non-prime up to 30 has a factor of 5 or less, so it is crossed out before we stop. The sieve takes about O(n log log n), nearly O(n).</p>
+  <p><b>Why we can stop at 5:</b> every non-prime up to 30 has a factor of 5 or less, so it is crossed out before we stop. The sieve takes about O(n log log n) for n numbers, nearly O(n).</p>
 
-  <p><b>4. Modulo rules</b> with <code>MOD = 10<sup>9</sup> + 7</code> (the code's name for it):</p>
+  <p><b>4. Modulo rules</b> with <code>MOD = 10<sup>9</sup> + 7</code>. Say we keep a running <code>total</code> and combine it with a <code>value</code>:</p>
   <table class="mini">
     <tr><th>Operation</th><th>Safe way</th></tr>
-    <tr><td>add</td><td><code>(a + b) % MOD</code></td></tr>
-    <tr><td>multiply</td><td><code>(a * b) % MOD</code>, with a and b already below <code>MOD</code> (use <code>long</code> in Java)</td></tr>
-    <tr><td>subtract</td><td><code>((a - b) % MOD + MOD) % MOD</code>, because Java gives negative remainders</td></tr>
-    <tr><td>divide</td><td>never divide directly; multiply by <code>pow(b, MOD - 2, MOD)</code> (the modular inverse, valid because <code>MOD</code> is prime)</td></tr>
+    <tr><td>add</td><td><code>(total + value) % MOD</code></td></tr>
+    <tr><td>multiply</td><td><code>(total * value) % MOD</code>, with both already below <code>MOD</code> (use <code>long</code> in Java)</td></tr>
+    <tr><td>subtract</td><td><code>((total - value) % MOD + MOD) % MOD</code>, because Java gives negative remainders</td></tr>
+    <tr><td>divide</td><td>never divide directly; multiply by <code>pow(value, MOD - 2, MOD)</code> (the modular inverse, valid because <code>MOD</code> is prime)</td></tr>
   </table>
   <p>Take <code>% MOD</code> after <b>every</b> addition and multiplication, not only at the end. Otherwise the number overflows first.</p>
 
-  <p><b>5. Fast power</b> (the template's <code>power(base, exp, mod)</code>).</p>
+  <p><b>5. Fast power</b> (the template's <code>power(base, exponent, mod)</code>).</p>
   <ol class="steps">
     <li>Write the exponent in binary: 13 = <code>1101</code> = 8 + 4 + 1.</li>
     <li>So 3<sup>13</sup> = 3<sup>8</sup> &middot; 3<sup>4</sup> &middot; 3<sup>1</sup>.</li>
     <li>Square <code>base</code> again and again: 3, 9, 81, 6561 (that is 3<sup>1</sup>, 3<sup>2</sup>, 3<sup>4</sup>, 3<sup>8</sup>).</li>
-    <li>Multiply into <code>result</code> only when the current bit (<code>exp &amp; 1</code>) is 1. Then drop that bit with <code>exp &gt;&gt;= 1</code> (same as <code>exp // 2</code>).</li>
+    <li>Multiply <code>base</code> into <code>result</code> only when the last bit of <code>exponent</code> is 1 (<code>exponent &amp; 1</code>). Then drop that bit with <code>exponent &gt;&gt;= 1</code>, which is the same as halving it.</li>
   </ol>
   <table class="mini">
-    <tr><th>step</th><th><code>exp</code></th><th><code>exp &amp; 1</code></th><th><code>result</code> after</th><th><code>base</code> after</th></tr>
+    <tr><th>Step</th><th><code>exponent</code> (binary)</th><th>Last bit</th><th><code>result</code> after</th><th><code>base</code> after</th></tr>
     <tr><td>1</td><td>13 (1101)</td><td>1</td><td>1 &times; 3 = 3</td><td>9</td></tr>
     <tr><td>2</td><td>6 (110)</td><td>0</td><td>3 (unchanged)</td><td>81</td></tr>
     <tr><td>3</td><td>3 (11)</td><td>1</td><td>3 &times; 81 = 243</td><td>6561</td></tr>
     <tr><td>4</td><td>1 (1)</td><td>1</td><td>243 &times; 6561 = <b>1594323</b></td><td>(not needed)</td></tr>
   </table>
-  <p><b>Key insight:</b> an exponent of 10<sup>9</sup> has about 30 binary digits, so about 30 steps instead of 10<sup>9</sup> multiplications. Python has it built in: <code>pow(a, b, MOD)</code>.</p>
+  <p><b>Why it is fast:</b> an exponent of 10<sup>9</sup> has about 30 binary digits, so about 30 steps instead of 10<sup>9</sup> multiplications. Python has it built in: <code>pow(base, exponent, MOD)</code>.</p>
 
-  <p><b>6. Number bases.</b> To write <code>n</code> in base <code>k</code>:</p>
+  <p><b>6. Number bases.</b> To write a <code>number</code> in another <code>base</code>:</p>
   <ol class="steps">
-    <li>Divide n by k. The remainder is the next digit (from the right).</li>
-    <li>Replace n by the quotient. Repeat until n is 0.</li>
+    <li>Divide the number by the base. The remainder is the next digit (from the right).</li>
+    <li>Replace the number by the result of the division. Repeat until it is 0.</li>
     <li>Read the remainders backwards.</li>
   </ol>
   <table class="mini">
-    <tr><th>n</th><th>n // 4</th><th>n % 4 (digit)</th></tr>
+    <tr><th>number</th><th>number // 4</th><th>number % 4 (digit)</th></tr>
     <tr><td>10</td><td>2</td><td>2</td></tr>
     <tr><td>2</td><td>0</td><td>2</td></tr>
   </table>
   <p>So 10 in base 4 is <code>22</code>. Check: 2 &times; 4 + 2 = 10. This solves <a href="#problem-min-base">Smallest Base with Identical Digits</a>.</p>
 
-  <p><b>7. Digits of a number.</b> <code>n % 10</code> is the last digit and <code>n // 10</code> (Java: <code>n / 10</code>) removes it. Loop until n is 0.</p>
+  <p><b>7. Digits of a number.</b> <code>number % 10</code> is the last digit, and <code>number // 10</code> (Java: <code>number / 10</code>) removes it. Loop until the number is 0.</p>
   <table class="mini">
-    <tr><th>n</th><th>n % 10</th><th>digit sum so far</th><th>n // 10</th></tr>
+    <tr><th>number</th><th>number % 10</th><th>Digit sum so far</th><th>number // 10</th></tr>
     <tr><td>472</td><td>2</td><td>2</td><td>47</td></tr>
     <tr><td>47</td><td>7</td><td>9</td><td>4</td></tr>
     <tr><td>4</td><td>4</td><td>13</td><td>0, stop</td></tr>
@@ -135,14 +135,14 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>The program reads <code>a b n</code> and prints four lines:</p>
+  <p>The program reads three numbers, <code>first second limit</code>, and prints four lines:</p>
   <ol class="steps">
-    <li>gcd(a, b), with Euclid</li>
-    <li>lcm(a, b)</li>
-    <li>how many primes are &le; n, with a sieve</li>
-    <li>a<sup>b</sup> mod 10<sup>9</sup>+7, with fast power</li>
+    <li>gcd(first, second), with Euclid</li>
+    <li>lcm(first, second)</li>
+    <li>how many primes are &le; <code>limit</code>, with a sieve</li>
+    <li>first<sup>second</sup> mod 10<sup>9</sup>+7, with fast power</li>
   </ol>
-  <p>Limits: a and b from 1 to 10<sup>9</sup>, n up to 10<sup>6</sup>.</p>
+  <p>Limits: <code>first</code> and <code>second</code> from 1 to 10<sup>9</sup>, <code>limit</code> up to 10<sup>6</sup>.</p>
   <div class="sample">
     <div><b>Input</b><pre>48 18 30</pre></div>
     <div><b>Output</b><pre>6
@@ -152,17 +152,17 @@
   </div>
   <p class="why"><b>Why these four lines?</b> gcd = 6 (the Euclid table), lcm = 48 / 6 &times; 18 = 144, 10 primes up to 30 (the sieve), and 48<sup>18</sup> mod 10<sup>9</sup>+7 = 171755684.</p>
   <div data-code></div>
-  <p class="cx"><span>Time: O(log b + n log log n)</span><span>Space: O(n) for the sieve</span></p>
-  <p>Euclid and fast power each take about log steps; the sieve over n numbers is the biggest part.</p>
+  <p class="cx"><span>Time: O(log second + limit &middot; log log limit)</span><span>Space: O(limit) for the sieve</span></p>
+  <p>Euclid and fast power each take under 50 steps here. The sieve over <code>limit</code> numbers is the biggest part.</p>
 </section>
 
 <section class="part">
   <h3>Clue words</h3>
   <ul class="clues">
     <li><span class="clue">"largest number that divides all"</span><span class="tech">GCD, see <a href="#problem-equal-pieces">Equal Pieces</a></span></li>
-    <li><span class="clue">"is n prime", "divisors of n"</span><span class="tech">loop while i * i &le; n</span></li>
+    <li><span class="clue">"is n prime", "divisors of n"</span><span class="tech">loop while i * i &le; number</span></li>
     <li><span class="clue">"count primes up to n"</span><span class="tech">sieve once</span></li>
-    <li><span class="clue">"modulo 10<sup>9</sup>+7", a<sup>b</sup> with huge b</span><span class="tech">% after every step, fast power</span></li>
+    <li><span class="clue">"modulo 10<sup>9</sup>+7", a huge exponent</span><span class="tech">% after every step, fast power</span></li>
     <li><span class="clue">"in base k", "sum of digits"</span><span class="tech">% and // in a loop</span></li>
   </ul>
   <p><b>When NOT to use it.</b> Avoid <code>sqrt</code> and <code>pow</code> on doubles for big integers; they can be off by one.</p>
@@ -170,28 +170,28 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>a // g * b</code> still see 48 and 18?</b> <code>gcd</code> changes only its own copies. In <code>main</code>, a and b stay 48 and 18, so lcm = 48 // 6 * 18 = 144.</p>
+  <p><b>Why does <code>first // gcd_value * second</code> still see 48 and 18?</b> <code>gcd</code> changes only its own copies. Outside it, <code>first</code> and <code>second</code> stay 48 and 18, so lcm = 48 // 6 * 18 = 144.</p>
   <p><b>How does <code>sum(is_prime)</code> count primes?</b> Python counts each <code>True</code> as 1, so the sum is the number of cells never crossed out. Java's <code>count</code> loop does the same.</p>
-  <p><b>Why are <code>result</code> and <code>base</code> <code>long</code> in Java?</b> <code>result * base</code> can reach about 10<sup>18</sup> before the <code>% mod</code>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
+  <p><b>Why are <code>result</code> and <code>base</code> <code>long</code> in Java?</b> Both stay below 10<sup>9</sup> + 7, but <code>result * base</code> can reach about 10<sup>18</sup> before the <code>% mod</code>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Overflow before the modulo:</b> in Java, <code>a * b</code> on two <code>int</code>s overflows; use <code>long</code>.</li>
-    <li><b>LCM as <code>a * b / g</code>:</b> the product can overflow; write <code>a / g * b</code>.</li>
-    <li><b>Negative remainders:</b> Java's <code>-3 % 5</code> is <code>-3</code>; use <code>((x % MOD) + MOD) % MOD</code>.</li>
-    <li><b>Sieve edges:</b> make the array <code>n + 1</code> long and mark 0 and 1 as not prime.</li>
+    <li><b>Overflow before the modulo:</b> in Java, 10<sup>9</sup> &times; 10<sup>9</sup> on two <code>int</code>s overflows; use <code>long</code>.</li>
+    <li><b>LCM as <code>first * second / gcd_value</code>:</b> the product can overflow; divide first.</li>
+    <li><b>Negative remainders:</b> Java's <code>-3 % 5</code> is <code>-3</code>; use <code>((value % MOD) + MOD) % MOD</code>.</li>
+    <li><b>Sieve edges:</b> make the array <code>limit + 1</code> long and mark 0 and 1 as not prime.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Prime factorisation:</b> divide n by each i (while <code>i * i &le; n</code>) as long as it divides; what is left above 1 is prime too.</li>
-    <li><b>GCD of an array:</b> <code>g = a[0]</code>, then <code>g = gcd(g, a[i])</code> for each i.</li>
+    <li><b>Prime factorisation:</b> divide the number by each i (while <code>i * i &le; number</code>) as long as it divides; what is left above 1 is prime too.</li>
+    <li><b>GCD of a list:</b> start with <code>answer = nums[0]</code>, then <code>answer = gcd(answer, num)</code> for each num.</li>
     <li><b>nCr modulo a prime:</b> precompute factorials; divide with the modular inverse.</li>
     <li><b>Divisor counts for many numbers:</b> for each i, add 1 to every multiple of i.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> gcd(a, b) = gcd(b, a % b). Divisors pair up around &radic;n. Mod after every step.</div>
+  <div class="callout note"><b>Memory hook</b> gcd(first, second) = gcd(second, first % second). Divisors pair up around the square root. Mod after every step.</div>
 </section>

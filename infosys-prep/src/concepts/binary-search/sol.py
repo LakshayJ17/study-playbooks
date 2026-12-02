@@ -1,41 +1,34 @@
-import sys
-
-
-def lower_bound(a, x):
-    """First index i with a[i] >= x, or len(a) if there is none."""
-    lo, hi = 0, len(a) - 1
-    ans = len(a)
-    while lo <= hi:
-        mid = lo + (hi - lo) // 2
-        if a[mid] >= x:
-            ans = mid          # mid could be the answer; look further left
-            hi = mid - 1
+def first_at_least(nums, target):
+    """The first position whose number is >= target, or len(nums) if there is none."""
+    low, high = 0, len(nums) - 1   # the answer is somewhere in positions low..high
+    answer = len(nums)             # len(nums) means "not found": target would go after the last number
+    while low <= high:
+        mid = low + (high - low) // 2
+        if nums[mid] >= target:
+            answer = mid           # mid could be the answer: save it, then look further left
+            high = mid - 1
         else:
-            lo = mid + 1       # a[mid] too small, and so is everything left of it
-    return ans
+            low = mid + 1          # nums[mid] is too small, and so is every number to its left
+    return answer
 
 
-def int_sqrt(m):
-    """Largest v with v * v <= m: binary search on the answer."""
-    lo, hi = 0, min(m, 10**9)  # sqrt(10^18) = 10^9, so the answer is never bigger
-    ans = 0
-    while lo <= hi:
-        mid = lo + (hi - lo) // 2
-        if mid * mid <= m:     # "yes": mid works, try a bigger one
-            ans = mid
-            lo = mid + 1
-        else:                  # "no": mid is too big
-            hi = mid - 1
-    return ans
+def int_sqrt(number):
+    """The largest whole number mid with mid * mid <= number: binary search on the answer."""
+    low, high = 0, min(number, 10**9)   # the root of 10^18 is 10^9, so the answer is never bigger
+    answer = 0
+    while low <= high:
+        mid = low + (high - low) // 2   # mid is our guess for the root
+        if mid * mid <= number:         # "yes": mid works, so save it and try a bigger guess
+            answer = mid
+            low = mid + 1
+        else:                           # "no": mid is too big, and so is every guess above it
+            high = mid - 1
+    return answer
 
 
-def main():
-    data = sys.stdin.read().split()
-    n, x = int(data[0]), int(data[1])
-    a = list(map(int, data[2:2 + n]))
-    m = int(data[2 + n])
-    print(lower_bound(a, x))
-    print(int_sqrt(m))
+n, target = map(int, input().split())    # n = how many sorted numbers
+nums = list(map(int, input().split()))   # the sorted numbers, smallest first
+number = int(input())                    # we find the integer square root of this
 
-
-main()
+print(first_at_least(nums, target))
+print(int_sqrt(number))

@@ -1,23 +1,16 @@
-import sys
+n = int(input())                          # n = how many numbers
+nums = list(map(int, input().split()))    # already sorted, smallest first
+target = int(input())                     # the sum we want
 
-
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))     # already sorted, smallest first
-    target = int(data[1 + n])
-
-    L, R = 0, n - 1
-    while L < R:
-        s = a[L] + a[R]
-        if s == target:
-            print(L, R)
-            return
-        if s > target:
-            R -= 1      # too big: a[R] cannot pair with anyone, drop it
-        else:
-            L += 1      # too small: a[L] cannot pair with anyone, drop it
-    print(-1)
-
-
-main()
+left, right = 0, n - 1                    # one pointer at each end
+answer = "-1"                             # stays -1 if no pair adds up to target
+while left < right:
+    total = nums[left] + nums[right]
+    if total == target:
+        answer = f"{left} {right}"        # found the pair: keep its positions and stop
+        break
+    if total > target:
+        right -= 1      # too big: even the smallest partner is too much for nums[right], drop it
+    else:
+        left += 1       # too small: even the biggest partner is not enough for nums[left], drop it
+print(answer)

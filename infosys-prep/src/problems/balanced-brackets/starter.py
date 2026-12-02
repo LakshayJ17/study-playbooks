@@ -1,12 +1,13 @@
 # Balanced Brackets
 #
 # Input:
-#   line 1: the string s, made only of
-#           ( ) [ ] { }
+#   line 1: the string of brackets, made
+#           only of ( ) [ ] { }
 # Output:
-#   YES if s is balanced, otherwise NO
+#   YES if the brackets are balanced,
+#   otherwise NO
 #
-# Limits: s has 1 to 10^5 characters
+# Limits: 1 to 10^5 characters
 #
 # Sample input:
 #   {()[()]}
@@ -14,7 +15,7 @@
 #   YES
 
 
-def solve(s):
+def solve(brackets):
     # Write your logic here and return the answer.
     # Return True for YES, False for NO.
     # your code here
@@ -22,6 +23,6 @@ def solve(s):
     return False
 
 
-s = input().strip()
+brackets = input().strip()
 
-print("YES" if solve(s) else "NO")
+print("YES" if solve(brackets) else "NO")

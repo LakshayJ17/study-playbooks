@@ -1,31 +1,34 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers (the array <code>a</code>). Print the value that appears <b>more than n / 2</b> times, or <code>-1</code> if no value does.</p>
+  <p>You get <code>n</code> numbers. Print the value that appears <b>more than n / 2</b> times (the <b>majority</b>), or &minus;1 if no value does.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers. 1 &le; n &le; 10<sup>5</sup>, 0 &le; each &le; 10<sup>9</sup>, so -1 is never a real value.</li>
-    <li>Output: that value, or <code>-1</code>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> that value, or &minus;1.</li>
+    <li><b>Limits:</b> n up to 10<sup>5</sup>; each number from 0 to 10<sup>9</sup>, so &minus;1 is never a real value.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
 3 1 3 2 3 3 1</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> 3 appears 4 times out of 7, more than 3.5. (For <code>1 1 2 2</code> the answer is -1: exactly half is not more than half.)</p>
+  <p class="why"><b>Why 3?</b> 3 appears 4 times out of 7, and 4 is more than 7 / 2 = 3.5. For 1 1 2 2 the answer is &minus;1: exactly half is not more than half.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Majority = a value with <code>count &gt; n / 2</code>. With n = 7 that means 4 or more.</li>
-    <li>There can never be two: 4 + 4 = 8 is more than 7.</li>
-    <li>LeetCode promises a majority exists; here it may not, so always check.</li>
-  </ul>
+  <p>A majority needs more than n / 2 copies. With n = 7 that means 4 or more.</p>
+  <table class="mini">
+    <tr><th>Value</th><td>3</td><td>1</td><td>2</td></tr>
+    <tr><th>Copies in the sample</th><td>4</td><td>2</td><td>1</td></tr>
+    <tr><th>More than 3.5?</th><td><b>yes</b></td><td>no</td><td>no</td></tr>
+  </table>
+  <p>There can never be two majorities: two values with 4 copies each would need 8 numbers, but there are only 7. A majority may also not exist at all, so we must always check.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count every value in a map (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">"appears more than n/2 times"</span><span class="tech">count every value in a map: <a href="#concept-hashing">Hashing</a></span></li>
     <li><span class="clue">"O(1) extra space" follow-up</span><span class="tech">Boyer-Moore voting</span></li>
     <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">counting copies for every number (n<sup>2</sup>) is too slow</span></li>
   </ul>
@@ -34,45 +37,48 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Take each number <code>x</code> of <code>a</code> as a possible answer.</li>
+    <li>Take each number in the list as a possible answer.</li>
     <li>Scan the whole list and count its copies in <code>total</code>.</li>
-    <li>If <code>total &gt; n // 2</code>, print <code>x</code> and stop.</li>
-    <li>If no number passes, print <code>-1</code>.</li>
+    <li>If <code>total &gt; n // 2</code>, print the number and stop. (<code>n // 2</code> is n / 2 with the fraction dropped: 7 // 2 = 3.)</li>
+    <li>If no number passes, print &minus;1.</li>
   </ol>
   <table class="mini">
-    <tr><th>input</th><th><code>x</code></th><th><code>total</code></th><th><code>total &gt; n // 2</code>?</th></tr>
+    <tr><th>Input</th><th>Number tried</th><th><code>total</code></th><th><code>total &gt; n // 2</code>?</th></tr>
     <tr><td>sample (n = 7)</td><td>3 (the first number)</td><td>4</td><td>4 &gt; 3, yes: print <b>3</b></td></tr>
-    <tr><td><code>1 1 2 2</code> (n = 4)</td><td>1, 1, 2, 2</td><td>2 each time</td><td>2 &gt; 2, never: print -1</td></tr>
+    <tr><td>1 1 2 2 (n = 4)</td><td>1, 1, 2, 2</td><td>2 each time</td><td>2 &gt; 2, never: print &minus;1</td></tr>
   </table>
+  <p>Total: on the sample the first number, 3, already passes, so the answer is 3.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: with n = 10<sup>5</sup> and no majority, that is 10<sup>10</sup> steps.</p>
+  <p>Too slow for the limits: with 10<sup>5</sup> numbers and no majority, every number scans the whole list. That is 10<sup>10</sup> steps, around 100 seconds even in Java.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how many times does each value appear? The brute force counts the whole list again for every number.</p>
+  <p>Instead, count every value in one pass with a map. Then the check is one look per value.</p>
   <ol class="steps">
-    <li>Make an empty map <code>count</code>: value &rarr; how many times it appears.</li>
-    <li>Walk the numbers once. Add 1 to <code>count[x]</code> for each <code>x</code>.</li>
-    <li>Walk the map. If some <code>count[x] &gt; n // 2</code>, print <code>x</code> and stop.</li>
-    <li>(Java writes <code>n / 2</code>, which also drops the fraction. With n = 7 both give 3.)</li>
-    <li>If no value passes, print <code>-1</code>.</li>
+    <li>Make an empty map called <code>count</code>. <code>count[value]</code> means: how many times this value has appeared so far. For example, <code>{3: 2, 1: 1}</code> means two 3s and one 1.</li>
+    <li>Walk the numbers once. For each number, add 1 to <code>count[number]</code>.</li>
+    <li>Walk the map. If some <code>count[value] &gt; n // 2</code>, that value is the answer: stop. (Java writes <code>n / 2</code>, which also drops the fraction.)</li>
+    <li>If no value passes, print &minus;1.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>x</code></th><th><code>count</code> after</th></tr>
-    <tr><td>3</td><td>{3: 1}</td></tr>
-    <tr><td>1</td><td>{3: 1, 1: 1}</td></tr>
-    <tr><td>3</td><td>{3: 2, 1: 1}</td></tr>
-    <tr><td>2</td><td>{3: 2, 1: 1, 2: 1}</td></tr>
-    <tr><td>3</td><td>{3: 3, 1: 1, 2: 1}</td></tr>
-    <tr><td>3</td><td>{3: 4, 1: 1, 2: 1}</td></tr>
-    <tr><td>1</td><td>{3: 4, 1: 2, 2: 1}</td></tr>
+    <tr><th>Position</th><th>Number</th><th><code>count</code> after this number</th></tr>
+    <tr><td>0</td><td>3</td><td>{3: 1}</td></tr>
+    <tr><td>1</td><td>1</td><td>{3: 1, 1: 1}</td></tr>
+    <tr><td>2</td><td>3</td><td>{3: 2, 1: 1}</td></tr>
+    <tr><td>3</td><td>2</td><td>{3: 2, 1: 1, 2: 1}</td></tr>
+    <tr><td>4</td><td>3</td><td>{3: 3, 1: 1, 2: 1}</td></tr>
+    <tr><td>5</td><td>3</td><td>{3: 4, 1: 1, 2: 1}</td></tr>
+    <tr><td>6</td><td>1</td><td>{3: 4, 1: 2, 2: 1}</td></tr>
   </table>
-  <p>Now check: <code>n // 2</code> = 3, and <code>count[3]</code> = 4 &gt; 3, so print <b>3</b>.</p>
+  <p>Now check: n // 2 = 3, and <code>count[3]</code> = 4 &gt; 3. So print 3, the sample output.</p>
   <div class="cells"><span class="ans">3</span><span>1</span><span class="ans">3</span><span>2</span><span class="ans">3</span><span class="ans">3</span><span>1</span></div>
-  <div class="cells-cap">The four 3s fill more than half of the 7 places.</div>
-  <div class="callout tip"><b>Why this works</b> <code>count[x]</code> is exactly how often <code>x</code> appears, so the check is the definition itself. Only one value can pass, so stopping at the first is safe.</div>
-  <div class="callout note"><b>Memory hook</b> "Count the votes, then look for more than half."</div>
+  <div class="cells-cap">The four 3s fill more than half of the 7 positions.</div>
+  <div class="callout tip"><b>Why "&gt;" and not "&ge;"?</b> For 1 1 2 2, n // 2 = 2 and <code>count[1]</code> = 2. Two out of four is exactly half, not more. With &ge; the code would wrongly print 1.</div>
+  <div class="callout note"><b>Does dropping the fraction lose anything?</b> No. With n = 7, "more than 3.5" and "more than 3" both mean 4 or more, because counts are whole numbers.</div>
 </section>
 
 <section class="part">
@@ -87,37 +93,40 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: Boyer-Moore voting.</b> When <code>votes</code> is 0, <code>x</code> becomes the <code>candidate</code>; a copy of it adds a vote, any other value removes one. Then count the candidate (<code>total</code>) to check it passes <code>n // 2</code>.</p>
+  <p><b>Way 2: Boyer-Moore voting.</b> Keep one <code>candidate</code> and its <code>votes</code>. When <code>votes</code> is 0, the current number becomes the candidate. A copy of the candidate adds a vote; any other number takes one away.</p>
+  <p>With no majority, the vote can pick a wrong value. So count the candidate once more (<code>total</code>) and check it passes n // 2.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th><code>x</code></th><td>3</td><td>1</td><td>3</td><td>2</td><td>3</td><td>3</td><td>1</td></tr>
+    <tr><th>Number</th><td>3</td><td>1</td><td>3</td><td>2</td><td>3</td><td>3</td><td>1</td></tr>
     <tr><th><code>candidate</code></th><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
     <tr><th><code>votes</code></th><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>2</td><td>1</td></tr>
   </table>
+  <p>Total: the candidate 3 appears 4 times, and 4 &gt; 3, so print 3.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: sort, then look at the middle.</b> After sorting, a run longer than half must cover the middle place <code>a[n // 2]</code>. Count its copies (<code>total</code>) and check.</p>
+  <p><b>Way 3: sort, then look at the middle.</b> After sorting, equal values sit side by side. A run longer than half the list must cover the middle position, n // 2.</p>
+  <p>So only <code>numbers[n // 2]</code> can be the answer. Count its copies (<code>total</code>) and check.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the sort</span></p>
   <table class="mini">
-    <tr><th>place</th><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th>sorted <code>a</code></th><td>1</td><td>1</td><td>2</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td><b>3</b></td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Sorted numbers</th><td>1</td><td>1</td><td>2</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td></tr>
   </table>
+  <p>Total: the middle, position 3, holds 3, which appears 4 times: print 3.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>&gt; n // 2</code> and not <code>&gt;= n // 2</code>?</b> For <code>1 1 2 2</code>, <code>n // 2</code> = 2 and <code>count[1]</code> = 2. With <code>&gt;=</code> it would wrongly print 1.</p>
-  <p><b>Does <code>n // 2</code> lose anything by dropping the fraction?</b> No. With n = 7, "more than 3.5" and "more than 3" both mean 4 or more, because counts are whole numbers.</p>
   <p><b>Why stop at the first value that passes?</b> Only one value can be more than half; two would need more than n numbers.</p>
+  <p><b>Does the order of the map matter?</b> No. Java's <code>HashMap</code> and Python's <code>dict</code> may walk the values in different orders, but only one value can pass, so both print the same answer.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Exactly half:</b> <code>4 4 4 1 2 3</code> has three 4s out of 6. Print -1.</li>
-    <li><b>Trusting the vote without the check:</b> <code>1 2 3</code> ends with candidate 3, but there is no majority.</li>
-    <li><b>Printing the most frequent value:</b> in <code>1 1 2 3</code>, 1 is most common but not a majority.</li>
-    <li><b>Treating 0 as "none":</b> <code>0 0 0 1 1</code> gives 0.</li>
+    <li>Exactly half: 4 4 4 1 2 3 has three 4s out of 6. Print &minus;1.</li>
+    <li>Trusting the vote without the check: 1 2 3 ends with candidate 3, but there is no majority.</li>
+    <li>Printing the most frequent value: in 1 1 2 3, 1 is the most common but has only 2 of 4 positions, so the answer is &minus;1.</li>
+    <li>Treating 0 as "none": 0 0 0 1 1 gives 0.</li>
   </ul>
 </section>

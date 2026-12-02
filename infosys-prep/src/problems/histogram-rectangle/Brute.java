@@ -1,19 +1,19 @@
-// Brute force: try every block L..R of bars, keeping the shortest bar as R moves right.
+// Brute force: try every block start..end of bars, keeping the shortest bar as end moves right.
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] h = new long[n];                  // long, so the area cannot overflow
-        for (int i = 0; i < n; i++) h[i] = sc.nextLong();
+        int n = sc.nextInt();                    // how many bars
+        long[] heights = new long[n];            // long, so the area cannot overflow
+        for (int i = 0; i < n; i++) heights[i] = sc.nextLong();
 
         long best = 0;
-        for (int L = 0; L < n; L++) {            // first bar of the block
-            long low = h[L];                     // shortest bar in L..R so far
-            for (int R = L; R < n; R++) {        // last bar of the block, moving right
-                low = Math.min(low, h[R]);
-                long area = low * (R - L + 1);   // the block is low tall and R - L + 1 wide
+        for (int start = 0; start < n; start++) {          // first bar of the block
+            long shortest = heights[start];                // shortest bar in start..end so far
+            for (int end = start; end < n; end++) {        // last bar of the block, moving right
+                shortest = Math.min(shortest, heights[end]);
+                long area = shortest * (end - start + 1);  // the block is 'shortest' tall and end - start + 1 wide
                 best = Math.max(best, area);
             }
         }

@@ -45,8 +45,8 @@ public class Main {
 
         List<List<String>> groups = solve(n, words);
         StringBuilder out = new StringBuilder();
-        for (List<String> g : groups) {
-            out.append(String.join(" ", g)).append("\n");
+        for (List<String> group : groups) {
+            out.append(String.join(" ", group)).append("\n");
         }
         System.out.print(out);
     }

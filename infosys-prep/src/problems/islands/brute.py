@@ -1,38 +1,31 @@
-import sys
+# Brute force: give each land cell its own label and let the smallest label spread until nothing changes.
+rows, cols = map(int, input().split())
+grid = [input().strip() for _ in range(rows)]
 
+moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]   # up, down, left, right
 
-def main():
-    data = sys.stdin.read().split()
-    R, C = int(data[0]), int(data[1])
-    grid = data[2:2 + R]
+# every land cell starts with its own label row * cols + col; water gets -1
+labels = [[row * cols + col if grid[row][col] == '1' else -1 for col in range(cols)] for row in range(rows)]
 
-    dr = [-1, 1, 0, 0]   # up, down, left, right
-    dc = [0, 0, -1, 1]
-
-    # every land cell starts with its own label r * C + c; water gets -1
-    label = [[r * C + c if grid[r][c] == '1' else -1 for c in range(C)] for r in range(R)]
-
-    changed = True
-    while changed:                       # repeat whole passes until nothing changes
-        changed = False
-        for r in range(R):
-            for c in range(C):
-                if label[r][c] == -1:
-                    continue
-                for k in range(4):       # take the smallest label of a land neighbour
-                    nr, nc = r + dr[k], c + dc[k]
-                    if 0 <= nr < R and 0 <= nc < C and label[nr][nc] != -1 and label[nr][nc] < label[r][c]:
-                        label[r][c] = label[nr][nc]
+changed = True
+while changed:                       # repeat whole passes until nothing changes
+    changed = False
+    for row in range(rows):
+        for col in range(cols):
+            if labels[row][col] == -1:
+                continue
+            for move in moves:       # take the smallest label of a land neighbour
+                next_row, next_col = row + move[0], col + move[1]
+                if 0 <= next_row < rows and 0 <= next_col < cols:
+                    near = labels[next_row][next_col]
+                    if near != -1 and near < labels[row][col]:
+                        labels[row][col] = near
                         changed = True
 
-    # now every island shares one label: count the different labels
-    labels = set()
-    for r in range(R):
-        for c in range(C):
-            if label[r][c] != -1:
-                labels.add(label[r][c])
-    islands = len(labels)
-    print(islands)
-
-
-main()
+# now every island shares one label: count the different labels
+different = set()
+for row in range(rows):
+    for col in range(cols):
+        if labels[row][col] != -1:
+            different.add(labels[row][col])
+print(len(different))

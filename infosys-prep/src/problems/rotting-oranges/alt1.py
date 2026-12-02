@@ -1,43 +1,35 @@
-# Another way: no counting of queue levels. Each orange in the queue carries the minute it rotted; the answer is the biggest minute.
-import sys
+# Another way: no counting of queue levels. Each orange in the queue carries the minute it rotted;
+# the answer is the biggest minute.
 from collections import deque
 
+rows, cols = map(int, input().split())
+grid = []                                    # 0 = empty, 1 = fresh, 2 = rotten
+for row in range(rows):
+    grid.append(list(map(int, input().split())))
 
-def main():
-    data = sys.stdin.read().split()
-    R, C = int(data[0]), int(data[1])
-    grid = []
-    for r in range(R):
-        start = 2 + r * C
-        grid.append([int(x) for x in data[start:start + C]])
+steps = [(-1, 0), (1, 0), (0, -1), (0, 1)]  # up, down, left, right
 
-    dr = [-1, 1, 0, 0]   # up, down, left, right
-    dc = [0, 0, -1, 1]
+queue = deque()
+fresh = 0
+for row in range(rows):
+    for col in range(cols):
+        if grid[row][col] == 2:
+            queue.append((row, col, 0))      # rotten at the start: minute 0
+        elif grid[row][col] == 1:
+            fresh += 1
 
-    queue = deque()
-    fresh = 0
-    for r in range(R):
-        for c in range(C):
-            if grid[r][c] == 2:
-                queue.append((r, c, 0))      # rotten at the start: minute 0
-            elif grid[r][c] == 1:
-                fresh += 1
+minutes = 0
+while queue:
+    row, col, minute = queue.popleft()       # this orange rotted at this minute
+    for step_row, step_col in steps:
+        near_row, near_col = row + step_row, col + step_col
+        if 0 <= near_row < rows and 0 <= near_col < cols and grid[near_row][near_col] == 1:
+            grid[near_row][near_col] = 2     # its neighbour rots one minute later
+            fresh -= 1
+            queue.append((near_row, near_col, minute + 1))
+            minutes = max(minutes, minute + 1)
 
-    minutes = 0
-    while queue:
-        r, c, t = queue.popleft()            # this orange rotted at minute t
-        for k in range(4):
-            nr, nc = r + dr[k], c + dc[k]
-            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] == 1:
-                grid[nr][nc] = 2             # its neighbour rots one minute later
-                fresh -= 1
-                queue.append((nr, nc, t + 1))
-                minutes = max(minutes, t + 1)
-
-    if fresh > 0:
-        print(-1)
-    else:
-        print(minutes)
-
-
-main()
+if fresh > 0:
+    print(-1)
+else:
+    print(minutes)

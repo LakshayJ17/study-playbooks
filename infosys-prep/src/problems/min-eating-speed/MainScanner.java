@@ -2,37 +2,38 @@ import java.util.*;
 
 public class Main {
 
-    // one chapter at a time: a chapter of p pages takes p / k hours, rounded up
-    static long hoursNeeded(long[] pages, long k) {
-        long total = 0;              // can reach 10^5 x 10^9, so it must be long
-        for (long p : pages) {
-            total += (p + k - 1) / k;
+    // Each hour she reads from one chapter only, so every chapter takes (its pages / speed) hours, rounded UP.
+    static long hoursNeeded(long[] pages, long speed) {
+        long total = 0;                        // can reach 10^5 x 10^9, so it must be long
+        for (long chapter : pages) {           // chapter = the pages in one chapter
+            total += (chapter + speed - 1) / speed;   // division rounded up, using whole numbers only
         }
         return total;
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long H = sc.nextLong();
-        long[] pages = new long[n];
-        long biggest = 0;
+        int n = sc.nextInt();                  // how many chapters
+        long hours = sc.nextLong();            // the hours she has
+        long[] pages = new long[n];            // the pages in each chapter
         for (int i = 0; i < n; i++) {
             pages[i] = sc.nextLong();
-            biggest = Math.max(biggest, pages[i]);
         }
 
-        long lo = 1, hi = biggest;   // speed = biggest always works: 1 hour per chapter
-        long ans = hi;
-        while (lo <= hi) {
-            long mid = lo + (hi - lo) / 2;
-            if (hoursNeeded(pages, mid) <= H) {
-                ans = mid;           // mid is fast enough; try a slower speed
-                hi = mid - 1;
+        long biggest = 0;                      // the biggest chapter
+        for (long chapter : pages) biggest = Math.max(biggest, chapter);
+
+        long low = 1, high = biggest;          // speed = biggest always works: 1 hour per chapter
+        long answer = high;
+        while (low <= high) {
+            long mid = (low + high) / 2;       // the speed we try now
+            if (hoursNeeded(pages, mid) <= hours) {
+                answer = mid;                  // mid is fast enough; remember it and try a slower speed
+                high = mid - 1;
             } else {
-                lo = mid + 1;        // too slow; every slower speed fails too
+                low = mid + 1;                 // too slow; every slower speed fails too
             }
         }
-        System.out.println(ans);
+        System.out.println(answer);
     }
 }

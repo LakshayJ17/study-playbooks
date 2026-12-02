@@ -2,25 +2,25 @@
 import java.util.*;
 
 public class Main {
-    static String a, b;
+    static String source, target;
 
-    // fewest edits to turn the first i letters of a into the first j letters of b
+    // the fewest edits to turn the first i letters of source into the first j letters of target
     static int edits(int i, int j) {
         if (i == 0) return j;                             // insert all j letters into an empty word
         if (j == 0) return i;                             // delete all i letters
-        if (a.charAt(i - 1) == b.charAt(j - 1)) {
+        if (source.charAt(i - 1) == target.charAt(j - 1)) {
             return edits(i - 1, j - 1);                   // same last letter: no edit needed
         }
-        int replace = edits(i - 1, j - 1);                // replace a's letter with b's letter
-        int delete = edits(i - 1, j);                     // delete a's letter
-        int insert = edits(i, j - 1);                     // insert b's letter
+        int replace = edits(i - 1, j - 1);                // replace the last letter of source with target's
+        int delete = edits(i - 1, j);                     // delete the last letter of source
+        int insert = edits(i, j - 1);                     // insert the last letter of target
         return 1 + Math.min(replace, Math.min(delete, insert));
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        a = sc.next();
-        b = sc.next();
-        System.out.println(edits(a.length(), b.length()));
+        source = sc.next();
+        target = sc.next();
+        System.out.println(edits(source.length(), target.length()));
     }
 }

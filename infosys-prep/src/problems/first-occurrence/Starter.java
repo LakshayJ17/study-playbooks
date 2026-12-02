@@ -2,12 +2,13 @@
  * First Occurrence in a Sorted Array
  *
  * Input:
- *   line 1: n target   (n numbers, the
- *           value to find)
- *   line 2: n numbers a[0] .. a[n-1],
- *           sorted from small to big
+ *   line 1: n target   (n = how many
+ *           numbers, target = the value
+ *           to find)
+ *   line 2: the n numbers, sorted from
+ *           small to big
  * Output:
- *   the index (from 0) of the first copy
+ *   the position (from 0) of the first copy
  *   of target, or -1 if it is missing
  *
  * Limits: 1 <= n <= 10^6,
@@ -24,7 +25,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(int n, long target, long[] a) {
+    static int solve(int n, long target, long[] numbers) {
         // your code here
 
         return 0;
@@ -34,11 +35,11 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
         long target = sc.nextLong();
-        long[] a = new long[n];
+        long[] numbers = new long[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextLong();
+            numbers[i] = sc.nextLong();
         }
 
-        System.out.println(solve(n, target, a));
+        System.out.println(solve(n, target, numbers));
     }
 }

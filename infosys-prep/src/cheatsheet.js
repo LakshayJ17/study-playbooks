@@ -9,11 +9,11 @@ window.CHEATSHEET = [
       {
         t: 'Read n, then n numbers (Scanner: simplest)',
         py: `n = int(input())
-a = list(map(int, input().split()))`,
+nums = list(map(int, input().split()))`,
         java: `Scanner sc = new Scanner(System.in);
 int n = sc.nextInt();
-int[] a = new int[n];
-for (int i = 0; i < n; i++) a[i] = sc.nextInt();`,
+int[] nums = new int[n];
+for (int i = 0; i < n; i++) nums[i] = sc.nextInt();`,
         tipLang: 'java', tip: 'Scanner is the easiest to read and write, and fine for most inputs. With 10<sup>5</sup> numbers or more, use the BufferedReader version below: on 10 lakh numbers it was about 5 times faster (about 50 ms against 250 ms on a laptop).'
       },
       {
@@ -31,18 +31,18 @@ String line = sc.nextLine();   // now this reads the next real line`,
         py: `import sys
 data = sys.stdin.read().split()
 n = int(data[0])
-a = [int(x) for x in data[1:1 + n]]`,
+nums = [int(word) for word in data[1:1 + n]]`,
         java: `BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 StreamTokenizer in = new StreamTokenizer(br);
 in.nextToken(); int n = (int) in.nval;
-int[] a = new int[n];
-for (int i = 0; i < n; i++) { in.nextToken(); a[i] = (int) in.nval; }`,
+int[] nums = new int[n];
+for (int i = 0; i < n; i++) { in.nextToken(); nums[i] = (int) in.nval; }`,
         tipLang: 'java', tip: 'StreamTokenizer reads numbers as double, so it is only exact up to about 9 &times; 10<sup>15</sup>. For values near 10<sup>18</sup>, read with <code>StringTokenizer</code> and <code>Long.parseLong</code>.'
       },
       {
         t: 'Read one whole line as text',
-        py: `s = sys.stdin.readline().strip()`,
-        java: `String s = br.readLine().trim();`
+        py: `line = sys.stdin.readline().strip()`,
+        java: `String line = br.readLine().trim();`
       },
       {
         t: 'Read a line of numbers when you do not know how many',
@@ -53,23 +53,23 @@ while (st.hasMoreTokens()) nums.add(Integer.parseInt(st.nextToken()));`
       },
       {
         t: 'Print a list on one line, separated by spaces',
-        py: `print(*a)                      # 1 2 3
-print(' '.join(map(str, a)))   # same thing`,
+        py: `print(*nums)                      # 1 2 3
+print(' '.join(map(str, nums)))   # same thing`,
         java: `StringBuilder sb = new StringBuilder();
-for (int i = 0; i < a.length; i++) {
+for (int i = 0; i < nums.length; i++) {
     if (i > 0) sb.append(' ');
-    sb.append(a[i]);
+    sb.append(nums[i]);
 }
 System.out.println(sb);`
       },
       {
         t: 'Print many lines fast',
         py: `out = []
-for x in a:
-    out.append(str(x))
+for value in nums:
+    out.append(str(value))
 sys.stdout.write('\\n'.join(out) + '\\n')`,
         java: `PrintWriter out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out)));
-for (int x : a) out.println(x);
+for (int value : nums) out.println(value);
 out.flush();   // without flush nothing is printed`
       }
     ]
@@ -92,15 +92,15 @@ int r = ((-7 % 3) + 3) % 3;   // 2   safe remainder`
       {
         t: 'Big sums and products (overflow)',
         py: `total = 10**9 * 10**9   # Python ints never overflow`,
-        java: `int x = 1000000000, y = 1000000000;
-long bad = x * y;          // WRONG: multiplied as int first
-long good = (long) x * y;  // RIGHT: 1000000000000000000`
+        java: `int price = 1000000000, quantity = 1000000000;
+long bad = price * quantity;          // WRONG: multiplied as int first
+long good = (long) price * quantity;  // RIGHT: 1000000000000000000`
       },
       {
         t: 'Biggest and smallest possible values',
         py: `INF = float('inf')
 best = max(3, 9)        # 9
-small = min(a)          # smallest in a list`,
+small = min(nums)       # smallest in a list`,
         java: `long INF = Long.MAX_VALUE;      // about 9.2 * 10^18
 int IMAX = Integer.MAX_VALUE;  // 2147483647
 int best = Math.max(3, 9);     // 9`
@@ -161,10 +161,10 @@ System.out.println(nums.size() + " " + nums.get(0));`
       },
       {
         t: 'Sort small to big, and big to small',
-        py: `a.sort()                 # small to big
-a.sort(reverse=True)     # big to small
-b = sorted(a)            # new sorted copy`,
-        java: `Arrays.sort(a);                                  // int[] small to big
+        py: `nums.sort()                 # small to big
+nums.sort(reverse=True)     # big to small
+in_order = sorted(nums)     # new sorted copy`,
+        java: `Arrays.sort(nums);                               // int[] small to big
 Integer[] boxed = {3, 1, 2};
 Arrays.sort(boxed, Collections.reverseOrder());  // big to small needs Integer[]`
       },
@@ -181,24 +181,24 @@ Arrays.sort(pairs, (p, q) -> p[1] != q[1]
       },
       {
         t: 'Sum, copy and reverse',
-        py: `total = sum(a)
-copy = a[:]
-rev = a[::-1]`,
+        py: `total = sum(nums)
+copy = nums[:]
+reversed_nums = nums[::-1]`,
         java: `long total = 0;
-for (int x : a) total += x;
-int[] copy = a.clone();
-int[] rev = new int[a.length];
-for (int i = 0; i < a.length; i++) rev[i] = a[a.length - 1 - i];`
+for (int value : nums) total += value;
+int[] copy = nums.clone();
+int[] reversedNums = new int[nums.length];
+for (int i = 0; i < nums.length; i++) reversedNums[i] = nums[nums.length - 1 - i];`
       },
       {
         t: 'Prefix sums (sum of any range in O(1))',
-        py: `pre = [0] * (len(a) + 1)
-for i in range(len(a)):
-    pre[i + 1] = pre[i] + a[i]
-# sum of a[l..r] = pre[r + 1] - pre[l]`,
-        java: `long[] pre = new long[a.length + 1];
-for (int i = 0; i < a.length; i++) pre[i + 1] = pre[i] + a[i];
-// sum of a[l..r] = pre[r + 1] - pre[l]`
+        py: `prefix = [0] * (len(nums) + 1)      # prefix[i] = sum of the first i numbers
+for i in range(len(nums)):
+    prefix[i + 1] = prefix[i] + nums[i]
+# sum of nums[left..right] = prefix[right + 1] - prefix[left]`,
+        java: `long[] prefix = new long[nums.length + 1];   // prefix[i] = sum of the first i numbers
+for (int i = 0; i < nums.length; i++) prefix[i + 1] = prefix[i] + nums[i];
+// sum of nums[left..right] = prefix[right + 1] - prefix[left]`
       }
     ]
   },
@@ -228,14 +228,14 @@ String res = sb.toString();   // "012"`,
       },
       {
         t: 'Compare, reverse, palindrome check',
-        py: `s, t = "level", "level"
-same = (s == t)
-rev = s[::-1]
-is_pal = (s == rev)`,
-        java: `String s = "level", t = "level";
-boolean same = s.equals(t);    // never s == t
-String rev = new StringBuilder(s).reverse().toString();
-boolean isPal = s.equals(rev);`
+        py: `word, other = "level", "level"
+same = (word == other)
+backwards = word[::-1]
+is_palindrome = (word == backwards)`,
+        java: `String word = "level", other = "level";
+boolean same = word.equals(other);    // never word == other
+String backwards = new StringBuilder(word).reverse().toString();
+boolean isPalindrome = word.equals(backwards);`
       },
       {
         t: 'Split words; text to number and back',
@@ -263,18 +263,20 @@ while (n > 0) { digitSum += n % 10; n /= 10; }   // 10`
       {
         t: 'Count how often each value appears',
         py: `from collections import Counter
-cnt = Counter([3, 1, 3])     # {3: 2, 1: 1}
-print(cnt[3], cnt[7])        # 2 0  (missing key gives 0)`,
-        java: `HashMap<Integer, Integer> cnt = new HashMap<>();
-for (int x : new int[]{3, 1, 3}) cnt.merge(x, 1, Integer::sum);
-System.out.println(cnt.get(3) + " " + cnt.getOrDefault(7, 0));   // 2 0`
+count = Counter([3, 1, 3])     # {3: 2, 1: 1}: 3 appears twice, 1 once
+print(count[3], count[7])      # 2 0  (a missing key gives 0)`,
+        java: `HashMap<Integer, Integer> count = new HashMap<>();   // value -> how many times it appears
+for (int value : new int[]{3, 1, 3}) {
+    count.put(value, count.getOrDefault(value, 0) + 1);
+}
+System.out.println(count.get(3) + " " + count.getOrDefault(7, 0));   // 2 0`
       },
       {
         t: 'Walk through a map',
-        py: `for key, val in cnt.items():
-    print(key, val)`,
-        java: `for (Map.Entry<Integer, Integer> e : cnt.entrySet()) {
-    System.out.println(e.getKey() + " " + e.getValue());
+        py: `for value, times in count.items():
+    print(value, times)`,
+        java: `for (Map.Entry<Integer, Integer> entry : count.entrySet()) {
+    System.out.println(entry.getKey() + " " + entry.getValue());   // value, times
 }`
       },
       {
@@ -288,16 +290,16 @@ System.out.println(seen.contains(5));   // true`
       },
       {
         t: 'Keys in sorted order',
-        py: `for key in sorted(cnt):
-    print(key, cnt[key])`,
-        java: `TreeMap<Integer, Integer> sortedCnt = new TreeMap<>(cnt);
-int smallestKey = sortedCnt.firstKey();
-Integer atMost4 = sortedCnt.floorKey(4);   // biggest key <= 4, or null`
+        py: `for value in sorted(count):
+    print(value, count[value])`,
+        java: `TreeMap<Integer, Integer> sortedCount = new TreeMap<>(count);   // keys kept in sorted order
+int smallestKey = sortedCount.firstKey();
+Integer atMost4 = sortedCount.floorKey(4);   // biggest key <= 4, or null`
       },
       {
         t: 'Compare two map values (Java trap)',
-        py: `same = (cnt[1] == cnt[3])   # fine in Python`,
-        java: `boolean same = cnt.get(1).equals(cnt.get(3));   // == on Integer objects breaks above 127`
+        py: `same = (count[1] == count[3])   # fine in Python`,
+        java: `boolean same = count.get(1).equals(count.get(3));   // == on Integer objects breaks above 127`
       }
     ]
   },
@@ -332,22 +334,22 @@ int first = q.poll();      // take from the front: 1`,
       {
         t: 'Min-heap: always take the smallest',
         py: `import heapq
-h = []
-for x in [5, 1, 4]:
-    heapq.heappush(h, x)
-smallest = heapq.heappop(h)   # 1`,
+heap = []
+for value in [5, 1, 4]:
+    heapq.heappush(heap, value)
+smallest = heapq.heappop(heap)   # 1`,
         java: `PriorityQueue<Integer> pq = new PriorityQueue<>();
-for (int x : new int[]{5, 1, 4}) pq.add(x);
+for (int value : new int[]{5, 1, 4}) pq.add(value);
 int smallest = pq.poll();     // 1`
       },
       {
         t: 'Max-heap: always take the biggest',
-        py: `h = []
-for x in [5, 1, 4]:
-    heapq.heappush(h, -x)     # store negatives
-biggest = -heapq.heappop(h)   # 5`,
+        py: `heap = []
+for value in [5, 1, 4]:
+    heapq.heappush(heap, -value)     # store negatives
+biggest = -heapq.heappop(heap)       # 5`,
         java: `PriorityQueue<Integer> pq = new PriorityQueue<>(Collections.reverseOrder());
-for (int x : new int[]{5, 1, 4}) pq.add(x);
+for (int value : new int[]{5, 1, 4}) pq.add(value);
 int biggest = pq.poll();      // 5`
       }
     ]
@@ -358,31 +360,31 @@ int biggest = pq.poll();      // 5`
       {
         t: 'First position with value >= x in a sorted list',
         py: `import bisect
-s = [1, 3, 3, 7]
-i = bisect.bisect_left(s, 3)    # 1
-c = bisect.bisect_right(s, 3)   # 3  (how many values are <= 3)`,
-        java: `int[] s = {1, 3, 3, 7};
-int lo = 0, hi = s.length;       // answer is in [lo, hi]
-while (lo < hi) {
-    int mid = (lo + hi) / 2;
-    if (s[mid] >= 3) hi = mid; else lo = mid + 1;
+marks = [1, 3, 3, 7]                     # must be sorted
+first = bisect.bisect_left(marks, 3)     # 1: first position with value >= 3
+count = bisect.bisect_right(marks, 3)    # 3: how many values are <= 3`,
+        java: `int[] marks = {1, 3, 3, 7};            // must be sorted
+int low = 0, high = marks.length;        // the answer is between low and high
+while (low < high) {
+    int mid = (low + high) / 2;
+    if (marks[mid] >= 3) high = mid; else low = mid + 1;
 }
-// lo == 1`,
+// low == 1: the first position with value >= 3`,
         tipLang: 'java', tip: '<code>Arrays.binarySearch</code> in Java returns <i>some</i> matching position when values repeat, not the first one. Write the loop.'
       },
       {
         t: 'Bit operations',
-        py: `x = 13                     # binary 1101
-odd = x & 1                # 1
-ones = bin(x).count('1')   # 3
-high = x.bit_length() - 1  # 3 (highest set bit)
-bit2 = (x >> 2) & 1        # 1 (bit 2 is on)`,
-        java: `int x = 13;                                   // binary 1101
-int odd = x & 1;                              // 1
-int ones = Integer.bitCount(x);               // 3
-int high = 31 - Integer.numberOfLeadingZeros(x);  // 3
-int bit2 = (x >> 2) & 1;                      // 1`,
-        tip: 'Put brackets around bit operations. In Java, <code>==</code> is checked before <code>&amp;</code>, so <code>x &amp; 1 == 0</code> does not compile; write <code>(x &amp; 1) == 0</code>. Python reads it the way you mean, but brackets make it clear in both.'
+        py: `num = 13                     # binary 1101
+odd = num & 1                # 1: the last bit is on, so num is odd
+ones = bin(num).count('1')   # 3 bits are on
+high = num.bit_length() - 1  # 3: the highest bit that is on
+bit2 = (num >> 2) & 1        # 1: bit 2 is on`,
+        java: `int num = 13;                                   // binary 1101
+int odd = num & 1;                              // 1: the last bit is on, so num is odd
+int ones = Integer.bitCount(num);               // 3 bits are on
+int high = 31 - Integer.numberOfLeadingZeros(num);  // 3: the highest bit that is on
+int bit2 = (num >> 2) & 1;                      // 1: bit 2 is on`,
+        tip: 'Put brackets around bit operations. In Java, <code>==</code> is checked before <code>&amp;</code>, so <code>num &amp; 1 == 0</code> does not compile; write <code>(num &amp; 1) == 0</code>. Python reads it the way you mean, but brackets make it clear in both.'
       }
     ]
   }

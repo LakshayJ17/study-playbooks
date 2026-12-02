@@ -1,16 +1,17 @@
 # Minimum Window Substring
 #
 # Input:
-#   line 1: the text s
-#   line 2: the text t
+#   line 1: text   (the long text)
+#   line 2: target (the letters to cover)
 #   (English letters; A and a are different)
 # Output:
-#   the shortest piece of s (neighbouring
-#   characters) that holds every character
-#   of t, repeats included; on a tie the
+#   the shortest piece of text (neighbouring
+#   letters) that holds every letter
+#   of target, repeats included; on a tie the
 #   first one; -1 if no piece works
 #
-# Limits: s and t have up to 10^5 letters each
+# Limits: text and target have up to 10^5
+#         letters each
 #
 # Sample input:
 #   AXBYCAZB
@@ -19,7 +20,7 @@
 #   BYCA
 
 
-def solve(s, t):
+def solve(text, target):
     # Write your logic here and return the answer.
     # Return the piece, or "-1" if none works.
     # your code here
@@ -27,7 +28,7 @@ def solve(s, t):
     return ""
 
 
-s = input().strip()
-t = input().strip()
+text = input().strip()
+target = input().strip()
 
-print(solve(s, t))
+print(solve(text, target))

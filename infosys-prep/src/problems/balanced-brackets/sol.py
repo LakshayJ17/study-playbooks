@@ -1,26 +1,20 @@
-import sys
+brackets = input().strip()           # the string of brackets, for example {()[()]}
 
+# partner[closer] = the opener that this closer needs
+partner = {')': '(', ']': '[', '}': '{'}
+stack = []                           # openers still waiting for their partner (top = stack[-1])
+balanced = True
 
-def main():
-    data = sys.stdin.read().split()
-    s = data[0] if data else ""
+for bracket in brackets:
+    if bracket in '([{':
+        stack.append(bracket)        # opener: wait on the stack
+    elif not stack or stack[-1] != partner[bracket]:
+        balanced = False             # closer, but nobody is waiting, or the wrong opener is on top
+        break
+    else:
+        stack.pop()                  # closer matches the newest waiting opener: this pair is done
 
-    # each closing bracket and the opening bracket it needs
-    partner = {')': '(', ']': '[', '}': '{'}
-    stack = []                       # openers still waiting for their partner
+if stack:
+    balanced = False                 # an opener still on the stack was never closed
 
-    for ch in s:
-        if ch in '([{':
-            stack.append(ch)         # opener: wait on the stack
-        else:
-            # closer: it must match the most recent opener that is still waiting
-            if not stack or stack[-1] != partner[ch]:
-                print("NO")          # nobody is waiting, or the wrong one is on top
-                return
-            stack.pop()              # a matched pair: this opener is done
-
-    # an opener still on the stack was never closed
-    print("YES" if not stack else "NO")
-
-
-main()
+print("YES" if balanced else "NO")

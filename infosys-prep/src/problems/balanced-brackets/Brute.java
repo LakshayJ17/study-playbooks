@@ -4,16 +4,15 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.hasNext() ? sc.next() : "";
+        String brackets = sc.nextLine().trim();
 
-        // keep deleting side-by-side pairs (), [] and {} until none is left
         while (true) {
-            String shorter = s.replace("()", "").replace("[]", "").replace("{}", "");
-            if (shorter.equals(s)) break;        // nothing was deleted in this round: stop
-            s = shorter;
+            String shorter = brackets.replace("()", "").replace("[]", "").replace("{}", "");
+            if (shorter.equals(brackets)) break;    // nothing was deleted in this round: stop
+            brackets = shorter;
         }
 
         // a balanced string shrinks to nothing
-        System.out.println(s.isEmpty() ? "YES" : "NO");
+        System.out.println(brackets.isEmpty() ? "YES" : "NO");
     }
 }

@@ -1,76 +1,81 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Find the <b>shortest piece</b> of text <code>s</code> (neighbouring characters) that contains every character of <code>t</code>, repeats included.</p>
-  <p>On a tie, print the piece that starts first. If no piece works, print <code>-1</code>.</p>
+  <p>You get a long <code>text</code> and a short <code>target</code>. Find the <b>shortest piece</b> of <code>text</code> (letters sitting next to each other) that contains every letter of <code>target</code>, repeats included.</p>
+  <p>On a tie, print the piece that starts first. If no piece works, print -1.</p>
   <ul>
-    <li>Input: <code>s</code> on line 1, <code>t</code> on line 2. Each up to 10<sup>5</sup> English letters.</li>
-    <li>Upper and lower case are different characters.</li>
+    <li><b>Input:</b> <code>text</code> on line 1, <code>target</code> on line 2. Each has up to 10<sup>5</sup> English letters. A and a are different letters.</li>
+    <li><b>Output:</b> the piece, or -1.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>AXBYCAZB
 ABC</pre></div>
     <div><b>Output</b><pre>BYCA</pre></div>
   </div>
-  <p class="why"><b>Why BYCA?</b> No 3-letter piece has A, B and C. Two 4-letter pieces do, BYCA and CAZB, and BYCA starts first.</p>
+  <p class="why"><b>Why BYCA?</b> No 3-letter piece holds A, B and C. Two 4-letter pieces do, BYCA and CAZB, and BYCA starts first.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>A piece of the text is called a <b>window</b>. <code>text[left .. right]</code> means the letters from position <code>left</code> to position <code>right</code>.</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a window of <code>s</code></td><td>a block <code>s[left .. right]</code> of neighbouring characters</td></tr>
-    <tr><td>contains all characters of <code>t</code></td><td>for every character, at least as many copies as <code>t</code> has</td></tr>
-    <tr><td>the smallest window</td><td>the shortest such block; the leftmost one on a tie</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+    <tr><th>Letter</th><td>A</td><td>X</td><td><b>B</b></td><td><b>Y</b></td><td><b>C</b></td><td><b>A</b></td><td>Z</td><td>B</td></tr>
   </table>
+  <p>The window <code>text[2 .. 5]</code> is BYCA (bold). It <b>covers</b> the target: it has at least as many copies of each target letter as the target has.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"smallest substring that contains ..."</span><span class="tech">grow right, shrink left (<a href="#concept-sliding-window">Sliding Window</a>)</span></li>
-    <li><span class="clue">"with duplicates"</span><span class="tech">a count table <code>need</code> plus one number <code>missing</code></span></li>
-    <li><span class="clue">lengths up to 10<sup>5</sup></span><span class="tech">both ends only move forward: O(n)</span></li>
+    <li><span class="clue">"shortest piece that contains ..."</span><span class="tech">grow on the right, shrink on the left (<a href="#concept-sliding-window">Sliding Window</a>)</span></li>
+    <li><span class="clue">"repeats included"</span><span class="tech">count the letters, not just yes or no</span></li>
+    <li><span class="clue">up to 10<sup>5</sup> letters</span><span class="tech">both ends only move forward</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>For every start <code>left</code>: fill <code>need</code> with the counts of <code>t</code>, and set <code>missing = len(t)</code>.</li>
-    <li>Move <code>right</code> from <code>left</code>, one character at a time, updating <code>need</code> and <code>missing</code>.</li>
-    <li>When <code>missing == 0</code>, <code>s[left .. right]</code> covers <code>t</code>. Record it if shorter, and stop this start.</li>
-    <li>Print the shortest piece, or <code>-1</code>.</li>
+    <li>Try every start position <code>left</code>.</li>
+    <li>From there, add letters one by one on the right, and count which target letters are still missing.</li>
+    <li>As soon as nothing is missing, <code>text[left .. right]</code> covers the target. Keep it if it is shorter than the best so far. Stop this start: longer pieces from here cannot be shorter.</li>
+    <li>Print the shortest piece found, or -1.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>left</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5 to 7</td></tr>
-    <tr><th>first cover</th><td>AXBYC</td><td>XBYCA</td><td><b>BYCA</b></td><td>YCAZB</td><td>CAZB</td><td>none</td></tr>
-    <tr><th>length</th><td>5</td><td>5</td><td>4 (best)</td><td>5</td><td>4 (tie: keep BYCA)</td><td>-</td></tr>
+    <tr><th>Start <code>left</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5 to 7</td></tr>
+    <tr><th>First piece that covers ABC</th><td>AXBYC</td><td>XBYCA</td><td><b>BYCA</b></td><td>YCAZB</td><td>CAZB</td><td>none</td></tr>
+    <tr><th>Length</th><td>5</td><td>5</td><td>4</td><td>5</td><td>4 (a tie)</td><td>-</td></tr>
   </table>
+  <p>The shortest length is 4. BYCA comes first, so it wins the tie with CAZB.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: 10<sup>5</sup> starts, each growing up to 10<sup>5</sup> steps, is about 5 &times; 10<sup>9</sup> steps.</p>
+  <p>Too slow: 10<sup>5</sup> starts, each growing up to 10<sup>5</sup> letters, is about 5 &times; 10<sup>9</sup> steps. At 10<sup>8</sup> steps a second, Java needs about 50 seconds.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force starts counting from scratch at every <code>left</code>. But when <code>left</code> moves one step, the window loses just one letter. So we keep one window, and both ends only move forward.</p>
+  <p><code>wanted[letter]</code> means: how many more copies of this letter the window still needs. It starts as the counts of the target, <code>{A: 1, B: 1, C: 1}</code>. Below 0 means spare copies.</p>
+  <p><code>missing</code> is how many target letters the window still lacks in total. It starts at <code>len(target)</code> = 3.</p>
   <ol class="steps">
-    <li>Fill <code>need</code> with the counts of <code>t</code> (A: 1, B: 1, C: 1). Set <code>missing = len(t)</code> = 3.</li>
-    <li>Move <code>right</code> along <code>s</code>; the new character is <code>ch</code>.</li>
-    <li>If <code>need[ch] &gt; 0</code>, the window was short of it: <code>missing -= 1</code>. Then <code>need[ch] -= 1</code>.</li>
-    <li>While <code>missing == 0</code>: record <code>s[left .. right]</code> if shorter than <code>best_len</code> (Java: <code>bestLen</code>).</li>
-    <li>Then <code>s[left]</code> leaves: <code>need</code> of it goes up by 1. If that makes it &gt; 0, <code>missing += 1</code>. Move <code>left</code> right.</li>
-    <li>Print <code>s[best_start : best_start + best_len]</code>, or <code>-1</code> if nothing was recorded.</li>
+    <li>Fill <code>wanted</code> with the counts of the target, and set <code>missing = len(target)</code>.</li>
+    <li>Move <code>right</code> along the text, so one letter comes in. If <code>wanted[letter] &gt; 0</code>, the window was short of it, so <code>missing</code> goes down by 1. Either way, <code>wanted[letter]</code> goes down by 1.</li>
+    <li>While <code>missing == 0</code>, the window covers the target. If it is shorter than <code>best_len</code> (<code>bestLen</code> in Java), record its length and its start <code>best_start</code>.</li>
+    <li>Then shrink: the letter at <code>left</code> leaves, so its <code>wanted</code> goes up by 1. If that makes it above 0, the window now lacks it, so <code>missing</code> goes up by 1. Move <code>left</code> one step right.</li>
+    <li>At the end, print <code>text[best_start : best_start + best_len]</code>, or -1 if nothing was recorded.</li>
   </ol>
-  <p>Dry run on the sample:</p>
   <table class="mini">
-    <tr><th><code>right</code></th><th>comes in</th><th><code>missing</code></th><th>what happens</th><th>best</th></tr>
-    <tr><td>0 to 3</td><td>A, X, B, Y</td><td>3 &rarr; 1</td><td>A and B were needed; X and Y are not in <code>t</code></td><td></td></tr>
-    <tr><td>4</td><td>C</td><td>0</td><td>AXBYC (5): record. A leaves, <code>missing</code> = 1</td><td>AXBYC</td></tr>
-    <tr><td>5</td><td>A</td><td>0</td><td>XBYCA (5). X leaves (spare): BYCA (4), record. B leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
-    <tr><td>6</td><td>Z</td><td>1</td><td>Z is not in <code>t</code></td><td>BYCA</td></tr>
-    <tr><td>7</td><td>B</td><td>0</td><td>YCAZB (5). Y leaves: CAZB (4) only ties. C leaves, <code>missing</code> = 1</td><td>BYCA</td></tr>
+    <tr><th><code>right</code></th><th>Letter in</th><th><code>missing</code></th><th>What happens</th><th>Best so far</th></tr>
+    <tr><td>0 to 3</td><td>A, X, B, Y</td><td>3 &rarr; 1</td><td>A and B were wanted. X and Y are not in the target.</td><td>none</td></tr>
+    <tr><td>4</td><td>C</td><td>0</td><td>AXBYC (length 5) covers: record. A leaves, <code>missing</code> = 1.</td><td>AXBYC</td></tr>
+    <tr><td>5</td><td>A</td><td>0</td><td>XBYCA (5) covers. X leaves (spare): BYCA (4) still covers, record. B leaves, <code>missing</code> = 1.</td><td>BYCA</td></tr>
+    <tr><td>6</td><td>Z</td><td>1</td><td>Z is not in the target.</td><td>BYCA</td></tr>
+    <tr><td>7</td><td>B</td><td>0</td><td>YCAZB (5). Y leaves: CAZB (4) only ties, so no record. C leaves, <code>missing</code> = 1.</td><td>BYCA</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> For each <code>right</code>, shrinking finds the shortest cover that ends there. <code>left</code> never moves back, because starting further left only makes a longer piece.</div>
+  <p>The text is used up. We print BYCA, the same as the brute force.</p>
+  <div class="callout tip"><b>Why record before the left letter leaves?</b> At <code>right</code> = 5, after X leaves, the window BYCA covers ABC. We record it first. Only then does B leave, and <code>missing</code> becomes 1.</div>
+  <div class="callout note"><b>Why <code>left</code> never moves back</b> For each <code>right</code>, shrinking finds the shortest cover that ends there. Starting further left would only make a longer piece.</div>
 </section>
 
 <section class="part">
@@ -85,30 +90,29 @@ ABC</pre></div>
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: binary search on the window size.</b> If a size works, every bigger size works too. So binary search the smallest <code>size</code>, checking each with a fixed window (<code>first_window</code>).</p>
+  <p><b>Way 2: binary search on the window size.</b> If some size works, every bigger size works too. So we binary search the smallest size, and check each size with a window of that fixed size (<code>first_window</code>).</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th><code>lo</code>, <code>hi</code></th><th><code>mid</code></th><th>a window of size <code>mid</code> covers <code>t</code>?</th><th>next</th></tr>
-    <tr><td>3, 8</td><td>5</td><td>yes: AXBYC</td><td><code>hi</code> = 5</td></tr>
-    <tr><td>3, 5</td><td>4</td><td>yes: BYCA</td><td><code>hi</code> = 4</td></tr>
-    <tr><td>3, 4</td><td>3</td><td>no</td><td><code>lo</code> = 4: answer BYCA</td></tr>
+    <tr><th><code>low</code>, <code>high</code></th><th><code>mid</code></th><th>Does a window of size <code>mid</code> cover ABC?</th><th>Next</th></tr>
+    <tr><td>3, 8</td><td>5</td><td>yes: AXBYC</td><td><code>high</code> = 5</td></tr>
+    <tr><td>3, 5</td><td>4</td><td>yes: BYCA</td><td><code>high</code> = 4</td></tr>
+    <tr><td>3, 4</td><td>3</td><td>no</td><td><code>low</code> = 4: print BYCA</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why can <code>need[ch]</code> go below 0?</b> Below 0 means spare copies. When X comes in, <code>need['X']</code> becomes &minus;1; when it leaves, it goes back to 0 and <code>missing</code> stays the same.</p>
-  <p><b>Why does <code>missing</code> drop only when <code>need[ch] &gt; 0</code>?</b> So that spare copies do not count. For <code>s</code> = AAB and <code>t</code> = AB, the second A must not cover the B.</p>
+  <p><b>Why can <code>wanted</code> go below 0?</b> Below 0 means spare copies. When X comes in, <code>wanted['X']</code> becomes &minus;1. When X leaves, it goes back to 0, not above 0, so <code>missing</code> stays the same.</p>
+  <p><b>Why does <code>missing</code> drop only when <code>wanted[letter] &gt; 0</code>?</b> So that spare copies do not count. For text AAB and target AB, the second A must not count as covering the B.</p>
   <p><b>Why does a tie keep the earlier window?</b> We record only a <i>strictly</i> shorter window. So CAZB (4) does not replace BYCA (4).</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Ignoring repeats.</b> For <code>t</code> = aa, one a is not enough. Count; do not use a set.</li>
-    <li><b>Mixing up cases.</b> A and a are different characters.</li>
-    <li><b>Recording after shrinking.</b> Record the window <i>before</i> <code>s[left]</code> leaves.</li>
-    <li><b>A 26-box array in Java.</b> Capital letters break it. Use 128 boxes.</li>
+    <li>Ignoring repeats: for target aa, one a is not enough. Count the letters; a set says yes too early.</li>
+    <li>Mixing up cases: A and a are different letters.</li>
+    <li>A 26-slot array in Java: capital letters break it. Use 128 slots, one per character code.</li>
   </ul>
 </section>

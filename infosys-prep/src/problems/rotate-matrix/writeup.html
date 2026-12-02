@@ -1,11 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a square grid <code>mat</code> with <code>n</code> rows and <code>n</code> columns. Turn it a quarter turn (90 degrees) <b>clockwise</b> and print it.
-  The usual extra demand: do it <b>in place</b>, without a second grid.</p>
+  <p>You get a square <code>grid</code> with <code>n</code> rows and <code>n</code> columns. Turn it a quarter turn (90 degrees) <b>clockwise</b> and print it. The usual extra demand: do it <b>in place</b>, without a second grid.</p>
   <ul>
-    <li>Input: <code>n</code>, then <code>n</code> lines of <code>n</code> numbers.</li>
-    <li>Output: the rotated grid, <code>n</code> lines, single spaces.</li>
-    <li>Limits: 1 &le; n &le; 500, &minus;10<sup>9</sup> &le; each number &le; 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Then <code>n</code> lines of <code>n</code> numbers.</li>
+    <li><b>Output:</b> the rotated grid, <code>n</code> lines, single spaces.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 500, each number from &minus;10<sup>9</sup> to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>3
@@ -21,11 +20,11 @@
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>We name a cell by (row, column), both counted from 0. In the sample, the 7 sits at (2, 0): row 2, column 0. After the turn it sits at (0, 0).</p>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>rotate 90 degrees clockwise</td><td>the number at row <code>i</code>, column <code>j</code> moves to row <code>j</code>, column <code>n &minus; 1 &minus; i</code></td></tr>
-    <tr><td>in place</td><td>only swaps inside <code>mat</code>, no second grid</td></tr>
-    <tr><td>square matrix</td><td>the shape stays <code>n &times; n</code>, so the numbers can trade places</td></tr>
+    <tr><td>rotate 90 degrees clockwise</td><td>the number at (row, col) moves to (col, n &minus; 1 &minus; row)</td></tr>
+    <tr><td>in place</td><td>only swaps inside <code>grid</code>, no second grid</td></tr>
   </table>
 </section>
 
@@ -41,48 +40,49 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Make a second <code>n &times; n</code> grid <code>rot</code>.</li>
-    <li>For every cell (<code>i</code>, <code>j</code>), put <code>mat[i][j]</code> into <code>rot[j][n - 1 - i]</code>.</li>
-    <li>Print <code>rot</code>.</li>
+    <li>Make a second <code>n &times; n</code> grid called <code>rotated</code>.</li>
+    <li>For every cell (<code>row</code>, <code>col</code>), copy <code>grid[row][col]</code> into <code>rotated[col][n &minus; 1 &minus; row]</code>, its position after the turn.</li>
+    <li>Print <code>rotated</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>number</th><th>from (<code>i</code>, <code>j</code>)</th><th>to (<code>j</code>, <code>n &minus; 1 &minus; i</code>)</th></tr>
+    <tr><th>Number</th><th>From (row, col)</th><th>To (col, n &minus; 1 &minus; row)</th></tr>
     <tr><td>1</td><td>(0, 0)</td><td>(0, 2)</td></tr>
     <tr><td>3</td><td>(0, 2)</td><td>(2, 2)</td></tr>
     <tr><td>7</td><td>(2, 0)</td><td>(0, 0)</td></tr>
-    <tr><td>5</td><td>(1, 1)</td><td>(1, 1)</td></tr>
+    <tr><td>5</td><td>(1, 1)</td><td>(1, 1), the centre stays</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n<sup>2</sup>)</span></p>
-  <p>Not slow (250,000 moves for n = 500), but it needs a second 500 &times; 500 grid, which "in place" forbids.</p>
+  <p>Not slow: 250,000 moves for n = 500. But it needs a second 500 &times; 500 grid, which &ldquo;in place&rdquo; forbids.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how do we move every number to (col, n &minus; 1 &minus; row) without a second grid? Writing straight into <code>grid</code> would overwrite numbers we still need.</p>
+  <p>The trick is to split the turn into two easy flips, each made only of swaps. Flip 1 swaps row and column. Flip 2 mirrors each row left to right.</p>
   <ol class="steps">
-    <li><b>Transpose:</b> for each row <code>i</code>, for <code>j</code> from <code>i + 1</code> to n &minus; 1, swap <code>mat[i][j]</code> and <code>mat[j][i]</code>.</li>
-    <li>Now old row <code>i</code> sits in column <code>i</code>.</li>
-    <li><b>Reverse every row:</b> in row <code>i</code>, swap <code>mat[i][j]</code> and <code>mat[i][n-1-j]</code> for <code>j</code> from 0 to <code>n // 2 &minus; 1</code>.</li>
-    <li>Print <code>mat</code>.</li>
+    <li><b>Transpose:</b> for each <code>row</code>, for <code>col</code> from <code>row + 1</code> to <code>n &minus; 1</code>, swap <code>grid[row][col]</code> and <code>grid[col][row]</code>. This flips the grid across its main diagonal (top-left to bottom-right).</li>
+    <li>After it, the old row 0 has become column 0, the old row 1 column 1, and so on.</li>
+    <li><b>Reverse every row:</b> in each row, swap <code>grid[row][col]</code> and <code>grid[row][n &minus; 1 &minus; col]</code> for <code>col</code> from 0 to <code>n // 2 &minus; 1</code>.</li>
+    <li>Print <code>grid</code>.</li>
   </ol>
-  <p>Dry run on the sample, one swap per row (<code>/</code> separates the rows):</p>
+  <p>Dry run on the sample, one swap per line (<code>/</code> separates the rows):</p>
   <table class="mini">
-    <tr><th>step</th><th>swap</th><th><code>mat</code> after</th></tr>
-    <tr><td>transpose, i = 0, j = 1</td><td>2 &harr; 4</td><td>1 4 3 / 2 5 6 / 7 8 9</td></tr>
-    <tr><td>transpose, i = 0, j = 2</td><td>3 &harr; 7</td><td>1 4 7 / 2 5 6 / 3 8 9</td></tr>
-    <tr><td>transpose, i = 1, j = 2</td><td>6 &harr; 8</td><td>1 4 7 / 2 5 8 / 3 6 9</td></tr>
-    <tr><td>reverse row 0, j = 0</td><td>1 &harr; 7</td><td>7 4 1 / 2 5 8 / 3 6 9</td></tr>
-    <tr><td>reverse row 1, j = 0</td><td>2 &harr; 8</td><td>7 4 1 / 8 5 2 / 3 6 9</td></tr>
-    <tr><td>reverse row 2, j = 0</td><td>3 &harr; 9</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
+    <tr><th>Step</th><th>Swap</th><th><code>grid</code> after</th></tr>
+    <tr><td>transpose, row 0, col 1</td><td>2 &harr; 4</td><td>1 4 3 / 2 5 6 / 7 8 9</td></tr>
+    <tr><td>transpose, row 0, col 2</td><td>3 &harr; 7</td><td>1 4 7 / 2 5 6 / 3 8 9</td></tr>
+    <tr><td>transpose, row 1, col 2</td><td>6 &harr; 8</td><td>1 4 7 / 2 5 8 / 3 6 9</td></tr>
+    <tr><td>reverse row 0</td><td>1 &harr; 7</td><td>7 4 1 / 2 5 8 / 3 6 9</td></tr>
+    <tr><td>reverse row 1</td><td>2 &harr; 8</td><td>7 4 1 / 8 5 2 / 3 6 9</td></tr>
+    <tr><td>reverse row 2</td><td>3 &harr; 9</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
   </table>
   <table class="mini">
-    <tr><th>start</th><th>after the transpose</th><th>after reversing rows</th></tr>
+    <tr><th>Start</th><th>After the transpose</th><th>After reversing rows</th></tr>
     <tr><td>1 2 3</td><td>1 4 7</td><td><b>7 4 1</b></td></tr>
     <tr><td>4 5 6</td><td>2 5 8</td><td><b>8 5 2</b></td></tr>
     <tr><td>7 8 9</td><td>3 6 9</td><td><b>9 6 3</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> The transpose moves (<code>i</code>, <code>j</code>) to (<code>j</code>, <code>i</code>); reversing the row moves column <code>i</code> to <code>n &minus; 1 &minus; i</code>.
-  Together: (<code>i</code>, <code>j</code>) &rarr; (<code>j</code>, <code>n &minus; 1 &minus; i</code>), the clockwise rule. For 7: (2, 0) &rarr; (0, 2) &rarr; (0, 0).</div>
+  <div class="callout tip"><b>Why do two flips make one turn?</b> Follow the 7. The transpose moves it from (2, 0) to (0, 2). Reversing row 0 moves column 2 to column 0, so it lands at (0, 0). That is exactly (col, n &minus; 1 &minus; row) = (0, 3 &minus; 1 &minus; 2) = (0, 0).</div>
   <div class="callout note"><b>Memory hook</b> "Clockwise: flip on the diagonal, then flip each row."</div>
 </section>
 
@@ -98,32 +98,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: four cells at a time, ring by ring.</b> Ring <code>i</code> starts <code>i</code> steps in from the edge. Save the top cell in <code>t</code>;
-  move left &rarr; top, bottom &rarr; left, right &rarr; bottom; then <code>t</code> &rarr; right.</p>
+  <p><b>Way 2: four cells at a time, ring by ring.</b> Ring 0 is the outer edge, ring 1 is one step in. In a ring, four cells trade places in a circle.</p>
+  <p>Save the top cell in <code>saved</code>. Then move left &rarr; top, bottom &rarr; left, right &rarr; bottom, and <code>saved</code> &rarr; right.</p>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>step</th><th>the four cells</th><th><code>mat</code> after</th></tr>
+    <tr><th>Step</th><th>The four cells</th><th><code>grid</code> after</th></tr>
     <tr><td>start</td><td></td><td>1 2 3 / 4 5 6 / 7 8 9</td></tr>
-    <tr><td>ring 0, <code>j</code> = 0</td><td>corners 1, 3, 9, 7</td><td>7 2 1 / 4 5 6 / 9 8 3</td></tr>
-    <tr><td>ring 0, <code>j</code> = 1</td><td>edges 2, 6, 8, 4</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
+    <tr><td>ring 0, col 0</td><td>corners 1, 3, 9, 7</td><td>7 2 1 / 4 5 6 / 9 8 3</td></tr>
+    <tr><td>ring 0, col 1</td><td>edges 2, 6, 8, 4</td><td><b>7 4 1 / 8 5 2 / 9 6 3</b></td></tr>
   </table>
-  <p>The centre 5 never moves. Each cell moves once, but the four index formulas are easy to mix up.</p>
+  <p>The centre 5 never moves. The four position formulas are easy to mix up.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the transpose loop start at <code>j = i + 1</code>?</b> Each pair must swap once. From <code>j = 0</code>, the 2 and 4 swap at (0, 1) and swap back at (1, 0).</p>
-  <p><b>Why does the row reversal stop at <code>n // 2</code>?</b> Going further swaps the ends back. In a row of 3, only <code>j = 0</code> swaps; the middle stays.</p>
+  <p><b>Why does the transpose start at <code>col = row + 1</code>?</b> Each pair must swap once. Starting at 0, the 2 and 4 swap at (0, 1) and swap back at (1, 0).</p>
+  <p><b>Why does the row reversal stop at <code>n // 2</code>?</b> Going further swaps the ends back. In a row of 3, only col 0 swaps with col 2; the middle stays.</p>
   <p><b>How do I rotate anticlockwise?</b> Transpose, then reverse each <b>column</b>. The sample gives 3 6 9 / 2 5 8 / 1 4 7.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Swapping every pair in the transpose:</b> nothing changes. Start at <code>j = i + 1</code>.</li>
-    <li><b>Reversing the wrong thing:</b> clockwise reverses rows; 7 must end top-left.</li>
-    <li><b>Writing new values straight into <code>mat</code>:</b> numbers get overwritten before they are read.</li>
-    <li><b>Non-square grids:</b> <code>r &times; c</code> becomes <code>c &times; r</code>, so build a new grid.</li>
+    <li>Swapping every pair in the transpose: each pair swaps twice and the grid comes back unchanged.</li>
+    <li>Reversing columns instead of rows: you get the anticlockwise turn, with 3 top-left instead of 7.</li>
+    <li>Writing new values straight into <code>grid</code>: putting 7 into (0, 0) first destroys the 1 before it is moved.</li>
   </ul>
 </section>

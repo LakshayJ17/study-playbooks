@@ -1,42 +1,36 @@
-import sys
-
-
-def sort_count(a, temp, lo, hi):
-    # sorts a[lo:hi] and returns the number of inversions inside it
-    if hi - lo <= 1:
+def sort_count(numbers, merged, low, high):
+    # sorts numbers[low:high] and returns how many inversions are inside it
+    if high - low <= 1:
         return 0                          # 0 or 1 number: nothing can be out of order
-    mid = (lo + hi) // 2
-    inv = sort_count(a, temp, lo, mid) + sort_count(a, temp, mid, hi)   # pairs inside each half
+    mid = (low + high) // 2
+    # inversions inside the left half + inside the right half (both halves come back sorted)
+    inversions = sort_count(numbers, merged, low, mid) + sort_count(numbers, merged, mid, high)
 
-    # merge the two sorted halves, and count the pairs that cross the middle
-    i, j, k = lo, mid, lo
-    while i < mid and j < hi:
-        if a[i] <= a[j]:
-            temp[k] = a[i]                # the left number is not bigger: no inversion here
+    # merge the two sorted halves into 'merged', and count the pairs that cross the middle
+    i, j = low, mid                       # i walks the left half, j walks the right half
+    slot = low                            # the next free cell of 'merged'
+    while i < mid and j < high:
+        if numbers[i] <= numbers[j]:
+            merged[slot] = numbers[i]     # the left number is not bigger: no inversion here
             i += 1
         else:
-            temp[k] = a[j]
+            merged[slot] = numbers[j]     # the right number jumps ahead of every left number still waiting
             j += 1
-            inv += mid - i                # a[j] is smaller than a[i] AND every number after it in the left half
-        k += 1
+            inversions += mid - i         # numbers[i .. mid-1] are all bigger than it
+        slot += 1
     while i < mid:                        # copy what is left of the left half
-        temp[k] = a[i]
+        merged[slot] = numbers[i]
         i += 1
-        k += 1
-    while j < hi:                         # copy what is left of the right half
-        temp[k] = a[j]
+        slot += 1
+    while j < high:                       # copy what is left of the right half
+        merged[slot] = numbers[j]
         j += 1
-        k += 1
-    a[lo:hi] = temp[lo:hi]                # a[lo:hi] is now sorted
-    return inv
+        slot += 1
+    numbers[low:high] = merged[low:high]  # numbers[low:high] is now sorted
+    return inversions
 
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-    temp = [0] * n                        # one shared helper list for every merge
-    print(sort_count(a, temp, 0, n))
-
-
-main()
+n = int(input())                          # n = how many numbers
+numbers = list(map(int, input().split()))
+merged = [0] * n                          # one shared helper list for every merge
+print(sort_count(numbers, merged, 0, n))

@@ -2,23 +2,22 @@
 import java.util.*;
 
 public class Main {
-    static int n;
+    static int n;                       // how many cities
     static long[][] cost;               // cost[i][j] = travel from city i to city j
     static boolean[] visited;
-    static long best = Long.MAX_VALUE;
 
-    // standing at city i, `count` cities visited so far, `total` spent so far
-    static void go(int i, int count, long total) {
-        if (count == n) {
-            best = Math.min(best, total + cost[i][0]);   // every city visited: go home
-            return;
-        }
-        for (int j = 0; j < n; j++) {                    // try every unvisited city as the next stop
+    // standing at city i, `count` cities visited so far, `total` spent so far.
+    // Returns the cheapest full round trip that continues from here.
+    static long tour(int i, int count, long total) {
+        if (count == n) return total + cost[i][0];       // every city visited: go home
+        long best = Long.MAX_VALUE;
+        for (int j = 0; j < n; j++) {                    // try every unvisited city j as the next stop
             if (visited[j]) continue;
             visited[j] = true;
-            go(j, count + 1, total + cost[i][j]);
+            best = Math.min(best, tour(j, count + 1, total + cost[i][j]));
             visited[j] = false;                          // undo, so the next choice starts fresh
         }
+        return best;
     }
 
     public static void main(String[] args) {
@@ -29,7 +28,6 @@ public class Main {
             for (int j = 0; j < n; j++) cost[i][j] = sc.nextLong();
         visited = new boolean[n];
         visited[0] = true;                               // the trip starts at city 0
-        go(0, 1, 0);
-        System.out.println(best);
+        System.out.println(tour(0, 1, 0));
     }
 }

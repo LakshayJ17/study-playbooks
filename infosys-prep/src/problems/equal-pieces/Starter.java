@@ -2,9 +2,9 @@
  * Equal Pieces from a String
  *
  * Input:
- *   line 1: the string s
+ *   line 1: the string of letters
  * Output:
- *   the most pieces you can cut s into
+ *   the most pieces you can cut it into
  *   (after rearranging its letters) so
  *   that all pieces are exactly the same
  *
@@ -12,16 +12,16 @@
  *         1 <= length <= 2 * 10^5
  *
  * Sample input:
- *   zzzzz
+ *   abccdcabacda
  * Sample output:
- *   5
+ *   2
  */
 import java.util.*;
 
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(String s) {
+    static int solve(String text) {
         // your code here
 
         return 0;
@@ -29,8 +29,8 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String text = sc.next();
 
-        System.out.println(solve(s));
+        System.out.println(solve(text));
     }
 }

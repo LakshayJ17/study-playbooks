@@ -1,27 +1,26 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers <code>a</code> and a window size <code>k</code>. Slide a window of <code>k</code> neighbouring numbers from left to right, one place at a time.
-  For each position, print the <b>biggest</b> number inside.</p>
+  <p>You get <code>n</code> numbers and a window size, <code>width</code>. A window covers <code>width</code> neighbouring numbers. Slide it from left to right, one position at a time. For each window, print the <b>biggest</b> number inside.</p>
   <ul>
-    <li>Input: <code>n k</code>, then the <code>n</code> numbers.</li>
-    <li>Output: the <code>n - k + 1</code> answers on one line.</li>
-    <li>Limits: 1 &le; k &le; n &le; 10<sup>5</sup>, &minus;10<sup>9</sup> &le; each number &le; 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> and <code>width</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> the <code>n &minus; width + 1</code> answers on one line.</li>
+    <li><b>Limits:</b> 1 &le; width &le; n &le; 10<sup>5</sup>, each number from &minus;10<sup>9</sup> to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>8 3
 4 2 12 3 8 7 1 9</pre></div>
     <div><b>Output</b><pre>12 12 12 8 8 9</pre></div>
   </div>
-  <p class="why"><b>Why?</b> The windows are [4 2 12], [2 12 3], [12 3 8], [3 8 7], [8 7 1], [7 1 9]. Their biggest numbers are the output.</p>
+  <p class="why"><b>Why?</b> The windows are [4 2 12], [2 12 3], [12 3 8], [3 8 7], [8 7 1] and [7 1 9]. Their biggest numbers are the output.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>window of size k</td><td>places <code>i - k + 1</code> to <code>i</code>, for every <code>i</code> from <code>k - 1</code> to <code>n - 1</code></td></tr>
-    <tr><td>slides one place</td><td>one number comes in on the right, one leaves on the left</td></tr>
-    <tr><td>maximum of each window</td><td>n &minus; k + 1 answers, in order</td></tr>
+    <tr><td>window ending at position <code>i</code></td><td>positions <code>i &minus; width + 1</code> to <code>i</code></td></tr>
+    <tr><td>slides one position</td><td>one number comes in on the right, one leaves on the left</td></tr>
+    <tr><td>biggest of each window</td><td><code>n &minus; width + 1</code> answers, in order (8 &minus; 3 + 1 = 6 here)</td></tr>
   </table>
 </section>
 
@@ -29,20 +28,20 @@
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"every window of size k"</span><span class="tech">a fixed-size <a href="#concept-sliding-window">sliding window</a></span></li>
-    <li><span class="clue">"maximum of each window"</span><span class="tech">a running sum does not work; use a deque of indexes</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup>, k can be large</span><span class="tech">handle each number O(1) times</span></li>
+    <li><span class="clue">"maximum of each window"</span><span class="tech">a running sum does not work; keep a queue of candidates</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup>, the window can be large</span><span class="tech">handle each number only a few times</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>For each window <code>start</code> from 0 to n &minus; k:</li>
-    <li>Scan <code>a[start .. start + k - 1]</code> and keep the <code>biggest</code>.</li>
-    <li>Add <code>biggest</code> to <code>out</code>. Print <code>out</code>.</li>
+    <li>For each window <code>start</code> from 0 to <code>n &minus; width</code>:</li>
+    <li>Scan positions <code>start</code> to <code>start + width &minus; 1</code> and keep the <code>biggest</code>.</li>
+    <li>Add <code>biggest</code> to <code>answers</code>. At the end, print <code>answers</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>start</code></th><th>window</th><th><code>biggest</code></th></tr>
+    <tr><th>Window starts at</th><th>Window</th><th>Biggest</th></tr>
     <tr><td>0</td><td>4 2 12</td><td>12</td></tr>
     <tr><td>1</td><td>2 12 3</td><td>12</td></tr>
     <tr><td>2</td><td>12 3 8</td><td>12</td></tr>
@@ -51,36 +50,38 @@
     <tr><td>5</td><td>7 1 9</td><td>9</td></tr>
   </table>
   <div data-brute></div>
-  <p class="cx"><span>Time: O(n &times; k)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> and k = 5 &times; 10<sup>4</sup> means about 2.5 &times; 10<sup>9</sup> steps. Fine when k is small.</p>
+  <p class="cx"><span>Time: O(n &times; width)</span><span>Space: O(1)</span></p>
+  <p>Too slow: n = 10<sup>5</sup> and width = 5 &times; 10<sup>4</sup> means about 2.5 &times; 10<sup>9</sup> steps, around 25 seconds in Java. It is fine when the window is small.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which numbers could still be the biggest of some later window? The brute force rescans the whole window every time, even though only one number came in and one left.</p>
+  <p>Notice: when 12 comes in, the 4 and the 2 before it can never be the biggest again. 12 is bigger and stays in the window longer. So we can forget them for good.</p>
   <ol class="steps">
-    <li>Keep a deque <code>dq</code> of <b>indexes</b>. Their values fall from front to back, so <code>a[dq[0]]</code> is the window's biggest.</li>
-    <li>For each <code>i</code>: if the front index is <code>&le; i - k</code>, it has left the window. Pop it from the front.</li>
-    <li>While the back index holds a value <code>&le; a[i]</code>, pop it from the back: it can never be a maximum again.</li>
-    <li>Push <code>i</code> at the back.</li>
-    <li>Once <code>i &ge; k - 1</code>, the window is full: add <code>a[dq[0]]</code> to <code>out</code>.</li>
+    <li>Keep <code>candidates</code>: a double-ended queue (a list we can add to or remove from at either end) of <b>positions</b>. Their values fall from front to back, so the front is always the biggest of the window.</li>
+    <li>For each position <code>i</code>: if the front position is <code>&le; i &minus; width</code>, it has slid out of the window. Remove it from the front.</li>
+    <li>While the back position shows a value <code>&le; numbers[i]</code>, remove it from the back: the new number beats it and outlives it.</li>
+    <li>Add <code>i</code> at the back.</li>
+    <li>Once <code>i &ge; width &minus; 1</code>, the window is full: add the value at the front position to <code>answers</code>.</li>
   </ol>
   <div class="cells"><span class="dim">4</span><span class="dim">2</span><span class="win">12</span><span class="win">3</span><span class="cur">8</span><span>7</span><span>1</span><span>9</span></div>
-  <div class="cells-cap">The window a[2..4] = [12 3 8] (teal; the amber 8 just came in). Its maximum is 12.</div>
-  <p>Dry run (k = 3). <code>dq</code> is shown as index: value, front first:</p>
+  <div class="cells-cap">The window at positions 2 to 4 is [12 3 8] (teal; the amber 8 just came in). Its biggest is 12.</div>
+  <p>Dry run with <code>width</code> = 3. <code>candidates</code> is shown as position: value, front first.</p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th>removed</th><th><code>dq</code> after</th><th>added to <code>out</code></th></tr>
+    <tr><th>Position <code>i</code></th><th>Shows</th><th>Removed</th><th><code>candidates</code> after</th><th>Added to <code>answers</code></th></tr>
     <tr><td>0</td><td>4</td><td></td><td>0: 4</td><td></td></tr>
     <tr><td>1</td><td>2</td><td></td><td>0: 4, 1: 2</td><td></td></tr>
-    <tr><td>2</td><td>12</td><td>back: 1, 0 (2 and 4 are smaller)</td><td>2: 12</td><td>12</td></tr>
+    <tr><td>2</td><td>12</td><td>back: 1 and 0 (2 and 4 are smaller)</td><td>2: 12</td><td>12</td></tr>
     <tr><td>3</td><td>3</td><td></td><td>2: 12, 3: 3</td><td>12</td></tr>
     <tr><td>4</td><td>8</td><td>back: 3 (3 is smaller)</td><td>2: 12, 4: 8</td><td>12</td></tr>
-    <tr><td>5</td><td>7</td><td>front: 2 (2 &le; 5 &minus; 3, it left)</td><td>4: 8, 5: 7</td><td>8</td></tr>
+    <tr><td>5</td><td>7</td><td>front: 2 (2 &le; 5 &minus; 3, it has left)</td><td>4: 8, 5: 7</td><td>8</td></tr>
     <tr><td>6</td><td>1</td><td></td><td>4: 8, 5: 7, 6: 1</td><td>8</td></tr>
-    <tr><td>7</td><td>9</td><td>front: 4; back: 6, 5</td><td>7: 9</td><td>9</td></tr>
+    <tr><td>7</td><td>9</td><td>front: 4; back: 6 and 5</td><td>7: 9</td><td>9</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> A number leaves from the back only when a bigger-or-equal number arrives after it and stays in the window longer.
-  So the front is always the maximum. Each index is pushed once and popped at most once: O(n).</div>
-  <div class="callout note"><b>Memory hook</b> "Old ones leave at the front, small ones leave at the back, the front is the answer."</div>
+  <p>The answers are 12 12 12 8 8 9, the same as the brute force.</p>
+  <div class="callout tip"><b>Why store positions, not values?</b> To know when the front has left the window. At position 5 the front is position 2, and 2 &le; 5 &minus; 3, so the 12 is out. A plain 12 would not tell us where it came from.</div>
+  <div class="callout note"><b>Why is this fast?</b> Each position is added once and removed at most once. So all the removals together are at most n, even though there is a <code>while</code> inside the <code>for</code>.</div>
 </section>
 
 <section class="part">
@@ -95,42 +96,40 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a max-heap with lazy removal.</b> Push <code>(value, index)</code> into a max-heap. Before reading the top, throw away tops whose index is <code>&le; i - k</code>.
-  Python's <code>heapq</code> keeps the smallest on top, so it stores <code>-value</code>.</p>
+  <p><b>Way 2: a max-heap, cleaned only when needed.</b> A max-heap is a box that always shows its biggest entry on top. Push (value, position) for every number.</p>
+  <p>Before reading the top, throw away tops whose position has left the window. Python's <code>heapq</code> shows the smallest on top, so it stores &minus;value.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>i</code></th><th>top of the heap (value @ index)</th><th>answer</th></tr>
-    <tr><td>2 to 4</td><td>12 @ 2, inside</td><td>12, 12, 12</td></tr>
-    <tr><td>5</td><td>12 @ 2 has left: thrown away; new top 8 @ 4</td><td>8</td></tr>
-    <tr><td>7</td><td>9 @ 7, inside</td><td>9</td></tr>
+    <tr><th>Position <code>i</code></th><th>Top of the heap (value at position)</th><th>Answer</th></tr>
+    <tr><td>2 to 4</td><td>12 at 2, still inside</td><td>12, 12, 12</td></tr>
+    <tr><td>5</td><td>12 at 2 has left: thrown away; new top 8 at 4</td><td>8</td></tr>
+    <tr><td>7</td><td>9 at 7, inside</td><td>9</td></tr>
   </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: blocks of size k.</b> Cut <code>a</code> into blocks of k. <code>pre[i]</code> is the maximum from the block start to <code>i</code>; <code>suf[i]</code> from <code>i</code> to the block end.</p>
-  <p>The window starting at <code>i</code> has maximum <code>max(suf[i], pre[i + k - 1])</code>.</p>
+  <p><b>Way 3: blocks of size width.</b> Cut the list into blocks of 3: [4 2 12], [3 8 7], [1 9]. <code>left_max[i]</code> is the biggest from the block start to <code>i</code>; <code>right_max[i]</code> from <code>i</code> to the block end.</p>
+  <p>A window is the tail of one block plus the head of the next, so its biggest is <code>max(right_max[i], left_max[i + width &minus; 1])</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>a</code></th><td>4</td><td>2</td><td>12</td><td>3</td><td>8</td><td>7</td><td>1</td><td>9</td></tr>
-    <tr><th><code>pre</code></th><td>4</td><td>4</td><td>12</td><td>3</td><td>8</td><td>8</td><td>1</td><td>9</td></tr>
-    <tr><th><code>suf</code></th><td>12</td><td>12</td><td>12</td><td>8</td><td>8</td><td>7</td><td>9</td><td>9</td></tr>
+    <tr><th>Number</th><td>4</td><td>2</td><td>12</td><td>3</td><td>8</td><td>7</td><td>1</td><td>9</td></tr>
+    <tr><th><code>left_max</code></th><td>4</td><td>4</td><td>12</td><td>3</td><td>8</td><td>8</td><td>1</td><td>9</td></tr>
+    <tr><th><code>right_max</code></th><td>12</td><td>12</td><td>12</td><td>8</td><td>8</td><td>7</td><td>9</td><td>9</td></tr>
   </table>
-  <p>Window at 1: <code>max(suf[1], pre[3])</code> = max(12, 3) = 12.</p>
+  <p>Window at 1: max(right_max[1], left_max[3]) = max(12, 3) = 12.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>dq</code> hold indexes, not values?</b> To know when the front has left. At <code>i</code> = 5 the front index 2 is &le; 5 &minus; 3, so the 12 is out.</p>
-  <p><b>Why is the front check an <code>if</code>, not a <code>while</code>?</b> The window moves one place per step, so at most one index, <code>i - k</code>, can leave.</p>
-  <p><b>Why pop on <code>&lt;=</code> and not only on <code>&lt;</code>?</b> The newer equal number stays in the window longer, so the older one is never needed.</p>
+  <p><b>Why is the front check an <code>if</code>, not a <code>while</code>?</b> The window moves one position per step, so at most one position, <code>i &minus; width</code>, can leave.</p>
+  <p><b>Why remove on <code>&lt;=</code> and not only on <code>&lt;</code>?</b> For 5 5, the newer 5 stays in the window longer, so the older one is never needed. Both give the same answers, but <code>&lt;=</code> keeps the queue shorter.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Printing before the window is full:</b> there are <code>n - k + 1</code> answers, 6 here, not 8.</li>
-    <li><b>Forgetting the front check:</b> the 12 would be printed for every window.</li>
-    <li><b>Storing values in the deque:</b> you cannot tell when the front has left.</li>
-    <li><b>Java <code>==</code> on two <code>Integer</code>s:</b> it can be false above 127. Compare as <code>int</code>.</li>
+    <li>Printing before the window is full: there are <code>n &minus; width + 1</code> answers, 6 here, not 8.</li>
+    <li>Forgetting the front check: the 12 would be printed for every window after position 2.</li>
+    <li>Java <code>==</code> on two <code>Integer</code>s taken from the queue: it compares the wrappers, not the numbers, and can be false above 127. Compare them as <code>int</code>.</li>
   </ul>
 </section>

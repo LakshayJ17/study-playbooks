@@ -1,16 +1,16 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Put <code>n</code> queens on an <code>n &times; n</code> board so that <b>no two attack each other</b>. Print the <b>number of ways</b>.</p>
+  <p>Put <code>n</code> queens on an <code>n &times; n</code> chess board so that <b>no two attack each other</b>. Print the <b>number of ways</b> to do it.</p>
   <p>A queen attacks its whole row, its whole column and both its diagonals.</p>
   <ul>
-    <li>Input: one number <code>n</code>, with 1 &le; n &le; 10.</li>
-    <li>Output: one number, the count of boards.</li>
+    <li><b>Input:</b> one number <code>n</code>, with 1 &le; n &le; 10.</li>
+    <li><b>Output:</b> one number: how many boards work.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> Only these two boards work. For n = 2 and n = 3 none works, so the answer is 0.</p>
+  <p class="why"><b>Why 2?</b> Only the two boards below work (Q is a queen). For n = 2 and n = 3 no board works, so the answer is 0.</p>
   <div class="sample">
     <div><b>Way 1</b><pre>. Q . .
 . . . Q
@@ -29,73 +29,79 @@ Q . . .
     <tr><th>Story says</th><th>It really means</th></tr>
     <tr><td>a queen attacks its row and column</td><td>each row and each column holds <b>exactly one</b> queen</td></tr>
     <tr><td>a queen attacks its diagonals</td><td>each diagonal holds <b>at most one</b> queen</td></tr>
-    <tr><td>N &le; 10</td><td>the board is tiny, so trying choices is allowed</td></tr>
+    <tr><td>n &le; 10</td><td>the board is tiny, so trying choices is allowed</td></tr>
   </table>
+  <p>We name squares as (row, col), both counted from 0 at the top left. A "/" diagonal rises to the right; a "\" diagonal falls to the right.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"place N queens, no two attack"</span><span class="tech">backtracking (<a href="#concept-recursion">Recursion &amp; Backtracking</a>)</span></li>
+    <li><span class="clue">"place n queens, no two attack"</span><span class="tech">backtracking (<a href="#concept-recursion">Recursion &amp; Backtracking</a>)</span></li>
     <li><span class="clue">"number of ways"</span><span class="tech">count every full board reached</span></li>
-    <li><span class="clue">row, column, diagonal rules</span><span class="tech">one "taken" array per kind of line</span></li>
+    <li><span class="clue">row, column, diagonal rules</span><span class="tech">one "used" list per kind of line</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>One queen per row and per column, so a board is an order of the columns: <code>queen[r]</code> is the column in row <code>r</code>.</li>
-    <li>Try every order of the columns (n! boards).</li>
-    <li>Check every pair of rows <code>r1 &lt; r2</code>: same diagonal if <code>abs(queen[r1] - queen[r2]) == r2 - r1</code>.</li>
+    <li>One queen per row and per column, so a board is just an order of the columns. <code>queen_col[row]</code> means: the column of the queen in that row.</li>
+    <li>Try every order of the columns: n! boards (24 for n = 4).</li>
+    <li>For each board, check every pair of rows <code>upper</code> &lt; <code>lower</code>. They share a diagonal if they are as many columns apart as rows apart: <code>abs(queen_col[upper] &minus; queen_col[lower]) == lower &minus; upper</code>.</li>
     <li>Count the boards with no such pair in <code>ways</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>queen</code> (rows 0 to 3)</th><th>diagonal clash?</th><th>counted?</th></tr>
+    <tr><th><code>queen_col</code> for rows 0 to 3</th><th>Diagonal clash?</th><th>Counted?</th></tr>
     <tr><td>0, 1, 2, 3</td><td>rows 0 and 1: 1 column apart, 1 row apart</td><td>no</td></tr>
     <tr><td>1, 3, 0, 2</td><td>none</td><td><b>yes</b></td></tr>
     <tr><td>2, 0, 3, 1</td><td>none</td><td><b>yes</b></td></tr>
     <tr><td>the other 21 orders</td><td>at least one</td><td>no</td></tr>
   </table>
+  <p>Two boards are counted, so <code>ways</code> = 2.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n! &times; n&sup2;)</span><span>Space: O(n)</span></p>
-  <p>Wasteful: for n = 10 it builds all 3,628,800 boards, though most break in the first two rows. Backtracking places a queen only 35,538 times.</p>
+  <p>Wasteful: for n = 10 it builds all 3,628,800 boards and checks up to 45 pairs on each, about 1.6 &times; 10<sup>8</sup> steps. That is over a second in Java, and far slower in Python.</p>
+  <p>It still passes the smaller hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force builds whole boards, though most of them break in the first two rows.</p>
+  <p>Instead, we place queens one row at a time, and give up on a board the moment a queen would be attacked. This is called <b>backtracking</b>.</p>
+  <p>Three lists remember what is taken. <code>column_used[col]</code> is true when that column has a queen. <code>slash_used</code> and <code>backslash_used</code> do the same for the two kinds of diagonal (the table below shows how).</p>
   <ol class="steps">
-    <li><code>place(row)</code> tries each column <code>c</code> from 0 to n &minus; 1 in this row.</li>
-    <li>Square <code>(row, c)</code> is safe if <code>cols[c]</code>, <code>sums[row + c]</code> and <code>diffs[row - c + n - 1]</code> are all free.</li>
-    <li>Safe: <b>choose</b>. Place the queen and mark all three.</li>
-    <li><b>Explore</b>: <code>ways += place(row + 1)</code>.</li>
-    <li><b>Un-choose</b>: clear the three marks, then try the next column.</li>
-    <li>Base case: <code>row == n</code> means every row has a queen, so return 1.</li>
-    <li>Print <code>place(0)</code>.</li>
+    <li><code>place(row)</code> returns how many ways there are to fill rows <code>row</code> to <code>n &minus; 1</code>. It tries each column <code>col</code> from 0 to n &minus; 1 in this row.</li>
+    <li>Square (row, col) is safe if <code>column_used[col]</code>, <code>slash_used[row + col]</code> and <code>backslash_used[row &minus; col + n &minus; 1]</code> are all false.</li>
+    <li><b>Choose:</b> if it is safe, place the queen and mark all three as true.</li>
+    <li><b>Explore:</b> <code>ways += place(row + 1)</code> counts every way to fill the rows below.</li>
+    <li><b>Un-choose:</b> mark the three as false again (lift the queen), then try the next column.</li>
+    <li>Base case: <code>row == n</code> means every row has a queen, so return 1. Print <code>place(0)</code>.</li>
   </ol>
-  <p>Dry run, n = 4, one line per column of row 0:</p>
+  <p>Dry run for n = 4, one line per column of row 0:</p>
   <table class="mini">
-    <tr><th>row 0 column</th><th>what happens below</th><th>ways</th></tr>
-    <tr><td>0</td><td>row 1 at 2: row 2 stuck. Row 1 at 3, row 2 at 1: row 3 stuck.</td><td>0</td></tr>
-    <tr><td>1</td><td>row 1 at 3, row 2 at 0, row 3 at 2: full board</td><td>1</td></tr>
-    <tr><td>2</td><td>row 1 at 0, row 2 at 3, row 3 at 1: full board</td><td>1</td></tr>
-    <tr><td>3</td><td>mirror of column 0: always stuck</td><td>0</td></tr>
+    <tr><th>Queen in row 0 at column</th><th>What happens in the rows below</th><th>Ways found</th></tr>
+    <tr><td>0</td><td>Row 1 at column 2: row 2 has no safe square. Row 1 at column 3, row 2 at column 1: row 3 has none.</td><td>0</td></tr>
+    <tr><td>1</td><td>row 1 at 3, row 2 at 0, row 3 at 2: a full board</td><td>1</td></tr>
+    <tr><td>2</td><td>row 1 at 0, row 2 at 3, row 3 at 1: a full board</td><td>1</td></tr>
+    <tr><td>3</td><td>the mirror image of column 0: always stuck</td><td>0</td></tr>
   </table>
-  <p><code>place(0)</code> = 0 + 1 + 1 + 0 = <b>2</b>.</p>
-  <p>How one number names a diagonal (n = 4). Each cell shows <code>row + c</code> / <code>row - c + 3</code>:</p>
+  <p><code>place(0)</code> = 0 + 1 + 1 + 0 = <b>2</b>, the same as the brute force.</p>
+  <p>How one number names a diagonal (n = 4). Each cell shows <code>row + col</code> / <code>row &minus; col + 3</code>:</p>
   <table class="mini">
-    <tr><th></th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
+    <tr><th></th><th>col = 0</th><th>col = 1</th><th>col = 2</th><th>col = 3</th></tr>
     <tr><th>row = 0</th><td>0 / <b>3</b></td><td>1 / 2</td><td>2 / 1</td><td><b>3</b> / 0</td></tr>
     <tr><th>row = 1</th><td>1 / 4</td><td>2 / <b>3</b></td><td><b>3</b> / 2</td><td>4 / 1</td></tr>
     <tr><th>row = 2</th><td>2 / 5</td><td><b>3</b> / 4</td><td>4 / <b>3</b></td><td>5 / 2</td></tr>
     <tr><th>row = 3</th><td><b>3</b> / 6</td><td>4 / 5</td><td>5 / 4</td><td>6 / <b>3</b></td></tr>
   </table>
   <ul>
-    <li>Along a "/" line, <code>row + c</code> stays the same (the bold 3s on the left).</li>
-    <li>Along a "\" line, <code>row - c</code> stays the same. Adding <code>n - 1</code> keeps the index at 0 or more.</li>
-    <li>Each kind has 2n &minus; 1 = 7 diagonals.</li>
+    <li>Along a "/" diagonal, <code>row + col</code> stays the same: the bold 3s on the left of each cell form one "/" line.</li>
+    <li>Along a "\" diagonal, <code>row &minus; col</code> stays the same. Adding <code>n &minus; 1</code> keeps the number at 0 or more.</li>
+    <li>Each kind has 2n &minus; 1 = 7 diagonals, so both lists have 7 slots.</li>
   </ul>
-  <div class="callout tip"><b>Why this works</b> Every correct board has one queen per row, so filling rows in order reaches each board once. A square is skipped only when it is attacked, so no correct board is lost.</div>
+  <div class="callout tip"><b>Why un-choose?</b> The three lists are shared by every call. After trying row 0 at column 0, column 0 must be free again before we try row 0 at column 1. Otherwise the lifted queen would still block it.</div>
+  <div class="callout note"><b>Why no board is missed</b> Every correct board has one queen per row, so filling rows in order reaches it. A square is skipped only when it is attacked, and then no correct board can use it.</div>
 </section>
 
 <section class="part">
@@ -111,30 +117,31 @@ Q . . .
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: check against the queens already placed.</b> No diagonal arrays. Square <code>(row, c)</code> is attacked if, for an earlier row <code>r</code>, <code>queen[r] == c</code> or <code>abs(queen[r] - c) == row - r</code>.</p>
+  <p><b>Way 2: check against the queens already placed.</b> No diagonal lists. Square (row, col) is attacked if some <code>earlier</code> row has <code>queen_col[earlier] == col</code>, or is as many columns apart as rows apart.</p>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>row 2, <code>queen = [1, 3]</code></th><th>vs row 0</th><th>vs row 1</th><th>safe?</th></tr>
-    <tr><td>c = 0</td><td>1 apart, 2 rows: fine</td><td>3 apart, 1 row: fine</td><td><b>yes</b></td></tr>
-    <tr><td>c = 2</td><td>1 apart, 2 rows: fine</td><td>1 apart, 1 row: diagonal</td><td>no</td></tr>
-    <tr><td>c = 3</td><td>2 apart, 2 rows: diagonal</td><td></td><td>no</td></tr>
+    <tr><th>Row 2, with <code>queen_col</code> = [1, 3]</th><th>Against row 0 (column 1)</th><th>Against row 1 (column 3)</th><th>Safe?</th></tr>
+    <tr><td>col = 0</td><td>1 apart, 2 rows: fine</td><td>3 apart, 1 row: fine</td><td><b>yes</b></td></tr>
+    <tr><td>col = 1</td><td>same column</td><td></td><td>no</td></tr>
+    <tr><td>col = 2</td><td>1 apart, 2 rows: fine</td><td>1 apart, 1 row: diagonal</td><td>no</td></tr>
+    <tr><td>col = 3</td><td>2 apart, 2 rows: diagonal</td><td></td><td>no</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What does <code>ways</code> hold in each call?</b> The number of full boards that can be built below its row. <code>place(0)</code> returns 0 + 1 + 1 + 0 = 2.</p>
-  <p><b>Why clear the marks after the call?</b> The arrays are shared by every call. Without clearing, a lifted queen would still block its column and diagonals.</p>
-  <p><b>Why <code>+ n - 1</code> in <code>diffs</code>?</b> <code>row - c</code> can be as low as &minus;3 for n = 4. Adding 3 turns the range &minus;3..3 into 0..6.</p>
+  <p><b>What does <code>ways</code> hold in each call?</b> The number of full boards that can be built from that row down. <code>place(0)</code> adds 0 + 1 + 1 + 0 = 2.</p>
+  <p><b>Why <code>+ n &minus; 1</code> for the "\" diagonal?</b> <code>row &minus; col</code> can be as low as &minus;3 for n = 4. Adding 3 turns the range &minus;3 to 3 into 0 to 6, which are valid list positions.</p>
+  <p><b>Why are the names different in Java?</b> Java writes <code>columnUsed</code>, <code>slashUsed</code> and <code>backslashUsed</code> for the same three lists.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Forgetting to un-choose.</b> Squares stay "taken" and the count comes out too small.</li>
-    <li><b>A negative index.</b> Java crashes; Python quietly reads from the end. Add n &minus; 1.</li>
-    <li><b>Diagonal arrays of size n.</b> There are 2n &minus; 1 diagonals each way.</li>
-    <li><b>Checking only columns.</b> n = 4 would give 24, not 2.</li>
+    <li>Forgetting to un-choose: squares stay taken, and n = 4 gives fewer than 2.</li>
+    <li>A negative position: <code>row &minus; col</code> = &minus;3 crashes Java and quietly reads from the end in Python. Add <code>n &minus; 1</code>.</li>
+    <li>Diagonal lists of size n: there are 2n &minus; 1 diagonals each way.</li>
+    <li>Checking only columns: n = 4 would give 24, not 2.</li>
   </ul>
 </section>

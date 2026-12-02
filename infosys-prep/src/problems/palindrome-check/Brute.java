@@ -4,23 +4,24 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.hasNextLine() ? sc.nextLine() : "";   // the whole line, spaces and signs included
+        String line = sc.hasNextLine() ? sc.nextLine() : "";   // the whole line, spaces and signs included
 
         // keep only letters and digits, in lower case
-        StringBuilder sb = new StringBuilder();
-        for (char ch : s.toCharArray()) {
-            if (Character.isLetterOrDigit(ch)) sb.append(Character.toLowerCase(ch));
+        StringBuilder kept = new StringBuilder();
+        for (char character : line.toCharArray()) {
+            if (Character.isLetterOrDigit(character)) kept.append(Character.toLowerCase(character));
         }
-        String text = sb.toString();
+        String cleaned = kept.toString();
 
         // peel the ends: the first and last characters must match, then check what is left inside
-        while (text.length() >= 2) {
-            if (text.charAt(0) != text.charAt(text.length() - 1)) {
-                System.out.println("NO");
-                return;
+        String answer = "YES";                                 // 0 or 1 characters left at the end: nothing can break the mirror
+        while (cleaned.length() >= 2) {
+            if (cleaned.charAt(0) != cleaned.charAt(cleaned.length() - 1)) {
+                answer = "NO";
+                break;
             }
-            text = text.substring(1, text.length() - 1);   // a new, shorter copy without the two ends
+            cleaned = cleaned.substring(1, cleaned.length() - 1);   // a new, shorter copy without the two ends
         }
-        System.out.println("YES");                         // 0 or 1 characters left: nothing can break the mirror
+        System.out.println(answer);
     }
 }

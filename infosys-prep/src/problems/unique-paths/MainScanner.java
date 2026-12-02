@@ -5,26 +5,26 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int R = sc.nextInt(), C = sc.nextInt();
-        int[][] grid = new int[R][C];
-        for (int r = 0; r < R; r++)
-            for (int c = 0; c < C; c++) grid[r][c] = sc.nextInt();
+        int rows = sc.nextInt(), cols = sc.nextInt();   // the size of the grid
+        int[][] grid = new int[rows][cols];             // 1 = blocked, 0 = open
+        for (int i = 0; i < rows; i++)
+            for (int j = 0; j < cols; j++) grid[i][j] = sc.nextInt();
 
-        // dp[r][c] = number of paths from the start (0, 0) to cell (r, c), modulo MOD
-        long[][] dp = new long[R][C];       // long, so up + left can never overflow
-        for (int r = 0; r < R; r++) {       // top row first, so the row above is always ready
-            for (int c = 0; c < C; c++) {   // left to right, so the cell on the left is ready
-                if (grid[r][c] == 1) {
-                    dp[r][c] = 0;           // blocked: no path can stand here
-                } else if (r == 0 && c == 0) {
-                    dp[r][c] = 1;           // the start: exactly one way to be here
+        // paths[i][j] = number of paths from the start (0, 0) to cell (i, j), modulo MOD
+        long[][] paths = new long[rows][cols];  // long, so up + left can never overflow
+        for (int i = 0; i < rows; i++) {        // top row first, so the row above is always ready
+            for (int j = 0; j < cols; j++) {    // left to right, so the cell on the left is ready
+                if (grid[i][j] == 1) {
+                    paths[i][j] = 0;            // blocked: no path can stand here
+                } else if (i == 0 && j == 0) {
+                    paths[i][j] = 1;            // the start: exactly one way to be here
                 } else {
-                    long up = r > 0 ? dp[r - 1][c] : 0;     // paths that arrive from above
-                    long left = c > 0 ? dp[r][c - 1] : 0;   // paths that arrive from the left
-                    dp[r][c] = (up + left) % MOD;
+                    long up = i > 0 ? paths[i - 1][j] : 0;     // paths that arrive from above
+                    long left = j > 0 ? paths[i][j - 1] : 0;   // paths that arrive from the left
+                    paths[i][j] = (up + left) % MOD;
                 }
             }
         }
-        System.out.println(dp[R - 1][C - 1]);
+        System.out.println(paths[rows - 1][cols - 1]);
     }
 }

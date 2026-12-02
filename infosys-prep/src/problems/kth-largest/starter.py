@@ -1,9 +1,9 @@
 # K-th Largest Element
 #
 # Input:
-#   line 1: n k   (n numbers, which
-#           place k to find)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 1: n k   (n numbers; find the
+#           k-th biggest)
+#   line 2: the n numbers
 # Output:
 #   the k-th biggest number (from
 #   biggest to smallest, counting from
@@ -18,7 +18,7 @@
 #   5
 
 
-def solve(n, k, a):
+def solve(n, k, numbers):
     # Write your logic here and return the answer.
     # your code here
 
@@ -26,6 +26,6 @@ def solve(n, k, a):
 
 
 n, k = map(int, input().split())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-print(solve(n, k, a))
+print(solve(n, k, numbers))

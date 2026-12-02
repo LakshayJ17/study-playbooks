@@ -2,15 +2,16 @@
  * Sliding Window Maximum
  *
  * Input:
- *   line 1: n k   (n numbers, window size k)
- *   line 2: n numbers a[0] .. a[n-1]
+ *   line 1: n width   (n = how many numbers,
+ *                  width = the window size)
+ *   line 2: the n numbers
  * Output:
- *   the biggest number in each window of k
+ *   the biggest number in each window of width
  *   neighbours, from left to right:
- *   n - k + 1 numbers on one line
+ *   n - width + 1 numbers on one line
  *
- * Limits: 1 <= k <= n <= 10^5,
- *         -10^9 <= a[i] <= 10^9
+ * Limits: 1 <= width <= n <= 10^5,
+ *         each number -10^9 to 10^9
  *
  * Sample input:
  *   8 3
@@ -23,8 +24,8 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    // Return the n - k + 1 window maximums.
-    static int[] solve(int n, int k, int[] a) {
+    // Return the n - width + 1 window maximums.
+    static int[] solve(int n, int width, int[] numbers) {
         // your code here
 
         return new int[0];
@@ -33,18 +34,18 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int k = sc.nextInt();
-        int[] a = new int[n];
+        int width = sc.nextInt();
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            numbers[i] = sc.nextInt();
         }
 
-        int[] ans = solve(n, k, a);
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < ans.length; i++) {
-            if (i > 0) out.append(' ');
-            out.append(ans[i]);
+        int[] answers = solve(n, width, numbers);
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < answers.length; i++) {
+            if (i > 0) output.append(' ');
+            output.append(answers[i]);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

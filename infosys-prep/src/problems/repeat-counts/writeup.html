@@ -1,73 +1,77 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers <code>a</code>. Print two counts on one line:</p>
+  <p>You get <code>n</code> numbers. Print two counts on one line:</p>
   <ul>
     <li>first, how many <b>different values</b> appear <b>more than once</b>;</li>
     <li>second, how many values appear <b>exactly once</b>.</li>
   </ul>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers.</li>
-    <li>Limits: n up to 10<sup>5</sup>, values between &minus;10<sup>9</sup> and 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Limits:</b> n up to 10<sup>5</sup>, each number from &minus;10<sup>9</sup> to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
 1 2 2 3 3 3</pre></div>
     <div><b>Output</b><pre>2 1</pre></div>
   </div>
-  <p class="why"><b>Why "2 1"?</b> The values 2 and 3 repeat: that is <b>2</b> values. Only 1 appears exactly once: that is <b>1</b>.</p>
+  <p class="why"><b>Why "2 1"?</b> The values 2 and 3 repeat: that is <b>2</b> values. Only the value 1 appears exactly once: that is <b>1</b>.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>We count <b>values</b>, not copies. The three 3s are one repeated value, not three.</p>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>repeated element</td><td>a value whose count is 2 or more, counted <b>once</b> per value</td></tr>
-    <tr><td>non-repeated element</td><td>a value whose count is exactly 1</td></tr>
+    <tr><td>repeated element</td><td>a value that appears 2 or more times, counted <b>once</b> per value</td></tr>
+    <tr><td>non-repeated element</td><td>a value that appears exactly 1 time</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"repeated" / "duplicate" / "unique"</span><span class="tech">build a frequency map (<a href="#concept-hashing">Hashing</a>)</span></li>
-    <li><span class="clue">"how many times"</span><span class="tech">value &rarr; count table</span></li>
-    <li><span class="clue">values up to 10<sup>9</sup></span><span class="tech">a hash map, not an array indexed by value</span></li>
+    <li><span class="clue">"repeated" / "duplicate" / "unique"</span><span class="tech">count each value in a map (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">"how many times"</span><span class="tech">a value &rarr; count table</span></li>
+    <li><span class="clue">values up to 10<sup>9</sup></span><span class="tech">a map, not a list indexed by value</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Walk <code>i</code> over the list. Let <code>x = a[i]</code>.</li>
-    <li>If <code>x</code> already appeared to the left of <code>i</code>, skip it: that value was counted already.</li>
-    <li>Otherwise scan the whole list and count its copies <code>c</code>.</li>
-    <li>If <code>c &gt; 1</code>, add 1 to <code>repeated</code>; else add 1 to <code>once</code>.</li>
+    <li>Walk <code>i</code> over the positions. Let <code>value</code> be the number at position <code>i</code>.</li>
+    <li>If the same value already appeared to the left of <code>i</code>, skip it: that value was counted at its first copy.</li>
+    <li>Otherwise scan the whole list and count its <code>copies</code>.</li>
+    <li>If <code>copies &gt; 1</code>, add 1 to <code>repeated</code>. Otherwise add 1 to <code>once</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>x</code></th><th>seen to the left?</th><th><code>c</code></th><th><code>repeated</code></th><th><code>once</code></th></tr>
+    <tr><th>Position</th><th>Value</th><th>Seen to the left?</th><th>Copies</th><th><code>repeated</code></th><th><code>once</code></th></tr>
     <tr><td>0</td><td>1</td><td>no</td><td>1</td><td>0</td><td>1</td></tr>
     <tr><td>1</td><td>2</td><td>no</td><td>2</td><td>1</td><td>1</td></tr>
     <tr><td>2</td><td>2</td><td>yes, skip</td><td>&ndash;</td><td>1</td><td>1</td></tr>
     <tr><td>3</td><td>3</td><td>no</td><td>3</td><td>2</td><td>1</td></tr>
     <tr><td>4, 5</td><td>3</td><td>yes, skip</td><td>&ndash;</td><td>2</td><td>1</td></tr>
   </table>
+  <p>It prints 2 1.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> the scans need about 10<sup>10</sup> comparisons.</p>
+  <p>Too slow: for n = 10<sup>5</sup> the scans need about 10<sup>10</sup> comparisons. At about 10<sup>8</sup> steps a second that is around 100 seconds.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how many times does each value appear? The brute force rescans the whole list for every new value.</p>
+  <p>Instead, walk the list once and keep a tally for every value in a map. Then each value's tally tells us which group it belongs to.</p>
   <ol class="steps">
-    <li>Make an empty map <code>count</code>: value &rarr; how many times it appears.</li>
-    <li>For each <code>x</code> in <code>a</code>: <code>count[x] = count.get(x, 0) + 1</code> (Java: <code>getOrDefault</code>).</li>
-    <li>Walk over the counts <code>c</code> in <code>count.values()</code>.</li>
-    <li>If <code>c &gt; 1</code>, add 1 to <code>repeated</code>; otherwise add 1 to <code>once</code>.</li>
+    <li>Make an empty map <code>count</code>. <code>count[value]</code> means: how many times that value has appeared. For example, <code>{1: 1, 2: 2}</code> means one 1 and two 2s.</li>
+    <li>For each <code>number</code> in the list: <code>count[number] = count.get(number, 0) + 1</code>. The first time we meet a value, <code>get</code> gives 0, so its tally becomes 1. (Java: <code>getOrDefault</code>.)</li>
+    <li>Walk over the tallies, <code>times</code>, in <code>count.values()</code>. The map has one entry per <b>different</b> value.</li>
+    <li>If <code>times &gt; 1</code>, add 1 to <code>repeated</code>. Otherwise add 1 to <code>once</code>.</li>
     <li>Print <code>repeated</code> and <code>once</code>.</li>
   </ol>
   <p>Dry run on <code>1 2 2 3 3 3</code>. The first loop builds the map:</p>
   <table class="mini">
-    <tr><th><code>x</code></th><th><code>count</code> after</th></tr>
+    <tr><th>Number</th><th><code>count</code> after it</th></tr>
     <tr><td>1</td><td>{1: 1}</td></tr>
     <tr><td>2</td><td>{1: 1, 2: 1}</td></tr>
     <tr><td>2</td><td>{1: 1, 2: 2}</td></tr>
@@ -75,16 +79,15 @@
     <tr><td>3</td><td>{1: 1, 2: 2, 3: 2}</td></tr>
     <tr><td>3</td><td>{1: 1, 2: 2, 3: 3}</td></tr>
   </table>
-  <p>The second loop reads the counts:</p>
+  <p>The second loop reads the tallies:</p>
   <table class="mini">
-    <tr><th>value</th><th><code>c</code></th><th>kind</th><th><code>repeated</code></th><th><code>once</code></th></tr>
+    <tr><th>Value</th><th>Times it appears</th><th>Group</th><th><code>repeated</code></th><th><code>once</code></th></tr>
     <tr><td>1</td><td>1</td><td>once</td><td>0</td><td>1</td></tr>
     <tr><td>2</td><td>2</td><td>repeated</td><td>1</td><td>1</td></tr>
     <tr><td>3</td><td>3</td><td>repeated</td><td>2</td><td>1</td></tr>
   </table>
-  <p>It prints <b>2 1</b>.</p>
-  <div class="callout tip"><b>Why this works</b> Each different value becomes exactly one map entry, so counting entries counts values, not copies.
-  The entry's count says which group it belongs to.</div>
+  <p>It prints <b>2 1</b>, the same as the brute force.</p>
+  <div class="callout tip"><b>Why walk <code>count.values()</code> and not the list?</b> The list has one entry per copy. Walking it would count the two 2s and the three 3s as 5 repeats. The map has one entry per value, so we get 2.</div>
 </section>
 
 <section class="part">
@@ -99,30 +102,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort, then measure each run.</b> After sorting, equal values sit side by side in one run. From the run start <code>i</code>, move <code>j</code> while <code>a[j] == a[i]</code>; the run has <code>j - i</code> copies.</p>
+  <p><b>Way 2: sort, then measure each run.</b> After sorting, equal values sit side by side in one run.</p>
+  <p>From the start of a run at <code>i</code>, move <code>j</code> on while it shows the same value. The run has <code>j &minus; i</code> copies.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>j</code> stops at</th><th>run</th><th><code>j - i</code></th><th>counts</th></tr>
-    <tr><td>0</td><td>1</td><td>1</td><td>1</td><td><code>once</code> = 1</td></tr>
-    <tr><td>1</td><td>3</td><td>2 2</td><td>2</td><td><code>repeated</code> = 1</td></tr>
-    <tr><td>3</td><td>6</td><td>3 3 3</td><td>3</td><td><code>repeated</code> = 2</td></tr>
+    <tr><th>Run starts at <code>i</code></th><th><code>j</code> stops at</th><th>Run</th><th>Copies (<code>j &minus; i</code>)</th><th>Counts so far</th></tr>
+    <tr><td>0</td><td>1</td><td>1</td><td>1</td><td>once = 1</td></tr>
+    <tr><td>1</td><td>3</td><td>2 2</td><td>2</td><td>repeated = 1</td></tr>
+    <tr><td>3</td><td>6</td><td>3 3 3</td><td>3</td><td>repeated = 2</td></tr>
   </table>
-  <p>No map needed. <code>j</code> only moves forward, so all runs together take n steps.</p>
+  <p>No map needed. <code>j</code> only moves forward, so all the runs together take n steps.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What does <code>count.get(x, 0) + 1</code> do the first time?</b> <code>x</code> is not in the map yet, so <code>get</code> gives 0 and <code>count[x]</code> becomes 1.</p>
-  <p><b>Why loop over <code>count.values()</code> and not over <code>a</code>?</b> <code>a</code> has one entry per copy. Walking it would count the two 2s and three 3s as 5 repeats instead of 2.</p>
-  <p><b>Why is an <code>else</code> enough for <code>once</code>?</b> Every value in the map appeared at least once. If <code>c &gt; 1</code> is false, <code>c</code> is exactly 1.</p>
+  <p><b>Why <code>count.get(number, 0)</code> and not <code>count[number]</code>?</b> The first time, the value is not in the map. In Python, <code>count[7]</code> on a missing value stops the program with an error. <code>get</code> gives 0 instead.</p>
+  <p><b>Why is a plain <code>else</code> enough for <code>once</code>?</b> Every value in the map appeared at least once. If <code>times &gt; 1</code> is false, <code>times</code> is exactly 1.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Counting copies instead of values:</b> for <code>3 3 3</code> the repeated count is 1, not 3.</li>
-    <li><b>Output order:</b> repeated count first, then the once count.</li>
-    <li><b>An array indexed by value:</b> values up to 10<sup>9</sup> (or negative) do not fit. Use a map.</li>
+    <li>Counting copies instead of values: for <code>3 3 3</code> the answer is 1 0, not 3 0.</li>
+    <li>Swapping the order: the repeated count comes first. The sample is 2 1, not 1 2.</li>
+    <li>A list indexed by value: numbers like 10<sup>9</sup> or &minus;5 cannot be positions. Use a map.</li>
   </ul>
 </section>

@@ -1,8 +1,9 @@
 # Heroes vs Villains
 #
 # Input:
-#   line 1: n m h   (n villains, m heroes,
-#           each hero starts with health h)
+#   line 1: n m health
+#           (n villains, m heroes, each
+#           hero starts with this health)
 #   line 2: n numbers villains[0] ..
 #           villains[n-1]   (their health)
 # Output:
@@ -11,7 +12,7 @@
 #   order, kill every villain
 #
 # Limits: n, m up to 2 * 10^5,
-#         h up to 10^9
+#         health up to 10^9
 #
 # Sample input:
 #   4 4 3
@@ -20,14 +21,14 @@
 #   0
 
 
-def solve(n, m, h, villains):
+def solve(n, m, health, villains):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-n, m, h = map(int, input().split())
+n, m, health = map(int, input().split())
 villains = list(map(int, input().split()))
 
-print(solve(n, m, h, villains))
+print(solve(n, m, health, villains))

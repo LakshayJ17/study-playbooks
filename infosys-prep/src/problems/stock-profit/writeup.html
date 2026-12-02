@@ -1,26 +1,30 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You know the price of a crate for <code>n</code> days. Buy once, then sell on a <b>later</b> day.</p>
+  <p>You know the price of a crate on each of <code>n</code> days. You may buy one crate on one day and sell it on a <b>later</b> day.</p>
   <p>Print the largest profit (sell price minus buy price). If no trade makes money, print <b>0</b>.</p>
   <ul>
-    <li><b>Input:</b> <code>n</code>, then the <code>n</code> prices in day order.</li>
-    <li><b>Output:</b> one number, the best profit.</li>
-    <li><b>Limits:</b> 1 &le; n &le; 10<sup>5</sup>, 1 &le; price &le; 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> prices in day order.</li>
+    <li><b>Output:</b> one number: the best profit.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 10<sup>5</sup> (1 lakh), 1 &le; price &le; 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
 6 2 9 5 1 4</pre></div>
     <div><b>Output</b><pre>7</pre></div>
   </div>
-  <p class="why"><b>Why 7?</b> Buy on day 2 at 2, sell on day 3 at 9. The price 1 comes too late to help.</p>
+  <table class="mini">
+    <tr><th>Day</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Price</th><td>6</td><td>2</td><td>9</td><td>5</td><td>1</td><td>4</td></tr>
+  </table>
+  <p class="why"><b>Why 7?</b> Buy on day 2 at 2, sell on day 3 at 9: profit 9 &minus; 2 = 7. The price 1 on day 5 comes after the 9, so it cannot help.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <ul>
-    <li>Pick two days <code>i &lt; j</code>. Profit = <code>price[j] &minus; price[i]</code>.</li>
-    <li>If you sell today, the best buy day is the <b>cheapest day before today</b>.</li>
-    <li>The answer is never below 0 (you may skip trading).</li>
+    <li>A trade is two days: a buy day and a later sell day. Profit = sell price &minus; buy price.</li>
+    <li>If you sell today, the best day to have bought is the <b>cheapest day before today</b>.</li>
+    <li>The answer is never below 0, because you may skip trading.</li>
   </ul>
 </section>
 
@@ -29,49 +33,57 @@
   <ul class="clues">
     <li><span class="clue">"buy first, sell later"</span><span class="tech">day order matters, so do not sort</span></li>
     <li><span class="clue">"one buy and one sell"</span><span class="tech">remember the cheapest price so far</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one pass, not every pair</span></li>
+    <li><span class="clue">n up to 1 lakh</span><span class="tech">one pass, not every pair of days</span></li>
   </ul>
-  <p>A greedy idea: <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>.</p>
+  <p>Keeping only the best choice so far is a greedy idea: <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a>.</p>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Start with <code>best = 0</code>.</li>
-    <li>For every buy day <code>i</code>, try every later sell day <code>j</code>.</li>
-    <li>Keep the biggest <code>price[j] &minus; price[i]</code> in <code>best</code>.</li>
+    <li>Start with <code>best = 0</code>. That is the profit of not trading.</li>
+    <li>Try every day as the buy day. For each, try every <b>later</b> day as the sell day. Only later days, because you must buy before you sell.</li>
+    <li>Work out the profit of each trade. If it is bigger than <code>best</code>, keep it in <code>best</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>buy day (price)</th><th>best later price</th><th>best profit from this buy</th></tr>
-    <tr><td>1 (6)</td><td>9</td><td>3</td></tr>
-    <tr><td>2 (2)</td><td>9</td><td><b>7</b></td></tr>
-    <tr><td>3 (9)</td><td>5</td><td>&minus;4</td></tr>
-    <tr><td>4 (5), 5 (1)</td><td>4, 4</td><td>&minus;1, 3</td></tr>
+    <tr><th>Buy day (price)</th><th>Highest later price</th><th>Best profit from this buy</th></tr>
+    <tr><td>day 1 (6)</td><td>9</td><td>9 &minus; 6 = 3</td></tr>
+    <tr><td>day 2 (2)</td><td>9</td><td>9 &minus; 2 = <b>7</b></td></tr>
+    <tr><td>day 3 (9)</td><td>5</td><td>5 &minus; 9 = &minus;4</td></tr>
+    <tr><td>day 4 (5)</td><td>4</td><td>4 &minus; 5 = &minus;1</td></tr>
+    <tr><td>day 5 (1)</td><td>4</td><td>4 &minus; 1 = 3</td></tr>
+    <tr><td>day 6 (4)</td><td>no later day</td><td>none</td></tr>
   </table>
+  <p>The biggest is 7, so <code>best</code> = 7.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> pairs, about 50 seconds even in Java. Fine for partial marks on small tests.</p>
+  <p>Too slow for the limits: 1 lakh days make about 5 &times; 10<sup>9</sup> (buy, sell) pairs. Java does about 10<sup>8</sup> simple steps a second, so this takes around 50 seconds.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> if we sell today, what is the best day to have bought? The cheapest day before today. The brute force looks back at every earlier day to find it.</p>
+  <p>Instead, we carry the cheapest price so far as we walk. Then each day needs one subtraction.</p>
   <ol class="steps">
-    <li>Set <code>min_price = price[0]</code> (the cheapest price so far) and <code>best = 0</code>.</li>
-    <li>Walk the days from day 2. Call today's price <code>p</code>.</li>
-    <li>Profit if we sell today: <code>p &minus; min_price</code>. If it beats <code>best</code>, update <code>best</code>.</li>
-    <li>Then, if <code>p &lt; min_price</code>, set <code>min_price = p</code>.</li>
-    <li>Print <code>best</code>.</li>
+    <li>Set <code>cheapest = prices[0]</code>: the cheapest price seen so far. Set <code>best = 0</code>: the best profit so far.</li>
+    <li>Go through the days in order. Call today's price <code>price</code>.</li>
+    <li>If we sell today, the profit is <code>price &minus; cheapest</code>. If that is bigger than <code>best</code>, update <code>best</code>.</li>
+    <li>Then, if <code>price</code> is lower than <code>cheapest</code>, set <code>cheapest = price</code>. Today may be the best buy day for a later sale.</li>
+    <li>After the last day, print <code>best</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>day</th><th><code>p</code></th><th><code>p &minus; min_price</code></th><th><code>best</code></th><th><code>min_price</code> after</th></tr>
-    <tr><td>1</td><td>6</td><td>&ndash;</td><td>0</td><td>6</td></tr>
+    <tr><th>Day</th><th>Price</th><th>Profit if sold today (price &minus; cheapest)</th><th>Best so far</th><th>Cheapest after today</th></tr>
+    <tr><td>1</td><td>6</td><td>6 &minus; 6 = 0</td><td>0</td><td>6</td></tr>
     <tr><td>2</td><td>2</td><td>2 &minus; 6 = &minus;4</td><td>0</td><td>2</td></tr>
     <tr><td>3</td><td>9</td><td>9 &minus; 2 = 7</td><td><b>7</b></td><td>2</td></tr>
     <tr><td>4</td><td>5</td><td>5 &minus; 2 = 3</td><td>7</td><td>2</td></tr>
     <tr><td>5</td><td>1</td><td>1 &minus; 2 = &minus;1</td><td>7</td><td>1</td></tr>
     <tr><td>6</td><td>4</td><td>4 &minus; 1 = 3</td><td>7</td><td>1</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Every day is tried as the sell day. For that day, <code>min_price</code> is already the best buy before it.</div>
+  <p>The answer is 7, the same as the brute force.</p>
+  <div class="callout tip"><b>Why can the 1 on day 5 not pair with the 9?</b> When we stand on day 3, <code>cheapest</code> has seen only days 1 to 3, so it is 2. The 1 arrives on day 5, and only later days (day 6) can sell against it.</div>
+  <div class="callout note"><b>Why this finds the best trade</b> Every day is tried as the sell day. For that day, <code>cheapest</code> is already the best possible buy before it.</div>
 </section>
 
 <section class="part">
@@ -86,11 +98,13 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: best block of daily changes (Kadane).</b> A trade earns the sum of the daily changes between buy and sell. So find the best block of changes, as in <a href="#problem-kadane">Maximum Subarray Sum</a>.</p>
+  <p><b>Way 2: best block of daily changes (Kadane).</b> The change on a day is today's price minus yesterday's. A trade earns the sum of the changes between buy and sell, so find the best block of changes.</p>
+  <p><code>sell_today</code> (Java: <code>sellToday</code>) is the best profit of a trade that sells today. This is <a href="#problem-kadane">Maximum Subarray Sum</a> on the changes.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th><code>change</code></th><td>&minus;4</td><td>7</td><td>&minus;4</td><td>&minus;4</td><td>3</td></tr>
-    <tr><th><code>cur = max(change, cur + change)</code></th><td>&minus;4</td><td><b>7</b></td><td>3</td><td>&minus;1</td><td>3</td></tr>
+    <tr><th>Day</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Change from yesterday</th><td>&minus;4</td><td>7</td><td>&minus;4</td><td>&minus;4</td><td>3</td></tr>
+    <tr><th><code>sell_today</code> = max(change, sell_today + change)</th><td>&minus;4</td><td><b>7</b></td><td>3</td><td>&minus;1</td><td>3</td></tr>
     <tr><th><code>best</code></th><td>0</td><td>7</td><td>7</td><td>7</td><td>7</td></tr>
   </table>
   <div data-alt="1"></div>
@@ -98,17 +112,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop start at day 2?</b> On day 1 there is nothing earlier to buy. Its price goes straight into <code>min_price</code>.</p>
-  <p><b>Why update <code>best</code> before <code>min_price</code>?</b> Today's sale must use an earlier buy. On day 5 we check 1 &minus; 2 first, then <code>min_price</code> becomes 1.</p>
-  <p><b>Why not remember which day was cheapest?</b> Only the profit is asked, and that needs only the price.</p>
+  <p><b>Day 1 sells on day 1. Is that allowed?</b> It is harmless: the profit is 6 &minus; 6 = 0, the same as not trading, so <code>best</code> does not change.</p>
+  <p><b>Why not remember which day was cheapest?</b> The question asks only for the profit, and that needs only the price.</p>
+  <p><b>What if there is only one day?</b> Say its price is 5. The loop runs once and finds 5 &minus; 5 = 0, so we print 0: no trade is possible.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
     <li>Highest minus lowest: 9 &minus; 1 = 8 is wrong, because the 1 comes after the 9.</li>
-    <li>Sorting the prices. It throws away the day order.</li>
-    <li>Printing a negative profit. For <code>9 7 5 3 1</code> print 0, so start <code>best</code> at 0.</li>
-    <li><code>n = 1</code>: no later day, the answer is 0. Do not read <code>price[1]</code>.</li>
+    <li>Sorting the prices: it throws away the day order, so you may "sell" before you buy.</li>
+    <li>Printing a negative profit: for prices 9 7 5 3 1, print 0. Start <code>best</code> at 0.</li>
+    <li>Starting <code>cheapest</code> at 0: every sale then looks like pure profit, and the sample would give 9 &minus; 0 = 9.</li>
   </ul>
 </section>

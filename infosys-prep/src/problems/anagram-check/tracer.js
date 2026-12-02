@@ -1,86 +1,86 @@
 TRACE.register('anagram-check', {
   inputs: [
-    { id: 's', label: 's (first word)', value: 'listen' },
-    { id: 't', label: 't (second word)', value: 'silent' }
+    { id: 'first', label: 'first word', value: 'listen' },
+    { id: 'second', label: 'second word', value: 'silent' }
   ],
   run(inp, T) {
-    const s = T.str(inp.s), t = T.str(inp.t);
-    T.check(s.length > 0 && t.length > 0, 'Type both words.');
-    T.check(/^[a-z]+$/.test(s) && /^[a-z]+$/.test(t), 'Use small letters a to z only, one word in each box.');
-    T.check(s.length <= 10 && t.length <= 10, 'Use 10 letters or fewer in each word so the steps stay readable.');
+    const first = T.str(inp.first), second = T.str(inp.second);
+    T.check(first.length > 0 && second.length > 0, 'Type both words.');
+    T.check(/^[a-z]+$/.test(first) && /^[a-z]+$/.test(second), 'Use small letters a to z only, one word in each box.');
+    T.check(first.length <= 10 && second.length <= 10, 'Use 10 letters or fewer in each word so the steps stay readable.');
 
     const frames = [];
-    const sa = s.split(''), ta = t.split('');
-    if (s.length !== t.length) {
+    const firstLetters = first.split(''), secondLetters = second.split('');
+    if (first.length !== second.length) {
       frames.push({
-        note: `len(s) = ${s.length} but len(t) = ${t.length}. Words of different lengths cannot use the same letters, so print NO at once.`,
-        arrays: [{ label: 's', values: sa }, { label: 't', values: ta }],
-        vars: { 'len(s)': s.length, 'len(t)': t.length },
+        note: `The first word has ${first.length} letters but the second has ${second.length}. Words of different lengths cannot use the same letters, so we print NO at once.`,
+        arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
+        vars: { 'len(first)': first.length, 'len(second)': second.length },
         done: true,
         result: 'NO'
       });
       return frames;
     }
 
-    const letters = [...new Set(sa.concat(ta))].sort();     // only the boxes that get used, in a..z order
+    const used = [...new Set(firstLetters.concat(secondLetters))].sort();   // only the boxes that get used, in a..z order
     const count = new Array(26).fill(0);
-    const idx = ch => ch.charCodeAt(0) - 97;
+    const boxOf = letter => letter.charCodeAt(0) - 97;
     function table(hl, cls) {
-      const c = {};
-      if (hl) { c['0,' + letters.indexOf(hl)] = 'cur'; c['2,' + letters.indexOf(hl)] = cls || 'cur'; }
+      const marks = {};
+      if (hl) { marks['0,' + used.indexOf(hl)] = 'cur'; marks['2,' + used.indexOf(hl)] = cls || 'cur'; }
       return {
         title: 'count (only the boxes this input uses)',
-        rowLabels: ['letter', 'index', 'count'],
+        rowLabels: ['letter', 'box', 'count'],
         colLabels: null,
-        cells: [letters, letters.map(idx), letters.map(ch => count[idx(ch)])],
-        cls: c
+        cells: [used, used.map(boxOf), used.map(letter => count[boxOf(letter)])],
+        cls: marks
       };
     }
 
     frames.push({
-      note: `Both words have ${s.length} letters, so they might be anagrams. count has 26 boxes, all 0. Box 0 is for 'a', box 1 for 'b', and so on up to box 25 for 'z'.`,
-      arrays: [{ label: 's', values: sa }, { label: 't', values: ta }],
+      note: `Both words have ${first.length} letters, so they might be anagrams. count has 26 boxes, all 0. Box 0 is for 'a', box 1 for 'b', and so on up to box 25 for 'z'.`,
+      arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
       table: table(null),
-      vars: { 'len(s)': s.length, 'len(t)': t.length }
+      vars: { 'len(first)': first.length, 'len(second)': second.length }
     });
 
-    sa.forEach((ch, i) => {
-      count[idx(ch)]++;
+    firstLetters.forEach((letter, i) => {
+      count[boxOf(letter)]++;
       const cls = {};
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `s puts letters in. ch = '${ch}', index = ord('${ch}') &minus; ord('a') = ${idx(ch)}. count[${idx(ch)}] goes up to ${count[idx(ch)]}.`,
-        arrays: [{ label: 's', values: sa, cls, ptrs: { [i]: 'ch' } }, { label: 't', values: ta }],
-        table: table(ch),
-        vars: { ch, index: idx(ch), 'count[index]': count[idx(ch)] }
+        note: `The first word puts letters in. The letter is '${letter}'. Its box is ord('${letter}') &minus; ord('a') = ${boxOf(letter)}. count[${boxOf(letter)}] goes up to ${count[boxOf(letter)]}.`,
+        arrays: [{ label: 'first', values: firstLetters, cls, ptrs: { [i]: 'i' } }, { label: 'second', values: secondLetters }],
+        table: table(letter),
+        vars: { letter, box: boxOf(letter), 'count[box]': count[boxOf(letter)] }
       });
     });
 
-    ta.forEach((ch, i) => {
-      count[idx(ch)]--;
+    secondLetters.forEach((letter, i) => {
+      count[boxOf(letter)]--;
       const cls = {};
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `t takes letters out. ch = '${ch}', index = ${idx(ch)}. count[${idx(ch)}] goes down to ${count[idx(ch)]}.`,
-        arrays: [{ label: 's', values: sa, cls: Object.fromEntries(sa.map((_, j) => [j, 'dim'])) }, { label: 't', values: ta, cls, ptrs: { [i]: 'ch' } }],
-        table: table(ch, count[idx(ch)] < 0 ? 'bad' : 'cur'),
-        vars: { ch, index: idx(ch), 'count[index]': count[idx(ch)] }
+        note: `The second word takes letters out. The letter is '${letter}', box ${boxOf(letter)}. count[${boxOf(letter)}] goes down to ${count[boxOf(letter)]}.`,
+        arrays: [{ label: 'first', values: firstLetters, cls: Object.fromEntries(firstLetters.map((_, j) => [j, 'dim'])) }, { label: 'second', values: secondLetters, cls, ptrs: { [i]: 'i' } }],
+        table: table(letter, count[boxOf(letter)] < 0 ? 'bad' : 'cur'),
+        vars: { letter, box: boxOf(letter), 'count[box]': count[boxOf(letter)] }
       });
     });
 
-    const bad = letters.find(ch => count[idx(ch)] !== 0);
-    const tb = table(null);
-    letters.forEach((ch, j) => { tb.cls['2,' + j] = count[idx(ch)] === 0 ? 'ok' : 'bad'; });
+    const wrong = used.find(letter => count[boxOf(letter)] !== 0);
+    const last = table(null);
+    used.forEach((letter, j) => { last.cls['2,' + j] = count[boxOf(letter)] === 0 ? 'ok' : 'bad'; });
     frames.push({
-      note: bad === undefined
-        ? 'Every box is back to 0: each letter went in as many times as it came out. So t uses exactly the letters of s. Print YES.'
-        : `count[${idx(bad)}] (the box for '${bad}') is ${count[idx(bad)]}, not 0. '${bad}' appears ${count[idx(bad)] > 0 ? 'more' : 'fewer'} times in s than in t. Print NO.`,
-      arrays: [{ label: 's', values: sa }, { label: 't', values: ta }],
-      table: tb,
+      note: wrong === undefined
+        ? 'Every box is back to 0: each letter went in as many times as it came out. So the second word uses exactly the letters of the first. Print YES.'
+        : `count[${boxOf(wrong)}] (the box for '${wrong}') is ${count[boxOf(wrong)]}, not 0. '${wrong}' appears ${count[boxOf(wrong)] > 0 ? 'more' : 'fewer'} times in the first word than in the second. Print NO.`,
+      arrays: [{ label: 'first', values: firstLetters }, { label: 'second', values: secondLetters }],
+      table: last,
       done: true,
-      result: bad === undefined ? 'YES' : 'NO'
+      result: wrong === undefined ? 'YES' : 'NO'
     });
     return frames;
   }

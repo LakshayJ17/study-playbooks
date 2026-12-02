@@ -1,48 +1,53 @@
 import java.util.*;
 
 public class Main {
-    // Another way: push the k nodes of a group onto a stack, then pop them; a stack gives them back in reverse order.
+    // Another way: push the k nodes of a group onto a stack, then pop them;
+    // a stack gives things back in reverse order (last in, first out).
     static class Node {
-        int val;
-        Node next;            // address of the next node (null = end of list)
-        Node(int val) { this.val = val; }
+        int value;
+        Node next;                // the next node in the list (null = end of the list)
+        Node(int value) { this.value = value; }
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int k = sc.nextInt();
+        int n = sc.nextInt();     // n = how many values
+        int k = sc.nextInt();     // k = the group size
+        int[] values = new int[n];
+        for (int i = 0; i < n; i++) {
+            values[i] = sc.nextInt();
+        }
 
         Node dummy = new Node(0);
         Node tail = dummy;
-        for (int i = 0; i < n; i++) {
-            Node node = new Node(sc.nextInt());
+        for (int value : values) {
+            Node node = new Node(value);
             tail.next = node;
             tail = node;
         }
 
-        Node before = dummy;          // the last node of the finished part
-        Node cur = dummy.next;        // the first node not handled yet
+        Node before = dummy;              // the last node of the finished part
+        Node current = dummy.next;        // the first node not handled yet
         ArrayDeque<Node> stack = new ArrayDeque<>();
-        for (int g = 0; g < n / k; g++) {
+        for (int group = 0; group < n / k; group++) {
             for (int step = 0; step < k; step++) {   // push the next k nodes: 1, 2, 3
-                stack.push(cur);
-                cur = cur.next;
+                stack.push(current);
+                current = current.next;
             }
-            // now cur = the first node after the group
+            // now current = the first node after the group
             while (!stack.isEmpty()) {               // pop them back: 3, 2, 1
                 Node node = stack.pop();
-                before.next = node;   // hook it after the finished part
+                before.next = node;       // hook it after the finished part
                 before = node;
             }
-            before.next = cur;        // the group's new last node points to the rest of the list
+            before.next = current;        // the group's new last node points to the rest of the list
         }
 
-        StringBuilder out = new StringBuilder();
-        for (cur = dummy.next; cur != null; cur = cur.next) {   // walk the finished list
-            if (out.length() > 0) out.append(' ');
-            out.append(cur.val);
+        StringBuilder output = new StringBuilder();
+        for (Node node = dummy.next; node != null; node = node.next) {   // walk the finished list
+            if (output.length() > 0) output.append(' ');
+            output.append(node.value);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

@@ -1,18 +1,10 @@
-import sys
+number, digit = input().split()       # number is a string of digits (it can be 100 digits long); digit is one character
 
+remove_at = -1                        # the position we will delete; -1 = none chosen yet
+for i in range(len(number)):
+    if number[i] == digit:
+        remove_at = i                 # remember the latest copy of digit (the fallback is the last copy)
+        if i + 1 < len(number) and number[i + 1] > digit:
+            break                     # a bigger digit moves one position to the left: the best possible removal
 
-def main():
-    data = sys.stdin.read().split()
-    num, d = data[0], data[1]
-
-    remove_at = -1
-    for i in range(len(num)):
-        if num[i] == d:
-            remove_at = i                        # remember the latest d seen
-            if i + 1 < len(num) and num[i + 1] > d:
-                break                            # a bigger digit moves up: best possible
-
-    print(num[:remove_at] + num[remove_at + 1:])
-
-
-main()
+print(number[:remove_at] + number[remove_at + 1:])   # everything except position remove_at

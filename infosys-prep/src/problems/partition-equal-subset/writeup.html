@@ -1,34 +1,35 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> positive numbers. Can you split them into <b>two groups with the same sum</b>? Each number goes into exactly one group.</p>
+  <p>You get <code>n</code> positive numbers. Can you split them into <b>two groups with the same sum</b>? Every number must go into exactly one of the two groups.</p>
   <ul>
-    <li>Input: <code>n</code> on the first line, then the <code>n</code> numbers.</li>
-    <li>Output: <code>Yes</code> or <code>No</code>.</li>
-    <li>Limits: 1 &le; n &le; 200, 1 &le; each number &le; 100.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> <code>Yes</code> or <code>No</code>.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 200, and each number is from 1 to 100.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>5
 3 1 4 2 2</pre></div>
     <div><b>Output</b><pre>Yes</pre></div>
   </div>
-  <p class="why"><b>Why Yes?</b> The total is 12. The group 3 + 1 + 2 = 6 and the group 4 + 2 = 6.</p>
+  <p class="why"><b>Why Yes?</b> The total is 3 + 1 + 4 + 2 + 2 = 12. Group A = 3 + 1 + 2 = 6 and group B = 4 + 2 = 6. Both are 6.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>If the two groups are equal, each one holds exactly half of the total. In the sample the total is 12, so each group must add up to 6.</p>
+  <p>So we only need to find <b>one group that adds up to half</b>. The numbers left over then make the other half on their own: 12 &minus; 6 = 6.</p>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>two groups with the same sum</td><td>each group adds up to <code>total / 2</code></td></tr>
-    <tr><td>every number in one group</td><td>if group A makes half, the rest (group B) makes the other half</td></tr>
-    <tr><td>can it be done?</td><td>can some of the numbers add up to exactly <code>target = total / 2</code>?</td></tr>
+    <tr><td>two groups with the same sum</td><td>each group adds up to <code>half = total / 2</code></td></tr>
+    <tr><td>can it be done?</td><td>can we pick some numbers that add up to exactly <code>half</code>?</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"two groups with equal sum"</span><span class="tech">find one group with sum <code>total / 2</code></span></li>
-    <li><span class="clue">"each number used once", values up to 100</span><span class="tech">subset-sum <a href="#concept-dp">dp</a> over sums, like <a href="#problem-knapsack">0/1 Knapsack</a></span></li>
+    <li><span class="clue">"two groups with equal sum"</span><span class="tech">find one group that adds up to half the total</span></li>
+    <li><span class="clue">"each number used once", small values (up to 100)</span><span class="tech">a true/false list over all sums, like <a href="#problem-knapsack">0/1 Knapsack</a>: <a href="#concept-dp">DP</a></span></li>
     <li><span class="clue">odd total</span><span class="tech">answer No straight away</span></li>
   </ul>
 </section>
@@ -37,46 +38,50 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Add up all the numbers into <code>total</code>.</li>
-    <li>Go through every split: each number goes to group A or group B, so there are 2<sup>n</sup> splits.</li>
-    <li>For each split, add up group A. If <code>2 &times; group_a == total</code>, print Yes.</li>
+    <li>Try every split. Each number goes to group A or group B: 2 choices per number. So <code>n</code> numbers give 2<sup>n</sup> splits. The sample has 2<sup>5</sup> = 32 splits.</li>
+    <li>The code counts <code>split</code> from 0 to 2<sup>n</sup> &minus; 1 and reads it in binary. Bit <code>i</code> is 1 when the number at position <code>i</code> goes to group A. For example, split 11 is 01011 in binary: bits 0, 1 and 3 are 1, so group A = 3, 1, 2.</li>
+    <li>Add up group A into <code>group_a</code> (Java: <code>groupA</code>). Group B holds the rest, <code>total &minus; group_a</code>. If <code>2 &times; group_a == total</code>, the groups are equal: print Yes.</li>
     <li>If no split works, print No.</li>
   </ol>
-  <p>On the sample (total 12), a few of the 32 splits:</p>
+  <p>A few of the 32 splits of the sample (total 12):</p>
   <table class="mini">
-    <tr><th>which numbers go to A (3 1 4 2 2)</th><th>group A</th><th>sum of A</th><th>equal?</th></tr>
-    <tr><td>0 0 0 0 0</td><td>nothing</td><td>0</td><td>no</td></tr>
-    <tr><td>1 0 1 0 0</td><td>3, 4</td><td>7</td><td>no</td></tr>
-    <tr><td>1 1 0 1 0</td><td>3, 1, 2</td><td>6</td><td><b>yes: 6 + 6</b></td></tr>
+    <tr><th>Group A</th><th>Group B</th><th>Sum of A</th><th>Sum of B</th><th>Equal?</th></tr>
+    <tr><td>nothing</td><td>3, 1, 4, 2, 2</td><td>0</td><td>12</td><td>no</td></tr>
+    <tr><td>3, 4</td><td>1, 2, 2</td><td>7</td><td>5</td><td>no</td></tr>
+    <tr><td>3, 1, 2</td><td>4, 2</td><td>6</td><td>6</td><td><b>yes</b></td></tr>
   </table>
+  <p>The split 3, 1, 2 against 4, 2 works, so the answer is Yes.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 40 already means about 10<sup>12</sup> splits, and n can be 200.</p>
+  <p>Too slow: n = 40 already gives 2<sup>40</sup> &asymp; 10<sup>12</sup> splits. At about 10<sup>8</sup> steps a second that is about 3 hours, and n can be 200.</p>
+  <p>It still earns marks on small hidden tests (n up to about 20).</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which sums can some of the numbers make? The brute force rebuilds every group from scratch, even though many groups give the same sum.</p>
+  <p>Instead, we keep one true/false box for every sum from 0 to <code>half</code>. We add the numbers one at a time and mark the new sums each number makes possible.</p>
   <ol class="steps">
-    <li>Add up all the numbers into <code>total</code>. If it is odd, print No.</li>
-    <li>Set <code>target = total // 2</code>.</li>
-    <li>Make a list <code>dp</code> of <code>target + 1</code> cells, all false. <code>dp[s]</code> will mean "some numbers add up to <code>s</code>".</li>
-    <li>Set <code>dp[0] = True</code>: picking nothing makes sum 0.</li>
-    <li>For each number <code>x</code>, walk <code>s</code> <b>downwards</b> from <code>target</code> to <code>x</code>.</li>
-    <li>If <code>dp[s - x]</code> is true, set <code>dp[s] = True</code>: the old way to make <code>s &minus; x</code>, plus <code>x</code>, makes <code>s</code>.</li>
-    <li>Print Yes if <code>dp[target]</code> is true, otherwise No.</li>
+    <li>Add up all the numbers into <code>total</code>. If it is odd, print No: two equal whole sums always add up to an even number.</li>
+    <li>Set <code>half = total // 2</code>. For the sample, <code>half</code> = 12 // 2 = 6.</li>
+    <li>Make a list <code>possible</code> of <code>half + 1</code> boxes, all False. <code>possible[amount]</code> means: some of the numbers seen so far add up to exactly <code>amount</code>. For example, <code>possible[4] = True</code> means we can pick numbers that add up to 4.</li>
+    <li>Set <code>possible[0] = True</code>: picking no numbers gives the sum 0.</li>
+    <li>Take the numbers one by one. For each <code>number</code>, walk <code>amount</code> <b>downwards</b> from <code>half</code> to <code>number</code>.</li>
+    <li>If <code>possible[amount &minus; number]</code> is True, set <code>possible[amount] = True</code>. Why: the group that made <code>amount &minus; number</code>, plus this number, makes <code>amount</code>.</li>
+    <li>At the end, print Yes if <code>possible[half]</code> is True, otherwise No.</li>
   </ol>
-  <p>Dry run on the sample: total 12, <code>target = 6</code>. T means <code>dp[s]</code> is true.</p>
+  <p>Dry run on the sample, <code>half</code> = 6. T means True, F means False.</p>
   <table class="mini">
-    <tr><th>after <code>x</code></th><th>s = 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>new sums</th></tr>
-    <tr><td>start</td><td>T</td><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td>0 (pick nothing)</td></tr>
+    <tr><th>After adding</th><th>amount 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>New sums (how)</th></tr>
+    <tr><td>nothing yet</td><td>T</td><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td>0 (pick nothing)</td></tr>
     <tr><td>3</td><td>T</td><td>F</td><td>F</td><td>T</td><td>F</td><td>F</td><td>F</td><td>3 = 0 + 3</td></tr>
     <tr><td>1</td><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>F</td><td>F</td><td>4 = 3 + 1, 1 = 0 + 1</td></tr>
     <tr><td>4</td><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>T</td><td>F</td><td>5 = 1 + 4</td></tr>
     <tr><td>2</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td><b>T</b></td><td>6 = 4 + 2, 2 = 0 + 2</td></tr>
-    <tr><td>2</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>none</td></tr>
+    <tr><td>2 (second one)</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>T</td><td>none</td></tr>
   </table>
-  <p><code>dp[6]</code> is T, so the answer is <b>Yes</b> (6 = 3 + 1 + 2).</p>
-  <div class="callout tip"><b>Why this works</b> A new number <code>x</code> either stays out (old sums stay true) or joins (each old sum <code>s &minus; x</code> now gives <code>s</code>).
-  Walking downwards means <code>dp[s - x]</code> still holds its value from before <code>x</code>, so <code>x</code> is used at most once.</div>
+  <p><code>possible[6]</code> is True, so the answer is <b>Yes</b>. Following the &ldquo;how&rdquo; column back: 6 = 4 + 2, and 4 = 3 + 1, so group A = 3, 1, 2.</p>
+  <div class="callout tip"><b>Why walk downwards?</b> Add the first number, 3, walking upwards. At amount 3, <code>possible[0]</code> is True, so <code>possible[3]</code> becomes True. Later, at amount 6, <code>possible[3]</code> is now True, so <code>possible[6]</code> becomes True: that is 3 + 3, but we have only one 3. Walking downwards checks amount 6 first, while <code>possible[3]</code> is still False.</div>
   <div class="callout note"><b>Memory hook</b> "Half or nothing. Walk the sums downwards so each number is used once."</div>
 </section>
 
@@ -92,34 +97,34 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: all sums as bits (bitset).</b> Bit <code>s</code> of <code>bits</code> is 1 when sum <code>s</code> can be made.
-  For each <code>x</code>, <code>bits | (bits &lt;&lt; x)</code> adds <code>x</code> to every sum and keeps the old ones.</p>
-  <p class="cx"><span>Time: O(n &times; total), many bits per step</span><span>Space: O(total) bits</span></p>
+  <p><b>Way 2: all sums as bits of one big number.</b> Keep a whole number <code>bits</code>. Bit number <code>amount</code> of <code>bits</code> is 1 when that sum can be made.</p>
+  <p><code>bits &lt;&lt; number</code> moves every 1 up by <code>number</code>, which adds <code>number</code> to every sum. OR-ing it with the old <code>bits</code> keeps the old sums too.</p>
+  <p class="cx"><span>Time: O(n &times; total), but many bits per step</span><span>Space: O(total) bits</span></p>
   <table class="mini">
-    <tr><th>after <code>x</code></th><th>1-bits of <code>bits</code> (sums that can be made)</th></tr>
-    <tr><td>3, then 1</td><td>0, 1, 3, 4</td></tr>
+    <tr><th>After adding</th><th>Sums that can be made (the 1-bits)</th></tr>
+    <tr><td>nothing yet</td><td>0</td></tr>
+    <tr><td>3</td><td>0, 3</td></tr>
+    <tr><td>1</td><td>0, 1, 3, 4</td></tr>
     <tr><td>4</td><td>0, 1, 3, 4, 5, 7, 8</td></tr>
     <tr><td>2, then 2</td><td>0 to 12: bit 6 is 1, so <b>Yes</b></td></tr>
   </table>
-  <p>Shortest code of all. Java needs <code>BigInteger</code> for it.</p>
+  <p>Java needs <code>BigInteger</code> for a number this long.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why must <code>s</code> go downwards?</b> Going up, <code>dp[s - x]</code> may already include <code>x</code>, so <code>x</code> is used twice.
-  For <code>1 3</code> (target 2), going up with <code>x = 1</code> sets <code>dp[1]</code> and then <code>dp[2]</code>: a wrong Yes.</p>
-  <p><b>Why look only for <code>total / 2</code>?</b> If one group adds up to 6 out of 12, the other numbers add up to 6 on their own.</p>
-  <p><b>Why stop early when the total is odd?</b> Two equal whole sums always add up to an even number.
-  For <code>1 2</code>, <code>target = 3 // 2 = 1</code> is reachable, so skipping the check prints a wrong Yes.</p>
+  <p><b>What does <code>possible[amount &minus; number]</code> mean?</b> Say <code>number</code> = 2 and <code>amount</code> = 6. <code>possible[4]</code> is True because 3 + 1 = 4. Add the 2 to that group and we get 6.</p>
+  <p><b>Why is the list <code>half + 1</code> long?</b> We need a box for every sum from 0 up to <code>half</code>. For <code>half</code> = 6 that is the 7 boxes 0, 1, 2, 3, 4, 5, 6.</p>
+  <p><b>Why is an odd total always No?</b> Two equal groups add up to twice one group, which is even. For <code>1 2</code> the total is 3, so No.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Walking <code>s</code> upwards:</b> one number gets used many times.</li>
-    <li><b>Forgetting the odd check:</b> <code>total // 2</code> rounds down and may be reachable.</li>
-    <li><b>Starting <code>dp[0]</code> as false:</b> then nothing can ever become true.</li>
-    <li><b>Letting <code>s</code> go below <code>x</code>:</b> <code>s &minus; x</code> turns negative. Stop the loop at <code>s = x</code>.</li>
+    <li>Walking <code>amount</code> upwards: for <code>1 3</code> (half 2), the 1 sets <code>possible[1]</code> and then <code>possible[2]</code> = 1 + 1. Wrong Yes.</li>
+    <li>Skipping the odd check: for <code>1 2</code>, <code>half</code> = 3 // 2 = 1 can be made. Wrong Yes.</li>
+    <li>Starting <code>possible[0]</code> as False: no box can ever become True.</li>
+    <li>Letting <code>amount</code> go below <code>number</code>: in Python, <code>possible[-1]</code> quietly reads the last box.</li>
   </ul>
 </section>

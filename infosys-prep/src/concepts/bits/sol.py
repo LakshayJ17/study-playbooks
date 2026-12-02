@@ -1,28 +1,21 @@
-import sys
+n = int(input())                          # n = how many numbers
+nums = list(map(int, input().split()))    # the numbers, each 0 or more
 
+lines = []                                # the output lines, printed together at the end
+total_xor = 0                             # the XOR of every number seen so far
+for num in nums:
+    binary = bin(num)[2:]                 # bin(5) is '0b101'; [2:] drops the '0b'
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    nums = list(map(int, data[1:1 + n]))
+    # count the 1s: switch off the lowest 1 again and again until nothing is left
+    ones = 0
+    remaining = num                       # a copy, because the loop wipes it out
+    while remaining > 0:
+        remaining &= remaining - 1        # switches off the lowest 1 of remaining
+        ones += 1
 
-    out = []
-    total_xor = 0
-    for x in nums:
-        binary = bin(x)[2:]                 # bin(5) is '0b101'; drop the '0b'
+    power_of_two = num > 0 and (num & (num - 1)) == 0   # exactly one switch is on
+    lines.append(f"{num} {binary} {ones} {'YES' if power_of_two else 'NO'}")
+    total_xor ^= num                      # equal numbers cancel each other
 
-        ones = 0                            # count set bits by switching off the lowest 1 each time
-        y = x
-        while y > 0:
-            y &= y - 1
-            ones += 1
-
-        power_of_two = x > 0 and (x & (x - 1)) == 0   # exactly one switch on
-        out.append(f"{x} {binary} {ones} {'YES' if power_of_two else 'NO'}")
-        total_xor ^= x                      # equal numbers cancel each other
-
-    out.append(f"XOR {total_xor}")
-    print('\n'.join(out))
-
-
-main()
+lines.append(f"XOR {total_xor}")
+print('\n'.join(lines))

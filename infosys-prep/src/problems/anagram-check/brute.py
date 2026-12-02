@@ -1,26 +1,21 @@
-import sys
+# Brute force: for each letter of the first word, find and cross out an unused copy of it in the second word
+first = input().strip()
+second = input().strip()
 
-
-def main():
-    data = sys.stdin.read().split()
-    s, t = data[0], data[1]
-
-    if len(s) != len(t):
-        print("NO")                          # different lengths can never use the same letters
-        return
-
-    used = [False] * len(t)                  # used[j] becomes True once t[j] is crossed out
-    for ch in s:
+answer = "YES"
+if len(first) != len(second):
+    answer = "NO"                        # different lengths can never use the same letters
+else:
+    used = [False] * len(second)         # used[j] becomes True once second[j] is crossed out
+    for letter in first:
         found = False
-        for j in range(len(t)):              # walk t to find an unused copy of ch
-            if not used[j] and t[j] == ch:
-                used[j] = True               # cross it out so it is not used twice
+        for j in range(len(second)):     # walk the second word to find an unused copy of letter
+            if not used[j] and second[j] == letter:
+                used[j] = True           # cross it out so it is not used twice
                 found = True
                 break
         if not found:
-            print("NO")                      # ch has no partner left in t
-            return
-    print("YES")                             # every letter of s found its own partner in t
+            answer = "NO"                # this letter has no partner left in the second word
+            break
 
-
-main()
+print(answer)

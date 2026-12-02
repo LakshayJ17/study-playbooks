@@ -4,26 +4,29 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[][] mat = new int[n][n];
-        for (int i = 0; i < n; i++)
-            for (int j = 0; j < n; j++) mat[i][j] = sc.nextInt();
-
-        int[][] rot = new int[n][n];                     // the second n x n grid
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                rot[j][n - 1 - i] = mat[i][j];           // row i, column j -> row j, column n-1-i
+        int n = sc.nextInt();                       // n = how many rows (and columns)
+        int[][] grid = new int[n][n];
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                grid[row][col] = sc.nextInt();
             }
         }
 
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                if (j > 0) out.append(' ');
-                out.append(rot[i][j]);
+        int[][] rotated = new int[n][n];            // the second n x n grid
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                rotated[col][n - 1 - row] = grid[row][col];   // (row, col) moves to (col, n - 1 - row)
             }
-            out.append('\n');
         }
-        System.out.print(out);
+
+        StringBuilder output = new StringBuilder();
+        for (int[] line : rotated) {
+            for (int col = 0; col < n; col++) {
+                if (col > 0) output.append(' ');
+                output.append(line[col]);
+            }
+            output.append('\n');
+        }
+        System.out.print(output);
     }
 }

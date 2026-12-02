@@ -4,23 +4,23 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int r = sc.nextInt(), c = sc.nextInt();
-        int[][] mat = new int[r][c];
-        for (int i = 0; i < r; i++)
-            for (int j = 0; j < c; j++) mat[i][j] = sc.nextInt();
+        int rows = sc.nextInt(), cols = sc.nextInt();     // the size of the grid
+        int[][] grid = new int[rows][cols];
+        for (int i = 0; i < rows; i++)
+            for (int j = 0; j < cols; j++) grid[i][j] = sc.nextInt();
 
-        StringBuilder out = new StringBuilder();
-        while (mat.length > 0) {
-            for (int x : mat[0]) out.append(x).append(' ');      // print the top row
-            int rows = mat.length - 1;                           // rows left after throwing it away
-            int cols = mat[0].length;
-            int[][] turned = new int[rows == 0 ? 0 : cols][rows]; // the rest, turned anticlockwise
-            for (int j = cols - 1; rows > 0 && j >= 0; j--)      // the right column becomes the new top row
-                for (int i = 0; i < rows; i++)
-                    turned[cols - 1 - j][i] = mat[i + 1][j];
-            mat = turned;
+        StringBuilder order = new StringBuilder();
+        while (grid.length > 0) {
+            for (int number : grid[0]) order.append(number).append(' ');   // print the top row
+            int rowsLeft = grid.length - 1;                      // rows left after throwing it away
+            int width = grid[0].length;                          // numbers in each row
+            int[][] turned = new int[rowsLeft == 0 ? 0 : width][rowsLeft];   // the rest, turned anticlockwise
+            for (int j = width - 1; rowsLeft > 0 && j >= 0; j--)  // the right column becomes the new top row
+                for (int i = 0; i < rowsLeft; i++)
+                    turned[width - 1 - j][i] = grid[i + 1][j];
+            grid = turned;
         }
 
-        System.out.println(out.toString().trim());   // trim removes the space after the last number
+        System.out.println(order.toString().trim());   // trim removes the space after the last number
     }
 }

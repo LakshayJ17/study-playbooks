@@ -1,24 +1,16 @@
-import sys
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+# the same starts as the main code: number i can stay only in the mountain that starts at numbers[i] - pattern
+starts = sorted(numbers[i] - min(i, n - 1 - i) for i in range(n))   # equal starts now sit side by side
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
+keep = 0      # the longest run of equal starts
+run = 0       # the length of the run that ends at starts[i]
+for i in range(n):
+    if i > 0 and starts[i] == starts[i - 1]:
+        run += 1          # the same start as the one before: the run grows
+    else:
+        run = 1           # a new start begins a new run
+    keep = max(keep, run)
 
-    # same votes as the main code: element i can stay only if the mountain starts at c = a[i] - dist
-    votes = sorted(a[i] - min(i, n - 1 - i) for i in range(n))   # equal votes now sit side by side
-
-    best = 0      # the longest run of equal votes
-    run = 0       # length of the run that ends at votes[i]
-    for i in range(n):
-        if i > 0 and votes[i] == votes[i - 1]:
-            run += 1          # same c as the one before: the run grows
-        else:
-            run = 1           # a new c starts a new run
-        best = max(best, run)
-
-    print(n - best)
-
-
-main()
+print(n - keep)

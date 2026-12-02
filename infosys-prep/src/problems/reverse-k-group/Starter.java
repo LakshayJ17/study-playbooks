@@ -2,8 +2,8 @@
  * Reverse a Linked List in Groups of k
  *
  * Input:
- *   line 1: n k   (n values, group size k)
- *   line 2: n values a[0] .. a[n-1]
+ *   line 1: n k   (n = how many values, k = the group size)
+ *   line 2: the n values
  *   (put them in a linked list yourself)
  * Output:
  *   the list after reversing every full
@@ -25,7 +25,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the values in their final order.
-    static int[] solve(int n, int k, int[] a) {
+    static int[] solve(int n, int k, int[] values) {
         // your code here
 
         return new int[0];
@@ -35,17 +35,17 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
         int k = sc.nextInt();
-        int[] a = new int[n];
+        int[] values = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            values[i] = sc.nextInt();
         }
 
-        int[] ans = solve(n, k, a);
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < ans.length; i++) {
-            if (i > 0) out.append(' ');
-            out.append(ans[i]);
+        int[] result = solve(n, k, values);
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < result.length; i++) {
+            if (i > 0) output.append(' ');
+            output.append(result[i]);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

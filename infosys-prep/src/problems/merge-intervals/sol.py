@@ -1,26 +1,19 @@
-import sys
+n = int(input())                              # n = how many bookings
+bookings = []                                 # each booking is (start, end)
+for _ in range(n):
+    start, end = map(int, input().split())
+    bookings.append((start, end))
 
+bookings.sort()                               # by start time; each start keeps its own end
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    intervals = []
-    for i in range(n):
-        s, e = int(data[1 + 2 * i]), int(data[2 + 2 * i])
-        intervals.append((s, e))
+merged = []                                   # the busy blocks found so far, each as [start, end]
+for start, end in bookings:
+    # merged[-1] is the last block, and merged[-1][1] is its end
+    if merged and start <= merged[-1][1]:
+        # this booking starts before (or exactly when) the last block ends: it joins that block
+        merged[-1][1] = max(merged[-1][1], end)   # max, because the booking may end inside the block
+    else:
+        merged.append([start, end])           # a gap before this booking: it starts a new block
 
-    intervals.sort()              # by start time (ties by end time)
-
-    merged = []                   # each item is [start, end] of one busy block
-    for s, e in intervals:
-        if merged and s <= merged[-1][1]:
-            # starts before (or exactly when) the last block ends: same block
-            merged[-1][1] = max(merged[-1][1], e)   # max, because e may be inside already
-        else:
-            merged.append([s, e])  # a gap before s: start a new block
-
-    out = [f"{s} {e}" for s, e in merged]
-    print("\n".join(out))
-
-
-main()
+for start, end in merged:
+    print(start, end)

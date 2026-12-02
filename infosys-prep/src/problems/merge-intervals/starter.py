@@ -2,13 +2,13 @@
 #
 # Input:
 #   line 1: n   (how many bookings)
-#   next n lines: s e   (start, end)
+#   next n lines: start end
 # Output:
 #   the busy blocks after joining bookings
 #   that overlap or touch, sorted by start,
 #   one per line as: start end
 #
-# Limits: n <= 10^5, 0 <= s <= e <= 10^9
+# Limits: n <= 10^5, 0 <= start <= end <= 10^9
 #
 # Sample input:
 #   7
@@ -25,7 +25,7 @@
 #   15 20
 
 
-def solve(n, intervals):
+def solve(n, bookings):
     # Write your logic here and return the answer.
     # Return the blocks as a list of [start, end].
     # your code here
@@ -34,11 +34,11 @@ def solve(n, intervals):
 
 
 n = int(input())
-intervals = []
-for i in range(n):
-    s, e = map(int, input().split())
-    intervals.append([s, e])
+bookings = []
+for _ in range(n):
+    start, end = map(int, input().split())
+    bookings.append([start, end])
 
-merged = solve(n, intervals)
-for s, e in merged:
-    print(s, e)
+merged = solve(n, bookings)
+for start, end in merged:
+    print(start, end)

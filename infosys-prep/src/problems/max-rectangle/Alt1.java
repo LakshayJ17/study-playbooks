@@ -1,39 +1,42 @@
 import java.util.*;
 
 public class Main {
-    // Another way: DP with three arrays per row: the bar height h, and how far left (start) and right (end) that bar can stretch.
+    // Another way: for each column keep the bar height, and how far left (start) and right (end) that bar can stretch.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int R = sc.nextInt(), C = sc.nextInt();
-        int[] h = new int[C];        // h[c] = unbroken 1s in column c, counting up from the current row
-        int[] start = new int[C];    // start[c] = first column the bar of height h[c] can stretch to
-        int[] end = new int[C];      // end[c] = one past the last column it can stretch to
-        Arrays.fill(end, C);
+        int rows = sc.nextInt(), cols = sc.nextInt();
+        int[][] grid = new int[rows][cols];
+        for (int row = 0; row < rows; row++)
+            for (int col = 0; col < cols; col++) grid[row][col] = sc.nextInt();
+
+        int[] heights = new int[cols];   // heights[col] = 1s standing one above another in this column, ending at the current row
+        int[] start = new int[cols];     // start[col] = the first column a bar of height heights[col] can stretch to
+        int[] end = new int[cols];       // end[col] = one past the last column it can stretch to
+        Arrays.fill(end, cols);
         int best = 0;
-        int[] row = new int[C];
-        for (int r = 0; r < R; r++) {
-            for (int c = 0; c < C; c++) row[c] = sc.nextInt();
-            int curStart = 0;                          // first column of the current run of 1s in this row
-            for (int c = 0; c < C; c++) {
-                if (row[c] == 1) {
-                    h[c]++;
-                    start[c] = Math.max(start[c], curStart);   // limited by the rows above AND by this row
+        for (int row = 0; row < rows; row++) {
+            int[] cells = grid[row];
+            int runStart = 0;                          // first column of the current run of 1s in this row
+            for (int col = 0; col < cols; col++) {
+                if (cells[col] == 1) {
+                    heights[col]++;
+                    start[col] = Math.max(start[col], runStart);   // limited by the rows above AND by this row
                 } else {
-                    h[c] = 0;
-                    start[c] = 0;                      // reset: no bar here, so no limit for the row below
-                    curStart = c + 1;
+                    heights[col] = 0;
+                    start[col] = 0;                    // no bar here, so no limit for the row below
+                    runStart = col + 1;
                 }
             }
-            int curEnd = C;                            // one past the last column of the current run, walking right to left
-            for (int c = C - 1; c >= 0; c--) {
-                if (row[c] == 1) {
-                    end[c] = Math.min(end[c], curEnd);
+            int runEnd = cols;                         // one past the last column of the current run, walking right to left
+            for (int col = cols - 1; col >= 0; col--) {
+                if (cells[col] == 1) {
+                    end[col] = Math.min(end[col], runEnd);
                 } else {
-                    end[c] = C;
-                    curEnd = c;
+                    end[col] = cols;
+                    runEnd = col;
                 }
             }
-            for (int c = 0; c < C; c++) best = Math.max(best, h[c] * (end[c] - start[c]));
+            for (int col = 0; col < cols; col++) best = Math.max(best, heights[col] * (end[col] - start[col]));
         }
         System.out.println(best);
     }

@@ -1,34 +1,24 @@
 import java.io.*;
-import java.util.*;
 
 public class Main {
-    static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-    static StringTokenizer st = new StringTokenizer("");
-
-    static String next() throws IOException {   // the next word of the input, whatever line it is on
-        while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());
-        return st.nextToken();
-    }
-
     public static void main(String[] args) throws IOException {
-        String s = next();
-        String t = next();
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        String first = br.readLine().trim();     // the first word
+        String second = br.readLine().trim();    // the second word
 
-        if (s.length() != t.length()) {
+        if (first.length() != second.length()) {
             System.out.println("NO");            // different lengths can never use the same letters
             return;
         }
 
-        int[] count = new int[26];               // count[0] is for 'a', count[1] for 'b', ..., count[25] for 'z'
-        for (char ch : s.toCharArray()) count[ch - 'a']++;   // s puts its letters in
-        for (char ch : t.toCharArray()) count[ch - 'a']--;   // t takes its letters out
+        int[] count = new int[26];               // count[0] is the box for 'a', count[1] for 'b', ..., count[25] for 'z'
+        for (char letter : first.toCharArray()) count[letter - 'a']++;    // the first word puts its letters in
+        for (char letter : second.toCharArray()) count[letter - 'a']--;   // the second word takes its letters out
 
-        for (int c : count) {
-            if (c != 0) {
-                System.out.println("NO");        // some letter appears a different number of times
-                return;
-            }
+        String answer = "YES";
+        for (int box : count) {
+            if (box != 0) answer = "NO";         // some letter appears a different number of times
         }
-        System.out.println("YES");
+        System.out.println(answer);
     }
 }

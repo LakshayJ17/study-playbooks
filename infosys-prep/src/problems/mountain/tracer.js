@@ -1,63 +1,63 @@
 TRACE.register('mountain', {
   inputs: [
-    { id: 'a', label: 'a (the array)', value: '1 2 3 4 5' }
+    { id: 'numbers', label: 'numbers (the row)', value: '1 2 3 4 5' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'Array');
-    const n = a.length;
+    const numbers = T.ints(inp.numbers, 'Numbers');
+    const n = numbers.length;
     T.check(n <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
 
-    const dist = T.range(n).map(i => Math.min(i, n - 1 - i));
-    const vote = [];
+    const pattern = T.range(n).map(i => Math.min(i, n - 1 - i));   // 0 1 2 ... up to the middle, then back down
+    const starts = [];
     const count = {};
     const frames = [];
 
     frames.push({
-      note: 'A mountain is c, c+1, c+2, ... and back down. The second row is dist = min(i, n - 1 - i): how far each position is from the nearer end. That is how much higher than c it must be.',
+      note: `Every mountain of ${n} numbers is a start number plus the same pattern: ${pattern.join(' ')}. The pattern counts up from 0 to the middle and back down. The code makes it with min(i, n &minus; 1 &minus; i).`,
       arrays: [
-        { label: 'a', values: [...a] },
-        { label: 'dist', values: [...dist] }
+        { label: 'numbers', values: [...numbers] },
+        { label: 'pattern', values: [...pattern] }
       ],
       vars: {}
     });
 
     for (let i = 0; i < n; i++) {
-      const c = a[i] - dist[i];
-      vote.push(c);
-      count[c] = (count[c] || 0) + 1;
+      const start = numbers[i] - pattern[i];
+      starts.push(start);
+      count[start] = (count[start] || 0) + 1;
       frames.push({
-        note: `i = ${i}: a[i] = ${a[i]} and dist = ${dist[i]} (${dist[i]} step${dist[i] === 1 ? '' : 's'} from the nearer end). It can stay only if c = a[i] - dist = ${a[i]} - ${dist[i]} = <b>${c}</b>. That is its vote, so count[${c}] becomes ${count[c]}.`,
+        note: `Position ${i}: the number is ${numbers[i]} and the pattern is ${pattern[i]}. It fits only the mountain whose start = ${numbers[i]} &minus; ${pattern[i]} = <b>${start}</b>. So count[${start}] becomes ${count[start]}.`,
         arrays: [
-          { label: 'a', values: [...a], cls: { [i]: 'cur' }, ptrs: { [i]: 'i' } },
-          { label: 'dist', values: [...dist], cls: { [i]: 'cur' } },
-          { label: 'c (the vote)', values: [...vote], cls: { [i]: 'cur' } }
+          { label: 'numbers', values: [...numbers], cls: { [i]: 'cur' }, ptrs: { [i]: 'i' } },
+          { label: 'pattern', values: [...pattern], cls: { [i]: 'cur' } },
+          { label: 'start (number − pattern)', values: [...starts], cls: { [i]: 'cur' } }
         ],
-        vars: Object.fromEntries(Object.entries(count).map(([k, v]) => ['count[' + k + ']', v]))
+        vars: Object.fromEntries(Object.entries(count).map(([start, fits]) => ['count[' + start + ']', fits]))
       });
     }
 
-    let bestC = null, best = 0;
-    for (const [k, v] of Object.entries(count)) if (v > best) { best = v; bestC = Number(k); }
+    let bestStart = null, keep = 0;
+    for (const [start, fits] of Object.entries(count)) if (fits > keep) { keep = fits; bestStart = Number(start); }
     const cls = {};
-    vote.forEach((c, i) => { cls[i] = c === bestC ? 'ok' : 'bad'; });
-    const target = dist.map(d => bestC + d);
+    starts.forEach((start, i) => { cls[i] = start === bestStart ? 'ok' : 'bad'; });
+    const mountain = pattern.map(step => bestStart + step);
 
     frames.push({
-      note: `c = ${bestC} has the most votes: best = max(count.values()) = ${best}. Green elements already fit the mountain that starts at ${bestC}. Red ones must change.`,
+      note: `Start ${bestStart} is the most common: keep = ${keep}. Green numbers already fit the mountain that starts at ${bestStart}, so they stay. Red ones must change.`,
       arrays: [
-        { label: 'a', values: [...a], cls },
-        { label: 'c (the vote)', values: [...vote], cls },
-        { label: 'mountain', values: target, cls }
+        { label: 'numbers', values: [...numbers], cls },
+        { label: 'start', values: [...starts], cls },
+        { label: `mountain with start ${bestStart}`, values: mountain, cls }
       ],
-      vars: { c: bestC, best, 'n - best': n - best }
+      vars: { start: bestStart, keep, 'n - keep': n - keep }
     });
 
     frames.push({
-      note: `We keep ${best} element${best === 1 ? '' : 's'} and change the other ${n - best}. Answer: n - best = ${n} - ${best} = <b>${n - best}</b>.`,
-      arrays: [{ label: 'mountain', values: target, cls: Object.fromEntries(T.range(n).map(i => [i, 'ans'])) }],
+      note: `We keep ${keep} number${keep === 1 ? '' : 's'} and change the other ${n - keep}. Answer: n &minus; keep = ${n} &minus; ${keep} = <b>${n - keep}</b>.`,
+      arrays: [{ label: 'the mountain we make', values: mountain, cls: Object.fromEntries(T.range(n).map(i => [i, 'ans'])) }],
       done: true,
-      result: String(n - best),
-      vars: { 'n - best': n - best }
+      result: String(n - keep),
+      vars: { 'n - keep': n - keep }
     });
     return frames;
   }

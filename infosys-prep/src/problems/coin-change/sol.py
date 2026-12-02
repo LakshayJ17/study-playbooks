@@ -1,22 +1,18 @@
-import sys
+n, amount = map(int, input().split())     # n = how many coin values
+coins = list(map(int, input().split()))   # the coin values (each can be used any number of times)
 
+TOO_MANY = amount + 1                     # more coins than any real answer needs: means "cannot make it (yet)"
+# fewest[value] = the fewest coins that make exactly value
+fewest = [TOO_MANY] * (amount + 1)
+fewest[0] = 0                             # zero coins make zero
 
-def main():
-    data = sys.stdin.read().split()
-    n, amount = int(data[0]), int(data[1])
-    coins = list(map(int, data[2:2 + n]))
+for value in range(1, amount + 1):
+    for coin in coins:
+        # if this coin is the last one, we first had to make value - coin
+        if coin <= value and fewest[value - coin] + 1 < fewest[value]:
+            fewest[value] = fewest[value - coin] + 1
 
-    INF = amount + 1               # more coins than could ever be needed
-    dp = [INF] * (amount + 1)      # dp[x] = fewest coins to make exactly x
-    dp[0] = 0                      # zero coins make zero
-
-    for x in range(1, amount + 1):
-        for c in coins:
-            # if the last coin is c, we first had to make x - c
-            if c <= x and dp[x - c] + 1 < dp[x]:
-                dp[x] = dp[x - c] + 1
-
-    print(dp[amount] if dp[amount] != INF else -1)
-
-
-main()
+if fewest[amount] == TOO_MANY:
+    print(-1)                             # no mix of coins makes the amount
+else:
+    print(fewest[amount])

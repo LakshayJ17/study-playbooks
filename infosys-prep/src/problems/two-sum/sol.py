@@ -1,19 +1,13 @@
-import sys
+n, target = map(int, input().split())        # n = how many cards
+cards = list(map(int, input().split()))       # the number on each card
 
+# seen[value] = how many cards showing this value we have already walked past
+seen = {}
+pairs = 0
 
-def main():
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
-    a = list(map(int, data[2:2 + n]))
+for card in cards:
+    partner = target - card                   # the value that would complete this card to the target
+    pairs += seen.get(partner, 0)             # every earlier card showing 'partner' makes one pair with this card
+    seen[card] = seen.get(card, 0) + 1        # only now add this card, so it can never pair with itself
 
-    seen = {}    # value -> how many times it appeared to the LEFT of the current card
-    pairs = 0
-    for x in a:
-        need = k - x                      # the partner that x is looking for
-        pairs += seen.get(need, 0)        # every earlier copy of need makes one pair with x
-        seen[x] = seen.get(x, 0) + 1      # add x only now, so x never pairs with itself
-
-    print(pairs)
-
-
-main()
+print(pairs)

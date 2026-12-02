@@ -25,7 +25,7 @@
     <line x1="280" y1="20" x2="274" y2="30" class="d-arrow"/>
     <text x="290" y="24" font-size="13" class="d-text">pop()</text>
   </svg>
-  <p><b>Monotonic stack:</b> people in a line each wait for the first taller person to their right. When a tall person arrives, every shorter person still waiting gets their answer and leaves.</p>
+  <p><b>Ordered (monotonic) stack:</b> people in a line each wait for the first taller person to their right. When a tall person arrives, every shorter person still waiting gets their answer and leaves.</p>
 </section>
 
 <section class="part">
@@ -33,7 +33,7 @@
   <p>A stack has only three moves, each O(1):</p>
   <table class="mini">
     <tr><th>Move</th><th>What it does</th><th>Python</th><th>Java</th></tr>
-    <tr><td>push</td><td>put on top</td><td><code>stack.append(x)</code></td><td><code>stack.push(x)</code></td></tr>
+    <tr><td>push</td><td>put on top</td><td><code>stack.append(item)</code></td><td><code>stack.push(item)</code></td></tr>
     <tr><td>pop</td><td>remove the top</td><td><code>stack.pop()</code></td><td><code>stack.pop()</code></td></tr>
     <tr><td>peek</td><td>look at the top</td><td><code>stack[-1]</code></td><td><code>stack.peek()</code></td></tr>
   </table>
@@ -61,31 +61,32 @@
   </table>
   <p><b>Key insight:</b> the bracket opened <i>last</i> must be closed <i>first</i>. That is exactly last in, first out.</p>
 
-  <p><b>Task 2: next greater element (monotonic stack).</b> For each number, find the first bigger number to its right, or -1.</p>
+  <p><b>Task 2: next greater element.</b> For each number, find the first bigger number to its right, or -1 if there is none. <code>answer[i]</code> will hold that number for position <code>i</code>.</p>
   <ol class="steps">
-    <li>Keep a stack of <b>indexes</b> that are still waiting for a bigger number.</li>
-    <li>For each new number <code>x</code>: while the number on top of the stack is smaller than <code>x</code>, pop it. Its answer is <code>x</code>.</li>
-    <li>Push the index of <code>x</code>. It now waits too.</li>
+    <li>Keep a stack of <b>positions</b> that are still waiting for a bigger number.</li>
+    <li>For each new number <code>num</code>: while the number at the top position is smaller than <code>num</code>, pop that position. Its answer is <code>num</code>.</li>
+    <li>Push the position of <code>num</code>. It now waits too.</li>
     <li>Whatever is left on the stack at the end never found a bigger number. Its answer stays -1.</li>
   </ol>
-  <p>Dry run with <code>a = [2, 1, 5, 3]</code>:</p>
+  <p>The waiting numbers always stay in order, biggest at the bottom. That is why it is called a <b>monotonic</b> (always-ordered) stack.</p>
+  <p>Dry run with the numbers 2 1 5 3:</p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>x</code></th><th>popped (their answer is <code>x</code>)</th><th>stack after (values)</th><th><code>ans</code></th></tr>
+    <tr><th>Position <code>i</code></th><th><code>num</code></th><th>Popped (their answer is <code>num</code>)</th><th>Stack after (the numbers)</th><th><code>answer</code></th></tr>
     <tr><td>0</td><td>2</td><td>none</td><td>2</td><td>[-1, -1, -1, -1]</td></tr>
     <tr><td>1</td><td>1</td><td>none (1 is not bigger than 2)</td><td>2 1</td><td>[-1, -1, -1, -1]</td></tr>
     <tr><td>2</td><td>5</td><td>1, then 2</td><td>5</td><td>[5, 5, -1, -1]</td></tr>
     <tr><td>3</td><td>3</td><td>none</td><td>5 3</td><td>[5, 5, -1, -1]</td></tr>
   </table>
   <p>5 and 3 never see a bigger number, so the answer is <code>[5, 5, -1, -1]</code>.</p>
-<pre>def next_greater(a):
-    ans = [-1] * len(a)
-    stack = []                      # indexes still waiting for a bigger number
-    for i, x in enumerate(a):
-        while stack and a[stack[-1]] &lt; x:
-            ans[stack.pop()] = x    # x is the first bigger number for that index
+<pre>def next_greater(nums):
+    answer = [-1] * len(nums)
+    stack = []                          # positions still waiting for a bigger number
+    for i, num in enumerate(nums):      # i = position, num = the number there
+        while stack and nums[stack[-1]] &lt; num:
+            answer[stack.pop()] = num   # num is the first bigger number for that position
         stack.append(i)
-    return ans</pre>
-  <p><b>Why O(n):</b> each index is pushed once and popped at most once, so the total work is at most 2n. Full problem: <a href="#problem-next-greater">Next Greater Element</a>.</p>
+    return answer</pre>
+  <p><b>Why O(n):</b> each position is pushed once and popped at most once, so the total work is at most 2n. Full problem: <a href="#problem-next-greater">Next Greater Element</a>.</p>
   <div class="callout note"><b>Queues and deques</b> A <b>queue</b> is first in, first out, like a ticket line; it powers BFS in <a href="#concept-graphs">Graphs</a>. A <b>deque</b> adds and removes at both ends; it gives "maximum of every window" in <a href="#concept-sliding-window">Sliding Window</a>.</div>
 </section>
 
@@ -97,7 +98,7 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program reads one string of brackets <code>s</code> (up to 10<sup>6</sup> characters) and prints <code>YES</code> if it is balanced and <code>NO</code> if it is not. Full problem: <a href="#problem-balanced-brackets">Balanced Brackets</a>.</p>
+  <p>This program reads one line of <code>brackets</code> (up to 10<sup>6</sup> characters) and prints <code>YES</code> if it is balanced and <code>NO</code> if it is not. Full problem: <a href="#problem-balanced-brackets">Balanced Brackets</a>.</p>
   <div class="sample">
     <div><b>Input</b><pre>{[()]}</pre></div>
     <div><b>Output</b><pre>YES</pre></div>
@@ -112,8 +113,8 @@
   <h3>Clue words</h3>
   <ul class="clues">
     <li><span class="clue">"balanced", "valid brackets"</span><span class="tech">push openers, pop on a matching closer</span></li>
-    <li><span class="clue">"next greater", "next smaller"</span><span class="tech">monotonic stack of indexes</span></li>
-    <li><span class="clue">"days until a warmer day", "stock span"</span><span class="tech">monotonic stack, distance between indexes</span></li>
+    <li><span class="clue">"next greater", "next smaller"</span><span class="tech">ordered stack of positions</span></li>
+    <li><span class="clue">"days until a warmer day", "stock span"</span><span class="tech">ordered stack, distance between positions</span></li>
     <li><span class="clue">"remove adjacent equal pairs", "undo"</span><span class="tech">compare with the top</span></li>
     <li><span class="clue">"level by level", "in the order they arrive"</span><span class="tech">a queue, not a stack</span></li>
   </ul>
@@ -122,7 +123,7 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What does <code>need</code> hold?</b> The opener that the closer <code>ch</code> must meet: for <code>)</code> it is <code>(</code>. Python gets it from <code>partner</code>, Java from the <code>? :</code> chain.</p>
+  <p><b>What does <code>opener</code> hold?</b> The opening bracket that the current closer must meet: for <code>)</code> it is <code>(</code>. Python gets it from <code>opener_for</code>, Java from the <code>? :</code> chain.</p>
   <p><b>Why compare only with the top?</b> In <code>([)]</code>, when <code>)</code> arrives, <code>[</code> is on top and still open. Closing <code>(</code> now would cross it, so the answer is NO.</p>
   <p><b>Why test <code>not stack</code> (Java: <code>stack.isEmpty()</code>) first?</b> For the input <code>]</code> the stack is empty, and reading the top would crash. The <code>or</code> (Java: <code>||</code>) stops early, so the top is read only when there is one.</p>
 </section>
@@ -132,7 +133,7 @@
   <ul class="traps">
     <li><b>Popping an empty stack:</b> check it is not empty first, or the program crashes.</li>
     <li><b>Forgetting the final check:</b> <code>((</code> never fails in the loop; only "is the stack empty at the end?" catches it.</li>
-    <li><b>Storing values when you need positions:</b> for "how many days until...", store indexes.</li>
+    <li><b>Storing values when you need positions:</b> for "how many days until...", store positions; the wait is the gap between two positions.</li>
     <li><b>&lt; versus &le; with duplicates:</b> "strictly greater" pops only smaller values.</li>
   </ul>
 </section>
@@ -140,8 +141,8 @@
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>Next smaller element:</b> flip the comparison to <code>a[top] &gt; x</code>.</li>
-    <li><b>Previous greater element:</b> pop while <code>a[top] &le; x</code>; the index left on top (if any) is the answer.</li>
+    <li><b>Next smaller element:</b> flip the comparison to <code>nums[stack[-1]] &gt; num</code>.</li>
+    <li><b>Previous greater element:</b> pop while <code>nums[stack[-1]] &le; num</code>; the position left on top (if any) is the answer.</li>
     <li><b>Remove adjacent duplicates</b> (<code>abbaca</code> becomes <code>ca</code>): pop instead of push when the new character equals the top.</li>
     <li><b>Largest rectangle in a histogram:</b> nearest shorter bar on each side. See <a href="#problem-histogram-rectangle">Largest Rectangle in a Histogram</a>.</li>
   </ul>

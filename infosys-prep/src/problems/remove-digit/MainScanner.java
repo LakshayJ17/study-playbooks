@@ -3,16 +3,18 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String num = sc.next();                // the number, read as a word (it can be 100 digits long)
-        char d = sc.next().charAt(0);          // the digit to remove
+        String number = sc.next();             // the number, read as a word (it can be 100 digits long)
+        char digit = sc.next().charAt(0);      // the digit to remove
 
-        int removeAt = -1;
-        for (int i = 0; i < num.length(); i++) {
-            if (num.charAt(i) == d) {
-                removeAt = i;                                        // remember the latest d seen
-                if (i + 1 < num.length() && num.charAt(i + 1) > d) break;   // a bigger digit moves up
+        int removeAt = -1;                     // the position we will delete; -1 = none chosen yet
+        for (int i = 0; i < number.length(); i++) {
+            if (number.charAt(i) == digit) {
+                removeAt = i;                  // remember the latest copy of digit (the fallback is the last copy)
+                if (i + 1 < number.length() && number.charAt(i + 1) > digit) {
+                    break;                     // a bigger digit moves one position to the left: the best possible removal
+                }
             }
         }
-        System.out.println(num.substring(0, removeAt) + num.substring(removeAt + 1));
+        System.out.println(number.substring(0, removeAt) + number.substring(removeAt + 1));   // everything except removeAt
     }
 }

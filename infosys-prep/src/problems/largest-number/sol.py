@@ -1,27 +1,21 @@
-import sys
 from functools import cmp_to_key
 
 
-def compare(a, b):
-    # a should come first if gluing a then b makes a bigger string
-    if a + b > b + a:
-        return -1
-    if a + b < b + a:
-        return 1
+def compare(first, second):
+    # first should come before second if gluing first then second makes a bigger string
+    if first + second > second + first:
+        return -1          # negative: first goes before second
+    if first + second < second + first:
+        return 1           # positive: second goes before first
     return 0
 
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    nums = data[1:1 + n]                 # keep them as strings
+n = int(input())                   # n = how many numbers
+numbers = input().split()          # keep them as strings, like "30"
 
-    nums.sort(key=cmp_to_key(compare))
-    result = "".join(nums)
+numbers.sort(key=cmp_to_key(compare))
+result = "".join(numbers)
 
-    if result[0] == "0":                 # every number was 0
-        result = "0"
-    print(result)
-
-
-main()
+if result[0] == "0":               # every number was 0
+    result = "0"
+print(result)

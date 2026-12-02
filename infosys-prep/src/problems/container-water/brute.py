@@ -1,19 +1,12 @@
-import sys
+# Brute force: try every pair of poles i < j and keep the most water
+n = int(input())
+heights = list(map(int, input().split()))
 
+best = 0
+for i in range(n):                        # i = position of the left pole
+    for j in range(i + 1, n):             # j = position of a pole to its right
+        width = j - i
+        level = min(heights[i], heights[j])   # the water stops at the shorter pole
+        best = max(best, level * width)
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    h = list(map(int, data[1:1 + n]))
-
-    best = 0
-    for i in range(n):
-        for j in range(i + 1, n):             # every pair of poles i < j
-            width = j - i
-            height = min(h[i], h[j])          # water stops at the shorter pole
-            best = max(best, height * width)
-
-    print(best)
-
-
-main()
+print(best)

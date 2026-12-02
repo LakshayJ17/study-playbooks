@@ -2,7 +2,7 @@
 #
 # Input:
 #   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 2: the n numbers
 # Output:
 #   for each number, the first strictly
 #   bigger number to its right (-1 if
@@ -18,7 +18,7 @@
 #   3 -1 -1
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
     # Return the n answers as a list.
     # your code here
@@ -27,7 +27,7 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-ans = solve(n, a)
-print(' '.join(map(str, ans)))
+answer = solve(n, numbers)
+print(' '.join(map(str, answer)))

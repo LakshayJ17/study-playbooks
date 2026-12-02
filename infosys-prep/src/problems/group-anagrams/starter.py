@@ -39,5 +39,5 @@ n = int(data[0])
 words = data[1:1 + n]
 
 groups = solve(n, words)
-for g in groups:
-    print(" ".join(g))
+for group in groups:
+    print(" ".join(group))

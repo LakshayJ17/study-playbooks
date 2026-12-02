@@ -1,74 +1,74 @@
 TRACE.register('three-sum', {
   inputs: [
-    { id: 'a', label: 'a (the numbers)', value: '0 -2 1 -1 2 -2 3' }
+    { id: 'numbers', label: 'numbers', value: '0 -2 1 -1 2 -2 3' }
   ],
   run(inp, T) {
-    const raw = T.ints(inp.a, 'a');
+    const raw = T.ints(inp.numbers, 'numbers');
     T.check(raw.length >= 3, 'Type at least 3 numbers.');
     T.check(raw.length <= 9, 'Use 9 numbers or fewer so the steps stay readable.');
 
-    const a = [...raw].sort((p, q) => p - q);
-    const n = a.length;
+    const sorted = [...raw].sort((one, other) => one - other);
+    const n = sorted.length;
     const frames = [];
     const found = [];
 
-    function ptrs(i, lo, hi) {
-      const p = { [i]: 'i' };
-      if (lo < hi) { p[lo] = 'lo'; p[hi] = 'hi'; } else if (lo === hi) p[lo] = 'lo hi';
-      return p;
+    function ptrs(i, left, right) {
+      const marks = { [i]: 'i' };
+      if (left < right) { marks[left] = 'left'; marks[right] = 'right'; } else if (left === right) marks[left] = 'left right';
+      return marks;
     }
-    function cls(i, lo, hi, mark) {
+    function cls(i, left, right, mark) {
       const c = {};
       for (let j = 0; j < i; j++) c[j] = 'dim';
       c[i] = 'cur';
-      for (let j = lo; j <= hi && j < n; j++) c[j] = 'win';
-      if (mark) { c[lo] = mark; c[hi] = mark; c[i] = mark === 'ok' ? 'ok' : 'cur'; }
+      for (let j = left; j <= right && j < n; j++) c[j] = 'win';
+      if (mark) { c[left] = mark; c[right] = mark; c[i] = mark === 'ok' ? 'ok' : 'cur'; }
       return c;
     }
-    const foundTable = () => (found.length ? { title: 'found', rowLabels: found.map((_, k) => String(k + 1)), colLabels: ['x', 'y', 'z'], cells: found.map(t => [...t]) } : null);
+    const foundTable = () => (found.length ? { title: 'triplets', rowLabels: found.map((_, k) => String(k + 1)), colLabels: ['1st', '2nd', '3rd'], cells: found.map(triplet => [...triplet]) } : null);
 
     frames.push({
-      note: `Sort first: ${raw.join(' ')} becomes ${a.join(' ')}. Equal numbers now sit side by side, and the two pointers can tell "too small" from "too big".`,
-      arrays: [{ label: 'a (sorted)', values: [...a] }]
+      note: `Sort first: ${raw.join(' ')} becomes ${sorted.join(' ')}. Equal numbers now sit side by side, and the two pointers can tell "too small" from "too big".`,
+      arrays: [{ label: 'numbers (sorted)', values: [...sorted] }]
     });
 
     for (let i = 0; i < n - 2; i++) {
-      if (i > 0 && a[i] === a[i - 1]) {
+      if (i > 0 && sorted[i] === sorted[i - 1]) {
         frames.push({
-          note: `i = ${i}: a[${i}] = ${a[i]} is the same as a[${i - 1}]. Every triplet starting with ${a[i]} was already found, so skip this i.`,
-          arrays: [{ label: 'a (sorted)', values: [...a], cls: cls(i, n, -1), ptrs: { [i]: 'i' } }],
+          note: `i = ${i}: numbers[${i}] = ${sorted[i]} is the same as numbers[${i - 1}]. Every triplet starting with ${sorted[i]} was already found, so skip this i.`,
+          arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: cls(i, n, -1), ptrs: { [i]: 'i' } }],
           table: foundTable(),
-          vars: { i, 'a[i]': a[i] }
+          vars: { i, 'numbers[i]': sorted[i] }
         });
         continue;
       }
-      let lo = i + 1, hi = n - 1;
+      let left = i + 1, right = n - 1;
       frames.push({
-        note: `i = ${i}: fix a[${i}] = ${a[i]} as the first number. Now find pairs in the teal part with a[lo] + a[hi] = ${-a[i]}. lo = ${lo}, hi = ${hi}.`,
-        arrays: [{ label: 'a (sorted)', values: [...a], cls: cls(i, lo, hi), ptrs: ptrs(i, lo, hi) }],
+        note: `i = ${i}: fix numbers[${i}] = ${sorted[i]} as the first number. Now find pairs in the teal part with numbers[left] + numbers[right] = ${-sorted[i]}. left = ${left}, right = ${right}.`,
+        arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: cls(i, left, right), ptrs: ptrs(i, left, right) }],
         table: foundTable(),
-        vars: { i, 'a[i]': a[i], lo, hi }
+        vars: { i, 'numbers[i]': sorted[i], left, right }
       });
-      while (lo < hi) {
-        const total = a[i] + a[lo] + a[hi];
-        const sum = `${a[i]} + ${a[lo]} + ${a[hi]} = ${total}`;
+      while (left < right) {
+        const total = sorted[i] + sorted[left] + sorted[right];
+        const sum = `${sorted[i]} + ${sorted[left]} + ${sorted[right]} = ${total}`;
         if (total < 0) {
-          frames.push({ note: `total = ${sum}, less than 0. Too small: only a bigger middle number can help, so lo moves right.`,
-            arrays: [{ label: 'a (sorted)', values: [...a], cls: cls(i, lo, hi, 'cmp'), ptrs: ptrs(i, lo, hi) }], table: foundTable(), vars: { i, lo, hi, total } });
-          lo++;
+          frames.push({ note: `total = ${sum}, less than 0. Too small: only a bigger middle number can help, so left moves right.`,
+            arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: cls(i, left, right, 'cmp'), ptrs: ptrs(i, left, right) }], table: foundTable(), vars: { i, left, right, total } });
+          left++;
         } else if (total > 0) {
-          frames.push({ note: `total = ${sum}, more than 0. Too big: only a smaller last number can help, so hi moves left.`,
-            arrays: [{ label: 'a (sorted)', values: [...a], cls: cls(i, lo, hi, 'cmp'), ptrs: ptrs(i, lo, hi) }], table: foundTable(), vars: { i, lo, hi, total } });
-          hi--;
+          frames.push({ note: `total = ${sum}, more than 0. Too big: only a smaller last number can help, so right moves left.`,
+            arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: cls(i, left, right, 'cmp'), ptrs: ptrs(i, left, right) }], table: foundTable(), vars: { i, left, right, total } });
+          right--;
         } else {
-          found.push([a[i], a[lo], a[hi]]);
-          const c = cls(i, lo, hi, 'ok');
-          const p = ptrs(i, lo, hi);
-          lo++; hi--;
+          found.push([sorted[i], sorted[left], sorted[right]]);
+          const c = cls(i, left, right, 'ok');
+          const marks = ptrs(i, left, right);
+          left++; right--;
           let skipped = 0;
-          while (lo < hi && a[lo] === a[lo - 1]) { lo++; skipped++; }
-          frames.push({ note: `total = ${sum}. Found the triplet (${a[i]}, ${found[found.length - 1][1]}, ${found[found.length - 1][2]}). Move both pointers inwards${skipped ? `, and skip ${skipped} more cop${skipped === 1 ? 'y' : 'ies'} of ${found[found.length - 1][1]}` : ''}: lo = ${lo}, hi = ${hi}.`,
-            arrays: [{ label: 'a (sorted)', values: [...a], cls: c, ptrs: p }], table: foundTable(), vars: { i, lo, hi, total } });
+          while (left < right && sorted[left] === sorted[left - 1]) { left++; skipped++; }
+          frames.push({ note: `total = ${sum}. Found the triplet (${sorted[i]}, ${found[found.length - 1][1]}, ${found[found.length - 1][2]}). Move both pointers inwards${skipped ? `, and skip ${skipped} more cop${skipped === 1 ? 'y' : 'ies'} of ${found[found.length - 1][1]}` : ''}: left = ${left}, right = ${right}.`,
+            arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: c, ptrs: marks }], table: foundTable(), vars: { i, left, right, total } });
         }
       }
     }
@@ -78,9 +78,9 @@ TRACE.register('three-sum', {
       note: found.length
         ? `Every first number has been tried. There ${found.length === 1 ? 'is' : 'are'} <b>${found.length}</b> different triplet${found.length === 1 ? '' : 's'}. Print the count, then each triplet on its own line, in the order found (already smallest first).`
         : 'Every first number has been tried and no three numbers add up to 0. Print 0.',
-      arrays: [{ label: 'a (sorted)', values: [...a], cls: Object.fromEntries(a.map((_, j) => [j, 'dim'])) }],
+      arrays: [{ label: 'numbers (sorted)', values: [...sorted], cls: Object.fromEntries(sorted.map((_, j) => [j, 'dim'])) }],
       table: foundTable(),
-      vars: { 'len(found)': found.length },
+      vars: { 'len(triplets)': found.length },
       done: true,
       result: found.length ? `${result} (${found.map(t => t.join(' ')).join('; ')})` : result
     });

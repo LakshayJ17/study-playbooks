@@ -1,9 +1,9 @@
 # Minimum Platforms
 #
 # Input:
-#   line 1: n   (how many trains)
-#   line 2: arr[0] .. arr[n-1]  (arrivals)
-#   line 3: dep[0] .. dep[n-1]  (departures)
+#   line 1: n   (n = how many trains)
+#   line 2: the n arrival times
+#   line 3: the n departure times
 #   (times are HHMM: 950 is 9:50)
 # Output:
 #   the fewest platforms so that no train
@@ -20,7 +20,7 @@
 #   3
 
 
-def solve(n, arr, dep):
+def solve(n, arrivals, departures):
     # Write your logic here and return the answer.
     # your code here
 
@@ -28,7 +28,7 @@ def solve(n, arr, dep):
 
 
 n = int(input())
-arr = list(map(int, input().split()))
-dep = list(map(int, input().split()))
+arrivals = list(map(int, input().split()))
+departures = list(map(int, input().split()))
 
-print(solve(n, arr, dep))
+print(solve(n, arrivals, departures))

@@ -3,21 +3,29 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] arr = new int[n], dep = new int[n];
-        for (int i = 0; i < n; i++) { arr[i] = sc.nextInt(); }
-        for (int i = 0; i < n; i++) { dep[i] = sc.nextInt(); }
+        int n = sc.nextInt();                          // n = how many trains
+        int[] arrivals = new int[n];
+        int[] departures = new int[n];
+        for (int i = 0; i < n; i++) {
+            arrivals[i] = sc.nextInt();
+        }
+        for (int i = 0; i < n; i++) {
+            departures[i] = sc.nextInt();
+        }
 
-        Arrays.sort(arr);   // arrival times, sorted
-        Arrays.sort(dep);   // departure times, sorted separately
+        Arrays.sort(arrivals);       // arrival times, sorted
+        Arrays.sort(departures);     // departure times, sorted separately
 
-        int i = 0, j = 0, platforms = 0, best = 0;
+        int i = 0;                   // i = position of the next arrival to handle
+        int j = 0;                   // j = position of the next departure to handle
+        int platforms = 0;           // trains standing at the station right now
+        int best = 0;                // the most platforms needed at any moment so far
         while (i < n) {
-            if (arr[i] <= dep[j]) {   // next event is an arrival (ties: arrival first)
+            if (arrivals[i] <= departures[j]) {   // the next event is an arrival (on a tie, the arrival goes first)
                 platforms++;
                 i++;
                 best = Math.max(best, platforms);
-            } else {                  // next event is a departure
+            } else {                              // the next event is a departure: one platform becomes free
                 platforms--;
                 j++;
             }

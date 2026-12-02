@@ -1,12 +1,11 @@
 # Find the Missing Number
 #
 # Input:
-#   line 1: n
-#   line 2: the n - 1 numbers left,
-#           a[0] .. a[n-2]
+#   line 1: n   (the cards were numbered 1 to n)
+#   line 2: the n - 1 cards that are left
 #           (this line is empty when n = 1)
 # Output:
-#   the one number from 1 to n that is
+#   the one card from 1 to n that is
 #   missing
 #
 # Limits: n <= 10^5; the numbers are all
@@ -21,7 +20,7 @@
 import sys
 
 
-def solve(n, a):
+def solve(n, cards):
     # Write your logic here and return the answer.
     # your code here
 
@@ -30,8 +29,8 @@ def solve(n, a):
 
 # Line 2 can be empty (n = 1) or wrap onto
 # more lines, so read all the numbers at once.
-data = sys.stdin.read().split()
-n = int(data[0])
-a = list(map(int, data[1:n]))   # the n - 1 numbers after n
+numbers = list(map(int, sys.stdin.read().split()))
+n = numbers[0]
+cards = numbers[1:n]   # the n - 1 numbers after n
 
-print(solve(n, a))
+print(solve(n, cards))

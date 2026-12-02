@@ -2,10 +2,9 @@
 #
 # Input:
 #   line 1: energy n   (starting energy,
-#           n exercises)
-#   line 2: n numbers drain[0] ..
-#           drain[n-1]   (energy each
-#           exercise removes)
+#           n = how many exercises)
+#   line 2: the n drains (the energy
+#           each exercise removes)
 # Output:
 #   the fewest exercises to reach energy
 #   0 or less, doing each one at most
@@ -20,7 +19,7 @@
 #   4
 
 
-def solve(energy, n, drain):
+def solve(energy, n, drains):
     # Write your logic here and return the answer.
     # your code here
 
@@ -28,6 +27,6 @@ def solve(energy, n, drain):
 
 
 energy, n = map(int, input().split())
-drain = list(map(int, input().split()))
+drains = list(map(int, input().split()))
 
-print(solve(energy, n, drain))
+print(solve(energy, n, drains))

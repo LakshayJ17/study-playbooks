@@ -1,82 +1,82 @@
 TRACE.register('min-window-substring', {
   inputs: [
-    { id: 's', label: 's (the long text)', value: 'AXBYCAZB' },
-    { id: 't', label: 't (characters to cover)', value: 'ABC' }
+    { id: 'text', label: 'text (the long text)', value: 'AXBYCAZB' },
+    { id: 'target', label: 'target (letters to cover)', value: 'ABC' }
   ],
   run(inp, T) {
-    const s = T.str(inp.s), t = T.str(inp.t);
-    T.check(s.length > 0 && t.length > 0, 'Type both s and t.');
-    T.check(/^[A-Za-z]+$/.test(s) && /^[A-Za-z]+$/.test(t), 'Use English letters only, with no spaces.');
-    T.check(s.length <= 14, 'Use at most 14 letters in s so the steps stay readable.');
-    T.check(t.length <= 6, 'Use at most 6 letters in t.');
+    const text = T.str(inp.text), target = T.str(inp.target);
+    T.check(text.length > 0 && target.length > 0, 'Type both text and target.');
+    T.check(/^[A-Za-z]+$/.test(text) && /^[A-Za-z]+$/.test(target), 'Use English letters only, with no spaces.');
+    T.check(text.length <= 14, 'Use at most 14 letters in text so the steps stay readable.');
+    T.check(target.length <= 6, 'Use at most 6 letters in target.');
 
-    const chars = s.split('');
-    const need = {};
-    for (const ch of t) need[ch] = (need[ch] || 0) + 1;
-    const keys = Object.keys(need);
-    let missing = t.length;
-    let left = 0, bestLen = s.length + 1, bestStart = 0;
+    const letters = text.split('');
+    const wanted = {};   // wanted[letter] = how many more copies the window still needs (below 0 = spare)
+    for (const letter of target) wanted[letter] = (wanted[letter] || 0) + 1;
+    const keys = Object.keys(wanted);
+    let missing = target.length;
+    let left = 0, bestLen = text.length + 1, bestStart = 0;
     const frames = [];
 
     function table(hl) {
       const cls = {};
       if (hl != null && keys.includes(hl)) cls['0,' + keys.indexOf(hl)] = 'cur';
-      return { title: 'need (for the characters of t; below 0 = spare copies)', rowLabels: ['need'], colLabels: [...keys], cells: [keys.map(k => need[k])], cls };
+      return { title: 'wanted: how many more copies the window needs (below 0 = spare copies)', rowLabels: ['wanted'], colLabels: [...keys], cells: [keys.map(letter => wanted[letter])], cls };
     }
     function view(right, extra) {
       const cls = {};
       for (let j = left; j <= right; j++) cls[j] = 'win';
-      if (bestLen <= s.length) for (let j = bestStart; j < bestStart + bestLen; j++) if (!(j >= left && j <= right)) cls[j] = 'cmp';
+      if (bestLen <= text.length) for (let j = bestStart; j < bestStart + bestLen; j++) if (!(j >= left && j <= right)) cls[j] = 'cmp';
       Object.assign(cls, extra || {});
-      const p = {};
-      if (right >= 0) { if (left === right) p[left] = 'L R'; else { if (left <= right) p[left] = 'L'; p[right] = 'R'; } }
-      return [{ label: 's (teal = window s[left..right], outlined = best so far)', values: [...chars], cls, ptrs: p }];
+      const ptrs = {};
+      if (right >= 0) { if (left === right) ptrs[left] = 'L R'; else { if (left <= right) ptrs[left] = 'L'; ptrs[right] = 'R'; } }
+      return [{ label: 'text (teal = window text[left..right], outlined = best so far)', values: [...letters], cls, ptrs }];
     }
-    const best = () => (bestLen <= s.length ? s.substr(bestStart, bestLen) : '-');
+    const best = () => (bestLen <= text.length ? text.substr(bestStart, bestLen) : '-');
 
     frames.push({
-      note: `need starts as the counts of t, and missing = len(t) = ${t.length}. The window is empty. L is left and R is right.`,
+      note: `wanted starts as the counts of the target letters, and missing = len(target) = ${target.length}. The window is empty. L marks left and R marks right.`,
       arrays: view(-1), table: table(null), vars: { missing, best_len: '-', best_start: bestStart }
     });
 
-    for (let right = 0; right < s.length; right++) {
-      const ch = s[right];
-      const wasNeeded = (need[ch] || 0) > 0;
+    for (let right = 0; right < text.length; right++) {
+      const letter = text[right];
+      const wasNeeded = (wanted[letter] || 0) > 0;
       if (wasNeeded) missing--;
-      need[ch] = (need[ch] || 0) - 1;
+      wanted[letter] = (wanted[letter] || 0) - 1;
       frames.push({
         note: wasNeeded
-          ? `right = ${right}: '${ch}' comes in. t still needed it, so missing drops to ${missing}.`
-          : `right = ${right}: '${ch}' comes in. ${keys.includes(ch) ? `It is a spare copy (need['${ch}'] is now ${need[ch]})` : `t does not use '${ch}'`}, so missing stays ${missing}.`,
-        arrays: view(right, { [right]: 'cur' }), table: table(ch), vars: { left, right, missing, best_len: bestLen <= s.length ? bestLen : '-', best_start: bestStart }
+          ? `right = ${right}: '${letter}' comes in. The window still needed it, so missing drops to ${missing}.`
+          : `right = ${right}: '${letter}' comes in. ${keys.includes(letter) ? `It is a spare copy (wanted['${letter}'] is now ${wanted[letter]})` : `target does not use '${letter}'`}, so missing stays ${missing}.`,
+        arrays: view(right, { [right]: 'cur' }), table: table(letter), vars: { left, right, missing, best_len: bestLen <= text.length ? bestLen : '-', best_start: bestStart }
       });
       while (missing === 0) {
         const len = right - left + 1;
-        let note = `missing = 0: s[${left}..${right}] = "${s.slice(left, right + 1)}" covers all of t. Its length is ${len}`;
+        let note = `missing = 0: text[${left}..${right}] = "${text.slice(left, right + 1)}" covers all of target. Its length is ${len}`;
         if (len < bestLen) { bestLen = len; bestStart = left; note += `, the shortest so far: best = "${best()}"`; }
         else if (len === bestLen) note += `, the same as best = "${best()}". A tie keeps the earlier one, because we only update when strictly shorter`;
         else note += `, longer than best = "${best()}"`;
-        const gone = s[left];
-        need[gone] = (need[gone] || 0) + 1;
-        const lost = need[gone] > 0;
+        const leaving = text[left];
+        wanted[leaving] = (wanted[leaving] || 0) + 1;
+        const lost = wanted[leaving] > 0;
         if (lost) missing++;
-        note += `. Now try to shrink: '${gone}' leaves from the left. ${lost ? `t needs it, so missing becomes ${missing}` : `It was spare, so the window still covers t`}.`;
+        note += `. Now try to shrink: '${leaving}' leaves from the left. ${lost ? `target needs it, so missing becomes ${missing}` : `It was spare, so the window still covers target`}.`;
         const oldLeft = left;
         left++;
         frames.push({
           note,
-          arrays: view(right, { [oldLeft]: lost ? 'bad' : 'dim' }), table: table(gone), vars: { left, right, missing, best_len: bestLen <= s.length ? bestLen : '-', best_start: bestStart }
+          arrays: view(right, { [oldLeft]: lost ? 'bad' : 'dim' }), table: table(leaving), vars: { left, right, missing, best_len: bestLen <= text.length ? bestLen : '-', best_start: bestStart }
         });
       }
     }
 
-    const result = bestLen <= s.length ? best() : '-1';
+    const result = bestLen <= text.length ? best() : '-1';
     frames.push({
-      note: bestLen <= s.length
-        ? `right has reached the end. The shortest window that covers t is <b>${result}</b> (start ${bestStart}, length ${bestLen}).`
-        : `right has reached the end and missing never became 0: s cannot cover t. Print -1.`,
-      arrays: [{ label: 's', values: [...chars], cls: bestLen <= s.length ? Object.fromEntries(Array.from({ length: bestLen }, (_, j) => [bestStart + j, 'ans'])) : {} }],
-      table: table(null), vars: { best_len: bestLen <= s.length ? bestLen : '-', best_start: bestStart },
+      note: bestLen <= text.length
+        ? `right has reached the end. The shortest window that covers target is <b>${result}</b> (start ${bestStart}, length ${bestLen}).`
+        : `right has reached the end and missing never became 0: text cannot cover target. Print -1.`,
+      arrays: [{ label: 'text', values: [...letters], cls: bestLen <= text.length ? Object.fromEntries(Array.from({ length: bestLen }, (_, j) => [bestStart + j, 'ans'])) : {} }],
+      table: table(null), vars: { best_len: bestLen <= text.length ? bestLen : '-', best_start: bestStart },
       done: true, result
     });
     return frames;

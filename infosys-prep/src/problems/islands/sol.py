@@ -1,32 +1,24 @@
-import sys
 from collections import deque
 
+rows, cols = map(int, input().split())
+grid = [list(input().strip()) for _ in range(rows)]    # grid[row][col] is '1' (land) or '0' (water)
 
-def main():
-    data = sys.stdin.read().split()
-    R, C = int(data[0]), int(data[1])
-    grid = [list(row) for row in data[2:2 + R]]
+moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]             # up, down, left, right
+islands = 0
 
-    dr = [-1, 1, 0, 0]   # up, down, left, right
-    dc = [0, 0, -1, 1]
-    islands = 0
+for row in range(rows):
+    for col in range(cols):
+        if grid[row][col] != '1':
+            continue
+        islands += 1                 # new, unvisited land: a new island
+        grid[row][col] = '0'         # sink it so we never count it again
+        queue = deque([(row, col)])
+        while queue:
+            cell_row, cell_col = queue.popleft()       # the cell we take out of the queue
+            for move in moves:
+                next_row, next_col = cell_row + move[0], cell_col + move[1]
+                if 0 <= next_row < rows and 0 <= next_col < cols and grid[next_row][next_col] == '1':
+                    grid[next_row][next_col] = '0'     # mark when adding, not when removing
+                    queue.append((next_row, next_col))
 
-    for r in range(R):
-        for c in range(C):
-            if grid[r][c] != '1':
-                continue
-            islands += 1             # new, unvisited land: a new island
-            grid[r][c] = '0'         # sink it so we never count it again
-            queue = deque([(r, c)])
-            while queue:
-                cr, cc = queue.popleft()   # the cell we take out of the queue
-                for k in range(4):
-                    nr, nc = cr + dr[k], cc + dc[k]
-                    if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] == '1':
-                        grid[nr][nc] = '0'   # mark when adding, not when removing
-                        queue.append((nr, nc))
-
-    print(islands)
-
-
-main()
+print(islands)

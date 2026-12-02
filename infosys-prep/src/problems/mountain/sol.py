@@ -1,23 +1,12 @@
-import sys
-from collections import Counter
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))
 
+# Every mountain is a start number plus a fixed pattern: 0 1 2 ... up to the middle, then back down to 0.
+count = {}                                    # count[start] = how many numbers fit the mountain with this start
+for i in range(n):
+    pattern = min(i, n - 1 - i)               # the pattern at position i: counts up to the middle, then down
+    start = numbers[i] - pattern              # the only mountain this number fits starts here
+    count[start] = count.get(start, 0) + 1
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    # a mountain looks like: c, c+1, c+2, ..., c+2, c+1, c
-    # position i must hold c + (distance of i from the nearer end)
-    count = Counter()               # count[c] = how many elements vote for c
-    for i in range(n):
-        dist = min(i, n - 1 - i)
-        c = a[i] - dist             # the c this element "votes" for
-        count[c] += 1
-
-    # keep the elements that agree on the most popular c, change the rest
-    best = max(count.values())      # the most votes that any one c gets
-    print(n - best)
-
-
-main()
+keep = max(count.values())                    # the most numbers that fit one mountain: they can stay
+print(n - keep)                               # every other number must change

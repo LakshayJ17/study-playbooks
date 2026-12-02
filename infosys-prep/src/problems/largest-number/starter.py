@@ -19,9 +19,9 @@
 #   9534330
 
 
-def solve(n, nums):
+def solve(n, numbers):
     # Write your logic here and return the answer.
-    # nums holds the numbers as strings, like "30";
+    # numbers holds them as strings, like "30";
     # return the answer as a string.
     # your code here
 
@@ -29,6 +29,6 @@ def solve(n, nums):
 
 
 n = int(input())
-nums = input().split()
+numbers = input().split()
 
-print(solve(n, nums))
+print(solve(n, numbers))

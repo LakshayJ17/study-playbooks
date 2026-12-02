@@ -1,46 +1,46 @@
 TRACE.register('spiral-matrix', {
   inputs: [
-    { id: 'mat', label: 'mat (one row per line)', value: '1 2 3 4\n5 6 7 8\n9 10 11 12', type: 'textarea', rows: 4 }
+    { id: 'grid', label: 'grid (one row per line)', value: '1 2 3 4\n5 6 7 8\n9 10 11 12', type: 'textarea', rows: 4 }
   ],
   run(inp, T) {
-    const rows = T.lines(inp.mat).map(l => T.ints(l, 'Each row'));
-    T.check(rows.length > 0, 'Type at least one row.');
-    const r = rows.length, c = rows[0].length;
-    T.check(rows.every(row => row.length === c), 'Every row needs the same number of values.');
-    T.check(r <= 6 && c <= 6, 'Keep the matrix at 6 x 6 or smaller so the steps stay readable.');
+    const grid = T.lines(inp.grid).map(line => T.ints(line, 'Each row'));
+    T.check(grid.length > 0, 'Type at least one row.');
+    const rows = grid.length, cols = grid[0].length;
+    T.check(grid.every(row => row.length === cols), 'Every row needs the same number of values.');
+    T.check(rows <= 6 && cols <= 6, 'Keep the grid at 6 x 6 or smaller so the steps stay readable.');
 
     const frames = [];
     const done = new Set();
-    const out = [];
-    let top = 0, bottom = r - 1, left = 0, right = c - 1;
+    const order = [];
+    let top = 0, bottom = rows - 1, left = 0, right = cols - 1;
 
     function table(cur) {
       const cls = {};
-      for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
         if (done.has(i + ',' + j)) cls[i + ',' + j] = 'dim';
         else if (i >= top && i <= bottom && j >= left && j <= right) cls[i + ',' + j] = 'win';
       }
       if (cur) cls[cur] = 'cur';
-      return { title: 'mat (teal = inside the four boundaries)', rowLabels: T.range(r).map(String), colLabels: T.range(c).map(String), cells: rows.map(row => [...row]), cls };
+      return { title: 'grid (teal = inside the four boundaries, grey = printed)', rowLabels: T.range(rows).map(i => 'row ' + i), colLabels: T.range(cols).map(j => 'col ' + j), cells: grid.map(row => [...row]), cls };
     }
     const bounds = () => ({ top, bottom, left, right });
-    const outArr = () => [{ label: 'out', values: out.length ? [...out] : ['-'] }];
+    const orderArr = () => [{ label: 'order', values: order.length ? [...order] : ['-'] }];
 
     frames.push({
-      note: `The four boundaries mark the part not printed yet: rows <code>top</code> = 0 to <code>bottom</code> = ${bottom}, columns <code>left</code> = 0 to <code>right</code> = ${right}. Each round prints its four sides and moves each boundary one step in.`,
-      table: table(null), arrays: outArr(), vars: bounds()
+      note: `The four boundaries mark the part not printed yet (teal): rows <code>top</code> = 0 to <code>bottom</code> = ${bottom}, and columns <code>left</code> = 0 to <code>right</code> = ${right}. Each round prints the four sides of this rectangle and moves each boundary one step in.`,
+      table: table(null), arrays: orderArr(), vars: bounds()
     });
 
     function visit(i, j, side) {
-      out.push(rows[i][j]);
+      order.push(grid[i][j]);
       done.add(i + ',' + j);
       frames.push({
-        note: `${side}: <code>mat[${i}][${j}]</code> = ${rows[i][j]} goes into <code>out</code>.`,
-        table: table(i + ',' + j), arrays: outArr(), vars: bounds()
+        note: `${side}: <code>grid[${i}][${j}]</code> (row ${i}, column ${j}) shows ${grid[i][j]}. It goes into <code>order</code>.`,
+        table: table(i + ',' + j), arrays: orderArr(), vars: bounds()
       });
     }
     function moved(msg) {
-      frames.push({ note: msg, table: table(null), arrays: outArr(), vars: bounds() });
+      frames.push({ note: msg, table: table(null), arrays: orderArr(), vars: bounds() });
     }
 
     while (top <= bottom && left <= right) {
@@ -77,10 +77,10 @@ TRACE.register('spiral-matrix', {
     }
 
     frames.push({
-      note: `Now <code>top</code> &gt; <code>bottom</code> or <code>left</code> &gt; <code>right</code>, so nothing is left inside the boundaries. All ${r * c} numbers are in <code>out</code>: <b>${out.join(' ')}</b>.`,
-      table: table(null), arrays: outArr(), vars: bounds(),
+      note: `Now <code>top</code> &gt; <code>bottom</code> or <code>left</code> &gt; <code>right</code>, so nothing is left inside the boundaries. All ${rows * cols} numbers are in <code>order</code>: <b>${order.join(' ')}</b>.`,
+      table: table(null), arrays: orderArr(), vars: bounds(),
       done: true,
-      result: out.join(' ')
+      result: order.join(' ')
     });
     return frames;
   }

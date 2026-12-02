@@ -1,21 +1,23 @@
 import java.io.*;
-import java.util.*;
 
 public class Main {
-    static int gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }
+    // the greatest common divisor: the biggest number that divides both
+    static int gcd(int first, int second) { return second == 0 ? first : gcd(second, first % second); }
 
     public static void main(String[] args) throws IOException {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        String s = br.readLine().trim();
+        String text = br.readLine().trim();       // the string of letters
 
-        // count how many times each letter appears
+        // count[letter] = how many times this letter appears (a char is a number, 'a' = 97)
         int[] count = new int[256];
-        for (char ch : s.toCharArray()) count[ch]++;
+        for (char letter : text.toCharArray()) count[letter]++;
 
         // every piece needs the same share of each letter,
         // so the number of pieces must divide every count
         int pieces = 0;
-        for (int c : count) if (c > 0) pieces = gcd(pieces, c);   // gcd(0, c) = c
+        for (int times : count) {
+            if (times > 0) pieces = gcd(pieces, times);   // gcd(0, times) = times
+        }
 
         System.out.println(pieces);
     }

@@ -1,78 +1,79 @@
 TRACE.register('two-pointers', {
   inputs: [
-    { id: 'nums', label: 'a (sorted numbers)', value: '1 2 4 7 11 15' },
+    { id: 'nums', label: 'nums (sorted numbers, smallest first)', value: '1 2 4 7 11 15' },
     { id: 'target', label: 'target (the sum we want)', value: '15' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.nums, 'Sorted numbers');
-    const target = T.int(inp.target, 'Target sum');
-    T.check(a.length >= 2, 'Give at least 2 numbers.');
-    T.check(a.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
-    for (let i = 1; i < a.length; i++) {
-      T.check(a[i - 1] <= a[i], 'The numbers must be sorted from smallest to largest. Two pointers only works on sorted data.');
+    const nums = T.ints(inp.nums, 'nums');
+    const target = T.int(inp.target, 'target');
+    T.check(nums.length >= 2, 'Give at least 2 numbers.');
+    T.check(nums.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
+    for (let i = 1; i < nums.length; i++) {
+      T.check(nums[i - 1] <= nums[i], 'The numbers must be sorted from smallest to largest. Two pointers only works on sorted data.');
     }
 
     const frames = [];
-    let L = 0, R = a.length - 1;
-    const dropped = {};
+    let left = 0, right = nums.length - 1;
+    const dropped = {};                 // positions ruled out for good (grey)
     const view = (extra) => Object.assign({}, dropped, extra);
+    const ptrs = () => ({ [left]: 'left', [right]: 'right' });
 
     frames.push({
-      note: `L starts at the smallest number (${a[L]}), R at the largest (${a[R]}). We want two numbers that add up to ${target}.`,
-      arrays: [{ label: 'a', values: [...a], cls: view({ [L]: 'cur', [R]: 'cur' }), ptrs: { [L]: 'L', [R]: 'R' } }],
-      vars: { L, R, target }
+      note: `left starts at the smallest number (${nums[left]}), right at the largest (${nums[right]}). We want two numbers that add up to ${target}.`,
+      arrays: [{ label: 'nums', values: [...nums], cls: view({ [left]: 'cur', [right]: 'cur' }), ptrs: ptrs() }],
+      vars: { left, right, target }
     });
 
     let found = null;
-    while (L < R) {
-      const s = a[L] + a[R];
-      if (s === target) {
-        found = [L, R];
+    while (left < right) {
+      const total = nums[left] + nums[right];
+      if (total === target) {
+        found = [left, right];
         frames.push({
-          note: `s = a[L] + a[R] = ${a[L]} + ${a[R]} = ${s}. That is exactly the target, so we found the pair.`,
-          arrays: [{ label: 'a', values: [...a], cls: view({ [L]: 'ans', [R]: 'ans' }), ptrs: { [L]: 'L', [R]: 'R' } }],
-          vars: { L, R, s, target }
+          note: `total = nums[left] + nums[right] = ${nums[left]} + ${nums[right]} = ${total}. That is exactly the target, so we found the pair.`,
+          arrays: [{ label: 'nums', values: [...nums], cls: view({ [left]: 'ans', [right]: 'ans' }), ptrs: ptrs() }],
+          vars: { left, right, total, target }
         });
         break;
       }
-      if (s > target) {
+      if (total > target) {
         frames.push({
-          note: `s = a[L] + a[R] = ${a[L]} + ${a[R]} = ${s}, which is bigger than ${target}. Even the smallest partner is too much for ${a[R]}, so ${a[R]} can never be part of the answer. Move R one step left.`,
-          arrays: [{ label: 'a', values: [...a], cls: view({ [L]: 'cmp', [R]: 'bad' }), ptrs: { [L]: 'L', [R]: 'R' } }],
-          vars: { L, R, s, target }
+          note: `total = nums[left] + nums[right] = ${nums[left]} + ${nums[right]} = ${total}, which is bigger than ${target}. Even the smallest partner is too much for ${nums[right]}, so ${nums[right]} can never be part of the answer. right moves one step left.`,
+          arrays: [{ label: 'nums', values: [...nums], cls: view({ [left]: 'cmp', [right]: 'bad' }), ptrs: ptrs() }],
+          vars: { left, right, total, target }
         });
-        dropped[R] = 'dim';
-        R--;
+        dropped[right] = 'dim';
+        right--;
       } else {
         frames.push({
-          note: `s = a[L] + a[R] = ${a[L]} + ${a[R]} = ${s}, which is smaller than ${target}. Even the largest partner is not enough for ${a[L]}, so ${a[L]} can never be part of the answer. Move L one step right.`,
-          arrays: [{ label: 'a', values: [...a], cls: view({ [L]: 'bad', [R]: 'cmp' }), ptrs: { [L]: 'L', [R]: 'R' } }],
-          vars: { L, R, s, target }
+          note: `total = nums[left] + nums[right] = ${nums[left]} + ${nums[right]} = ${total}, which is smaller than ${target}. Even the biggest partner is not enough for ${nums[left]}, so ${nums[left]} can never be part of the answer. left moves one step right.`,
+          arrays: [{ label: 'nums', values: [...nums], cls: view({ [left]: 'bad', [right]: 'cmp' }), ptrs: ptrs() }],
+          vars: { left, right, total, target }
         });
-        dropped[L] = 'dim';
-        L++;
+        dropped[left] = 'dim';
+        left++;
       }
-      if (L < R) {
+      if (left < right) {
         frames.push({
-          note: `Now L points at ${a[L]} and R points at ${a[R]}. Grey cells are ruled out for good.`,
-          arrays: [{ label: 'a', values: [...a], cls: view({ [L]: 'cur', [R]: 'cur' }), ptrs: { [L]: 'L', [R]: 'R' } }],
-          vars: { L, R, target }
+          note: `Now left points at ${nums[left]} and right points at ${nums[right]}. Grey cells are ruled out for good.`,
+          arrays: [{ label: 'nums', values: [...nums], cls: view({ [left]: 'cur', [right]: 'cur' }), ptrs: ptrs() }],
+          vars: { left, right, target }
         });
       }
     }
 
     if (found) {
       frames.push({
-        note: `Answer: indices ${found[0]} and ${found[1]} (values ${a[found[0]]} and ${a[found[1]]}). We needed only one pass, never a double loop.`,
-        arrays: [{ label: 'a', values: [...a], cls: view({ [found[0]]: 'ans', [found[1]]: 'ans' }), ptrs: { [found[0]]: 'L', [found[1]]: 'R' } }],
-        vars: { L: found[0], R: found[1] },
+        note: `Answer: positions ${found[0]} and ${found[1]} (numbers ${nums[found[0]]} and ${nums[found[1]]}). The code prints "${found[0]} ${found[1]}". We needed only one pass, never a double loop.`,
+        arrays: [{ label: 'nums', values: [...nums], cls: view({ [found[0]]: 'ans', [found[1]]: 'ans' }), ptrs: { [found[0]]: 'left', [found[1]]: 'right' } }],
+        vars: { left: found[0], right: found[1] },
         done: true,
         result: `${found[0]} ${found[1]}`
       });
     } else {
       frames.push({
-        note: `L and R met, and every number was ruled out. No pair adds up to ${target}.`,
-        arrays: [{ label: 'a', values: [...a], cls: Object.fromEntries(a.map((_, k) => [k, 'dim'])) }],
+        note: `left and right met, and every number was ruled out. No pair adds up to ${target}, so the code prints -1.`,
+        arrays: [{ label: 'nums', values: [...nums], cls: Object.fromEntries(nums.map((_, p) => [p, 'dim'])) }],
         vars: { target },
         done: true,
         result: '-1'

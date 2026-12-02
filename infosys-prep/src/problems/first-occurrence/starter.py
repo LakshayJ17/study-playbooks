@@ -1,12 +1,13 @@
 # First Occurrence in a Sorted Array
 #
 # Input:
-#   line 1: n target   (n numbers, the
-#           value to find)
-#   line 2: n numbers a[0] .. a[n-1],
-#           sorted from small to big
+#   line 1: n target   (n = how many
+#           numbers, target = the value
+#           to find)
+#   line 2: the n numbers, sorted from
+#           small to big
 # Output:
-#   the index (from 0) of the first copy
+#   the position (from 0) of the first copy
 #   of target, or -1 if it is missing
 #
 # Limits: 1 <= n <= 10^6,
@@ -19,7 +20,7 @@
 #   1
 
 
-def solve(n, target, a):
+def solve(n, target, numbers):
     # Write your logic here and return the answer.
     # your code here
 
@@ -27,6 +28,6 @@ def solve(n, target, a):
 
 
 n, target = map(int, input().split())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-print(solve(n, target, a))
+print(solve(n, target, numbers))

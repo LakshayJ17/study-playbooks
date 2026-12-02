@@ -1,14 +1,14 @@
 # Permutations of a String
 #
 # Input:
-#   line 1: s   (lowercase letters,
-#               letters may repeat)
+#   line 1: word   (lowercase letters,
+#                  letters may repeat)
 # Output:
 #   every different word made by arranging
 #   all the letters, each once, in
 #   dictionary order, one per line
 #
-# Limits: 1 <= length of s <= 8
+# Limits: 1 <= length of word <= 8
 #
 # Sample input:
 #   aab
@@ -18,7 +18,7 @@
 #   baa
 
 
-def solve(s):
+def solve(word):
     # Write your logic here and return the answer.
     # Return the words in the order to print.
     # your code here
@@ -26,8 +26,8 @@ def solve(s):
     return []
 
 
-s = input().strip()
+word = input().strip()
 
-ans = solve(s)
-for w in ans:
-    print(w)
+words = solve(word)
+for line in words:
+    print(line)

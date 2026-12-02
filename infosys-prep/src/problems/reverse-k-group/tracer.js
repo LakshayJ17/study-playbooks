@@ -1,21 +1,21 @@
 TRACE.register('reverse-k-group', {
   inputs: [
-    { id: 'vals', label: 'the n values (one node each)', value: '1 2 3 4 5 6 7 8' },
-    { id: 'k', label: 'k (group size)', value: '3' }
+    { id: 'values', label: 'values (one node each)', value: '1 2 3 4 5 6 7 8' },
+    { id: 'k', label: 'k (the group size)', value: '3' }
   ],
   run(inp, T) {
-    const vals = T.ints(inp.vals, 'Values');
+    const values = T.ints(inp.values, 'Values');
     const k = T.int(inp.k, 'k');
-    const n = vals.length;
+    const n = values.length;
     T.check(n <= 10, 'Use 10 values or fewer so the steps stay readable.');
     T.check(k >= 1 && k <= n, `k must be between 1 and ${n} (the number of values).`);
-    T.check(new Set(vals).size === n, 'Use different values (no repeats), so each arrow clearly shows which node it points to.');
+    T.check(new Set(values).size === n, 'Use different values (no repeats), so each arrow clearly shows which node it points to.');
 
     // node ids 0..n-1 hold the values; id D is the dummy node in front
     const D = n;
     const next = T.range(n + 1).map(id => (id === D ? 0 : id + 1 < n ? id + 1 : -1));
     const order = [D].concat(T.range(n));            // memory order: the nodes never move
-    const nm = id => (id === -1 ? 'null' : id === D ? 'dummy' : String(vals[id]));
+    const name = id => (id === -1 ? 'null' : id === D ? 'dummy' : String(values[id]));
     const pos = id => (id === D ? 0 : id + 1);
     const finished = new Set();
     let group = [];
@@ -24,7 +24,7 @@ TRACE.register('reverse-k-group', {
     function readList() {
       const out = [];
       let c = next[D], guard = 0;
-      while (c !== -1 && guard++ < 30) { out.push(vals[c]); c = next[c]; }
+      while (c !== -1 && guard++ < 30) { out.push(values[c]); c = next[c]; }
       return out;
     }
     function view(ptrList, changed, showList) {
@@ -36,16 +36,16 @@ TRACE.register('reverse-k-group', {
       const arrowCls = {};
       (changed || []).forEach(id => { arrowCls[pos(id)] = 'cur'; });
       const arrays = [
-        { label: 'node', values: order.map(nm), cls: nodeCls, ptrs, idx: false },
-        { label: 'next (where each node points)', values: order.map(id => '→ ' + nm(next[id])), cls: arrowCls, idx: false }
+        { label: 'node', values: order.map(name), cls: nodeCls, ptrs, idx: false },
+        { label: 'next (where each node points)', values: order.map(id => '→ ' + name(next[id])), cls: arrowCls, idx: false }
       ];
       if (showList) arrays.push({ label: 'the list, read from dummy', values: readList(), idx: false });
       return arrays;
     }
 
     frames.push({
-      note: `The input is just numbers: ${vals.join(' ')}. We build the nodes ourselves: one node per number, each pointing to the next, and the last one to null. ` +
-        `A dummy node <b>dummy</b> sits in front, so even the first group has a node before it. n = ${n} nodes make n // k = <b>${Math.floor(n / k)}</b> full group${Math.floor(n / k) === 1 ? '' : 's'} of ${k}` +
+      note: `The input is just numbers: ${values.join(' ')}. We build the nodes ourselves: one node per number, each pointing to the next, and the last one to null. ` +
+        `A spare node <b>dummy</b> sits in front, so even the first group has a node before it. n = ${n} nodes make n // k = <b>${Math.floor(n / k)}</b> full group${Math.floor(n / k) === 1 ? '' : 's'} of ${k}` +
         (n % k ? `, with ${n % k} node${n % k === 1 ? '' : 's'} left over.` : ', with nothing left over.'),
       arrays: view([[D, 'before']], [], true),
       vars: { n, k, 'n // k': Math.floor(n / k), before: 'dummy' }
@@ -56,48 +56,48 @@ TRACE.register('reverse-k-group', {
       const first = next[before];
       group = [];
       for (let c = first, s = 0; s < k; s++, c = next[c]) group.push(c);
-      let prev = -1, cur = first;
+      let previous = -1, current = first;
       frames.push({
-        note: `<b>Group ${g + 1}:</b> ${group.map(nm).join(', ')} (teal). before = ${nm(before)}, the node just in front of the group. first = ${nm(first)}; after the flip it will be the last node of the group. Start with prev = null and cur = first.`,
-        arrays: view([[before, 'before'], [cur, 'cur']], []),
-        vars: { before: nm(before), first: nm(first), prev: 'null', cur: nm(cur) }
+        note: `<b>Group ${g + 1}:</b> ${group.map(name).join(', ')} (teal). before = ${name(before)}, the node just in front of the group. first = ${name(first)}; after the flip it will be the last node of the group. Start with previous = null and current = first.`,
+        arrays: view([[before, 'before'], [current, 'current']], []),
+        vars: { before: name(before), first: name(first), previous: 'null', current: name(current) }
       });
       for (let step = 0; step < k; step++) {
-        const nxt = next[cur];
+        const nextNode = next[current];
         frames.push({
-          note: `<b>Save:</b> nxt = cur.next = ${nm(nxt)}. We must remember it, because we are about to change ${nm(cur)}'s arrow.`,
-          arrays: view([[before, 'before'], [prev, 'prev'], [cur, 'cur'], [nxt, 'nxt']], []),
-          vars: { before: nm(before), prev: nm(prev), cur: nm(cur), nxt: nm(nxt) }
+          note: `<b>Save:</b> next_node = current.next = ${name(nextNode)}. We must remember it, because we are about to change ${name(current)}'s arrow.`,
+          arrays: view([[before, 'before'], [previous, 'previous'], [current, 'current'], [nextNode, 'next_node']], []),
+          vars: { before: name(before), previous: name(previous), current: name(current), next_node: name(nextNode) }
         });
-        next[cur] = prev;
+        next[current] = previous;
         frames.push({
-          note: `<b>Flip:</b> cur.next = prev, so ${nm(cur)} now points to ${nm(prev)}.` +
-            (prev === -1 ? ' This is only for now: we will join it to the rest of the list when the group is done.' : ` The arrow between ${nm(prev)} and ${nm(cur)} is turned around.`),
-          arrays: view([[before, 'before'], [prev, 'prev'], [cur, 'cur'], [nxt, 'nxt']], [cur]),
-          vars: { before: nm(before), prev: nm(prev), cur: nm(cur), nxt: nm(nxt) }
+          note: `<b>Flip:</b> current.next = previous, so ${name(current)} now points to ${name(previous)}.` +
+            (previous === -1 ? ' This is only for now: we will join it to the rest of the list when the group is done.' : ` The arrow between ${name(previous)} and ${name(current)} is turned around.`),
+          arrays: view([[before, 'before'], [previous, 'previous'], [current, 'current'], [nextNode, 'next_node']], [current]),
+          vars: { before: name(before), previous: name(previous), current: name(current), next_node: name(nextNode) }
         });
-        prev = cur;
-        cur = nxt;
+        previous = current;
+        current = nextNode;
         frames.push({
-          note: `<b>Step:</b> prev moves to ${nm(prev)} and cur moves to ${nm(cur)}.` +
-            (step === k - 1 ? ` That makes ${k} arrow${k === 1 ? '' : 's'} turned, so the group is reversed inside. prev (${nm(prev)}) is its new first node, and cur (${nm(cur)}) is the first node after it.` : ''),
-          arrays: view([[before, 'before'], [prev, 'prev'], [cur, 'cur']], []),
-          vars: { before: nm(before), prev: nm(prev), cur: nm(cur) }
+          note: `<b>Step:</b> previous moves to ${name(previous)} and current moves to ${name(current)}.` +
+            (step === k - 1 ? ` That makes ${k} arrow${k === 1 ? '' : 's'} turned, so the group is reversed inside. previous (${name(previous)}) is its new first node, and current (${name(current)}) is the first node after it.` : ''),
+          arrays: view([[before, 'before'], [previous, 'previous'], [current, 'current']], []),
+          vars: { before: name(before), previous: name(previous), current: name(current) }
         });
       }
-      next[before] = prev;
+      next[before] = previous;
       frames.push({
-        note: `<b>Join the front:</b> before.next = prev, so ${nm(before)} now points to ${nm(prev)}, the new first node of the group.`,
-        arrays: view([[before, 'before'], [first, 'first'], [prev, 'prev'], [cur, 'cur']], [before]),
-        vars: { before: nm(before), first: nm(first), prev: nm(prev), cur: nm(cur) }
+        note: `<b>Join the front:</b> before.next = previous, so ${name(before)} now points to ${name(previous)}, the new first node of the group.`,
+        arrays: view([[before, 'before'], [first, 'first'], [previous, 'previous'], [current, 'current']], [before]),
+        vars: { before: name(before), first: name(first), previous: name(previous), current: name(current) }
       });
-      next[first] = cur;
+      next[first] = current;
       group.forEach(id => finished.add(id));
       group = [];
       frames.push({
-        note: `<b>Join the back:</b> first.next = cur, so ${nm(first)} (now the last of the group) points to ${nm(cur)}. The group is done (green). before moves to ${nm(first)}, the node just in front of the next group.`,
-        arrays: view([[first, 'before'], [cur, 'cur']], [first], true),
-        vars: { before: nm(first), cur: nm(cur) }
+        note: `<b>Join the back:</b> first.next = current, so ${name(first)} (now the last of the group) points to ${name(current)}. The group is done (green). before moves to ${name(first)}, the node just in front of the next group.`,
+        arrays: view([[first, 'before'], [current, 'current']], [first], true),
+        vars: { before: name(first), current: name(current) }
       });
       before = first;
     }
@@ -105,7 +105,7 @@ TRACE.register('reverse-k-group', {
     const left = n % k;
     if (left) {
       const rest = [];
-      for (let c = next[before]; c !== -1; c = next[c]) rest.push(nm(c));
+      for (let c = next[before]; c !== -1; c = next[c]) rest.push(name(c));
       frames.push({
         note: `Only ${left} node${left === 1 ? ' is' : 's are'} left (${rest.join(', ')}), fewer than k = ${k}. A short last group stays as it is, so we touch nothing.`,
         arrays: view([[before, 'before']], [], true),

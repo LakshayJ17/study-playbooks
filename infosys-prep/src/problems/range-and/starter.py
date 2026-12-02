@@ -1,12 +1,12 @@
 # Bitwise AND of a Range
 #
 # Input:
-#   line 1: L R   (0 <= L <= R)
+#   line 1: low high   (0 <= low <= high)
 # Output:
-#   L & (L+1) & ... & R, the bitwise AND
-#   of every number from L to R
+#   low & (low+1) & ... & high, the bitwise AND
+#   of every number from low to high
 #
-# Limits: L, R <= 2^31 - 1 (about 2 * 10^9)
+# Limits: low, high <= 2^31 - 1 (about 2 * 10^9)
 #
 # Sample input:
 #   5 7
@@ -14,13 +14,13 @@
 #   4
 
 
-def solve(L, R):
+def solve(low, high):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-L, R = map(int, input().split())
+low, high = map(int, input().split())
 
-print(solve(L, R))
+print(solve(low, high))

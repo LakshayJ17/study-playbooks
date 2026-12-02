@@ -3,25 +3,29 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
-        in.nextToken(); int n = (int) in.nval;
-        in.nextToken(); long target = (long) in.nval;
-        long[] a = new long[n];
-        for (int i = 0; i < n; i++) { in.nextToken(); a[i] = (long) in.nval; }
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        int n = Integer.parseInt(st.nextToken());        // how many numbers
+        long target = Long.parseLong(st.nextToken());    // the value to find
+        st = new StringTokenizer(br.readLine());
+        long[] numbers = new long[n];                    // sorted from small to big
+        for (int i = 0; i < n; i++) {
+            numbers[i] = Long.parseLong(st.nextToken());
+        }
 
-        int lo = 0, hi = n - 1;
-        int ans = -1;                    // stays -1 if the target never shows up
-        while (lo <= hi) {
-            int mid = lo + (hi - lo) / 2;  // same as (lo+hi)/2 but cannot overflow
-            if (a[mid] == target) {
-                ans = mid;               // found one, but an earlier one may exist
-                hi = mid - 1;            // so keep searching the left half
-            } else if (a[mid] < target) {
-                lo = mid + 1;            // target is to the right
+        int low = 0, high = n - 1;               // the first target can only be at positions low .. high
+        int first = -1;                          // the earliest position of target found so far (-1 = none yet)
+        while (low <= high) {
+            int mid = low + (high - low) / 2;    // the middle position (same as (low + high) / 2, but cannot overflow)
+            if (numbers[mid] == target) {
+                first = mid;                     // found one, but an earlier one may exist
+                high = mid - 1;                  // so keep searching the left half
+            } else if (numbers[mid] < target) {
+                low = mid + 1;                   // too small: the target is to the right
             } else {
-                hi = mid - 1;            // target is to the left
+                high = mid - 1;                  // too big: the target is to the left
             }
         }
-        System.out.println(ans);
+        System.out.println(first);
     }
 }

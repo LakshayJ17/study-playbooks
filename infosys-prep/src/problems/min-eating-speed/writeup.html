@@ -1,77 +1,81 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Asha has <code>H</code> hours and <code>n</code> chapters; chapter <code>i</code> has <code>p[i]</code> pages. She reads <code>k</code> pages per hour, from <b>one chapter only</b> each hour.</p>
-  <p>Print the <b>smallest speed</b> <code>k</code> that finishes every chapter within <code>H</code> hours (H &ge; n is promised).</p>
+  <p>Asha has <code>n</code> chapters to read and <code>hours</code> hours left. Each chapter has some pages. She reads at a fixed <b>speed</b> (pages per hour).</p>
+  <p>Each hour she reads from <b>one chapter only</b>. If the chapter ends early, she rests for the rest of that hour. Print the <b>smallest speed</b> that finishes every chapter in time.</p>
   <ul>
-    <li>Input: <code>n H</code>, then the <code>n</code> page counts (the list <code>pages</code>).</li>
-    <li>Limits: n &le; 10<sup>5</sup>, H &le; 10<sup>9</sup>, each page count &le; 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> and <code>hours</code>. Line 2 has the pages of each chapter (the list <code>pages</code>).</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>; hours &le; 10<sup>9</sup> and hours &ge; n; each chapter &le; 10<sup>9</sup> pages.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4 8
 11 6 15 4</pre></div>
     <div><b>Output</b><pre>6</pre></div>
   </div>
-  <p class="why"><b>Why 6?</b> At speed 6: 2 + 1 + 3 + 1 = 7 hours, which fits in 8. At speed 5 it is 9 hours, too many.</p>
+  <p class="why"><b>Why 6?</b> At speed 6 the chapters take 2 + 1 + 3 + 1 = 7 hours, which fits in 8. At speed 5 they take 9 hours, one too many.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>A chapter of 11 pages at speed 6: after 1 hour, 5 pages are left. Those need a whole second hour, because she cannot start another chapter in it. So we round <b>up</b>.</p>
   <table class="mini">
-    <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>hours for one chapter</td><td><code>p / k</code> rounded <b>up</b>: <code>(p + k - 1) // k</code></td></tr>
-    <tr><td>one chapter per hour</td><td>round up for <b>each</b> chapter, not for the total</td></tr>
-    <tr><td>finish within <code>H</code> hours</td><td>the sum of those hours must be &le; <code>H</code></td></tr>
+    <tr><th>Chapter (pages)</th><td>11</td><td>6</td><td>15</td><td>4</td></tr>
+    <tr><th>Pages &divide; 6</th><td>1.83</td><td>1</td><td>2.5</td><td>0.67</td></tr>
+    <tr><th>Hours at speed 6 (rounded up)</th><td>2</td><td>1</td><td>3</td><td>1</td></tr>
   </table>
+  <p>A speed <b>fits</b> when these hours add up to at most <code>hours</code>.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"smallest speed such that ..."</span><span class="tech">binary search on the answer (<a href="#concept-binary-search">Binary Search</a>)</span></li>
-    <li><span class="clue">faster never needs more hours</span><span class="tech">the yes/no answers flip only once</span></li>
-    <li><span class="clue">values up to 10<sup>9</sup></span><span class="tech">about 30 guesses are enough</span></li>
+    <li><span class="clue">"smallest speed that still works"</span><span class="tech">binary search on the answer (<a href="#concept-binary-search">Binary Search</a>)</span></li>
+    <li><span class="clue">faster never needs more hours</span><span class="tech">the answers go no, no, ..., yes, yes</span></li>
+    <li><span class="clue">speeds up to 10<sup>9</sup></span><span class="tech">about 30 tries are enough</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Start with speed <code>k = 1</code>.</li>
-    <li>Add up the hours: each chapter takes <code>(p + k - 1) // k</code>.</li>
-    <li>If the total is &le; <code>H</code>, print <code>k</code> and stop.</li>
-    <li>Otherwise try <code>k + 1</code>.</li>
+    <li>Start with <code>speed = 1</code>.</li>
+    <li>Add up the hours: each chapter takes its pages &divide; speed, rounded up. The function <code>hours_needed</code> (<code>hoursNeeded</code> in Java) does this.</li>
+    <li>If the total is at most <code>hours</code>, print <code>speed</code> and stop. We go upwards, so the first speed that fits is the smallest.</li>
+    <li>Otherwise try <code>speed + 1</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>speed <code>k</code></th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th>total hours</th><td>36</td><td>19</td><td>13</td><td>10</td><td>9</td><td>7</td></tr>
-    <tr><th>fits in 8?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes</b></td></tr>
+    <tr><th>Speed</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Total hours</th><td>36</td><td>19</td><td>13</td><td>10</td><td>9</td><td>7</td></tr>
+    <tr><th>Fits in 8?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes</b></td></tr>
   </table>
+  <p>The first speed that fits is 6.</p>
   <div data-brute></div>
-  <p class="cx"><span>Time: O(n &times; M)</span><span>Space: O(1)</span></p>
-  <p>Too slow: <code>M</code>, the biggest chapter, can be 10<sup>9</sup>. So 10<sup>5</sup> chapters &times; 10<sup>9</sup> speeds is up to 10<sup>14</sup> steps.</p>
+  <p class="cx"><span>Time: O(n &times; biggest)</span><span>Space: O(1)</span></p>
+  <p>Too slow: the biggest chapter can have 10<sup>9</sup> pages, so we may try 10<sup>9</sup> speeds, each adding 10<sup>5</sup> chapters. That is up to 10<sup>14</sup> steps, far beyond 10<sup>8</sup> a second.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> if a speed fits, every faster speed fits too. So along the speeds 1, 2, 3, ... the answers are no, no, ..., yes, yes. We only need the first yes.</p>
+  <p>Instead of walking speed by speed, we try the middle speed. Its answer tells us which half to keep, so each try throws away half of the speeds.</p>
   <ol class="steps">
-    <li>The answer lies in 1 to <code>max(pages)</code>: at that speed every chapter takes 1 hour, and n &le; H.</li>
-    <li>Set <code>lo = 1</code>, <code>hi = max(pages)</code> (Java: <code>biggest</code>), <code>ans = hi</code>.</li>
-    <li>While <code>lo &lt;= hi</code>: guess <code>mid = (lo + hi) // 2</code>.</li>
-    <li>Find <code>total = hours_needed(pages, mid)</code> (<code>hoursNeeded</code> in Java).</li>
-    <li>If <code>total &lt;= H</code>: <code>mid</code> fits. Save <code>ans = mid</code>, try slower: <code>hi = mid - 1</code>.</li>
-    <li>Otherwise <code>mid</code> is too slow: <code>lo = mid + 1</code>.</li>
-    <li>Print <code>ans</code>.</li>
+    <li>The answer lies between 1 and <code>max(pages)</code>. At speed <code>max(pages)</code> every chapter takes 1 hour, so it needs <code>n</code> hours, and <code>n &le; hours</code> is promised.</li>
+    <li>Set <code>low = 1</code>, <code>high = max(pages)</code> (<code>biggest</code> in Java), and <code>answer = high</code>.</li>
+    <li>While <code>low &le; high</code>, try the middle speed <code>mid = (low + high) // 2</code>.</li>
+    <li>If <code>hours_needed(pages, mid) &le; hours</code>, speed <code>mid</code> fits. Remember <code>answer = mid</code>, then look for a slower one: <code>high = mid &minus; 1</code>.</li>
+    <li>Otherwise <code>mid</code> is too slow, and so is every slower speed: <code>low = mid + 1</code>.</li>
+    <li>When <code>low</code> passes <code>high</code>, print <code>answer</code>.</li>
   </ol>
-  <p>Dry run, <code>H = 8</code>:</p>
   <table class="mini">
-    <tr><th>lo</th><th>hi</th><th>mid</th><th>total</th><th>Decision</th></tr>
-    <tr><td>1</td><td>15</td><td>8</td><td>2 + 1 + 2 + 1 = 6</td><td>fits: ans = 8, hi = 7</td></tr>
-    <tr><td>1</td><td>7</td><td>4</td><td>3 + 2 + 4 + 1 = 10</td><td>too slow: lo = 5</td></tr>
-    <tr><td>5</td><td>7</td><td>6</td><td>2 + 1 + 3 + 1 = 7</td><td>fits: ans = 6, hi = 5</td></tr>
-    <tr><td>5</td><td>5</td><td>5</td><td>3 + 2 + 3 + 1 = 9</td><td>too slow: lo = 6</td></tr>
+    <tr><th><code>low</code></th><th><code>high</code></th><th><code>mid</code></th><th>Hours needed at speed <code>mid</code></th><th>What we do</th></tr>
+    <tr><td>1</td><td>15</td><td>8</td><td>2 + 1 + 2 + 1 = 6</td><td>6 &le; 8, fits: answer = 8, high = 7</td></tr>
+    <tr><td>1</td><td>7</td><td>4</td><td>3 + 2 + 4 + 1 = 10</td><td>10 &gt; 8, too slow: low = 5</td></tr>
+    <tr><td>5</td><td>7</td><td>6</td><td>2 + 1 + 3 + 1 = 7</td><td>7 &le; 8, fits: answer = 6, high = 5</td></tr>
+    <tr><td>5</td><td>5</td><td>5</td><td>3 + 2 + 3 + 1 = 9</td><td>9 &gt; 8, too slow: low = 6</td></tr>
   </table>
-  <p>Now <code>lo = 6 &gt; hi = 5</code>, so we stop. Answer: <b>6</b>, after only 4 guesses.</p>
-  <div class="callout tip"><b>Why this works</b> If speed <code>k</code> fits, every faster speed fits too. So the answers go no, no, ..., yes, yes, and each guess throws away half of the speeds left.</div>
+  <p>Now <code>low</code> = 6 is past <code>high</code> = 5, so we stop and print 6. That took 4 tries instead of 6.</p>
+  <div class="callout tip"><b>Why remember <code>answer = mid</code> and still move left?</b> A speed that fits may not be the slowest. Speed 8 fits, so we remember it, but 6 fits too and replaces it. If nothing slower had fit, <code>answer</code> would still hold 8.</div>
+  <div class="callout note"><b>How <code>(chapter + speed &minus; 1) // speed</code> rounds up</b> 11 pages at speed 6: (11 + 5) // 6 = 16 // 6 = 2. Adding 5 pushes any leftover pages into one more hour. An exact 12 pages gives 17 // 6 = 2, unchanged.</div>
 </section>
 
 <section class="part">
@@ -86,17 +90,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why is <code>hi = max(pages)</code>?</b> At speed 15 every chapter takes 1 hour. Reading faster cannot go below 1 hour per chapter, so higher speeds never help.</p>
-  <p><b>Why save <code>ans = mid</code> and still move left?</b> A speed that fits may not be the slowest. Speed 8 fits, but 6 fits too and replaces it.</p>
-  <p><b>Why does Java write <code>lo + (hi - lo) / 2</code>?</b> It gives the same middle, but <code>lo + hi</code> could overflow in Java. Python integers never overflow.</p>
+  <p><b>Why is <code>high = max(pages)</code>?</b> At speed 15 every chapter takes 1 hour. A chapter can never take less than 1 hour, so speeds above 15 never help.</p>
+  <p><b>Why does the loop stop?</b> Each try moves <code>low</code> up or <code>high</code> down, past <code>mid</code>. The range of speeds left gets smaller every time, until it is empty.</p>
+  <p><b>What is <code>chapter</code> in the code?</b> The loop <code>for chapter in pages</code> goes through the chapters. <code>chapter</code> holds the pages of one chapter, for example 11.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Rounding the total.</b> 36 / 5 rounded up is 8, but speed 5 really needs 9 hours.</li>
-    <li><b>Overflow.</b> At speed 1 the total can reach 10<sup>14</sup>. Use <code>long</code> in Java.</li>
-    <li><b><code>Math.ceil(p / k)</code> in Java.</b> Whole-number division already dropped the fraction. Use <code>(p + k - 1) / k</code>.</li>
-    <li><b>Starting <code>lo</code> at 0.</b> Speed 0 divides by zero. Start at 1.</li>
+    <li>Rounding the total instead of each chapter: at speed 5, 36 &divide; 5 rounded up is 8, but the real hours are 3 + 2 + 3 + 1 = 9.</li>
+    <li>An <code>int</code> total in Java: at speed 1 it can reach 10<sup>5</sup> &times; 10<sup>9</sup> = 10<sup>14</sup>. Use <code>long</code>.</li>
+    <li><code>Math.ceil(chapter / speed)</code> in Java: 11 / 6 is already 1, so it gives 1, not 2.</li>
+    <li>Starting <code>low</code> at 0: speed 0 divides by zero.</li>
   </ul>
 </section>

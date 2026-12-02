@@ -1,15 +1,8 @@
-import sys
+line = input()                    # the whole line, spaces too
+words = line.split()              # split() with no argument cuts at every run of spaces and drops empty pieces
 
+backwards = []                    # the words from last to first
+for i in range(len(words) - 1, -1, -1):   # i = position of a word, from the last one back to 0
+    backwards.append(words[i])
 
-def main():
-    line = sys.stdin.readline()
-    words = line.split()          # split() with no argument cuts at every run of spaces and drops empty pieces
-
-    out = []
-    for i in range(len(words) - 1, -1, -1):   # from the last word back to the first
-        out.append(words[i])
-
-    print(' '.join(out))          # exactly one space between words, none at the ends
-
-
-main()
+print(' '.join(backwards))        # exactly one space between words, none at the ends

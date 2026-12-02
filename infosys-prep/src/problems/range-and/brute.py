@@ -1,18 +1,10 @@
-# Brute force: AND together every number from L to R, one by one
-import sys
+# Brute force: AND together every number from low to high, one by one
+low, high = map(int, input().split())
 
+answer = low
+number = low + 1
+while number <= high and answer != 0:    # once answer is 0, AND can never switch a bit back on
+    answer &= number
+    number += 1
 
-def main():
-    data = sys.stdin.read().split()
-    L, R = int(data[0]), int(data[1])
-
-    ans = L
-    x = L + 1
-    while x <= R and ans != 0:    # once ans is 0, AND can never switch a bit back on
-        ans &= x
-        x += 1
-
-    print(ans)
-
-
-main()
+print(answer)

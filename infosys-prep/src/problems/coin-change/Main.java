@@ -3,25 +3,29 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
-        in.nextToken(); int n = (int) in.nval;
-        in.nextToken(); int amount = (int) in.nval;
-        int[] coins = new int[n];
-        for (int i = 0; i < n; i++) { in.nextToken(); coins[i] = (int) in.nval; }
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        int n = Integer.parseInt(st.nextToken());        // how many coin values
+        int amount = Integer.parseInt(st.nextToken());
+        st = new StringTokenizer(br.readLine());
+        int[] coins = new int[n];                        // the coin values (each can be used any number of times)
+        for (int i = 0; i < n; i++) {
+            coins[i] = Integer.parseInt(st.nextToken());
+        }
 
-        int INF = amount + 1;            // more coins than could ever be needed
-        int[] dp = new int[amount + 1];  // dp[x] = fewest coins to make exactly x
-        Arrays.fill(dp, INF);
-        dp[0] = 0;                       // zero coins make zero
+        final int TOO_MANY = amount + 1;      // more coins than any real answer needs: "cannot make it (yet)"
+        int[] fewest = new int[amount + 1];   // fewest[value] = the fewest coins that make exactly value
+        Arrays.fill(fewest, TOO_MANY);
+        fewest[0] = 0;                        // zero coins make zero
 
-        for (int x = 1; x <= amount; x++) {
-            for (int c : coins) {
-                // if the last coin is c, we first had to make x - c
-                if (c <= x && dp[x - c] + 1 < dp[x]) {
-                    dp[x] = dp[x - c] + 1;
+        for (int value = 1; value <= amount; value++) {
+            for (int coin : coins) {
+                // if this coin is the last one, we first had to make value - coin
+                if (coin <= value && fewest[value - coin] + 1 < fewest[value]) {
+                    fewest[value] = fewest[value - coin] + 1;
                 }
             }
         }
-        System.out.println(dp[amount] != INF ? dp[amount] : -1);
+        System.out.println(fewest[amount] == TOO_MANY ? -1 : fewest[amount]);
     }
 }

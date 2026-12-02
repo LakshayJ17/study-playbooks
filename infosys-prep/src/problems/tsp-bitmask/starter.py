@@ -1,7 +1,7 @@
 # Shortest Round Trip (TSP)
 #
 # Input:
-#   line 1: n   (number of cities)
+#   line 1: n   (n = how many cities)
 #   next n lines: n costs each
 #     row i is cost[i][0] .. cost[i][n-1]
 #     cost[i][j] = travel from city i to j

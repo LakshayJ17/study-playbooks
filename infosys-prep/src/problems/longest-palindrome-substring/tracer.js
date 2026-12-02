@@ -1,71 +1,71 @@
 TRACE.register('longest-palindrome-substring', {
   inputs: [
-    { id: 's', label: 's (word)', value: 'abaxyzzyxf' }
+    { id: 'word', label: 'word', value: 'abaxyzzyxf' }
   ],
   run(inp, T) {
-    const s = T.str(inp.s);
-    T.check(s.length > 0, 'Type a word first.');
-    T.check(!/\s/.test(s), 'Use one word without spaces.');
-    T.check(s.length <= 12, 'Use 12 letters or fewer so the steps stay readable.');
-    const chars = s.split('');
-    const n = chars.length;
+    const word = T.str(inp.word);
+    T.check(word.length > 0, 'Type a word first.');
+    T.check(!/\s/.test(word), 'Use one word without spaces.');
+    T.check(word.length <= 12, 'Use 12 letters or fewer so the steps stay readable.');
+    const letters = word.split('');
+    const n = letters.length;
     const frames = [];
-    let start = 0, best = 1;
+    let start = 0, longest = 1;
 
-    function look(lo, hi, ok) {
+    function look(left, right, found) {
       const cls = {};
-      for (let x = lo + 1; x <= hi - 1; x++) cls[x] = ok ? 'ok' : 'win';
-      if (lo >= 0 && hi < n) { cls[lo] = 'bad'; cls[hi] = 'bad'; }
+      for (let position = left + 1; position <= right - 1; position++) cls[position] = found ? 'ok' : 'win';
+      if (left >= 0 && right < n) { cls[left] = 'bad'; cls[right] = 'bad'; }
       const ptrs = {};
-      if (lo >= 0) ptrs[lo] = 'lo';
-      if (hi < n) ptrs[hi] = (hi === lo ? 'lo' : 'hi');
-      return { label: 's', values: [...chars], cls, ptrs };
+      if (left >= 0) ptrs[left] = 'L';
+      if (right < n) ptrs[right] = (right === left ? 'L' : 'R');
+      return { label: 'word', values: [...letters], cls, ptrs };
     }
-    const bestText = () => chars.slice(start, start + best).join('');
+    const bestText = () => letters.slice(start, start + longest).join('');
 
     frames.push({
-      note: `Every palindrome has a middle. It is either one letter (odd length, <code>k</code> = 0) or the gap between two letters (even length, <code>k</code> = 1). For each centre <code>c</code> we start <code>lo</code> and <code>hi</code> there and grow outwards while <code>s[lo] == s[hi]</code>. To begin, <code>best</code> = 1: the single letter '${chars[0]}'.`,
-      arrays: [{ label: 's', values: [...chars] }],
-      vars: { start, best, 'best piece': bestText() }
+      note: `Every palindrome has a middle. It is either one letter (odd length, gap = 0) or the gap between two letters (even length, gap = 1). For each centre we start <b>left</b> (L) and <b>right</b> (R) there and grow outwards while word[left] == word[right]. To begin, longest = 1: the single letter '${letters[0]}'.`,
+      arrays: [{ label: 'word', values: [...letters] }],
+      vars: { start, longest, 'best piece': bestText() }
     });
 
-    for (let c = 0; c < n; c++) {
-      for (let k = 0; k < 2; k++) {
-        let lo = c, hi = c + k;
-        while (lo >= 0 && hi < n && chars[lo] === chars[hi]) { lo--; hi++; }
-        const len = hi - lo - 1;
-        const where = k === 0 ? `centre on letter ${c} ('${chars[c]}')` : (c + 1 < n ? `centre in the gap between ${c} and ${c + 1}` : `centre after the last letter`);
-        const why = (lo >= 0 && hi < n) ? `stops because <code>s[${lo}]</code> = '${chars[lo]}' and <code>s[${hi}]</code> = '${chars[hi]}' differ (red)` : 'stops at the edge of the word';
+    for (let centre = 0; centre < n; centre++) {
+      for (let gap = 0; gap < 2; gap++) {
+        let left = centre, right = centre + gap;
+        while (left >= 0 && right < n && letters[left] === letters[right]) { left--; right++; }
+        const length = right - left - 1;
+        const where = gap === 0 ? `middle on position ${centre} ('${letters[centre]}')` : (centre + 1 < n ? `middle in the gap between positions ${centre} and ${centre + 1}` : `middle after the last letter`);
+        const why = (left >= 0 && right < n) ? `stops because word[${left}] = '${letters[left]}' and word[${right}] = '${letters[right]}' differ (red)` : 'stops at the edge of the word';
         let note;
-        if (len === 0) {
-          note = `<code>c</code> = ${c}, <code>k</code> = 1, ${where}: ${hi < n ? `'${chars[c]}' and '${chars[c + 1]}' differ, so there is no even palindrome here.` : 'nothing to its right, so no even palindrome.'}`;
-        } else if (len === 1) {
-          note = `<code>c</code> = ${c}, <code>k</code> = 0, ${where}: only the letter itself; the growth ${why}. Length 1 is not longer than <code>best</code> = ${best}.`;
+        if (length === 0) {
+          note = `centre = ${centre}, gap = 1, ${where}: ${right < n ? `'${letters[centre]}' and '${letters[centre + 1]}' differ, so there is no even palindrome here.` : 'nothing to its right, so no even palindrome.'}`;
+        } else if (length === 1) {
+          note = `centre = ${centre}, gap = 0, ${where}: only the letter itself; the growth ${why}. Length 1 is not longer than longest = ${longest}.`;
         } else {
-          const piece = chars.slice(lo + 1, hi).join('');
-          const loText = lo < 0 ? `(&minus;${-lo})` : String(lo);
-          note = `<code>c</code> = ${c}, <code>k</code> = ${k}, ${where}: it grows to '${piece}' and ${why}. Length <code>hi &minus; lo &minus; 1</code> = ${hi} &minus; ${loText} &minus; 1 = ${len}.`;
-          if (len > best) {
-            best = len; start = lo + 1;
-            note += ` That beats the old best, so <code>best</code> = ${best} and <code>start</code> = ${start}.`;
-          } else if (len > 1) {
-            note += ` Not longer than <code>best</code> = ${best}, so nothing changes.`;
+          const piece = letters.slice(left + 1, right).join('');
+          const leftText = left < 0 ? `(&minus;${-left})` : String(left);
+          note = `centre = ${centre}, gap = ${gap}, ${where}: it grows to '${piece}' and ${why}. Length right &minus; left &minus; 1 = ${right} &minus; ${leftText} &minus; 1 = ${length}.`;
+          if (length > longest) {
+            longest = length; start = left + 1;
+            note += ` That beats the old best, so longest = ${longest} and start = left + 1 = ${start}.`;
+          } else if (length > 1) {
+            note += ` Not longer than longest = ${longest}, so nothing changes.`;
           }
         }
         frames.push({
           note,
-          arrays: [look(lo, hi, len > 1 && start === lo + 1 && best === len)],
-          vars: { c, k, lo, hi, start, best, 'best piece': bestText() }
+          arrays: [look(left, right, length > 1 && start === left + 1 && longest === length)],
+          vars: { centre, gap, left, right, start, longest, 'best piece': bestText() }
         });
       }
     }
 
-    const fin = {};
-    for (let x = 0; x < n; x++) fin[x] = (x >= start && x < start + best) ? 'ans' : 'dim';
+    const finished = {};
+    for (let position = 0; position < n; position++) finished[position] = (position >= start && position < start + longest) ? 'ans' : 'dim';
     frames.push({
-      note: `Every centre has been tried. The longest palindrome starts at <code>start</code> = ${start} and has <code>best</code> = ${best} letters: <b>${bestText()}</b>.`,
-      arrays: [{ label: 's', values: [...chars], cls: fin }],
-      vars: { start, best },
+      note: `Every middle has been tried. The longest palindrome starts at position ${start} and has ${longest} letters: <b>${bestText()}</b>.`,
+      arrays: [{ label: 'word', values: [...letters], cls: finished }],
+      vars: { start, longest },
       done: true,
       result: bestText()
     });

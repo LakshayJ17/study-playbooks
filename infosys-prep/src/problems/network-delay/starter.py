@@ -1,18 +1,19 @@
 # Network Delay Time
 #
 # Input:
-#   line 1: n m src
+#   line 1: n m source
 #     (n computers 1..n, m cables, and the
-#      signal starts at src at time 0)
-#   next m lines: u v w
-#     (a one-way cable u -> v, takes w time)
+#      signal starts at source at time 0)
+#   next m lines: sender receiver delay
+#     (a one-way cable sender -> receiver,
+#      takes delay time)
 # Output:
 #   the time the last computer gets the
 #   signal, or -1 if some computer never
 #   gets it
 #
 # Limits: n <= 10^5, m <= 2 * 10^5,
-#         1 <= w <= 10^6
+#         1 <= delay <= 10^6
 #
 # Sample input:
 #   5 7 1
@@ -27,17 +28,17 @@
 #   7
 
 
-def solve(n, m, src, edges):
+def solve(n, m, source, cables):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-n, m, src = map(int, input().split())
-edges = []
-for i in range(m):
-    u, v, w = map(int, input().split())
-    edges.append((u, v, w))
+n, m, source = map(int, input().split())
+cables = []                  # each cable as (sender, receiver, delay)
+for _ in range(m):
+    sender, receiver, delay = map(int, input().split())
+    cables.append((sender, receiver, delay))
 
-print(solve(n, m, src, edges))
+print(solve(n, m, source, cables))

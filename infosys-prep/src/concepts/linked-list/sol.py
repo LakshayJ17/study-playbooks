@@ -1,42 +1,34 @@
-import sys
-
-
 class Node:
-    def __init__(self, val):
-        self.val = val
-        self.next = None          # address of the next node (None = end of the list)
+    def __init__(self, value):
+        self.value = value
+        self.next = None              # the next node in the chain (None = this is the last node)
 
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    vals = list(map(int, data[1:1 + n]))
+n = int(input())                      # n = how many values
+values = list(map(int, input().split()))
 
-    # build the list, keeping a tail pointer so each append is O(1)
-    head = tail = None
-    for v in vals:
-        node = Node(v)
-        if head is None:
-            head = tail = node
-        else:
-            tail.next = node
-            tail = node
+# build the list, keeping a tail pointer so each append is one step
+head = tail = None
+for value in values:
+    node = Node(value)
+    if head is None:                  # the very first node is both the head and the tail
+        head = tail = node
+    else:
+        tail.next = node              # hang the new node after the current last node
+        tail = node
 
-    # reverse: save next, flip the arrow, step forward
-    prev, cur = None, head
-    while cur is not None:
-        nxt = cur.next            # 1. remember the rest of the list
-        cur.next = prev           # 2. turn this node's arrow back
-        prev = cur                # 3. move both pointers one step
-        cur = nxt
-    head = prev                   # the old last node is the new head
+# reverse: save the rest, flip the arrow, step forward
+previous, current = None, head        # previous = the part already reversed
+while current is not None:
+    rest = current.next               # 1. remember the rest of the list
+    current.next = previous           # 2. turn this node's arrow back
+    previous = current                # 3. move both pointers one step
+    current = rest
+head = previous                       # the old last node is the new head
 
-    out = []
-    cur = head
-    while cur is not None:        # walk the reversed list
-        out.append(str(cur.val))
-        cur = cur.next
-    print(' '.join(out))
-
-
-main()
+printed = []
+node = head
+while node is not None:               # walk the reversed list from its new head
+    printed.append(str(node.value))
+    node = node.next
+print(' '.join(printed))

@@ -1,33 +1,35 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Move every <code>0</code> in a row of <code>n</code> numbers to the end. The other numbers keep their <b>old order</b>.</p>
+  <p>You get a row of <code>n</code> numbers. Move every <code>0</code> to the end. The other numbers must keep their <b>old order</b>.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers (the array <code>a</code>). Limits: n &le; 10<sup>5</sup>, |number| &le; 10<sup>9</sup>.</li>
-    <li>Output: the changed row on one line, separated by single spaces.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers (the list <code>numbers</code>).</li>
+    <li><b>Output:</b> the changed row on one line, separated by spaces.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>. Each number is between &minus;10<sup>9</sup> and 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
 0 1 0 3 12 0 5</pre></div>
     <div><b>Output</b><pre>1 3 12 5 0 0 0</pre></div>
   </div>
-  <p class="why"><b>Why this output?</b> The non-zeros from the left are 1, 3, 12, 5. They come first, in that order, then the three zeros.</p>
+  <p class="why"><b>Why this output?</b> Reading from the left, the non-zeros are 1, 3, 12, 5. They come first, in that order. Then come the three zeros.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>move zeros to the end</td><td>the last places of <code>a</code> hold all the 0s</td></tr>
-    <tr><td>keep the order of the others</td><td>non-zeros stay in their left-to-right order (no sorting)</td></tr>
-    <tr><td>in place (often added)</td><td>change <code>a</code> itself, without a second array</td></tr>
+    <tr><td>move the zeros to the end</td><td>the last positions hold all the 0s</td></tr>
+    <tr><td>keep the order of the others</td><td>no sorting: 12 must still come before 5</td></tr>
+    <tr><td>in place (often added)</td><td>change the list itself, without a second list</td></tr>
   </table>
+  <p>Think of a queue where the zeros quietly step out, and everyone else moves up without changing places.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"keep the relative order"</span><span class="tech">place each kept number in the next free place</span></li>
-    <li><span class="clue">"in place"</span><span class="tech">a read pointer <code>i</code> and a write pointer <code>w</code> (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
+    <li><span class="clue">"keep the relative order"</span><span class="tech">put each kept number in the next free position</span></li>
+    <li><span class="clue">"in place"</span><span class="tech">a reading position <code>i</code> and a writing position <code>write</code> (<a href="#concept-two-pointers">Two Pointers</a>)</span></li>
     <li><span class="clue">"move all X to the end"</span><span class="tech">the same read-and-write pattern</span></li>
   </ul>
 </section>
@@ -36,43 +38,47 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Walk the row from left to right.</li>
-    <li>When a 0 sits just before a non-zero, swap them: the 0 steps one place right.</li>
-    <li>Repeat whole passes until a pass makes no swap.</li>
-    <li>Print <code>a</code>.</li>
+    <li>When a 0 sits just before a non-zero, swap them. The 0 steps one position right, and the non-zero one position left, so the order of non-zeros never changes.</li>
+    <li>Repeat whole passes until a pass makes no swap. Then every 0 is at the end.</li>
+    <li>Print the numbers.</li>
   </ol>
   <table class="mini">
-    <tr><th>pass</th><th><code>a</code> after the pass</th></tr>
+    <tr><th>Pass</th><th>Numbers after the pass</th></tr>
     <tr><td>1</td><td>1 0 3 12 0 5 0</td></tr>
     <tr><td>2</td><td>1 3 12 0 5 0 0</td></tr>
     <tr><td>3</td><td>1 3 12 5 0 0 0</td></tr>
     <tr><td>4</td><td>no swap: stop</td></tr>
   </table>
+  <p>After pass 3 the row is the sample output.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: each 0 creeps one step per pass, so n = 10<sup>5</sup> can need about 10<sup>10</sup> steps.</p>
+  <p>Too slow: a 0 moves only one step per pass. With 10<sup>5</sup> numbers that can be 10<sup>5</sup> passes of 10<sup>5</sup> steps: 10<sup>10</sup> steps, about 100 seconds in Java.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force moves each 0 one small step at a time. Instead, we can send each non-zero straight to where it belongs: the next free position at the front.</p>
+  <p>We use two positions. <code>i</code> reads every number. <code>write</code> is the next position that should receive a non-zero.</p>
   <ol class="steps">
-    <li>Keep <code>w</code>, the next place for a non-zero. Start with <code>w = 0</code>.</li>
+    <li>Start with <code>write = 0</code>.</li>
     <li>Walk <code>i</code> from 0 to <code>n &minus; 1</code>.</li>
-    <li>If <code>a[i]</code> is 0, skip it.</li>
-    <li>If <code>a[i]</code> is not 0, swap <code>a[w]</code> and <code>a[i]</code>, then <code>w += 1</code>.</li>
-    <li>Print <code>a</code>.</li>
+    <li>If <code>numbers[i]</code> is 0, skip it. <code>write</code> stays, so the 0 can be filled later.</li>
+    <li>If <code>numbers[i]</code> is not 0, swap <code>numbers[write]</code> and <code>numbers[i]</code>. The non-zero moves down to <code>write</code>, and the 0 that was waiting there moves up to <code>i</code>. Then <code>write += 1</code>.</li>
+    <li>Print the numbers.</li>
   </ol>
-  <p>Dry run on the sample:</p>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th>what happens</th><th><code>a</code> after the step</th><th><code>w</code> after</th></tr>
-    <tr><td>0</td><td>0</td><td>zero, skip</td><td>0 1 0 3 12 0 5</td><td>0</td></tr>
-    <tr><td>1</td><td>1</td><td>swap places 0 and 1</td><td><b>1</b> 0 0 3 12 0 5</td><td>1</td></tr>
-    <tr><td>2</td><td>0</td><td>zero, skip</td><td>1 0 0 3 12 0 5</td><td>1</td></tr>
-    <tr><td>3</td><td>3</td><td>swap places 1 and 3</td><td>1 <b>3</b> 0 0 12 0 5</td><td>2</td></tr>
-    <tr><td>4</td><td>12</td><td>swap places 2 and 4</td><td>1 3 <b>12</b> 0 0 0 5</td><td>3</td></tr>
-    <tr><td>5</td><td>0</td><td>zero, skip</td><td>1 3 12 0 0 0 5</td><td>3</td></tr>
-    <tr><td>6</td><td>5</td><td>swap places 3 and 6</td><td>1 3 12 <b>5</b> 0 0 0</td><td>4</td></tr>
+    <tr><th><code>i</code></th><th><code>numbers[i]</code></th><th>What happens</th><th>Numbers after</th><th><code>write</code> after</th></tr>
+    <tr><td>0</td><td>0</td><td>zero: skip</td><td>0 1 0 3 12 0 5</td><td>0</td></tr>
+    <tr><td>1</td><td>1</td><td>swap positions 0 and 1</td><td><b>1</b> 0 0 3 12 0 5</td><td>1</td></tr>
+    <tr><td>2</td><td>0</td><td>zero: skip</td><td>1 0 0 3 12 0 5</td><td>1</td></tr>
+    <tr><td>3</td><td>3</td><td>swap positions 1 and 3</td><td>1 <b>3</b> 0 0 12 0 5</td><td>2</td></tr>
+    <tr><td>4</td><td>12</td><td>swap positions 2 and 4</td><td>1 3 <b>12</b> 0 0 0 5</td><td>3</td></tr>
+    <tr><td>5</td><td>0</td><td>zero: skip</td><td>1 3 12 0 0 0 5</td><td>3</td></tr>
+    <tr><td>6</td><td>5</td><td>swap positions 3 and 6</td><td>1 3 12 <b>5</b> 0 0 0</td><td>4</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Places 0 to <code>w &minus; 1</code> hold the non-zeros so far, in order, and places <code>w</code> to <code>i &minus; 1</code> hold only zeros. Each swap puts the next non-zero right after the others.</div>
+  <p>The final row is 1 3 12 5 0 0 0, the same as the brute force, after only 7 steps.</p>
+  <div class="callout tip"><b>Why the swap never breaks the order</b> Positions 0 to <code>write &minus; 1</code> always hold the non-zeros found so far, in order. Positions <code>write</code> to <code>i &minus; 1</code> hold only zeros. So each swap puts the next non-zero just after the others.</div>
 </section>
 
 <section class="part">
@@ -87,30 +93,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: copy forward, then fill with zeros.</b> Pass 1 copies each non-zero down to place <code>w</code> (no swap). Pass 2 writes 0 into places <code>w</code> to <code>n &minus; 1</code>.</p>
+  <p><b>Way 2: copy forward, then fill with zeros.</b> Pass 1 copies each non-zero down to position <code>write</code>, with no swap. Pass 2 writes 0 into positions <code>write</code> to <code>n &minus; 1</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>step</th><th><code>a</code> after it</th><th><code>w</code></th></tr>
+    <tr><th>Step</th><th>Numbers after it</th><th><code>write</code></th></tr>
     <tr><td>start</td><td>0 1 0 3 12 0 5</td><td>0</td></tr>
     <tr><td>pass 1: copy 1, 3, 12, 5 down</td><td><b>1 3 12 5</b> 12 0 5</td><td>4</td></tr>
-    <tr><td>pass 2: places 4 to 6 become 0</td><td>1 3 12 5 <b>0 0 0</b></td><td>4</td></tr>
+    <tr><td>pass 2: positions 4 to 6 become 0</td><td>1 3 12 5 <b>0 0 0</b></td><td>4</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Can the swap move a non-zero to the back?</b> No. <code>a[w]</code> is always a 0 when <code>w &lt; i</code>. When <code>w == i</code>, the number swaps with itself.</p>
-  <p><b>Why does <code>w</code> end at 4?</b> It grows only when a non-zero is placed, and the sample has four non-zeros.</p>
-  <p><b>Why not <code>a.remove(0)</code> and <code>a.append(0)</code>?</b> Each remove shifts the whole rest of the list, about n &times; n steps in all. Removing while looping also skips numbers.</p>
+  <p><b>Can the swap send a non-zero to the back?</b> No. When <code>write</code> is behind <code>i</code>, <code>numbers[write]</code> is always a 0 (at <code>i</code> = 3, position 1 holds 0). When they are equal, the number swaps with itself.</p>
+  <p><b>Why does <code>write</code> end at 4?</b> It grows only when a non-zero is placed, and the sample has four non-zeros.</p>
+  <p><b>Why not <code>remove(0)</code> and <code>append(0)</code>?</b> Each remove shifts the rest of the list, about n &times; n steps in all.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Sorting.</b> It breaks the order: <code>3 1</code> would become <code>1 3</code>.</li>
-    <li><b><code>a[i] &gt; 0</code> instead of <code>a[i] != 0</code>.</b> Negative numbers are not zeros.</li>
-    <li><b>Removing items while looping.</b> Two zeros in a row break it.</li>
-    <li><b>Printing a list in Python.</b> <code>print(a)</code> adds brackets. Use <code>' '.join(map(str, a))</code>.</li>
+    <li>Sorting: it breaks the order. 12 5 would become 5 12.</li>
+    <li>Testing <code>numbers[i] &gt; 0</code> instead of <code>!= 0</code>: &minus;3 is not a zero, but it would be pushed back.</li>
+    <li>Removing items while looping over the same list: with two zeros in a row, the second one is skipped.</li>
+    <li>Printing a Python list directly: <code>print(numbers)</code> adds brackets and commas. Use <code>' '.join(map(str, numbers))</code>.</li>
   </ul>
 </section>

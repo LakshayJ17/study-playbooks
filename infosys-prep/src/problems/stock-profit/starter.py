@@ -1,8 +1,8 @@
 # Best Day to Buy and Sell
 #
 # Input:
-#   line 1: n   (number of days)
-#   line 2: n prices price[0] .. price[n-1]
+#   line 1: n   (n = how many days)
+#   line 2: the n prices, one for each day,
 #           in day order
 # Output:
 #   the largest profit from buying once and
@@ -19,7 +19,7 @@
 #   7
 
 
-def solve(n, price):
+def solve(n, prices):
     # Write your logic here and return the answer.
     # your code here
 
@@ -27,6 +27,6 @@ def solve(n, price):
 
 
 n = int(input())
-price = list(map(int, input().split()))
+prices = list(map(int, input().split()))
 
-print(solve(n, price))
+print(solve(n, prices))

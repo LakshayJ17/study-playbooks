@@ -34,12 +34,13 @@
     <li>Create an empty map. In Python it is a <code>dict</code>, in Java a <code>HashMap</code> (or a <code>TreeMap</code> if you need the keys in sorted order).</li>
     <li>Walk through the input once.</li>
     <li>For each item, ask the map: "do you already have this key?"</li>
-    <li>If yes, update its value (add 1 to the count, or update the index). If no, add it with a starting value.</li>
+    <li>If yes, update its value (add 1 to the count, or store the new position). If no, add it with a starting value.</li>
     <li>After the walk, read the answer from the map.</li>
   </ol>
-  <p><b>Worked example.</b> Count the numbers <code>4 2 4 7 2 4</code>. In the template code the map is called <code>count</code>, and a list <code>order</code> remembers each value the first time it appears.</p>
+  <p><b>Worked example.</b> Count the numbers <code>4 2 4 7 2 4</code>. In the template code the map is called <code>count</code>: <code>count[value]</code> means how many times we have seen that value so far.</p>
+  <p>For example, <code>{4: 2, 2: 1}</code> means two 4s and one 2. A list <code>order</code> remembers each value the first time it appears.</p>
   <table class="mini">
-    <tr><th>Read <code>x</code></th><th><code>count</code> after this step</th><th><code>order</code> after this step</th></tr>
+    <tr><th>Number read</th><th><code>count</code> after this step</th><th><code>order</code> after this step</th></tr>
     <tr><td>4</td><td>{4: 1}</td><td>[4]</td></tr>
     <tr><td>2</td><td>{4: 1, 2: 1}</td><td>[4, 2]</td></tr>
     <tr><td>4</td><td>{4: 2, 2: 1}</td><td>[4, 2]</td></tr>
@@ -51,18 +52,19 @@
   <p>Six numbers, six steps. Without a map, each count would re-scan the list: about n &times; n steps.</p>
   <div class="callout note"><b>Why is a lookup "O(1)"?</b> The map turns the key into a number (its <i>hash</i>) and uses it as a shelf position. Going straight to a shelf takes the same time for 10 items or 10 lakh. Two keys sometimes share a shelf, so we say "O(1) <i>on average</i>".</div>
   <p><b>A set is a map without values.</b> When you only need "have I seen this before?", use a <code>set</code> in Python or a <code>HashSet</code> in Java.</p>
-  <p><b>Two-sum with a map</b> (two numbers that add to <code>target</code>), in one pass, O(n):</p>
+  <p><b>Two-sum with a map</b> (find two numbers that add up to <code>target</code>), in one pass, O(n). The map <code>seen[value]</code> holds the position where we saw that value.</p>
   <ol class="steps">
-    <li>For each number <code>x</code>, check whether <code>target - x</code> is already in the map.</li>
-    <li>If yes, you found the pair.</li>
-    <li>If not, store <code>x</code> with its index and move on.</li>
+    <li>For each number, work out its <code>partner = target − number</code>, the value that would complete it.</li>
+    <li>Look up <code>partner</code> in <code>seen</code>. If it is there, you found the pair.</li>
+    <li>If not, store the number with its position, so later numbers can find it. Then move on.</li>
   </ol>
   <table class="mini">
-    <tr><th>nums = [2, 7, 11, 15], target = 9</th><th>Need</th><th>In map?</th><th>Map after</th></tr>
-    <tr><td>index 0, x = 2</td><td>7</td><td>no</td><td>{2: 0}</td></tr>
-    <tr><td>index 1, x = 7</td><td>2</td><td>yes, at index 0</td><td>pair found: indexes 0 and 1</td></tr>
+    <tr><th>Position</th><th>Number</th><th>Partner (9 − number)</th><th>Partner in <code>seen</code>?</th><th><code>seen</code> after</th></tr>
+    <tr><td>0</td><td>2</td><td>7</td><td>no</td><td>{2: 0}</td></tr>
+    <tr><td>1</td><td>7</td><td>2</td><td>yes, at position 0</td><td>pair found: positions 0 and 1</td></tr>
   </table>
-  <p><b>Counting characters:</b> for lowercase letters, an array of size 26 works like a map: <code>count[ch - 'a']++</code>. Python's <code>collections.Counter</code> also counts for you.</p>
+  <p>Here the numbers are 2 7 11 15 and <code>target = 9</code>. We stop at position 1, because 2 + 7 = 9.</p>
+  <p><b>Counting letters:</b> for lowercase letters, an array of size 26 works like a map. Java: <code>count[letter - 'a']++</code>. Python's <code>collections.Counter</code> also counts for you.</p>
 </section>
 
 <section class="part">
@@ -72,7 +74,8 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>Task: read <code>n</code> numbers and print each distinct value with its count, in the order the values first appear.</p>
+  <p>Task: line 1 has <code>n</code>, line 2 has <code>n</code> numbers. Print each different value with its count, in the order the values first appear.</p>
+  <p>For the worked example (input <code>6</code> / <code>4 2 4 7 2 4</code>) it prints <code>4 3</code>, <code>2 2</code> and <code>7 1</code> on three lines.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n) on average</span><span>Space: O(number of distinct values)</span></p>
 </section>
@@ -83,7 +86,7 @@
     <li><span class="clue">"how many times", "frequency"</span><span class="tech">frequency map</span></li>
     <li><span class="clue">"duplicate", "repeated"</span><span class="tech">set or count map</span></li>
     <li><span class="clue">"first non-repeating", "unique"</span><span class="tech">count first, then scan again in order</span></li>
-    <li><span class="clue">"two numbers that add up to"</span><span class="tech">map of value → index; look for target − x</span></li>
+    <li><span class="clue">"two numbers that add up to"</span><span class="tech">map of value → position; look for target − number</span></li>
     <li><span class="clue">"anagram", "same letters"</span><span class="tech">compare character counts</span></li>
   </ul>
   <p><b>When NOT to use it:</b> you need sorted keys (sort, or a <code>TreeMap</code>), or keys are small integers like 0 to 1000 (a plain array is simpler).</p>
@@ -92,17 +95,17 @@
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why keep a separate <code>order</code> list?</b> The output follows first appearance: 4, 2, 7. Java's <code>HashMap</code> keeps no order and here would give 2, 4, 7.</p>
-  <p><b>Why set <code>count[x] = 0</code> and then add 1?</b> So every number goes through the same line, <code>count[x] += 1</code>. The <code>if</code> only does a new value's extra jobs.</p>
+  <p><b>Why set <code>count[num] = 0</code> and then add 1?</b> So every number goes through the same line, <code>count[num] += 1</code>. The <code>if</code> only does a new value's extra jobs.</p>
   <p><b>Why <code>Long.parseLong</code> in Java?</b> Numbers can pass the <code>int</code> limit. A <code>StreamTokenizer</code> reads doubles (about 16 digits), which would turn 9007199254740993 into 9007199254740992.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Missing key:</b> Python <code>d[x]</code> crashes; use <code>d.get(x, 0)</code>. Java: <code>getOrDefault</code>.</li>
+    <li><b>Missing key:</b> in Python, <code>count[9]</code> stops with an error if 9 was never seen; <code>count.get(9, 0)</code> gives 0. Java: <code>getOrDefault</code>.</li>
     <li><b>Expecting order:</b> Java's <code>HashMap</code> keeps none. Keep a list of keys, or use <code>LinkedHashMap</code>.</li>
-    <li><b>Two-sum using one element twice:</b> check <code>target - x</code> <i>before</i> you insert <code>x</code>.</li>
-    <li><b><code>==</code> on counts in Java:</b> <code>map.get(a) == map.get(b)</code> compares objects and fails past 127. Use <code>.equals()</code>.</li>
+    <li><b>Two-sum pairing a number with itself:</b> look up the partner <i>before</i> storing the number. Otherwise a single 5 pairs with itself for target 10.</li>
+    <li><b><code>==</code> on counts in Java:</b> map values are objects, and <code>==</code> asks "same object?", so two counts of 200 can look unequal. Use <code>.equals()</code>.</li>
   </ul>
 </section>
 
@@ -111,8 +114,8 @@
   <ul>
     <li><b>Repeated and non-repeated counts:</b> build the count map, then count keys with value &gt; 1 and with value 1.</li>
     <li><b>First non-repeating character:</b> count every character, then scan again and return the first with count 1.</li>
-    <li><b>Pairs with a target sum:</b> for each x, add how many times K − x was seen, then record x. See <a href="#problem-two-sum">Pairs with a Target Sum</a>.</li>
-    <li><b>Subarray sum equals k:</b> a map of prefix sums. See <a href="#problem-subarray-sum-k">Count Subarrays with Sum K</a>.</li>
+    <li><b>Pairs with a target sum:</b> for each card, add how many times its partner (target − card) was seen, then record the card. See <a href="#problem-two-sum">Pairs with a Target Sum</a>.</li>
+    <li><b>Subarray sum equals a target:</b> a map of prefix sums. See <a href="#problem-subarray-sum-k">Count Subarrays with Sum K</a>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Seen it? Look it up. Not seen it? Write it down."</div>
 </section>

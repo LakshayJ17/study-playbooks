@@ -4,26 +4,28 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] a = new long[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextLong();
-
-        long[] ans = new long[n];
-        Arrays.fill(ans, -1);                    // -1 until we find someone bigger
+        int n = sc.nextInt();                    // how many numbers
+        long[] numbers = new long[n];
         for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {    // scan to the right of i
-                if (a[j] > a[i]) {
-                    ans[i] = a[j];               // the first bigger number: stop looking
+            numbers[i] = sc.nextLong();
+        }
+
+        long[] answer = new long[n];
+        Arrays.fill(answer, -1);                 // -1 until we find a bigger number
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {    // scan to the right of position i
+                if (numbers[j] > numbers[i]) {
+                    answer[i] = numbers[j];      // the first bigger number: stop looking
                     break;
                 }
             }
         }
 
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < n; i++) {
-            if (i > 0) sb.append(' ');
-            sb.append(ans[i]);
+        StringBuilder output = new StringBuilder();
+        for (long value : answer) {
+            if (output.length() > 0) output.append(' ');
+            output.append(value);
         }
-        System.out.println(sb);
+        System.out.println(output);
     }
 }

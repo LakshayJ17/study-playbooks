@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You start with <code>exp</code> experience. Each monster has a <b>power</b> and a <b>bonus</b>.</p>
-  <p>You can fight a monster only if <code>exp</code> is <b>at least</b> its power. A win adds its bonus to <code>exp</code>. Fight in any order, each monster once. Print the <b>most monsters</b> you can beat.</p>
+  <p>You start with some <code>experience</code>. Each monster has a <b>power</b> and a <b>bonus</b>.</p>
+  <p>You can fight a monster only if your experience is <b>at least</b> its power. A win adds its bonus to your experience. Choose any order; fight each monster at most once. Print the <b>most monsters</b> you can beat.</p>
   <ul>
-    <li>Input: <code>n</code>, then <code>exp</code>, then <code>n</code> powers, then <code>n</code> bonuses.</li>
-    <li>Output: one number, the count of wins.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> (how many monsters), line 2 the experience, line 3 the powers, line 4 the bonuses.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>. Experience, powers and bonuses are up to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>2
@@ -13,8 +13,8 @@
 10 0</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> Beat power 78 first (123 &ge; 78), so <code>exp</code> = 133. Now 133 &ge; 130, so the second monster falls too.</p>
-  <p>Second sample, used below: <code>n = 3</code>, <code>exp = 100</code>, powers <code>101 100 304</code>, bonuses <code>100 1 524</code>. Answer: 2.</p>
+  <p class="why"><b>Why 2?</b> Fight power 78 first (123 &ge; 78). Experience becomes 123 + 10 = 133, and 133 &ge; 130 beats the second monster.</p>
+  <p>Second sample: experience 100, powers 101 100 304, bonuses 100 1 524. Answer: 2.</p>
 </section>
 
 <section class="part">
@@ -22,59 +22,67 @@
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
     <tr><td>experience</td><td>a running total that only grows</td></tr>
-    <tr><td>power of a monster</td><td>a minimum value the total must reach</td></tr>
+    <tr><td>power of a monster</td><td>the value the total must reach to fight it</td></tr>
     <tr><td>bonus</td><td>an amount added to the total after a win</td></tr>
-    <tr><td>fight in any order</td><td>we choose the order, so we can sort</td></tr>
+    <tr><td>fight in any order</td><td>we choose the order, so we may sort</td></tr>
   </table>
+  <p>The order matters. In the second sample, fighting power 101 first fails at once (100 &lt; 101). Fighting power 100 first works.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"in any order"</span><span class="tech">we are free to sort first</span></li>
-    <li><span class="clue">experience only grows</span><span class="tech">an easy win never hurts later fights</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">O(n log n) sort is fine: <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a></span></li>
+    <li><span class="clue">experience only grows</span><span class="tech">an easy win never hurts a later fight</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">one sort is fine: <a href="#concept-sorting-greedy">Sorting &amp; Greedy</a></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Choose the next fight: any monster not yet beaten whose power is at most <code>exp</code>.</li>
-    <li>Beat it, add its bonus, and choose again from what is left.</li>
-    <li>Try every such choice (every order), undoing each one afterwards.</li>
-    <li>Keep the largest number of wins seen.</li>
+    <li>Pick the next fight: any monster not beaten yet whose power is at most the current experience.</li>
+    <li>Beat it, add its bonus, then pick again from the monsters that are left.</li>
+    <li>Try every possible pick at every step, so every order gets tried. Undo each pick afterwards, so the next pick starts fresh.</li>
+    <li>Keep the largest number of wins in <code>most</code>.</li>
   </ol>
   <table class="mini">
     <tr><th>Order tried</th><th>What happens</th><th>Wins</th></tr>
-    <tr><td>130 first</td><td>123 &lt; 130, not allowed</td><td>-</td></tr>
-    <tr><td>78, then 130</td><td>123 &ge; 78, <code>exp</code> = 133; 133 &ge; 130, <code>exp</code> = 133</td><td>2</td></tr>
+    <tr><td>power 130 first</td><td>123 &lt; 130: not allowed</td><td>none</td></tr>
+    <tr><td>power 78, then 130</td><td>123 &ge; 78, experience 133; then 133 &ge; 130, experience 133</td><td>2</td></tr>
   </table>
-  <p>Best: <b>2</b>.</p>
+  <p>The best order beats 2 monsters.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n! &times; n)</span><span>Space: O(n)</span></p>
-  <p>Too slow: even 15 monsters have 15! &asymp; 1.3 &times; 10<sup>12</sup> orders, and <code>n</code> can be 10<sup>5</sup>.</p>
+  <p>Too slow: just 15 monsters have 15! &asymp; 1.3 &times; 10<sup>12</sup> orders. At 10<sup>8</sup> steps a second that is over 3 hours, and n can be 10<sup>5</sup>.</p>
+  <p>It still earns marks on tiny hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which monster should we fight first? The brute force tries them all. But the weakest monster is the easiest to beat right now, and beating it only adds experience. So fighting the weakest first can never hurt.</p>
   <ol class="steps">
-    <li>Pair each power with its bonus: <code>monsters = sorted(zip(power, bonus))</code>.</li>
-    <li>This sorts the pairs by power, weakest first.</li>
-    <li>Walk the sorted list, one pair <code>(p, b)</code> at a time.</li>
-    <li>If <code>exp &gt;= p</code>: win, so <code>exp += b</code> and <code>beaten += 1</code>.</li>
-    <li>If <code>exp &lt; p</code>: <b>stop</b>. Every later monster is at least as strong.</li>
+    <li>Put each power together with its own bonus, and sort the pairs by power, weakest first: <code>monsters = sorted(zip(powers, bonuses))</code>. <code>zip</code> makes the pairs; <code>sorted</code> orders them.</li>
+    <li>Walk through the sorted pairs. Each one gives a <code>power</code> and a <code>bonus</code>.</li>
+    <li>If <code>experience &ge; power</code>, we win: add <code>bonus</code> to <code>experience</code> and add 1 to <code>beaten</code>.</li>
+    <li>If <code>experience &lt; power</code>, stop. Every later monster is at least as strong, and experience cannot grow without a win.</li>
     <li>Print <code>beaten</code>.</li>
   </ol>
-  <p>Dry run on the second sample. Sorted pairs: (100, 1), (101, 100), (304, 524).</p>
+  <p>Sample 1. Sorted pairs: (78, 10), (130, 0).</p>
   <table class="mini">
-    <tr><th>p</th><th>b</th><th><code>exp</code> before</th><th>Decision</th><th><code>exp</code> after</th><th><code>beaten</code></th></tr>
-    <tr><td>100</td><td>1</td><td>100</td><td>100 &ge; 100 (equal is enough): win</td><td>101</td><td>1</td></tr>
-    <tr><td>101</td><td>100</td><td>101</td><td>101 &ge; 101: win</td><td>201</td><td>2</td></tr>
-    <tr><td>304</td><td>524</td><td>201</td><td>201 &lt; 304: stop</td><td>201</td><td>2</td></tr>
+    <tr><th>Power</th><th>Bonus</th><th>Experience before</th><th>Can we win?</th><th>Experience after</th><th><code>beaten</code></th></tr>
+    <tr><td>78</td><td>10</td><td>123</td><td>123 &ge; 78: yes</td><td>133</td><td>1</td></tr>
+    <tr><td>130</td><td>0</td><td>133</td><td>133 &ge; 130: yes</td><td>133</td><td>2</td></tr>
   </table>
-  <p>Answer: <b>2</b>. The given order would fail at once, since 100 &lt; 101.</p>
-  <div class="callout tip"><b>Why this works</b> A weaker monster needs less experience, and bonuses never lower <code>exp</code>. So beating the weakest first never makes any later fight harder.</div>
+  <p>Sample 2. Sorted pairs: (100, 1), (101, 100), (304, 524).</p>
+  <table class="mini">
+    <tr><th>Power</th><th>Bonus</th><th>Experience before</th><th>Can we win?</th><th>Experience after</th><th><code>beaten</code></th></tr>
+    <tr><td>100</td><td>1</td><td>100</td><td>100 &ge; 100: yes (equal is enough)</td><td>101</td><td>1</td></tr>
+    <tr><td>101</td><td>100</td><td>101</td><td>101 &ge; 101: yes</td><td>201</td><td>2</td></tr>
+    <tr><td>304</td><td>524</td><td>201</td><td>201 &lt; 304: no, stop</td><td>201</td><td>2</td></tr>
+  </table>
+  <p>Both answers are 2, matching the samples.</p>
+  <div class="callout tip"><b>Why weakest first never hurts</b> In sample 2, the tiny bonus of power 100 lifts experience from 100 to 101, and that is exactly enough for power 101. Any win only adds, so an earlier easy win can only help later fights.</div>
 </section>
 
 <section class="part">
@@ -89,16 +97,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What does <code>sorted(zip(power, bonus))</code> make?</b> <code>zip</code> pairs the lists: (101, 100), (100, 1), (304, 524). <code>sorted</code> orders the pairs by power, and each bonus moves with its own monster.</p>
-  <p><b>Why <code>break</code> and not skip?</b> A loss gives no bonus, so <code>exp</code> stays the same. Every later monster is at least as strong, so none can be beaten.</p>
-  <p><b>Why is <code>exp</code> a <code>long</code> in Java?</b> It can reach 10<sup>9</sup> + 10<sup>5</sup> &times; 10<sup>9</sup> &asymp; 10<sup>14</sup>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
+  <p><b>What does <code>sorted(zip(powers, bonuses))</code> make?</b> <code>zip</code> pairs the lists: (101, 100), (100, 1), (304, 524). <code>sorted</code> orders the pairs by power, and each bonus moves with its own monster.</p>
+  <p><b>Why <code>break</code> and not skip?</b> Losing gives no bonus, so experience stays the same. Every later monster is at least as strong, so none of them can be beaten either.</p>
+  <p><b>Why is <code>experience</code> a <code>long</code> in Java?</b> It can reach 10<sup>9</sup> + 10<sup>5</sup> &times; 10<sup>9</sup>, about 10<sup>14</sup>. An <code>int</code> stops at about 2.1 &times; 10<sup>9</sup>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Sorting powers alone.</b> Bonuses then stick to the wrong monster. Sort pairs.</li>
-    <li><b>Overflow.</b> Use <code>long</code> for <code>exp</code> in Java.</li>
-    <li><b>Using &gt; instead of &ge;.</b> Equal power is a win: <code>exp = 100</code> beats power 100.</li>
+    <li>Sorting the powers alone: 101 100 304 becomes 100 101 304, but the bonuses stay 100 1 524, so power 100 wrongly gets bonus 100. Sort the pairs.</li>
+    <li>Using <code>&gt;</code> instead of <code>&ge;</code>: experience 100 must beat power 100.</li>
+    <li>An <code>int</code> for experience in Java: it overflows after a few big bonuses.</li>
   </ul>
 </section>

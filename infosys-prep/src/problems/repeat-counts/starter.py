@@ -1,15 +1,15 @@
 # Repeated vs Non-Repeated Counts
 #
 # Input:
-#   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 1: n   (n = how many numbers)
+#   line 2: the n numbers
 # Output:
 #   two counts on one line:
 #   how many different values appear 2+ times,
 #   how many values appear exactly once
 #
 # Limits: n <= 10^5,
-#         -10^9 <= a[i] <= 10^9
+#         each number -10^9 to 10^9
 #
 # Sample input:
 #   6
@@ -18,7 +18,7 @@
 #   2 1
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
     # Return the two counts: repeated, once
     # your code here
@@ -27,7 +27,7 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-repeated, once = solve(n, a)
+repeated, once = solve(n, numbers)
 print(repeated, once)

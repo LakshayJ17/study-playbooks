@@ -4,13 +4,13 @@ public class Main {
     // Another way: sort the letters of both words; anagrams become exactly the same string.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
-        String t = sc.next();
+        String first = sc.next();
+        String second = sc.next();
 
-        char[] sortedS = s.toCharArray();
-        char[] sortedT = t.toCharArray();
-        Arrays.sort(sortedS);                    // listen -> eilnst
-        Arrays.sort(sortedT);                    // silent -> eilnst
-        System.out.println(Arrays.equals(sortedS, sortedT) ? "YES" : "NO");   // also checks the lengths
+        char[] sortedFirst = first.toCharArray();
+        char[] sortedSecond = second.toCharArray();
+        Arrays.sort(sortedFirst);                // listen -> eilnst
+        Arrays.sort(sortedSecond);               // silent -> eilnst
+        System.out.println(Arrays.equals(sortedFirst, sortedSecond) ? "YES" : "NO");   // also checks the lengths
     }
 }

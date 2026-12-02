@@ -1,19 +1,12 @@
-import sys
+# Brute force: find and remove the biggest number k - 1 times; the biggest left is the answer.
+n, k = map(int, input().split())             # n = how many numbers; we want the k-th biggest
+numbers = list(map(int, input().split()))
 
+for _ in range(k - 1):             # remove the biggest number, k - 1 times
+    biggest = 0                    # position of the biggest number left
+    for i in range(1, len(numbers)):
+        if numbers[i] > numbers[biggest]:
+            biggest = i
+    numbers.pop(biggest)
 
-def main():
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
-    a = list(map(int, data[2:2 + n]))
-
-    for _ in range(k - 1):             # remove the biggest number, k - 1 times
-        big = 0                        # index of the biggest number left
-        for i in range(1, len(a)):
-            if a[i] > a[big]:
-                big = i
-        a.pop(big)
-
-    print(max(a))                      # the biggest one left is the k-th biggest
-
-
-main()
+print(max(numbers))                # the biggest one left is the k-th biggest

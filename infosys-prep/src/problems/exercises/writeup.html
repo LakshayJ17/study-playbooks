@@ -1,24 +1,24 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You start with <code>E</code> energy. Exercise <code>i</code> removes <code>A[i]</code> energy, and you may do each exercise <b>at most 2 times</b>. You are <b>tired</b> at 0 or less.</p>
+  <p>You start with some <code>energy</code>. There are <code>n</code> exercises, and <code>drains[i]</code> is the energy exercise <code>i</code> removes. You may do each exercise <b>at most 2 times</b>. You are <b>tired</b> when your energy is 0 or less.</p>
   <ul>
-    <li>Input: <code>E N</code>, then the <code>N</code> values of <code>A</code>, all from 1 to 10<sup>5</sup>. The code calls them <code>energy</code>, <code>n</code> and <code>drain</code>.</li>
-    <li>Output: the <b>fewest exercises</b> to get tired, or <code>-1</code>.</li>
+    <li><b>Input:</b> <code>energy</code> and <code>n</code> on line 1, the <code>n</code> drains on line 2. All values are from 1 to 10<sup>5</sup>.</li>
+    <li><b>Output:</b> the <b>fewest exercises</b> to get tired, or <code>-1</code> if you never can.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 2
 1 2</pre></div>
     <div><b>Output</b><pre>4</pre></div>
   </div>
-  <p class="why"><b>Why 4?</b> "2" twice (6 &rarr; 4 &rarr; 2), then "1" twice (2 &rarr; 1 &rarr; 0): 4 exercises.</p>
+  <p class="why"><b>Why 4?</b> Do the "2" exercise twice (6 &rarr; 4 &rarr; 2), then the "1" exercise twice (2 &rarr; 1 &rarr; 0). That is 4 exercises.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <ul>
-    <li>Pick as few values as possible whose sum is at least <code>energy</code>.</li>
-    <li>Every value is available two times.</li>
-    <li>If even everything twice is too little (E = 10, A = [1, 2] removes only 6), print -1.</li>
+    <li>Pick as few drains as possible whose sum is at least <code>energy</code>.</li>
+    <li>Every drain can be picked two times.</li>
+    <li>If even everything twice is too little, print -1. Energy 10 with drains 1 and 2 removes only 1 + 1 + 2 + 2 = 6.</li>
   </ul>
 </section>
 
@@ -36,14 +36,14 @@
   <ol class="steps">
     <li>For every exercise, try doing it 0, 1 or 2 times.</li>
     <li>For each full plan, add up the energy it removes and the exercises it uses.</li>
-    <li>Among plans that remove at least <code>energy</code>, keep the fewest exercises. None: print <code>-1</code>.</li>
+    <li>Among the plans that remove at least <code>energy</code>, keep the fewest exercises. If there are none, print <code>-1</code>.</li>
   </ol>
-  <p>All 3 &times; 3 = 9 plans on the sample (<code>energy</code> = 6):</p>
+  <p>All 3 &times; 3 = 9 plans on the sample (energy 6):</p>
   <table class="mini">
-    <tr><th>times of "1"</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
-    <tr><th>times of "2"</th><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>
-    <tr><th>energy removed</th><td>0</td><td>2</td><td>4</td><td>1</td><td>3</td><td>5</td><td>2</td><td>4</td><td>6</td></tr>
-    <tr><th>tired?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes, 4</b></td></tr>
+    <tr><th>Times of "1"</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+    <tr><th>Times of "2"</th><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>
+    <tr><th>Energy removed</th><td>0</td><td>2</td><td>4</td><td>1</td><td>3</td><td>5</td><td>2</td><td>4</td><td>6</td></tr>
+    <tr><th>Tired?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes, 4 exercises</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(3<sup>n</sup>)</span><span>Space: O(n)</span></p>
@@ -52,22 +52,24 @@
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> to get tired in as few exercises as possible, which exercise should we do first? The one that removes the <b>most</b> energy. The brute force tries every plan, even the obviously weak ones.</p>
+  <p>So we sort the drains from biggest to smallest and use each one twice, until we are tired.</p>
   <ol class="steps">
-    <li>Sort <code>drain</code> from largest to smallest.</li>
-    <li>Go through it. Do each value <code>d</code> up to two times (<code>t</code> = 0, then <code>t</code> = 1).</li>
-    <li>Each time: subtract <code>d</code> from <code>energy</code> and add 1 to <code>count</code>.</li>
-    <li>The moment <code>energy</code> is 0 or less, print <code>count</code> and stop.</li>
-    <li>If the list ends and <code>energy</code> is still above 0, print <code>-1</code>.</li>
+    <li>Sort <code>drains</code> from largest to smallest. On the sample: <code>[2, 1]</code>.</li>
+    <li>Go through the drains. Do each one up to two times.</li>
+    <li>Each time, if we are not tired yet (<code>energy &gt; 0</code>): take the drain off <code>energy</code> and add 1 to <code>count</code>.</li>
+    <li>Once <code>energy</code> is 0 or less, we do no more exercises, so <code>count</code> stops growing.</li>
+    <li>At the end, print <code>count</code> if we got tired, otherwise <code>-1</code>.</li>
   </ol>
-  <p>On the sample, <code>drain</code> becomes <code>[2, 1]</code> and <code>energy</code> starts at 6:</p>
   <table class="mini">
-    <tr><th><code>d</code></th><th><code>t</code></th><th><code>energy</code> after</th><th><code>count</code> after</th></tr>
-    <tr><td>2</td><td>0</td><td>6 &minus; 2 = 4</td><td>1</td></tr>
-    <tr><td>2</td><td>1</td><td>4 &minus; 2 = 2</td><td>2</td></tr>
-    <tr><td>1</td><td>0</td><td>2 &minus; 1 = 1</td><td>3</td></tr>
-    <tr><td>1</td><td>1</td><td>1 &minus; 1 = 0</td><td><b>4</b>: energy is 0, so print 4</td></tr>
+    <tr><th>Drain</th><th>Use</th><th>Energy after</th><th>Exercises done (count)</th></tr>
+    <tr><td>2</td><td>1st</td><td>6 &minus; 2 = 4</td><td>1</td></tr>
+    <tr><td>2</td><td>2nd</td><td>4 &minus; 2 = 2</td><td>2</td></tr>
+    <tr><td>1</td><td>1st</td><td>2 &minus; 1 = 1</td><td>3</td></tr>
+    <tr><td>1</td><td>2nd</td><td>1 &minus; 1 = 0</td><td><b>4</b>: tired, so print 4</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> The most energy any k exercises can remove is the sum of the k biggest uses. Biggest-first reaches that sum for k = 1, 2, 3, ... in turn, so the first k that makes you tired is the smallest.</div>
+  <div class="callout tip"><b>Why biggest first?</b> For energy 2 and drains 1, 5, 2: one use of 5 is enough, so the answer is 1. Smallest first would use 1 and then 1 again, and print 2.</div>
+  <div class="callout note"><b>Why check <code>energy &gt; 0</code> before each use?</b> To stop at the exact exercise that tires you. With energy 5 and drains [5], the answer is 1, not 2.</div>
 </section>
 
 <section class="part">
@@ -82,37 +84,37 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a max-heap instead of sorting.</b> A heap always hands out its biggest number next. Take the strongest drain, use it up to twice, take the next. Python's <code>heapq</code> stores <code>-d</code>.</p>
+  <p><b>Way 2: a heap instead of sorting.</b> A heap is a list that always hands out its biggest number next. Take the strongest drain out, use it up to twice, then take the next one.</p>
+  <p>Python's <code>heapq</code> hands out the smallest, so it stores <code>-drain</code>.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th><code>d</code> taken out</th><th><code>energy</code></th><th><code>count</code></th></tr>
+    <tr><th>Drain taken out</th><th>Energy</th><th>Count</th></tr>
     <tr><td>2</td><td>6 &rarr; 4 &rarr; 2</td><td>2</td></tr>
     <tr><td>1</td><td>2 &rarr; 1 &rarr; 0</td><td><b>4</b></td></tr>
   </table>
   <div data-alt="1"></div>
-  <p><b>Way 3: count each drain value, no sorting.</b> <code>cnt[v]</code> = how many exercises drain exactly <code>v</code>. Walk <code>v</code> downward; each value gives <code>uses = 2 * cnt[v]</code>.</p>
-  <p>If <code>need</code> = energy &divide; v (rounded up) &le; <code>uses</code>, print <code>count + need</code>. Otherwise use them all.</p>
+  <p><b>Way 3: count each drain value, no sorting.</b> <code>how_many[value]</code> (Java <code>howMany</code>) = how many exercises drain exactly that value. Walk the values from the biggest down. Each value gives <code>uses = 2 * how_many[value]</code>.</p>
+  <p><code>enough</code> = energy &divide; value, rounded up. If <code>enough &lt;= uses</code>, print <code>count + enough</code>. Otherwise use them all.</p>
   <p class="cx"><span>Time: O(n + largest drain)</span><span>Space: O(largest drain)</span></p>
   <table class="mini">
-    <tr><th><code>v</code></th><th><code>uses</code></th><th><code>need</code></th><th>what happens</th></tr>
-    <tr><td>2</td><td>2</td><td>3</td><td>3 &gt; 2: use both, <code>energy</code> = 2, <code>count</code> = 2</td></tr>
-    <tr><td>1</td><td>2</td><td>2</td><td>2 &le; 2: print 2 + 2 = <b>4</b></td></tr>
+    <tr><th>Value</th><th>Uses</th><th>Enough</th><th>What happens</th></tr>
+    <tr><td>2</td><td>2</td><td>6 &divide; 2 = 3</td><td>3 &gt; 2: use both, energy 2, count 2</td></tr>
+    <tr><td>1</td><td>2</td><td>2 &divide; 1 = 2</td><td>2 &le; 2: print 2 + 2 = <b>4</b></td></tr>
   </table>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why is the <code>energy &lt;= 0</code> check inside the inner loop?</b> To stop after the exact exercise that tires you. With <code>energy = 5</code>, <code>drain = [5]</code>, the answer is 1, not 2.</p>
-  <p><b>Why biggest first?</b> For <code>energy = 2</code>, <code>drain = 1 5 2</code>: one use of 5 is enough (answer 1). Smallest first would use 1 and 1 and print 2.</p>
-  <p><b>Why <code>Integer[]</code> in Java?</b> <code>Collections.reverseOrder()</code> sorts only objects, not an <code>int[]</code>.</p>
+  <p><b>Why <code>Integer[]</code> in Java?</b> <code>Collections.reverseOrder()</code> sorts only objects, not a plain <code>int[]</code>.</p>
+  <p><b>Does the loop keep running after we are tired?</b> Yes, but it does nothing: every use checks <code>energy &gt; 0</code> first, so <code>count</code> stays the same.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Using each exercise only once.</b> The limit is two; the first sample would print -1.</li>
+    <li><b>Using each exercise only once.</b> The limit is two; the sample would print -1 instead of 4.</li>
     <li><b>Checking <code>&lt; 0</code> instead of <code>&lt;= 0</code>.</b> Exactly 0 is already tired.</li>
-    <li><b>Sorting the wrong way.</b> Ascending gives a valid plan, not the fewest exercises.</li>
+    <li><b>Sorting the wrong way.</b> Smallest first gives a valid plan, not the fewest exercises.</li>
   </ul>
 </section>

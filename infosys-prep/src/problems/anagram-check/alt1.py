@@ -1,14 +1,7 @@
-import sys
+first = input().strip()
+second = input().strip()
 
-
-def main():
-    data = sys.stdin.read().split()
-    s, t = data[0], data[1]
-
-    # sort the letters of each word: anagrams become the very same string
-    sorted_s = sorted(s)
-    sorted_t = sorted(t)
-    print("YES" if sorted_s == sorted_t else "NO")
-
-
-main()
+# sort the letters of each word: anagrams become the very same list
+sorted_first = sorted(first)             # listen -> e i l n s t
+sorted_second = sorted(second)           # silent -> e i l n s t
+print("YES" if sorted_first == sorted_second else "NO")   # also checks the lengths

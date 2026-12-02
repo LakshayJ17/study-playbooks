@@ -4,33 +4,36 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int R = sc.nextInt(), C = sc.nextInt();
-        int[][] grid = new int[R][C];
-        for (int r = 0; r < R; r++)
-            for (int c = 0; c < C; c++) grid[r][c] = sc.nextInt();
+        int rows = sc.nextInt();
+        int cols = sc.nextInt();
+        int[][] grid = new int[rows][cols];         // 0 = empty, 1 = fresh, 2 = rotten
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                grid[row][col] = sc.nextInt();
+            }
+        }
 
-        int[] dr = {-1, 1, 0, 0};   // up, down, left, right
-        int[] dc = {0, 0, -1, 1};
+        int[][] steps = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};   // up, down, left, right
 
         int minutes = 0;
         while (true) {
             int fresh = 0;
-            for (int r = 0; r < R; r++)
-                for (int c = 0; c < C; c++) if (grid[r][c] == 1) fresh++;
+            for (int[] line : grid)
+                for (int cell : line) if (cell == 1) fresh++;
             if (fresh == 0) {
                 System.out.println(minutes);      // nothing fresh is left
                 return;
             }
-            int[][] nextGrid = new int[R][C];     // a copy, so new rot waits for the next minute
-            for (int r = 0; r < R; r++) nextGrid[r] = grid[r].clone();
+            int[][] nextGrid = new int[rows][cols];   // a copy, so new rot waits for the next minute
+            for (int row = 0; row < rows; row++) nextGrid[row] = grid[row].clone();
             boolean changed = false;
-            for (int r = 0; r < R; r++) {
-                for (int c = 0; c < C; c++) {
-                    if (grid[r][c] != 1) continue;
-                    for (int k = 0; k < 4; k++) { // does this fresh orange touch a rotten one?
-                        int nr = r + dr[k], nc = c + dc[k];
-                        if (nr >= 0 && nr < R && nc >= 0 && nc < C && grid[nr][nc] == 2) {
-                            nextGrid[r][c] = 2;
+            for (int row = 0; row < rows; row++) {
+                for (int col = 0; col < cols; col++) {
+                    if (grid[row][col] != 1) continue;
+                    for (int[] step : steps) {    // does this fresh orange touch a rotten one?
+                        int nearRow = row + step[0], nearCol = col + step[1];
+                        if (nearRow >= 0 && nearRow < rows && nearCol >= 0 && nearCol < cols && grid[nearRow][nearCol] == 2) {
+                            nextGrid[row][col] = 2;
                             changed = true;
                             break;
                         }

@@ -2,15 +2,15 @@
   <h3>The question in simple words</h3>
   <p>Find the <b>first</b> character of a word (reading from the left) that appears <b>exactly once</b> in the whole word.</p>
   <ul>
-    <li>Input: one word with no spaces.</li>
-    <li>Output: that character, or <code>-1</code> if every character repeats.</li>
-    <li>Some versions print "None" or an index; the idea is the same.</li>
+    <li><b>Input:</b> one word with no spaces.</li>
+    <li><b>Output:</b> that character, or <code>-1</code> if every character repeats.</li>
+    <li>Some versions print "None" or a position; the idea is the same.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>programming</pre></div>
     <div><b>Output</b><pre>p</pre></div>
   </div>
-  <p class="why"><b>Why p?</b> r, g and m appear twice, but <code>p</code> appears once, and it is the very first letter.</p>
+  <p class="why"><b>Why p?</b> r, g and m appear twice. <code>p</code> appears once, and it is the very first letter.</p>
 </section>
 
 <section class="part">
@@ -34,46 +34,38 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Take each position <code>i</code> from the left.</li>
-    <li>Count <code>s[i]</code> by scanning the whole word again.</li>
-    <li>If the count is 1, print <code>s[i]</code> and stop. If no position works, print <code>-1</code>.</li>
+    <li>Count the character <code>word[i]</code> by scanning the whole word again.</li>
+    <li>If the count is 1, print it and stop. If no position works, print <code>-1</code>.</li>
   </ol>
-  <p>On "programming" the very first letter <code>p</code> has count 1, so it stops at once. A word that makes it work harder, "aabbc":</p>
+  <p>On "programming" the very first letter p has count 1, so it stops at once. A word that makes it work harder, "aabbc":</p>
   <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th><code>s[i]</code></th><td>a</td><td>a</td><td>b</td><td>b</td><td>c</td></tr>
-    <tr><th>count by scanning</th><td>2</td><td>2</td><td>2</td><td>2</td><td><b>1: print c</b></td></tr>
+    <tr><th>Position i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Character</th><td>a</td><td>a</td><td>b</td><td>b</td><td>c</td></tr>
+    <tr><th>Count found by scanning</th><td>2</td><td>2</td><td>2</td><td>2</td><td><b>1: print c</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for 10<sup>5</sup> characters that is about 10<sup>10</sup> steps. Fine for short words.</p>
+  <p>Too slow: for 10<sup>5</sup> characters that is about 10<sup>10</sup> steps, around 100 seconds at 10<sup>8</sup> steps a second. Fine for short words.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how many times does each character appear? The brute force rescans the whole word to answer this for every position.</p>
+  <p>Instead, we count every character once in a first walk. A second walk, in word order, then reads each count in one step.</p>
   <ol class="steps">
-    <li><b>Pass 1:</b> walk the word and add 1 to <code>count[ch]</code> for each character <code>ch</code>.</li>
-    <li><b>Pass 2:</b> walk the word again, from the left.</li>
-    <li>The first <code>ch</code> with <code>count[ch] == 1</code> is the answer. Print it and stop.</li>
+    <li>Make an empty map <code>count</code>. <code>count[letter]</code> means: how many times that character appears in the whole word.</li>
+    <li><b>Pass 1:</b> walk the word and add 1 to <code>count[letter]</code> for each character.</li>
+    <li><b>Pass 2:</b> walk the word again, from the left. The first character with <code>count[letter] == 1</code> is the answer. Stop there.</li>
     <li>If pass 2 ends without one, print <code>-1</code>.</li>
   </ol>
-  <p>After pass 1 on <code>programming</code> (letters in the order they first appear):</p>
+  <p>After pass 1 on "programming" (letters in the order they first appear):</p>
   <table class="mini">
-    <tr><th>letter</th><td>p</td><td>r</td><td>o</td><td>g</td><td>a</td><td>m</td><td>i</td><td>n</td></tr>
-    <tr><th>count</th><td><b>1</b></td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td></tr>
+    <tr><th>Character</th><td>p</td><td>r</td><td>o</td><td>g</td><td>a</td><td>m</td><td>i</td><td>n</td></tr>
+    <tr><th>Times in the word</th><td><b>1</b></td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td></tr>
   </table>
-  <p>Pass 2:</p>
-  <table class="mini">
-    <tr><th>step</th><th><code>ch</code></th><th><code>count[ch]</code></th><th>result</th></tr>
-    <tr><td>1</td><td>p</td><td>1</td><td>count is 1, so print <b>p</b> and stop</td></tr>
-  </table>
-  <p>Why pass 2 walks the <b>word</b>, not the count array:</p>
-  <ul>
-    <li>In Java, <code>count[ch]++</code> uses the character code as the box: <code>'a'</code> is box 97, <code>'p'</code> is box 112.</li>
-    <li>So the boxes are in alphabet order: a, g, i, m, n, o, p, r.</li>
-    <li>Walking the boxes would find <code>a</code> first, but <code>a</code> is the 6th letter of the word.</li>
-  </ul>
-  <div class="callout tip"><b>Why this works</b> After pass 1 the counts know the whole word. Pass 2 visits characters in word order, so the first with count 1 is the answer.</div>
-  <div class="callout note"><b>Memory hook</b> "Count first, decide later. Count by alphabet, answer by word order."</div>
+  <p>Pass 2 looks at position 0 first: it holds p, and <code>count['p']</code> is 1. So the code prints <b>p</b> and stops.</p>
+  <div class="callout tip"><b>Why two passes?</b> In "aab", after reading the first <code>a</code> its count is 1, but another <code>a</code> comes next. Only after the whole word is counted do we know that the answer is <code>b</code>.</div>
+  <div class="callout note"><b>Why walk the word, not the counts?</b> In Java, <code>count[letter]++</code> uses the character code as the box: 'a' is box 97 and 'p' is box 112. The boxes are in alphabet order, so walking them would find <code>a</code> first. But <code>a</code> is the 6th letter of the word.</div>
 </section>
 
 <section class="part">
@@ -88,19 +80,21 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: remember the first position.</b> In one walk, keep <code>count[ch]</code> and <code>first[ch]</code>, where <code>ch</code> first appears. Among count-1 characters, the smallest <code>first</code> (<code>best</code>) wins.</p>
+  <p><b>Way 2: remember the first position.</b> In one walk, keep <code>count[letter]</code> and <code>first_seen[letter]</code> (Java <code>firstSeen</code>): the position where it first appears.</p>
+  <p>Among characters with count 1, the one with the smallest first position wins. <code>best</code> holds that position.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th><code>ch</code></th><td>a</td><td>g</td><td>i</td><td>m</td><td>n</td><td>o</td><td>p</td><td>r</td></tr>
-    <tr><th><code>count[ch]</code></th><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
-    <tr><th><code>first[ch]</code></th><td>5</td><td>3</td><td>8</td><td>6</td><td>9</td><td>2</td><td><b>0</b></td><td>1</td></tr>
+    <tr><th>Character</th><td>a</td><td>g</td><td>i</td><td>m</td><td>n</td><td>o</td><td>p</td><td>r</td></tr>
+    <tr><th>Count</th><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+    <tr><th>First seen at</th><td>5</td><td>3</td><td>8</td><td>6</td><td>9</td><td>2</td><td><b>0</b></td><td>1</td></tr>
   </table>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: a queue of candidates.</b> A new character joins the back of <code>queue</code>. After each step, drop the front while its count is above 1. The front is the answer so far.</p>
+  <p><b>Way 3: a queue of candidates.</b> A queue is a line: join at the back, leave from the front. A new character joins the back. After each step, the front leaves while its count is above 1.</p>
+  <p>So the front is always the answer so far.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>step</th><th><code>ch</code></th><th><code>queue</code> after</th></tr>
+    <tr><th>Step</th><th>Character</th><th>Queue after (front on the left)</th></tr>
     <tr><td>1 to 4</td><td>p, r, o, g</td><td>p r o g</td></tr>
     <tr><td>5</td><td>r (count 2)</td><td>p r o g (front p still has count 1)</td></tr>
     <tr><td>11 (last)</td><td>g (count 2)</td><td><b>p</b> r o g a m i n</td></tr>
@@ -111,8 +105,8 @@
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Deciding in one pass.</b> A letter seen once so far may come back later.</li>
-    <li><b>Looping over the count table.</b> For <code>cba</code> it finds <code>a</code>, but the answer is <code>c</code>.</li>
-    <li><b>Upper and lower case.</b> <code>'A'</code> and <code>'a'</code> are different characters.</li>
+    <li><b>Deciding in one pass.</b> In "aab" the first <code>a</code> looks unique until the second <code>a</code> arrives.</li>
+    <li><b>Looping over the count table.</b> For "cba" it finds <code>a</code>, but the answer is <code>c</code>.</li>
+    <li><b>Upper and lower case.</b> 'A' and 'a' are different characters: "AaBbA" gives a.</li>
   </ul>
 </section>

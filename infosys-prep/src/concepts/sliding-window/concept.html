@@ -25,32 +25,33 @@
 
 <section class="part">
   <h3>How it works</h3>
-  <p><b>Type 1: fixed size <code>k</code></b> (for example, "maximum sum of any 3 consecutive elements").</p>
+  <p><b>Type 1: fixed size</b>, for example "the maximum sum of any 3 numbers in a row". Call the size <code>window_size</code> (here 3).</p>
   <ol class="steps">
-    <li>Add the first <code>k</code> elements. That is the first window's sum.</li>
-    <li>Slide one step: add <code>a[i]</code> (comes in) and subtract <code>a[i − k]</code> (leaves).</li>
-    <li>After each slide, compare with the best so far.</li>
+    <li>Add the first <code>window_size</code> numbers. That is the first window's sum.</li>
+    <li>Slide one step right: add <code>nums[i]</code>, the number coming in, and subtract <code>nums[i − window_size]</code>, the number leaving.</li>
+    <li>After each slide, compare the sum with the best so far.</li>
   </ol>
-  <p>Dry run: <code>[2, 1, 5, 1, 3, 2]</code>, <code>k = 3</code>.</p>
+  <p>Dry run on the numbers 2 1 5 1 3 2, with <code>window_size = 3</code>:</p>
   <table class="mini">
-    <tr><th>window</th><th>how we get the sum</th><th>sum</th><th>best</th></tr>
+    <tr><th>Window</th><th>How we get its sum</th><th>Sum</th><th>Best so far</th></tr>
     <tr><td>[2, 1, 5]</td><td>2 + 1 + 5</td><td>8</td><td>8</td></tr>
     <tr><td>[1, 5, 1]</td><td>8 − 2 + 1</td><td>7</td><td>8</td></tr>
     <tr><td>[5, 1, 3]</td><td>7 − 1 + 3</td><td>9</td><td><b>9</b></td></tr>
     <tr><td>[1, 3, 2]</td><td>9 − 5 + 2</td><td>6</td><td>9</td></tr>
   </table>
 
-  <p><b>Type 2: variable size</b> (for example, "longest block whose sum is at most <code>S</code>"). The rhythm is <b>expand right, shrink left</b>:</p>
+  <p><b>Type 2: variable size</b>, for example "the longest block whose sum is at most <code>limit</code>". The window is <code>nums[left..right]</code>: the numbers from position <code>left</code> to position <code>right</code>, both included.</p>
+  <p>The rhythm is <b>expand right, shrink left</b>:</p>
   <ol class="steps">
-    <li>Start with <code>L = 0</code> and an empty window (<code>window_sum = 0</code>; Java: <code>windowSum</code>).</li>
-    <li>Move <code>R</code> one step right and add <code>a[R]</code> to <code>window_sum</code>.</li>
-    <li>While the window breaks the rule (<code>window_sum &gt; S</code>), remove <code>a[L]</code> and move <code>L</code> right.</li>
-    <li>Now the window is valid. Its length is <code>R − L + 1</code>. Update <code>best</code>.</li>
-    <li>Repeat until <code>R</code> reaches the end.</li>
+    <li>Start with <code>left = 0</code> and an empty window: <code>window_sum = 0</code> (Java: <code>windowSum</code>).</li>
+    <li>Move <code>right</code> one step and add <code>nums[right]</code> to <code>window_sum</code>.</li>
+    <li>While the window breaks the rule (<code>window_sum &gt; limit</code>), subtract <code>nums[left]</code> and move <code>left</code> one step right. Each step drops one number from the left end.</li>
+    <li>Now the window is valid. It holds <code>right − left + 1</code> numbers. If that beats <code>best</code>, save it.</li>
+    <li>Repeat until <code>right</code> reaches the end.</li>
   </ol>
-  <p>Dry run: <code>a = [2, 1, 5, 1, 3, 2]</code>, <code>S = 7</code>.</p>
+  <p>Dry run on the numbers 2 1 5 1 3 2, with <code>limit = 7</code>:</p>
   <table class="mini">
-    <tr><th><code>R</code></th><th><code>a[R]</code> comes in</th><th>shrink (while <code>window_sum &gt; 7</code>)</th><th><code>L</code></th><th><code>window_sum</code></th><th><code>R - L + 1</code></th><th><code>best</code></th></tr>
+    <tr><th><code>right</code></th><th>Comes in</th><th>Shrink while the sum is over 7</th><th><code>left</code></th><th><code>window_sum</code></th><th>Length (right − left + 1)</th><th><code>best</code></th></tr>
     <tr><td>0</td><td>2, sum 2</td><td>none</td><td>0</td><td>2</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>1, sum 3</td><td>none</td><td>0</td><td>3</td><td>2</td><td>2</td></tr>
     <tr><td>2</td><td>5, sum 8</td><td>remove 2</td><td>1</td><td>6</td><td>2</td><td>2</td></tr>
@@ -59,8 +60,8 @@
     <tr><td>5</td><td>2, sum 6</td><td>none</td><td>3</td><td>6</td><td>3</td><td>3</td></tr>
   </table>
   <p>The answer is <b>3</b>: <code>[1, 5, 1]</code> with sum 7 (or <code>[1, 3, 2]</code> with sum 6).</p>
-  <div class="callout tip"><b>Why it is fast</b> <code>R</code> moves right <code>n</code> times. <code>L</code> also only moves right, at most <code>n</code> times in total. So it is about <code>2n</code> steps, O(n), even with a loop inside a loop.</div>
-  <div class="callout warn"><b>Why it fails with negative numbers</b> Shrinking helps only if removing an element makes the sum smaller. Removing <code>−4</code> makes it <i>bigger</i>. For sums with negatives, use <a href="#concept-prefix-sum">prefix sums with a hash map</a>.</div>
+  <div class="callout tip"><b>Why it is fast</b> <code>right</code> moves right <code>n</code> times. <code>left</code> also only moves right, at most <code>n</code> times in total. So it is about <code>2n</code> steps, O(n), even with a loop inside a loop.</div>
+  <div class="callout warn"><b>Why it fails with negative numbers</b> Shrinking helps only if removing a number makes the sum smaller. Removing <code>−4</code> makes it <i>bigger</i>. For sums with negatives, use <a href="#concept-prefix-sum">prefix sums with a hash map</a>.</div>
 </section>
 
 <section class="part">
@@ -70,8 +71,8 @@
 
 <section class="part">
   <h3>Template code</h3>
-  <p>Task: read <code>n</code> and <code>S</code>, then <code>n</code> positive numbers <code>a</code>. Print the length of the longest block of consecutive numbers whose sum is at most <code>S</code> (0 if none).</p>
-  <p>Limits: n up to 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>, S from 1 to 10<sup>14</sup>.</p>
+  <p>Task: line 1 has <code>n</code> and <code>limit</code>. Line 2 has <code>n</code> positive numbers. Print the length of the longest block of numbers in a row whose sum is at most <code>limit</code> (0 if none).</p>
+  <p>Limits: n up to 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>, <code>limit</code> from 1 to 10<sup>14</sup>.</p>
   <div class="sample">
     <div><b>Input</b><pre>6 7
 2 1 5 1 3 2</pre></div>
@@ -88,7 +89,7 @@
     <li><span class="clue">"subarray", "substring", "consecutive"</span><span class="tech">think window first</span></li>
     <li><span class="clue">"of size k"</span><span class="tech">fixed-size window</span></li>
     <li><span class="clue">"longest ... such that", "at most k"</span><span class="tech">variable window, shrink while invalid</span></li>
-    <li><span class="clue">"shortest ... with sum at least S"</span><span class="tech">shrink while still valid</span></li>
+    <li><span class="clue">"shortest ... with sum at least target"</span><span class="tech">shrink while still valid</span></li>
     <li><span class="clue">"without repeating characters"</span><span class="tech">window + count map</span></li>
   </ul>
   <p><b>When NOT to use it.</b> The elements need not be consecutive (a subsequence: think <a href="#concept-dp">DP</a>), or a sum rule has negative numbers.</p>
@@ -96,17 +97,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why subtract <code>a[L]</code> before <code>L += 1</code>?</b> <code>a[L]</code> is the number leaving. Moving <code>L</code> first would subtract a number that is still inside the window.</p>
-  <p><b>What if one number alone is bigger than <code>S</code>?</b> The loop removes it, so <code>L</code> moves past <code>R</code>. The window is empty, <code>R - L + 1 = 0</code>, and <code>best</code> stays 0.</p>
-  <p><b>Why are <code>S</code> and <code>windowSum</code> <code>long</code> in Java?</b> In one test the sum reaches 3000000000 before shrinking, past the <code>int</code> limit of 2147483647.</p>
+  <p><b>Why subtract <code>nums[left]</code> before <code>left += 1</code>?</b> <code>nums[left]</code> is the number leaving. Moving <code>left</code> first would subtract a number that is still inside the window.</p>
+  <p><b>What if one number alone is bigger than <code>limit</code>?</b> The loop removes it, so <code>left</code> moves past <code>right</code>. The window is empty, <code>right - left + 1 = 0</code>, and <code>best</code> does not grow.</p>
+  <p><b>Why are <code>limit</code> and <code>windowSum</code> <code>long</code> in Java?</b> <code>limit</code> can be 10<sup>14</sup>. In one test the sum reaches 3000000000 before shrinking, past the <code>int</code> limit of 2147483647.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Recomputing the window sum with a loop.</b> That turns O(n) back into O(n·k). Keep a running sum.</li>
+    <li><b>Recomputing the window sum with a loop.</b> That turns O(n) back into O(n &times; window size). Keep a running sum.</li>
     <li><b>Using <code>if</code> instead of <code>while</code> to shrink.</b> One new element can force several elements out of the left side.</li>
-    <li><b>Length off by one.</b> The window <code>L..R</code> has <code>R − L + 1</code> elements.</li>
+    <li><b>Length off by one.</b> The window from position 1 to 3 holds 3 numbers, so it is <code>right − left + 1</code>.</li>
     <li><b>Updating the best before the window is valid.</b> Shrink first, then record the length.</li>
   </ul>
 </section>
@@ -116,8 +117,8 @@
   <ul>
     <li><b>Longest vacation with k cancellations:</b> the window may contain at most <code>k</code> obligation days. See <a href="#problem-vacation">Andy's Vacation</a>.</li>
     <li><b>Longest substring without repeating characters:</b> keep a count map; shrink while the new character's count is above 1. See <a href="#problem-longest-unique-substring">Longest Substring Without Repeats</a>.</li>
-    <li><b>Max consecutive ones with at most k flips:</b> count zeros inside the window; shrink while zeros &gt; k.</li>
-    <li><b>Smallest subarray with sum &ge; S:</b> expand until valid, then shrink as long as it stays valid, recording the length each time.</li>
+    <li><b>Max consecutive ones with at most k flips:</b> count the zeros inside the window; shrink while there are more than k.</li>
+    <li><b>Smallest block with sum &ge; target:</b> expand until valid, then shrink as long as it stays valid, recording the length each time.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> "Right hand grabs, left hand lets go."</div>
 </section>

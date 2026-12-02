@@ -2,7 +2,7 @@
  * Rotate a Matrix by 90 Degrees
  *
  * Input:
- *   line 1: n   (an n x n grid)
+ *   line 1: n   (n = how many rows and columns)
  *   next n lines: n numbers each (a row)
  * Output:
  *   the grid turned 90 degrees clockwise:
@@ -28,7 +28,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the rotated grid.
-    static int[][] solve(int n, int[][] mat) {
+    static int[][] solve(int n, int[][] grid) {
         // your code here
 
         return new int[0][0];
@@ -37,22 +37,22 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int[][] mat = new int[n][n];
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                mat[i][j] = sc.nextInt();
+        int[][] grid = new int[n][n];
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                grid[row][col] = sc.nextInt();
             }
         }
 
-        int[][] ans = solve(n, mat);
-        StringBuilder out = new StringBuilder();
-        for (int[] row : ans) {
-            for (int j = 0; j < row.length; j++) {
-                if (j > 0) out.append(' ');
-                out.append(row[j]);
+        int[][] rotated = solve(n, grid);
+        StringBuilder output = new StringBuilder();
+        for (int[] line : rotated) {
+            for (int col = 0; col < line.length; col++) {
+                if (col > 0) output.append(' ');
+                output.append(line[col]);
             }
-            out.append('\n');
+            output.append('\n');
         }
-        System.out.print(out);
+        System.out.print(output);
     }
 }

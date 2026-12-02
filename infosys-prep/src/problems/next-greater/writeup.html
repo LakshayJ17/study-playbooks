@@ -1,75 +1,81 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>For each of <code>n</code> numbers, find the <b>first strictly bigger</b> number to its <b>right</b>. Print it, or <code>-1</code> if there is none.</p>
+  <p>You get <code>n</code> numbers in a row. For each one, find the <b>first strictly bigger</b> number to its <b>right</b>. Print it, or -1 if there is none.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers (the array <code>a</code>).</li>
-    <li>Output: <code>n</code> answers on one line, separated by spaces.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> <code>n</code> answers on one line, separated by spaces.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
 4 5 2 25</pre></div>
     <div><b>Output</b><pre>5 25 25 -1</pre></div>
   </div>
-  <p class="why"><b>Why?</b> Right of 4, the first bigger is 5. Right of 5, skip 2 and reach 25. Right of 2 is 25. Nothing is right of 25.</p>
+  <p class="why"><b>Why?</b> Right of 4, the first bigger number is 5. Right of 5, skip 2 (smaller) and reach 25. Right of 2 comes 25. Nothing is right of 25, so it gets -1.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>next greater</td><td>the <b>nearest</b> bigger value on the right, not the biggest</td></tr>
+    <tr><td>next greater</td><td>the <b>nearest</b> bigger number on the right, not the biggest</td></tr>
     <tr><td>strictly bigger</td><td>an equal number does not count</td></tr>
-    <tr><td>-1 if none</td><td>numbers still waiting at the end get -1</td></tr>
+    <tr><td>-1 if none</td><td>numbers that never see a bigger one get -1</td></tr>
   </table>
+  <p>Picture people in a queue, each looking right for the first person taller than them.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"next greater" / "next smaller"</span><span class="tech">monotonic <a href="#concept-stack">stack</a></span></li>
-    <li><span class="clue">"first element to the right that ..."</span><span class="tech">keep the unanswered ones on a stack</span></li>
-    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">O(n<sup>2</sup>) is too slow; the stack gives O(n)</span></li>
+    <li><span class="clue">"next greater" / "next smaller"</span><span class="tech">a <a href="#concept-stack">Stack</a> of numbers still waiting</span></li>
+    <li><span class="clue">"first number to the right that ..."</span><span class="tech">keep the unanswered ones on the stack</span></li>
+    <li><span class="clue">n up to 10<sup>5</sup></span><span class="tech">scanning right from each number is too slow</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Fill <code>ans</code> with <code>-1</code>.</li>
+    <li>Fill <code>answer</code> with -1. <code>answer[i]</code> means: the first bigger number to the right of position <code>i</code>.</li>
     <li>For each position <code>i</code>, scan <code>j</code> = <code>i + 1</code>, <code>i + 2</code>, ... to the right.</li>
-    <li>At the first <code>a[j] &gt; a[i]</code>, set <code>ans[i] = a[j]</code> and stop scanning.</li>
+    <li>At the first <code>numbers[j] &gt; numbers[i]</code>, set <code>answer[i] = numbers[j]</code> and stop scanning. It is the nearest one, so we need no more.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>a[i]</code></th><th>scan to the right</th><th><code>ans[i]</code></th></tr>
-    <tr><td>0</td><td>4</td><td>5 &gt; 4</td><td>5</td></tr>
+    <tr><th>Position <code>i</code></th><th>Number</th><th>Scan to the right</th><th><code>answer[i]</code></th></tr>
+    <tr><td>0</td><td>4</td><td>5 is bigger</td><td>5</td></tr>
     <tr><td>1</td><td>5</td><td>2 no, 25 yes</td><td>25</td></tr>
-    <tr><td>2</td><td>2</td><td>25 yes</td><td>25</td></tr>
+    <tr><td>2</td><td>2</td><td>25 is bigger</td><td>25</td></tr>
     <tr><td>3</td><td>25</td><td>nothing to the right</td><td>-1</td></tr>
   </table>
+  <p>The answers 5 25 25 -1 match the sample.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: on a falling list like 9 8 7 ..., every scan runs to the end, about 5 &times; 10<sup>9</sup> steps for n = 10<sup>5</sup>.</p>
+  <p>Too slow: on a falling row like 9 8 7 ..., every scan runs to the end. That is about 5 &times; 10<sup>9</sup> steps for n = 10<sup>5</sup>, around 50 seconds in Java.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force scans the same numbers again and again. Instead, let each number <b>wait</b> until a bigger one arrives. When a big number arrives, it answers all the smaller numbers that are waiting.</p>
+  <p>The waiting numbers sit on a <b>stack</b>: a pile where we add and remove only at the top. We store their positions, so we know whose answer to fill.</p>
   <ol class="steps">
-    <li>Fill <code>ans</code> with <code>-1</code>.</li>
-    <li>Keep a <code>stack</code> of <b>indexes</b> still waiting for a bigger number.</li>
-    <li>For each <code>i</code> from left to right: while the top's number is smaller, <code>a[stack[-1]] &lt; a[i]</code>, pop it.</li>
-    <li>Each popped index gets its answer: <code>ans[stack.pop()] = a[i]</code>.</li>
-    <li>Push <code>i</code>: it now waits for its own answer.</li>
-    <li>Indexes left on the stack at the end keep <code>-1</code>.</li>
+    <li>Fill <code>answer</code> with -1, and start with an empty <code>stack</code>.</li>
+    <li>Go through the positions <code>i</code> from left to right.</li>
+    <li>While the number at the top of the stack is smaller than <code>numbers[i]</code>, pop it and set its answer to <code>numbers[i]</code>. It has found its first bigger number.</li>
+    <li>Push <code>i</code>: this number now waits for its own bigger number.</li>
+    <li>Positions still on the stack at the end never met a bigger number. They keep -1.</li>
   </ol>
-  <p>Dry run on <code>4 5 2 25</code> (stack shown bottom to top):</p>
   <table class="mini">
-    <tr><th>i</th><th>a[i]</th><th>popped, and ans set</th><th>stack after</th><th>ans after</th></tr>
-    <tr><td>0</td><td>4</td><td>nothing (stack empty)</td><td>[0]</td><td>-1 -1 -1 -1</td></tr>
-    <tr><td>1</td><td>5</td><td>index 0, since 4 &lt; 5: ans[0] = 5</td><td>[1]</td><td>5 -1 -1 -1</td></tr>
-    <tr><td>2</td><td>2</td><td>nothing: 5 is not smaller than 2</td><td>[1, 2]</td><td>5 -1 -1 -1</td></tr>
-    <tr><td>3</td><td>25</td><td>index 2 (2 &lt; 25), then index 1 (5 &lt; 25)</td><td>[3]</td><td>5 25 25 -1</td></tr>
+    <tr><th>Position <code>i</code></th><th>Number</th><th>Popped (answer set)</th><th>Stack after (bottom to top)</th><th><code>answer</code> after</th></tr>
+    <tr><td>0</td><td>4</td><td>nothing: stack empty</td><td>0</td><td>-1 -1 -1 -1</td></tr>
+    <tr><td>1</td><td>5</td><td>position 0 (4 &lt; 5): answer[0] = 5</td><td>1</td><td>5 -1 -1 -1</td></tr>
+    <tr><td>2</td><td>2</td><td>nothing: 5 is not smaller than 2</td><td>1, 2</td><td>5 -1 -1 -1</td></tr>
+    <tr><td>3</td><td>25</td><td>position 2 (2 &lt; 25), then position 1 (5 &lt; 25)</td><td>3</td><td>5 25 25 -1</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> The numbers on the stack have not seen anything bigger yet, so <code>a[i]</code> is the <b>first</b> bigger one for those it pops. Each index is pushed once and popped at most once: O(n).</div>
+  <p>Position 3 stays on the stack, so its answer stays -1. Output: 5 25 25 -1.</p>
+  <div class="callout tip"><b>Why is the popped answer the <i>first</i> bigger one?</b> Position 1 (the 5) waited while 2 arrived, because 2 is smaller. The first number big enough to pop it was 25, so 25 is exactly its first bigger number.</div>
+  <div class="callout note"><b>Why it is fast</b> Each position is pushed once and popped at most once. So even with a loop inside a loop, there are at most 2n stack steps in all.</div>
 </section>
 
 <section class="part">
@@ -84,29 +90,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk from the right.</b> The stack holds values to the right of <code>i</code>. Pop every value <code>&lt;= a[i]</code>; the top is then <code>ans[i]</code> (or -1). Push <code>a[i]</code>.</p>
+  <p><b>Way 2: walk from the right.</b> The stack holds values to the right of <code>i</code> that could still be an answer. Pop every value &le; <code>numbers[i]</code>; the top is then <code>answer[i]</code> (or -1 if empty). Push <code>numbers[i]</code>.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>i</th><td>3</td><td>2</td><td>1</td><td>0</td></tr>
-    <tr><th>a[i]</th><td>25</td><td>2</td><td>5 (pops 2)</td><td>4</td></tr>
-    <tr><th>ans[i]</th><td>-1</td><td>25</td><td>25</td><td>5</td></tr>
-    <tr><th>stack after</th><td>25</td><td>25, 2</td><td>25, 5</td><td>25, 5, 4</td></tr>
+    <tr><th>Position <code>i</code></th><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th>Number</th><td>25</td><td>2</td><td>5 (pops 2)</td><td>4</td></tr>
+    <tr><th><code>answer[i]</code></th><td>-1</td><td>25</td><td>25</td><td>5</td></tr>
+    <tr><th>Stack after (bottom to top)</th><td>25</td><td>25, 2</td><td>25, 5</td><td>25, 5, 4</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>A loop inside a loop: why is it still O(n)?</b> The inner <code>while</code> only pops, and each index is pushed once. So there are at most 2n steps in all.</p>
-  <p><b>Why fill <code>ans</code> with -1 first?</b> Indexes still on the stack at the end never get an answer. They keep the -1.</p>
+  <p><b>Why store positions, not the numbers?</b> When 25 pops a waiting number, we must know <i>where</i> to write the answer. Position 2 tells us: <code>answer[2] = 25</code>.</p>
+  <p><b>Why fill <code>answer</code> with -1 first?</b> Positions still on the stack at the end never get an answer, so they simply keep the -1.</p>
   <p><b>What are <code>push</code>, <code>peek</code> and <code>pop</code> in Java?</b> Put on top, read the top, remove the top. In Python: <code>append</code>, <code>stack[-1]</code>, <code>pop()</code>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Storing values instead of indexes.</b> You need the index to know whose answer to fill.</li>
-    <li><b>&le; instead of &lt;.</b> Equal is not greater: <code>2 2</code> gives <code>-1 -1</code>.</li>
-    <li><b>Output order.</b> Print the answers in the original order, on one line.</li>
+    <li>Popping on &le; instead of &lt;: equal is not bigger. For <code>2 2</code> the answer is <code>-1 -1</code>.</li>
+    <li>Taking the biggest number on the right instead of the first: for <code>4 5 25</code>, the answer for 4 is 5, not 25.</li>
+    <li>Printing in stack order: print the answers in the original order of positions, on one line.</li>
   </ul>
 </section>

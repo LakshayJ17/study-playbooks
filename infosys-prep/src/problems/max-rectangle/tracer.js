@@ -5,89 +5,89 @@ TRACE.register('max-rectangle', {
   run(inp, T) {
     const g = T.grid(inp.grid);
     T.check(g.length > 0, 'Type at least one row.');
-    const C = g[0].length;
-    T.check(g.every(row => row.length === C), 'Every row needs the same number of cells.');
+    const cols = g[0].length;
+    T.check(g.every(row => row.length === cols), 'Every row needs the same number of cells.');
     T.check(g.every(row => row.every(ch => ch === '0' || ch === '1')), 'Use only 0 and 1.');
-    T.check(g.length <= 6 && C <= 7, 'Keep the grid at 6 rows and 7 columns or smaller so the steps stay readable.');
-    const R = g.length;
+    T.check(g.length <= 6 && cols <= 7, 'Keep the grid at 6 rows and 7 columns or smaller so the steps stay readable.');
+    const rows = g.length;
     const grid = g.map(row => row.map(Number));
 
     const frames = [];
-    const h = Array(C).fill(0);
+    const heights = Array(cols).fill(0);   // heights[col] = 1s stacked up to the current row
     let best = 0;
     let bestAt = null;                        // [row, first column, last column, height] of the best rectangle so far
 
     function table(r, rect) {
       const cls = {};
-      for (let rr = 0; rr < R; rr++) for (let c = 0; c < C; c++) {
-        if (grid[rr][c] === 0) cls[rr + ',' + c] = 'dim';
-        else if (rr === r) cls[rr + ',' + c] = 'cur';
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        if (grid[row][col] === 0) cls[row + ',' + col] = 'dim';
+        else if (row === r) cls[row + ',' + col] = 'cur';
       }
       if (rect) {
-        const [rb, c1, c2, ht] = rect;
-        for (let rr = rb - ht + 1; rr <= rb; rr++) for (let c = c1; c <= c2; c++) cls[rr + ',' + c] = 'ans';
+        const [bottomRow, firstCol, lastCol, height] = rect;
+        for (let row = bottomRow - height + 1; row <= bottomRow; row++) for (let col = firstCol; col <= lastCol; col++) cls[row + ',' + col] = 'ans';
       }
-      return { title: 'grid', rowLabels: T.range(R).map(x => 'r=' + x), colLabels: T.range(C).map(x => 'c=' + x), cells: grid.map(row => [...row]), cls };
+      return { title: 'grid', rowLabels: T.range(rows).map(x => 'row ' + x), colLabels: T.range(cols).map(x => 'col ' + x), cells: grid.map(row => [...row]), cls };
     }
 
     frames.push({
-      note: `We treat every row as the floor of a bar chart. h[c] counts the unbroken 1s in column c, from the current row upwards. Then we find the largest rectangle in that bar chart, exactly as in the Histogram problem.`,
+      note: `We stand on each row in turn and look up. heights[col] counts the 1s stacked one above another in column col, ending at that row. These heights form a bar chart, and we find the biggest rectangle under it.`,
       table: table(-1, null),
-      arrays: [{ label: 'h', values: [...h] }],
-      vars: { R, C, best }
+      arrays: [{ label: 'heights', values: [...heights] }],
+      vars: { rows, cols, best }
     });
 
-    for (let r = 0; r < R; r++) {
+    for (let r = 0; r < rows; r++) {
       const grew = [], reset = [];
-      for (let c = 0; c < C; c++) {
-        if (grid[r][c] === 1) { h[c] += 1; grew.push(c); } else { h[c] = 0; reset.push(c); }
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c] === 1) { heights[c] += 1; grew.push(c); } else { heights[c] = 0; reset.push(c); }
       }
       frames.push({
         note: `Row ${r}: ` + (grew.length ? `a 1 in column${grew.length === 1 ? '' : 's'} ${grew.join(', ')} adds one to ${grew.length === 1 ? 'that bar' : 'each of those bars'}. ` : '') +
           (reset.length ? `A 0 in column${reset.length === 1 ? '' : 's'} ${reset.join(', ')} breaks ${reset.length === 1 ? 'the bar, so it drops' : 'those bars, so they drop'} to 0. ` : '') +
-          `Now h = [${h.join(', ')}].`,
+          `Now heights = [${heights.join(', ')}].`,
         table: table(r, null),
-        arrays: [{ label: 'h (bar heights for this row)', values: [...h], cls: Object.fromEntries(T.range(C).map(c => [c, h[c] ? 'win' : 'dim'])) }],
-        vars: { r, best }
+        arrays: [{ label: 'heights (bars for this row)', values: [...heights], cls: Object.fromEntries(T.range(cols).map(c => [c, heights[c] ? 'win' : 'dim'])) }],
+        vars: { row: r, best }
       });
 
-      // nearest shorter bar on each side, with a monotonic stack (same as the code)
-      const left = Array(C).fill(-1), right = Array(C).fill(C);
+      // nearest shorter bar on each side, with a stack (same as the code)
+      const left = Array(cols).fill(-1), right = Array(cols).fill(cols);
       let stack = [];
-      for (let i = 0; i < C; i++) {
-        while (stack.length && h[stack[stack.length - 1]] >= h[i]) stack.pop();
+      for (let i = 0; i < cols; i++) {
+        while (stack.length && heights[stack[stack.length - 1]] >= heights[i]) stack.pop();
         if (stack.length) left[i] = stack[stack.length - 1];
         stack.push(i);
       }
       stack = [];
-      for (let i = C - 1; i >= 0; i--) {
-        while (stack.length && h[stack[stack.length - 1]] >= h[i]) stack.pop();
+      for (let i = cols - 1; i >= 0; i--) {
+        while (stack.length && heights[stack[stack.length - 1]] >= heights[i]) stack.pop();
         if (stack.length) right[i] = stack[stack.length - 1];
         stack.push(i);
       }
-      const area = T.range(C).map(i => h[i] * (right[i] - left[i] - 1));
-      let rowBest = 0, k = 0;
-      area.forEach((x, i) => { if (x > rowBest) { rowBest = x; k = i; } });
+      const area = T.range(cols).map(i => heights[i] * (right[i] - left[i] - 1));
+      let rowBest = 0, bestBar = 0;          // bestBar = the bar that gives the biggest area in this row
+      area.forEach((x, i) => { if (x > rowBest) { rowBest = x; bestBar = i; } });
       let msg;
       if (rowBest > best) {
         best = rowBest;
-        bestAt = [r, left[k] + 1, right[k] - 1, h[k]];
+        bestAt = [r, left[bestBar] + 1, right[bestBar] - 1, heights[bestBar]];
         msg = ` That beats the old best, so best = ${best}.`;
       } else {
         msg = ` The best stays ${best}.`;
       }
       frames.push({
         note: rowBest
-          ? `Histogram of row ${r}: for each bar, left and right are the nearest shorter bars, and area = h[i] &times; (right &minus; left &minus; 1). The biggest is bar ${k}: ${h[k]} &times; (${right[k]} &minus; ${left[k] < 0 ? '(' + left[k] + ')' : left[k]} &minus; 1) = <b>${rowBest}</b>, columns ${left[k] + 1} to ${right[k] - 1}, ${h[k]} row${h[k] === 1 ? '' : 's'} tall.` + msg
+          ? `Bar chart of row ${r}: for each bar i, left[i] and right[i] are the positions of the nearest shorter bars, and area = heights[i] &times; (right[i] &minus; left[i] &minus; 1). The biggest is bar ${bestBar}: ${heights[bestBar]} &times; (${right[bestBar]} &minus; ${left[bestBar] < 0 ? '(' + left[bestBar] + ')' : left[bestBar]} &minus; 1) = <b>${rowBest}</b>. It covers columns ${left[bestBar] + 1} to ${right[bestBar] - 1} and is ${heights[bestBar]} row${heights[bestBar] === 1 ? '' : 's'} tall.` + msg
           : `Every bar of row ${r} has height 0, so no rectangle stands on this row.` + msg,
-        table: table(r, rowBest ? [r, left[k] + 1, right[k] - 1, h[k]] : null),
+        table: table(r, rowBest ? [r, left[bestBar] + 1, right[bestBar] - 1, heights[bestBar]] : null),
         arrays: [
-          { label: 'h', values: [...h], cls: rowBest ? { [k]: 'ans' } : {} },
+          { label: 'heights', values: [...heights], cls: rowBest ? { [bestBar]: 'ans' } : {} },
           { label: 'left (nearest shorter on the left)', values: [...left] },
           { label: 'right (nearest shorter on the right)', values: [...right] },
-          { label: 'area', values: area, cls: rowBest ? { [k]: 'ans' } : {} }
+          { label: 'area (height × width)', values: area, cls: rowBest ? { [bestBar]: 'ans' } : {} }
         ],
-        vars: { r, 'best in this row': rowBest, best }
+        vars: { row: r, 'best in this row': rowBest, best }
       });
     }
 

@@ -1,11 +1,11 @@
 # Longest Common Subsequence
 #
 # Input:
-#   the strings s and t, on one line
-#   (s t) or on two lines
+#   the strings first and second, on one
+#   line (first second) or on two lines
 # Output:
 #   the length of the longest
-#   subsequence of both s and t
+#   subsequence of both strings
 #
 # Limits: plan for strings up to about
 #         1000 characters
@@ -17,7 +17,7 @@
 import sys
 
 
-def solve(s, t):
+def solve(first, second):
     # Write your logic here and return the answer.
     # your code here
 
@@ -27,7 +27,7 @@ def solve(s, t):
 # the strings may be on one line or two, so read
 # all the words at once
 data = sys.stdin.read().split()
-s = data[0]
-t = data[1]
+first = data[0]
+second = data[1]
 
-print(solve(s, t))
+print(solve(first, second))

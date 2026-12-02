@@ -1,21 +1,15 @@
-import sys
+word = input().strip()                  # one word, no spaces
 
+# pass 1: count[letter] = how many times this character appears in the whole word
+count = {}
+for letter in word:
+    count[letter] = count.get(letter, 0) + 1
 
-def main():
-    s = sys.stdin.read().split()[0]
+# pass 2: walk the word again, in word order; the first character with count 1 wins
+answer = -1                             # stays -1 if every character repeats
+for letter in word:
+    if count[letter] == 1:
+        answer = letter
+        break
 
-    # pass 1: count every character
-    count = {}
-    for ch in s:
-        count[ch] = count.get(ch, 0) + 1
-
-    # pass 2: the first character (in word order) with count 1 wins
-    for ch in s:
-        if count[ch] == 1:
-            print(ch)
-            return
-
-    print(-1)
-
-
-main()
+print(answer)

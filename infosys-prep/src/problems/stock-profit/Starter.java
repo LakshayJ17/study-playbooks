@@ -2,8 +2,8 @@
  * Best Day to Buy and Sell
  *
  * Input:
- *   line 1: n   (number of days)
- *   line 2: n prices price[0] .. price[n-1]
+ *   line 1: n   (n = how many days)
+ *   line 2: the n prices, one for each day,
  *           in day order
  * Output:
  *   the largest profit from buying once and
@@ -24,7 +24,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static long solve(int n, long[] price) {
+    static long solve(int n, long[] prices) {
         // your code here
 
         return 0;
@@ -33,11 +33,11 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        long[] price = new long[n];
+        long[] prices = new long[n];
         for (int i = 0; i < n; i++) {
-            price[i] = sc.nextLong();
+            prices[i] = sc.nextLong();
         }
 
-        System.out.println(solve(n, price));
+        System.out.println(solve(n, prices));
     }
 }

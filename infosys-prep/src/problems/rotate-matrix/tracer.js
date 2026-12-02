@@ -1,68 +1,68 @@
 TRACE.register('rotate-matrix', {
   inputs: [
-    { id: 'mat', label: 'mat (n rows of n numbers)', value: '1 2 3\n4 5 6\n7 8 9', type: 'textarea', rows: 4 }
+    { id: 'grid', label: 'grid (n rows of n numbers)', value: '1 2 3\n4 5 6\n7 8 9', type: 'textarea', rows: 4 }
   ],
   run(inp, T) {
-    const mat = T.lines(inp.mat).map(l => T.ints(l, 'Each row'));
-    const n = mat.length;
+    const grid = T.lines(inp.grid).map(line => T.ints(line, 'Each row'));
+    const n = grid.length;
     T.check(n > 0, 'Type at least one row.');
-    T.check(mat.every(row => row.length === n), `The matrix must be square: ${n} rows, so every row needs ${n} numbers.`);
-    T.check(n <= 6, 'Keep the matrix at 6 x 6 or smaller so the steps stay readable.');
+    T.check(grid.every(line => line.length === n), `The grid must be square: ${n} rows, so every row needs ${n} numbers.`);
+    T.check(n <= 6, 'Keep the grid at 6 x 6 or smaller so the steps stay readable.');
 
     const frames = [];
     const labels = T.range(n).map(String);
     function table(title, hl, moved) {
       const cls = {};
-      (moved || []).forEach(k => { cls[k] = 'dim'; });
-      (hl || []).forEach(k => { cls[k] = 'cur'; });
-      return { title, rowLabels: labels, colLabels: labels, cells: mat.map(row => [...row]), cls };
+      (moved || []).forEach(key => { cls[key] = 'dim'; });
+      (hl || []).forEach(key => { cls[key] = 'cur'; });
+      return { title, rowLabels: labels, colLabels: labels, cells: grid.map(line => [...line]), cls };
     }
 
     frames.push({
-      note: `Step 1 is the <b>transpose</b>: swap <code>mat[i][j]</code> with <code>mat[j][i]</code> for every cell right of the diagonal (<code>j &gt; i</code>). The diagonal cells (0,0), (1,1), ... stay where they are.`,
-      table: table('mat', [], []),
+      note: `Step 1 is the <b>transpose</b>: for every cell right of the diagonal (<code>col &gt; row</code>), swap <code>grid[row][col]</code> with <code>grid[col][row]</code>. The diagonal cells (0,0), (1,1), ... stay where they are.`,
+      table: table('grid', [], []),
       vars: { n }
     });
 
     const swapped = [];
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const a = mat[i][j], b = mat[j][i];
-        [mat[i][j], mat[j][i]] = [mat[j][i], mat[i][j]];
-        swapped.push(i + ',' + j, j + ',' + i);
+    for (let row = 0; row < n; row++) {
+      for (let col = row + 1; col < n; col++) {
+        const first = grid[row][col], second = grid[col][row];
+        [grid[row][col], grid[col][row]] = [grid[col][row], grid[row][col]];
+        swapped.push(row + ',' + col, col + ',' + row);
         frames.push({
-          note: `Transpose, <code>i</code> = ${i}, <code>j</code> = ${j}: swap <code>mat[${i}][${j}]</code> = ${a} with <code>mat[${j}][${i}]</code> = ${b}.`,
-          table: table('mat (transposing)', [i + ',' + j, j + ',' + i], swapped),
-          vars: { i, j }
+          note: `Transpose, row = ${row}, col = ${col}: swap <code>grid[${row}][${col}]</code> = ${first} with <code>grid[${col}][${row}]</code> = ${second}.`,
+          table: table('grid (transposing)', [row + ',' + col, col + ',' + row], swapped),
+          vars: { row, col }
         });
       }
     }
 
     frames.push({
-      note: `The transpose is done. Row 0 now reads ${mat[0].join(' ')}: it was column 0 before. Step 2: <b>reverse every row</b> by swapping <code>mat[i][j]</code> with <code>mat[i][n-1-j]</code> for <code>j</code> = 0 to n / 2 &minus; 1.`,
-      table: table('mat (transposed)', [], []),
+      note: `The transpose is done. Row 0 now reads ${grid[0].join(' ')}: it was column 0 before. Step 2: <b>reverse every row</b> by swapping <code>grid[row][col]</code> with <code>grid[row][n-1-col]</code> for col = 0 up to n // 2 &minus; 1.`,
+      table: table('grid (transposed)', [], []),
       vars: { n }
     });
 
     const done = [];
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < Math.floor(n / 2); j++) {
-        const k = n - 1 - j;
-        const a = mat[i][j], b = mat[i][k];
-        [mat[i][j], mat[i][k]] = [mat[i][k], mat[i][j]];
+    for (let row = 0; row < n; row++) {
+      for (let col = 0; col < Math.floor(n / 2); col++) {
+        const mirror = n - 1 - col;
+        const first = grid[row][col], second = grid[row][mirror];
+        [grid[row][col], grid[row][mirror]] = [grid[row][mirror], grid[row][col]];
         frames.push({
-          note: `Reverse row ${i}, <code>j</code> = ${j}: swap <code>mat[${i}][${j}]</code> = ${a} with <code>mat[${i}][${k}]</code> = ${b}.${n % 2 === 1 ? ` The middle cell <code>mat[${i}][${(n - 1) / 2}]</code> stays.` : ''}`,
-          table: table('mat (reversing rows)', [i + ',' + j, i + ',' + k], done),
-          vars: { i, j, 'n-1-j': k }
+          note: `Reverse row ${row}, col = ${col}: swap <code>grid[${row}][${col}]</code> = ${first} with <code>grid[${row}][${mirror}]</code> = ${second}.${n % 2 === 1 ? ` The middle cell <code>grid[${row}][${(n - 1) / 2}]</code> stays.` : ''}`,
+          table: table('grid (reversing rows)', [row + ',' + col, row + ',' + mirror], done),
+          vars: { row, col, 'n-1-col': mirror }
         });
       }
-      for (let j = 0; j < n; j++) done.push(i + ',' + j);
+      for (let col = 0; col < n; col++) done.push(row + ',' + col);
     }
 
-    const result = mat.map(row => row.join(' ')).join(' / ');
+    const result = grid.map(line => line.join(' ')).join(' / ');
     frames.push({
-      note: `Every row is reversed, so the matrix is turned a quarter turn clockwise. The old left column (read from the bottom up) is now the top row: <b>${mat[0].join(' ')}</b>. The program prints ${n} line${n === 1 ? '' : 's'}; the answer below shows them with a / between lines.`,
-      table: table('mat (rotated)', [], []),
+      note: `Every row is reversed, so the grid is turned a quarter turn clockwise. The old left column (read from the bottom up) is now the top row: <b>${grid[0].join(' ')}</b>. The program prints ${n} line${n === 1 ? '' : 's'}; the answer below shows them with a / between lines.`,
+      table: table('grid (rotated)', [], []),
       vars: { n },
       done: true,
       result

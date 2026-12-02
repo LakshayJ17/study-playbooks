@@ -11,37 +11,40 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        int[][] mat = new int[n][n];
-        for (int i = 0; i < n; i++)
-            for (int j = 0; j < n; j++) mat[i][j] = Integer.parseInt(next());
+        int n = Integer.parseInt(next());           // n = how many rows (and columns)
+        int[][] grid = new int[n][n];
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                grid[row][col] = Integer.parseInt(next());
+            }
+        }
 
-        // step 1: transpose, so that row i becomes column i (swap across the main diagonal)
-        for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {      // only cells right of the diagonal, so each pair is swapped once
-                int t = mat[i][j];
-                mat[i][j] = mat[j][i];
-                mat[j][i] = t;
+        // step 1: transpose, so that row r becomes column r (swap across the main diagonal)
+        for (int row = 0; row < n; row++) {
+            for (int col = row + 1; col < n; col++) {   // only cells right of the diagonal, so each pair is swapped once
+                int saved = grid[row][col];
+                grid[row][col] = grid[col][row];
+                grid[col][row] = saved;
             }
         }
 
         // step 2: reverse every row (swap the left half with the right half)
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n / 2; j++) {
-                int t = mat[i][j];
-                mat[i][j] = mat[i][n - 1 - j];
-                mat[i][n - 1 - j] = t;
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n / 2; col++) {
+                int saved = grid[row][col];
+                grid[row][col] = grid[row][n - 1 - col];
+                grid[row][n - 1 - col] = saved;
             }
         }
 
-        StringBuilder out = new StringBuilder();   // build all lines, then print once (fast)
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                if (j > 0) out.append(' ');
-                out.append(mat[i][j]);
+        StringBuilder output = new StringBuilder();   // build all lines, then print once (fast)
+        for (int[] line : grid) {
+            for (int col = 0; col < n; col++) {
+                if (col > 0) output.append(' ');
+                output.append(line[col]);
             }
-            out.append('\n');
+            output.append('\n');
         }
-        System.out.print(out);
+        System.out.print(output);
     }
 }

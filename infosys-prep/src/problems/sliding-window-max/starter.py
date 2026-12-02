@@ -1,15 +1,16 @@
 # Sliding Window Maximum
 #
 # Input:
-#   line 1: n k   (n numbers, window size k)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 1: n width   (n = how many numbers,
+#                  width = the window size)
+#   line 2: the n numbers
 # Output:
-#   the biggest number in each window of k
+#   the biggest number in each window of width
 #   neighbours, from left to right:
-#   n - k + 1 numbers on one line
+#   n - width + 1 numbers on one line
 #
-# Limits: 1 <= k <= n <= 10^5,
-#         -10^9 <= a[i] <= 10^9
+# Limits: 1 <= width <= n <= 10^5,
+#         each number -10^9 to 10^9
 #
 # Sample input:
 #   8 3
@@ -18,16 +19,16 @@
 #   12 12 12 8 8 9
 
 
-def solve(n, k, a):
+def solve(n, width, numbers):
     # Write your logic here and return the answer.
-    # Return the n - k + 1 window maximums.
+    # Return the n - width + 1 window maximums.
     # your code here
 
     return []
 
 
-n, k = map(int, input().split())
-a = list(map(int, input().split()))
+n, width = map(int, input().split())
+numbers = list(map(int, input().split()))
 
-ans = solve(n, k, a)
-print(' '.join(map(str, ans)))
+answers = solve(n, width, numbers)
+print(' '.join(map(str, answers)))

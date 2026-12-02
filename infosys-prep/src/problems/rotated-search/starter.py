@@ -1,15 +1,15 @@
 # Search in a Rotated Sorted Array
 #
 # Input:
-#   line 1: n target
-#   line 2: n different numbers a[0] .. a[n-1]
+#   line 1: n target   (n = how many numbers)
+#   line 2: the n numbers, all different
 #           (a sorted list, cut and rotated)
 # Output:
-#   the index of target (counting from 0),
+#   the position of target (counting from 0),
 #   or -1 if it is not in the list
 #
 # Limits: 1 <= n <= 10^5,
-#         -10^9 <= a[i] <= 10^9
+#         each number -10^9 to 10^9
 #
 # Sample input:
 #   8 9
@@ -18,7 +18,7 @@
 #   6
 
 
-def solve(n, target, a):
+def solve(n, target, numbers):
     # Write your logic here and return the answer.
     # your code here
 
@@ -26,6 +26,6 @@ def solve(n, target, a):
 
 
 n, target = map(int, input().split())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-print(solve(n, target, a))
+print(solve(n, target, numbers))

@@ -1,13 +1,13 @@
 # Longest Substring Without Repeats
 #
 # Input:
-#   line 1: the string s (small letters)
+#   line 1: the string text (small letters)
 # Output:
 #   the length of the longest block of
 #   neighbouring letters in which no
 #   letter appears twice
 #
-# Limits: 1 <= length of s <= 10^5
+# Limits: 1 <= length of text <= 10^5
 #
 # Sample input:
 #   programming
@@ -15,13 +15,13 @@
 #   5
 
 
-def solve(s):
+def solve(text):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-s = input().strip()
+text = input().strip()
 
-print(solve(s))
+print(solve(text))

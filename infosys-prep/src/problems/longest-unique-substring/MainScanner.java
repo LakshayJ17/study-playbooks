@@ -3,20 +3,20 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.nextLine().trim();
+        String text = sc.nextLine().trim();   // the string of letters
 
-        int[] count = new int[128];   // one counter for every ASCII character, all 0 at the start
-        int left = 0;                 // the window is s[left .. right]
-        int best = 0;
-        for (int right = 0; right < s.length(); right++) {
-            char ch = s.charAt(right);
-            count[ch]++;                          // grow: the new letter comes in on the right
-            while (count[ch] > 1) {               // ch is now in the window twice
-                count[s.charAt(left)]--;          // shrink: the leftmost letter leaves
+        int[] count = new int[128];   // count[letter] = how many times it is inside the window (one box per ASCII character)
+        int left = 0;                 // the window is text[left .. right]
+        int longest = 0;              // the longest window with no repeats seen so far
+        for (int right = 0; right < text.length(); right++) {
+            char letter = text.charAt(right);
+            count[letter]++;                          // grow: the new letter comes in on the right
+            while (count[letter] > 1) {               // this letter is now in the window twice
+                count[text.charAt(left)]--;           // shrink: the leftmost letter leaves
                 left++;
             }
-            best = Math.max(best, right - left + 1);   // no repeats now, so measure the window
+            longest = Math.max(longest, right - left + 1);   // no repeats now, so measure the window
         }
-        System.out.println(best);
+        System.out.println(longest);
     }
 }

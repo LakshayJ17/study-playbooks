@@ -1,9 +1,9 @@
 # Number of Islands
 #
 # Input:
-#   line 1: R C   (rows, columns)
-#   next R lines: C characters, 1 (land)
-#           or 0 (water), no spaces
+#   line 1: rows cols
+#   then one line per row: cols
+#           characters, 1 (land) or 0 (water)
 # Output:
 #   the number of islands (land cells
 #   joined up, down, left or right;
@@ -22,17 +22,17 @@
 #   1
 
 
-def solve(R, C, grid):
+def solve(rows, cols, grid):
     # Write your logic here and return the answer.
-    # grid[r][c] is '1' (land) or '0' (water).
+    # grid[row][col] is '1' (land) or '0' (water).
     # your code here
 
     return 0
 
 
-R, C = map(int, input().split())
+rows, cols = map(int, input().split())
 grid = []
-for r in range(R):
+for row in range(rows):
     grid.append(list(input().strip()))
 
-print(solve(R, C, grid))
+print(solve(rows, cols, grid))

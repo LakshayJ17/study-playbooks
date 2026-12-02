@@ -3,33 +3,31 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int R = sc.nextInt();
-        int C = sc.nextInt();
-        char[][] grid = new char[R][];
-        for (int r = 0; r < R; r++) {
-            String line = sc.next();   // one row such as 11110 (next() also skips blank lines)
-            grid[r] = line.toCharArray();
+        int rows = sc.nextInt();
+        int cols = sc.nextInt();
+        char[][] grid = new char[rows][];        // grid[row][col] is '1' (land) or '0' (water)
+        for (int row = 0; row < rows; row++) {
+            grid[row] = sc.next().toCharArray(); // one row such as 11000 (next() also skips blank lines)
         }
 
-        int[] dr = {-1, 1, 0, 0};   // up, down, left, right
-        int[] dc = {0, 0, -1, 1};
+        int[][] moves = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};   // up, down, left, right
         int islands = 0;
 
-        for (int r = 0; r < R; r++) {
-            for (int c = 0; c < C; c++) {
-                if (grid[r][c] != '1') continue;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                if (grid[row][col] != '1') continue;
                 islands++;                    // new, unvisited land: a new island
-                grid[r][c] = '0';             // sink it so we never count it again
+                grid[row][col] = '0';         // sink it so we never count it again
                 ArrayDeque<int[]> queue = new ArrayDeque<>();
-                queue.add(new int[]{r, c});
+                queue.add(new int[]{row, col});
                 while (!queue.isEmpty()) {
-                    int[] cell = queue.poll();
-                    int cr = cell[0], cc = cell[1];   // the cell we take out of the queue
-                    for (int k = 0; k < 4; k++) {
-                        int nr = cr + dr[k], nc = cc + dc[k];
-                        if (nr >= 0 && nr < R && nc >= 0 && nc < C && grid[nr][nc] == '1') {
-                            grid[nr][nc] = '0';   // mark when adding, not when removing
-                            queue.add(new int[]{nr, nc});
+                    int[] cell = queue.poll();               // the cell we take out of the queue
+                    for (int[] move : moves) {
+                        int nextRow = cell[0] + move[0], nextCol = cell[1] + move[1];
+                        if (nextRow >= 0 && nextRow < rows && nextCol >= 0 && nextCol < cols
+                                && grid[nextRow][nextCol] == '1') {
+                            grid[nextRow][nextCol] = '0';    // mark when adding, not when removing
+                            queue.add(new int[]{nextRow, nextCol});
                         }
                     }
                 }

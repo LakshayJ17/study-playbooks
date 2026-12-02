@@ -1,21 +1,13 @@
-import sys
+n = int(input())                             # n = how many numbers
+numbers = list(map(int, input().split()))
 
+# (left & right) * 2 < (left | right) holds exactly when left and right have different highest bits.
+# So a valid chain is one where the bit length strictly increases.
+best = [0] * 64          # best[bits] = longest chain so far that ends with a number of this bit length
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
+for number in numbers:
+    bits = number.bit_length()               # how many binary digits: 12 (1100) -> 4, 2 -> 2, 0 -> 0
+    chain = 1 + max(best[:bits], default=0)  # extend the best chain that ends with a smaller bit length
+    best[bits] = max(best[bits], chain)
 
-    # (x & y) * 2 < (x | y) holds exactly when x and y have different highest bits.
-    # So a valid chain is one where the bit length strictly increases.
-    best = [0] * 64          # best[L] = longest chain ending with a number of bit length L
-
-    for x in a:
-        L = x.bit_length()   # e.g. 12 -> 4, 2 -> 2, 0 -> 0
-        cur = 1 + max(best[:L], default=0)   # extend the best chain with a smaller bit length
-        best[L] = max(best[L], cur)
-
-    print(max(best))
-
-
-main()
+print(max(best))

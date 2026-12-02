@@ -1,56 +1,56 @@
 TRACE.register('second-largest', {
   inputs: [
-    { id: 'a', label: 'a (the numbers, each at least 1)', value: '10 35 1 12 35 1' }
+    { id: 'numbers', label: 'numbers (each at least 1)', value: '10 35 1 12 35 1' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'a');
-    T.check(a.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
-    T.check(a.every(v => v >= 1), 'Every number should be at least 1 (the code uses -1 to mean "none yet").');
+    const numbers = T.ints(inp.numbers, 'numbers');
+    T.check(numbers.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
+    T.check(numbers.every(v => v >= 1), 'Every number should be at least 1 (the code uses -1 to mean "none yet").');
 
     const frames = [];
-    let first = -1, second = -1;
+    let largest = -1, second = -1;
     frames.push({
-      note: 'first = -1 and second = -1 mean "none yet". Every number is at least 1, so any real number beats -1.',
-      arrays: [{ label: 'a', values: [...a] }],
-      vars: { first, second }
+      note: 'largest = -1 and second = -1 mean "none yet". Every number is at least 1, so any real number beats -1.',
+      arrays: [{ label: 'numbers', values: [...numbers] }],
+      vars: { largest, second }
     });
 
-    a.forEach((x, i) => {
+    numbers.forEach((number, i) => {
       const cls = {};
-      for (let j = 0; j < i; j++) cls[j] = 'dim';
+      for (let pos = 0; pos < i; pos++) cls[pos] = 'dim';
       let note;
-      if (x > first) {
-        note = first === -1
-          ? `x = ${x}. It is the first number, so it is the largest so far: first = ${x}. second stays ${second}.`
-          : `x = ${x} is bigger than first = ${first}. The old largest drops to runner-up: second = ${first}, and first = ${x}.`;
-        second = first; first = x;
+      if (number > largest) {
+        note = largest === -1
+          ? `Position ${i} shows ${number}. It is the first number, so it is the largest so far: largest = ${number}. second stays ${second}.`
+          : `Position ${i} shows ${number}, bigger than largest = ${largest}. The old largest drops to runner-up: second = ${largest}, and largest = ${number}.`;
+        second = largest; largest = number;
         cls[i] = 'ok';
-      } else if (x < first && x > second) {
-        note = `x = ${x} is smaller than first = ${first} but bigger than second = ${second}. It is a better runner-up: second = ${x}.`;
-        second = x;
+      } else if (number < largest && number > second) {
+        note = `Position ${i} shows ${number}: smaller than largest = ${largest} but bigger than second = ${second}. It is a better runner-up: second = ${number}.`;
+        second = number;
         cls[i] = 'ok';
-      } else if (x === first) {
-        note = `x = ${x} equals first. It is just another copy of the largest, and we want a <b>different</b> value for second. Nothing changes.`;
+      } else if (number === largest) {
+        note = `Position ${i} shows ${number}, equal to largest. It is just another copy of the largest, and we want a <b>different</b> value for second. Nothing changes.`;
         cls[i] = 'cur';
       } else {
-        note = `x = ${x} is not bigger than second = ${second}, so it cannot be the runner-up. Nothing changes.`;
+        note = `Position ${i} shows ${number}, not bigger than second = ${second}, so it cannot be the runner-up. Nothing changes.`;
         cls[i] = 'cur';
       }
       frames.push({
         note,
-        arrays: [{ label: 'a', values: [...a], cls, ptrs: { [i]: 'x' } }],
-        vars: { x, first, second }
+        arrays: [{ label: 'numbers', values: [...numbers], cls, ptrs: { [i]: 'i' } }],
+        vars: { number, largest, second }
       });
     });
 
     const fin = {};
-    a.forEach((v, j) => { fin[j] = v === second ? 'ans' : 'dim'; });
+    numbers.forEach((v, pos) => { fin[pos] = v === second ? 'ans' : 'dim'; });
     frames.push({
       note: second === -1
         ? `Every number has been seen. second is still -1: all the numbers are equal (or there is only one), so there is no second largest value. Print -1.`
-        : `Every number has been seen. The largest is ${first} and the largest value below it is <b>${second}</b>. Print ${second}.`,
-      arrays: [{ label: 'a', values: [...a], cls: fin }],
-      vars: { first, second },
+        : `Every number has been seen. The largest is ${largest} and the largest value below it is <b>${second}</b>. Print ${second}.`,
+      arrays: [{ label: 'numbers', values: [...numbers], cls: fin }],
+      vars: { largest, second },
       done: true,
       result: String(second)
     });

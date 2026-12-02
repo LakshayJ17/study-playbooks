@@ -2,9 +2,9 @@
  * K-th Largest Element
  *
  * Input:
- *   line 1: n k   (n numbers, which
- *           place k to find)
- *   line 2: n numbers a[0] .. a[n-1]
+ *   line 1: n k   (n numbers; find the
+ *           k-th biggest)
+ *   line 2: the n numbers
  * Output:
  *   the k-th biggest number (from
  *   biggest to smallest, counting from
@@ -23,7 +23,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(int n, int k, int[] a) {
+    static int solve(int n, int k, int[] numbers) {
         // your code here
 
         return 0;
@@ -33,11 +33,11 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
         int k = sc.nextInt();
-        int[] a = new int[n];
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            numbers[i] = sc.nextInt();
         }
 
-        System.out.println(solve(n, k, a));
+        System.out.println(solve(n, k, numbers));
     }
 }

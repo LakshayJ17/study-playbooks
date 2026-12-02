@@ -1,20 +1,14 @@
-import sys
+# Brute force: for each number, count its copies by scanning the whole list.
+n = int(input())                             # n = how many numbers
+numbers = list(map(int, input().split()))
 
-
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    for x in a:                         # each number is a possible answer
-        total = 0
-        for y in a:                     # count its copies by scanning the whole list
-            if y == x:
-                total += 1
-        if total > n // 2:              # more than half: with n = 7, n // 2 = 3, so 4 or more
-            print(x)
-            return
-    print(-1)
-
-
-main()
+answer = -1
+for number in numbers:              # each number is a possible answer
+    total = 0
+    for other in numbers:           # count its copies by scanning the whole list
+        if other == number:
+            total += 1
+    if total > n // 2:              # more than half: with n = 7, n // 2 = 3, so 4 or more
+        answer = number
+        break
+print(answer)

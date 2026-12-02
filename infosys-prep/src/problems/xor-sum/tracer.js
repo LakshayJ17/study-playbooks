@@ -1,76 +1,74 @@
 TRACE.register('xor-sum', {
   inputs: [
-    { id: 'k', label: 'k (largest x allowed)', value: '7' },
-    { id: 'a', label: 'a (the numbers)', value: '1 6 3' }
+    { id: 'limit', label: 'limit (the largest x allowed)', value: '7' },
+    { id: 'numbers', label: 'numbers', value: '1 6 3' }
   ],
   run(inp, T) {
-    const k = T.int(inp.k, 'k');
-    const a = T.ints(inp.a, 'a');
-    T.check(k >= 0 && k <= 255, 'Keep k between 0 and 255 so the bit table stays small.');
-    T.check(a.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
-    T.check(a.every(v => v >= 0 && v <= 255), 'Use numbers from 0 to 255 so the bit table stays small.');
+    const limit = T.int(inp.limit, 'limit');
+    const numbers = T.ints(inp.numbers, 'numbers');
+    T.check(limit >= 0 && limit <= 255, 'Keep limit between 0 and 255 so the bit table stays small.');
+    T.check(numbers.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
+    T.check(numbers.every(number => number >= 0 && number <= 255), 'Use numbers from 0 to 255 so the bit table stays small.');
 
-    const n = a.length;
-    let B = 1;
-    while ((1 << B) <= Math.max(k, ...a)) B++;
-    const bits = T.range(B).reverse();             // highest bit first, for display
-    const colLabels = bits.map(b => `bit ${b} (${1 << b})`);
-    const bin = v => v.toString(2).padStart(B, '0');
-    const cnt = T.range(B).map(b => a.filter(v => (v >> b) & 1).length);
-    const value = x => T.range(B).reduce((s, b) => s + (((x >> b) & 1) ? (n - cnt[b]) : cnt[b]) * (1 << b), 0);
+    const n = numbers.length;
+    let width = 1;                                  // how many bit columns to show
+    while ((1 << width) <= Math.max(limit, ...numbers)) width++;
+    const columns = T.range(width).reverse();       // highest bit first, for display
+    const colLabels = columns.map(bit => `bit ${bit} (${1 << bit})`);
+    const bin = value => value.toString(2).padStart(width, '0');
+    const ones = T.range(width).map(bit => numbers.filter(number => (number >> bit) & 1).length);
+    const xorSum = x => T.range(width).reduce((sum, bit) => sum + (((x >> bit) & 1) ? (n - ones[bit]) : ones[bit]) * (1 << bit), 0);
     const frames = [];
 
-    const bitRows = a.map(v => bits.map(b => (v >> b) & 1));
+    const bitRows = numbers.map(number => columns.map(bit => (number >> bit) & 1));
     frames.push({
-      note: 'Write every number in binary. A sum of XORs can be split into separate bit columns, so we study one column at a time.',
+      note: 'Write every number in binary. A sum of XORs can be split into separate bit columns, so we study one column at a time. The last row, ones[bit], counts the 1s in each column.',
       table: {
         title: 'numbers in binary',
-        rowLabels: a.map(String).concat(['cnt[b] (how many 1s)']),
+        rowLabels: numbers.map(String).concat(['ones[bit] (how many 1s)']),
         colLabels,
-        cells: bitRows.concat([bits.map(b => cnt[b])]),
-        cls: Object.fromEntries(bits.map((_, c) => [`${n},${c}`, 'cmp']))
+        cells: bitRows.concat([columns.map(bit => ones[bit])]),
+        cls: Object.fromEntries(columns.map((_, c) => [`${n},${c}`, 'cmp']))
       },
-      vars: { n, k }
+      vars: { n, limit }
     });
 
-    const gain0 = bits.map(b => cnt[b] * (1 << b));
-    const gain1 = bits.map(b => (n - cnt[b]) * (1 << b));
-    let free = 0;
-    for (let b = 0; b < B; b++) if (n - cnt[b] > cnt[b]) free |= 1 << b;
+    const gainZero = columns.map(bit => ones[bit] * (1 << bit));
+    const gainOne = columns.map(bit => (n - ones[bit]) * (1 << bit));
+    let ideal = 0;
+    for (let bit = 0; bit < width; bit++) if (n - ones[bit] > ones[bit]) ideal |= 1 << bit;
     const gcls = {};
-    bits.forEach((b, c) => { gcls[((free >> b) & 1) ? `1,${c}` : `0,${c}`] = 'ok'; });
+    columns.forEach((bit, c) => { gcls[((ideal >> bit) & 1) ? `1,${c}` : `0,${c}`] = 'ok'; });
     frames.push({
-      note: 'For each column b: if x has a 0 there, the cnt[b] numbers with a 1 light up, worth cnt[b] << b. If x has a 1, the other n - cnt[b] numbers light up, worth (n - cnt[b]) << b. Green shows the better choice per column; together the green choices make free.',
+      note: 'For each column: if x has a 0 there, the ones[bit] numbers with a 1 light up, worth ones[bit] &times; 2<sup>bit</sup>. If x has a 1, the other n &minus; ones[bit] numbers light up instead. Green shows the better choice in each column; together the green choices make <b>ideal</b>, the best x if there were no limit.',
       table: {
         title: 'gain from each column',
-        rowLabels: ['x bit = 0', 'x bit = 1'],
+        rowLabels: ['x has 0 here', 'x has 1 here'],
         colLabels,
-        cells: [gain0, gain1],
+        cells: [gainZero, gainOne],
         cls: gcls
       },
-      vars: { free: `${bin(free)} = ${free}` }
+      vars: { ideal: `${bin(ideal)} = ${ideal}` }
     });
 
-    const cands = [{ x: k, why: `x = k = ${bin(k)}` }];
-    for (let b = 0; b < B; b++) {                  // same order as the code: bit 0 upwards
-      if ((k >> b) & 1) {
-        const high = (k >> (b + 1)) << (b + 1);
-        const low = free & ((1 << b) - 1);
-        cands.push({ x: high | low, b, why: `b = ${b}: high = k's bits above bit ${b} with bit ${b} set to 0 = ${bin(high)}, low = free's bits below bit ${b} = ${bin(low)}, so x = high | low` });
+    const candidates = [{ x: limit, why: `x = limit = ${bin(limit)}` }];
+    for (let bit = 0; bit < width; bit++) {         // same order as the code: bit 0 upwards
+      if ((limit >> bit) & 1) {
+        const high = (limit >> (bit + 1)) << (bit + 1);
+        const low = ideal & ((1 << bit) - 1);
+        candidates.push({ x: high | low, bit, why: `bit = ${bit}: high = limit's bits above bit ${bit}, with bit ${bit} set to 0 = ${bin(high)}; low = ideal's bits below bit ${bit} = ${bin(low)}; so x = high | low` });
       }
     }
 
     let best = -1, bestX = 0;
-    const seen = [];
-    for (const c of cands) {
-      const v = value(c.x);
-      const prev = best;
-      if (v > best) { best = v; bestX = c.x; }
-      seen.push(`${c.x}`);
+    for (const candidate of candidates) {
+      const sum = xorSum(candidate.x);
+      const before = best;
+      if (sum > best) { best = sum; bestX = candidate.x; }
       frames.push({
-        note: `Candidate: ${c.why}. That gives x = ${bin(c.x)} = ${c.x}, and value(${c.x}) = ${v}. ${prev < 0 ? `best = ${v}.` : v > prev ? `New best: best = ${v}.` : `Not better than best = ${prev}.`}`,
-        arrays: [{ label: 'x bits', values: bin(c.x).split(''), cls: Object.fromEntries(bin(c.x).split('').map((ch, i) => [i, ch === '1' ? 'win' : 'dim'])) }],
-        vars: Object.assign(c.b != null ? { b: c.b } : {}, { x: c.x, 'value(x)': v, best })
+        note: `Candidate: ${candidate.why}. That gives x = ${bin(candidate.x)} = ${candidate.x}, and xor_sum(${candidate.x}) = ${sum}. ${before < 0 ? `best = ${sum}.` : sum > before ? `New best: best = ${sum}.` : `Not better than best = ${before}.`}`,
+        arrays: [{ label: 'x in binary', values: bin(candidate.x).split(''), cls: Object.fromEntries(bin(candidate.x).split('').map((ch, i) => [i, ch === '1' ? 'win' : 'dim'])) }],
+        vars: Object.assign(candidate.bit != null ? { bit: candidate.bit } : {}, { x: candidate.x, 'xor_sum(x)': sum, best })
       });
     }
 

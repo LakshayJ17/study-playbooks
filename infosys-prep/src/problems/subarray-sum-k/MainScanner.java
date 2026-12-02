@@ -3,25 +3,25 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long k = sc.nextLong();
-        long[] a = new long[n];
+        int n = sc.nextInt();                  // how many days
+        long target = sc.nextLong();           // can be 10^14, so long
+        long[] profits = new long[n];          // the profit of each day (a loss is negative)
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextLong();
+            profits[i] = sc.nextLong();
         }
 
-        // prefix total -> how many times we have seen it so far.
-        // The 0 stands for "before day 1": it lets a block start at the very first day.
+        // seen: running total -> how many times it has appeared so far.
+        // The 0 stands for "before day 1": it lets a stretch start on the very first day.
         HashMap<Long, Integer> seen = new HashMap<>();
         seen.put(0L, 1);
-        long prefix = 0;   // total of all days up to and including today (can reach 10^14)
-        long count = 0;    // can reach about 5 * 10^9, too big for int
-        for (int i = 0; i < n; i++) {
-            long x = a[i];
-            prefix += x;
-            // a block that ends today has total k exactly when an earlier prefix was prefix - k
-            count += seen.getOrDefault(prefix - k, 0);
-            seen.put(prefix, seen.getOrDefault(prefix, 0) + 1);   // store today's prefix for later days
+        long total = 0;    // total of all days up to and including today (can reach 10^14)
+        long count = 0;    // stretches found so far; can reach about 5 * 10^9, too big for int
+        for (long profit : profits) {
+            total += profit;
+            // a stretch ending today adds up to target exactly when the total just before it was total - target
+            long before = total - target;
+            count += seen.getOrDefault(before, 0);
+            seen.put(total, seen.getOrDefault(total, 0) + 1);   // only now store today's total, for later days
         }
         System.out.println(count);
     }

@@ -3,27 +3,27 @@ import java.util.*;
 
 public class Main {
     static int n;
-    static long[] a;
+    static long[] numbers;
 
-    // y may come right after x: strictly bigger, and the bitwise rule holds
-    static boolean canFollow(long x, long y) {
-        return x < y && (x & y) * 2 < (x | y);
+    // right may come right after left: strictly bigger, and the bitwise rule holds
+    static boolean canFollow(long left, long right) {
+        return left < right && (left & right) * 2 < (left | right);
     }
 
     // try every valid next neighbour j and go deeper; every valid chain from i is walked one by one
     static int longestFrom(int i) {
-        int result = 1;                       // a[i] alone is a chain
+        int result = 1;                       // numbers[i] alone is a chain
         for (int j = i + 1; j < n; j++) {
-            if (canFollow(a[i], a[j])) result = Math.max(result, 1 + longestFrom(j));
+            if (canFollow(numbers[i], numbers[j])) result = Math.max(result, 1 + longestFrom(j));
         }
         return result;
     }
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        n = sc.nextInt();
-        a = new long[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextLong();
+        n = sc.nextInt();                     // how many numbers
+        numbers = new long[n];
+        for (int i = 0; i < n; i++) numbers[i] = sc.nextLong();
 
         int best = 0;
         for (int i = 0; i < n; i++) best = Math.max(best, longestFrom(i));   // a chain can start anywhere

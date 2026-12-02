@@ -1,28 +1,30 @@
-// Brute force: selection sort, putting the smallest remaining number into each place
+// Brute force: selection sort, putting the smallest remaining number into each position
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                  // n = how many numbers
+        int[] numbers = new int[n];            // each number is 0, 1 or 2
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
+        }
 
         for (int i = 0; i < n; i++) {
-            int minAt = i;                     // place of the smallest number in a[i .. n-1]
+            int minAt = i;                     // position of the smallest number from i to the end
             for (int j = i + 1; j < n; j++) {
-                if (a[j] < a[minAt]) minAt = j;
+                if (numbers[j] < numbers[minAt]) minAt = j;
             }
-            int t = a[i];                      // put that smallest number at place i
-            a[i] = a[minAt];
-            a[minAt] = t;
+            int saved = numbers[i];            // put that smallest number at position i
+            numbers[i] = numbers[minAt];
+            numbers[minAt] = saved;
         }
 
-        StringBuilder out = new StringBuilder();
+        StringBuilder output = new StringBuilder();
         for (int i = 0; i < n; i++) {
-            if (i > 0) out.append(' ');
-            out.append(a[i]);
+            if (i > 0) output.append(' ');
+            output.append(numbers[i]);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

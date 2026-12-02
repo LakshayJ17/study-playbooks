@@ -1,8 +1,8 @@
 # Reverse a Linked List in Groups of k
 #
 # Input:
-#   line 1: n k   (n values, group size k)
-#   line 2: n values a[0] .. a[n-1]
+#   line 1: n k   (n = how many values, k = the group size)
+#   line 2: the n values
 #   (put them in a linked list yourself)
 # Output:
 #   the list after reversing every full
@@ -19,7 +19,7 @@
 #   3 2 1 6 5 4 7 8
 
 
-def solve(n, k, a):
+def solve(n, k, values):
     # Write your logic here and return the answer.
     # Return the values in their final order.
     # your code here
@@ -28,7 +28,7 @@ def solve(n, k, a):
 
 
 n, k = map(int, input().split())
-a = list(map(int, input().split()))
+values = list(map(int, input().split()))
 
-ans = solve(n, k, a)
-print(' '.join(map(str, ans)))
+result = solve(n, k, values)
+print(' '.join(map(str, result)))

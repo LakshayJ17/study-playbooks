@@ -1,15 +1,15 @@
 # Largest Rectangle in a Histogram
 #
 # Input:
-#   line 1: n   (number of bars)
-#   line 2: n heights h[0] .. h[n-1]
+#   line 1: n   (how many bars)
+#   line 2: the n bar heights
 # Output:
 #   the largest area of a rectangle that
 #   fits inside the bars (each bar is
 #   1 wide)
 #
 # Limits: 1 <= n <= 10^5,
-#         0 <= h[i] <= 10^9
+#         0 <= heights[i] <= 10^9
 #
 # Sample input:
 #   6
@@ -18,7 +18,7 @@
 #   9
 
 
-def solve(n, h):
+def solve(n, heights):
     # Write your logic here and return the answer.
     # your code here
 
@@ -26,6 +26,6 @@ def solve(n, h):
 
 
 n = int(input())
-h = list(map(int, input().split()))
+heights = list(map(int, input().split()))
 
-print(solve(n, h))
+print(solve(n, heights))

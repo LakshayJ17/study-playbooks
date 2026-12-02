@@ -1,9 +1,9 @@
 # Pack Gifts into K Boxes
 #
 # Input:
-#   line 1: n k   (n gifts, k boxes)
-#   line 2: n types gifts[0] ..
-#           gifts[n-1]
+#   line 1: n k   (n = how many gifts,
+#           k = how many boxes)
+#   line 2: the type of each gift
 # Output:
 #   cut the row into exactly k boxes of
 #   neighbouring gifts (none empty); a

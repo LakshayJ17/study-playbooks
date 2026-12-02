@@ -1,26 +1,20 @@
-import sys
+# Brute force: try doing every exercise 0, 1 or 2 times (all 3^n plans) and keep the fewest that makes you tired
 
 
-def fewest(drain, i, energy):
-    # fewest uses of drain[i], drain[i + 1], ... that bring energy to 0 or less (None if impossible)
-    if i == len(drain):
+def fewest(i, energy):
+    # fewest uses of drains[i], drains[i + 1], ... that bring energy to 0 or less (None if impossible)
+    if i == len(drains):
         return 0 if energy <= 0 else None      # tired at the end of this plan, or not
     best = None
     for times in range(3):                     # do exercise i 0, 1 or 2 times
-        rest = fewest(drain, i + 1, energy - times * drain[i])
+        rest = fewest(i + 1, energy - times * drains[i])
         if rest is not None and (best is None or times + rest < best):
             best = times + rest                # a plan with fewer exercises than before
     return best
 
 
-def main():
-    data = sys.stdin.read().split()
-    energy = int(data[0])
-    n = int(data[1])
-    drain = list(map(int, data[2:2 + n]))
+energy, n = map(int, input().split())
+drains = list(map(int, input().split()))
 
-    best = fewest(drain, 0, energy)
-    print(best if best is not None else -1)
-
-
-main()
+best = fewest(0, energy)
+print(best if best is not None else -1)

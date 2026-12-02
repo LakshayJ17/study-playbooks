@@ -1,23 +1,18 @@
-import sys
+# Brute force: try speeds 1, 2, 3, ... until the hours needed fit
 
 
-def hours_needed(pages, k):
-    # one chapter at a time: a chapter of p pages takes p / k hours, rounded up
+def hours_needed(pages, speed):
+    # every chapter takes (its pages / speed) hours, rounded up
     total = 0
-    for p in pages:
-        total += (p + k - 1) // k
+    for chapter in pages:
+        total += (chapter + speed - 1) // speed
     return total
 
 
-def main():
-    data = sys.stdin.read().split()
-    n, H = int(data[0]), int(data[1])
-    pages = list(map(int, data[2:2 + n]))
+n, hours = map(int, input().split())          # n = how many chapters, hours = the hours she has
+pages = list(map(int, input().split()))
 
-    k = 1
-    while hours_needed(pages, k) > H:   # try speeds 1, 2, 3, ... until one fits
-        k += 1
-    print(k)
-
-
-main()
+speed = 1
+while hours_needed(pages, speed) > hours:     # try speeds 1, 2, 3, ... until one fits
+    speed += 1
+print(speed)

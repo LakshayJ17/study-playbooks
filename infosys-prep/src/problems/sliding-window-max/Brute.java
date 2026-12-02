@@ -1,23 +1,25 @@
-// Brute force: for every window, scan its k numbers for the biggest
+// Brute force: for every window, scan its numbers for the biggest
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int k = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-
-        StringBuilder out = new StringBuilder();
-        for (int start = 0; start + k <= n; start++) {   // the window is a[start .. start + k - 1]
-            int biggest = a[start];
-            for (int j = start + 1; j < start + k; j++) {
-                if (a[j] > biggest) biggest = a[j];
-            }
-            if (start > 0) out.append(' ');
-            out.append(biggest);
+        int n = sc.nextInt();                  // n = how many numbers
+        int width = sc.nextInt();              // width = how many numbers fit in one window
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
         }
-        System.out.println(out);
+
+        StringBuilder answers = new StringBuilder();
+        for (int start = 0; start + width <= n; start++) {   // the window is positions start .. start + width - 1
+            int biggest = numbers[start];
+            for (int j = start + 1; j < start + width; j++) {
+                if (numbers[j] > biggest) biggest = numbers[j];
+            }
+            if (start > 0) answers.append(' ');
+            answers.append(biggest);
+        }
+        System.out.println(answers);
     }
 }

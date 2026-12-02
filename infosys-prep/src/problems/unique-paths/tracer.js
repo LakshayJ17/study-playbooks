@@ -3,72 +3,72 @@ TRACE.register('unique-paths', {
     { id: 'grid', label: 'grid (one row per line: 0 = open, 1 = blocked)', value: '0 0 0 0\n0 1 0 0\n0 0 0 0', type: 'textarea', rows: 4 }
   ],
   run(inp, T) {
-    const g = T.grid(inp.grid);
-    T.check(g.length > 0, 'Type at least one row.');
-    const C = g[0].length;
-    T.check(g.every(row => row.length === C), 'Every row needs the same number of cells.');
-    T.check(g.every(row => row.every(ch => ch === '0' || ch === '1')), 'Use only 0 (open) and 1 (blocked).');
-    T.check(g.length <= 6 && C <= 6, 'Keep the grid at 6 x 6 or smaller so the steps stay readable.');
+    const text = T.grid(inp.grid);
+    T.check(text.length > 0, 'Type at least one row.');
+    const cols = text[0].length;
+    T.check(text.every(row => row.length === cols), 'Every row needs the same number of cells.');
+    T.check(text.every(row => row.every(ch => ch === '0' || ch === '1')), 'Use only 0 (open) and 1 (blocked).');
+    T.check(text.length <= 6 && cols <= 6, 'Keep the grid at 6 x 6 or smaller so the steps stay readable.');
 
-    const R = g.length;
+    const rows = text.length;
     const MOD = 1000000007;
-    const grid = g.map(row => row.map(Number));
-    const dp = grid.map(row => row.map(() => null));   // null = not filled yet
+    const grid = text.map(row => row.map(Number));
+    const paths = grid.map(row => row.map(() => null));   // null = not filled yet
     const frames = [];
 
     function table(cur, from) {
       const cls = {};
-      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (grid[r][c] === 1) cls[r + ',' + c] = 'dim';
-      (from || []).forEach(([r, c]) => { cls[r + ',' + c] = 'cmp'; });
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (grid[i][j] === 1) cls[i + ',' + j] = 'dim';
+      (from || []).forEach(([i, j]) => { cls[i + ',' + j] = 'cmp'; });
       if (cur) cls[cur[0] + ',' + cur[1]] = 'cur';
       return {
-        title: 'dp[r][c] = paths from (0, 0) to (r, c)   (# = blocked)',
-        rowLabels: T.range(R).map(r => 'r=' + r),
-        colLabels: T.range(C).map(c => 'c=' + c),
-        cells: dp.map((row, r) => row.map((v, c) => (grid[r][c] === 1 ? '#' : v === null ? '' : v))),
+        title: 'paths[i][j] = paths from the start (0, 0) to cell (i, j)   (# = blocked)',
+        rowLabels: T.range(rows).map(i => 'row ' + i),
+        colLabels: T.range(cols).map(j => 'col ' + j),
+        cells: paths.map((row, i) => row.map((count, j) => (grid[i][j] === 1 ? '#' : count === null ? '' : count))),
         cls
       };
     }
 
     frames.push({
-      note: `The grid has R = ${R} rows and C = ${C} columns. We fill dp row by row, left to right. Each open cell gets (paths from above) + (paths from the left), because the last step into a cell is either down or right.`,
+      note: `The grid has rows = ${rows} and cols = ${cols}. Cell (i, j) means row i, column j. We fill paths row by row, left to right. Each open cell gets (paths from above) + (paths from the left), because the last step into a cell is either down or right.`,
       table: table(null),
-      vars: { R, C }
+      vars: { rows, cols }
     });
 
-    for (let r = 0; r < R; r++) {
-      for (let c = 0; c < C; c++) {
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
         let note;
         const from = [];
-        if (grid[r][c] === 1) {
-          dp[r][c] = 0;
-          note = `(${r}, ${c}) is blocked, so dp[${r}][${c}] = 0: no path may stand here. It is shown as #.`;
-        } else if (r === 0 && c === 0) {
-          dp[r][c] = 1;
-          note = 'The start (0, 0): there is exactly one way to be here (do not move), so dp[0][0] = 1.';
+        if (grid[i][j] === 1) {
+          paths[i][j] = 0;
+          note = `(${i}, ${j}) is blocked, so paths[${i}][${j}] = 0: no path may stand here. It is shown as #.`;
+        } else if (i === 0 && j === 0) {
+          paths[i][j] = 1;
+          note = 'The start (0, 0): there is exactly one way to be here (do not move), so paths[0][0] = 1.';
         } else {
-          const up = r > 0 ? dp[r - 1][c] : 0;
-          const left = c > 0 ? dp[r][c - 1] : 0;
-          if (r > 0) from.push([r - 1, c]);
-          if (c > 0) from.push([r, c - 1]);
-          dp[r][c] = (up + left) % MOD;
-          const upTxt = r > 0 ? `up = dp[${r - 1}][${c}] = ${up}` : 'up = 0 (top row: nothing above)';
-          const leftTxt = c > 0 ? `left = dp[${r}][${c - 1}] = ${left}` : 'left = 0 (first column: nothing to the left)';
-          note = `(${r}, ${c}): ${upTxt}, ${leftTxt}. So dp[${r}][${c}] = ${up} + ${left} = <b>${dp[r][c]}</b>.`;
+          const up = i > 0 ? paths[i - 1][j] : 0;
+          const left = j > 0 ? paths[i][j - 1] : 0;
+          if (i > 0) from.push([i - 1, j]);
+          if (j > 0) from.push([i, j - 1]);
+          paths[i][j] = (up + left) % MOD;
+          const upText = i > 0 ? `up = paths[${i - 1}][${j}] = ${up}` : 'up = 0 (top row: nothing above)';
+          const leftText = j > 0 ? `left = paths[${i}][${j - 1}] = ${left}` : 'left = 0 (first column: nothing to the left)';
+          note = `(${i}, ${j}): ${upText}, ${leftText}. So paths[${i}][${j}] = ${up} + ${left} = <b>${paths[i][j]}</b>.`;
         }
-        frames.push({ note, table: table([r, c], from), vars: { r, c, 'dp[r][c]': dp[r][c] } });
+        frames.push({ note, table: table([i, j], from), vars: { i, j, 'paths[i][j]': paths[i][j] } });
       }
     }
 
-    const ans = dp[R - 1][C - 1];
+    const answer = paths[rows - 1][cols - 1];
     const fin = table(null);
-    fin.cls[(R - 1) + ',' + (C - 1)] = ans ? 'ans' : 'bad';
+    fin.cls[(rows - 1) + ',' + (cols - 1)] = answer ? 'ans' : 'bad';
     frames.push({
-      note: `The table is full. The end cell (${R - 1}, ${C - 1}) holds dp[${R - 1}][${C - 1}] = ${ans}, so there ${ans === 1 ? 'is 1 path' : `are ${ans} paths`}.`,
+      note: `The table is full. The end cell (${rows - 1}, ${cols - 1}) holds paths[${rows - 1}][${cols - 1}] = ${answer}, so there ${answer === 1 ? 'is 1 path' : `are ${answer} paths`}.`,
       table: fin,
-      vars: { answer: ans },
+      vars: { answer },
       done: true,
-      result: String(ans)
+      result: String(answer)
     });
     return frames;
   }

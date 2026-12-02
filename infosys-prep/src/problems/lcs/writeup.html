@@ -1,66 +1,68 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get two strings, <code>s</code> and <code>t</code>. A <b>subsequence</b> is what is left after deleting some characters, keeping the order of the rest. Print the length of the longest subsequence of <b>both</b>.</p>
+  <p>You get two strings, <code>first</code> and <code>second</code>. A <b>subsequence</b> is what is left after deleting some letters, keeping the rest in order. For example, ACE is a subsequence of ABCDE.</p>
+  <p>Print the length of the longest subsequence of <b>both</b> strings: the longest common subsequence, or LCS.</p>
   <ul>
-    <li>Input: the two strings, separated by a space or a new line.</li>
-    <li>Output: one number, the length.</li>
+    <li><b>Input:</b> the two strings, separated by a space or a new line.</li>
+    <li><b>Output:</b> one number, the length.</li>
+    <li><b>Limits:</b> plan for strings of a few thousand letters.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>ABCBDAB BDCAB</pre></div>
     <div><b>Output</b><pre>4</pre></div>
   </div>
-  <p class="why"><b>Why 4?</b> "BCAB" is in both: A<b>BC</b>BD<b>AB</b> and <b>B</b>D<b>CAB</b>. Nothing of length 5 is.</p>
+  <p class="why"><b>Why 4?</b> BCAB is in both, in order: A<b>BC</b>BD<b>AB</b> and <b>B</b>D<b>CAB</b>. No common subsequence has 5 letters.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>Subsequence: pick characters from left to right; gaps are allowed.</li>
-    <li>We only need the length, not the subsequence itself.</li>
-    <li>The small question we ask again and again: <b>do the last characters match?</b></li>
-  </ul>
+  <p>A subsequence picks letters from left to right, and gaps are allowed. We only need its length.</p>
+  <p>The small question we ask again and again: <b>do the last letters of the two parts match?</b></p>
+  <p>Example: ABC and BDC both end in C. So their LCS is 1 (the C) plus the LCS of AB and BD, which is 1 (the B). That gives 2.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">two strings</span><span class="tech">2D <a href="#concept-dp">DP</a> table: rows for <code>s</code>, columns for <code>t</code></span></li>
-    <li><span class="clue">"subsequence" (not substring)</span><span class="tech">compare prefixes</span></li>
-    <li><span class="clue">"longest common", "minimum edits"</span><span class="tech">LCS family: the same table</span></li>
+    <li><span class="clue">two strings</span><span class="tech">a 2D <a href="#concept-dp">DP</a> table: rows for <code>first</code>, columns for <code>second</code></span></li>
+    <li><span class="clue">"subsequence" (gaps allowed)</span><span class="tech">compare the beginnings of both strings</span></li>
+    <li><span class="clue">"longest common", "fewest edits"</span><span class="tech">the LCS family: the same table</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>List every subsequence of <code>s</code>: a <code>mask</code> from 0 to 2<sup>m</sup> - 1, where bit <code>i</code> = 1 keeps <code>s[i]</code>.</li>
-    <li>Check whether it is also a subsequence of <code>t</code>: walk through <code>t</code> once, ticking off its characters in order.</li>
+    <li>List every subsequence of <code>first</code> (m = its length). Use a number <code>mask</code> from 0 to 2<sup>m</sup> &minus; 1: bit <code>i</code> = 1 keeps <code>first[i]</code>.</li>
+    <li>Check whether that subsequence is also inside <code>second</code>: walk through <code>second</code> once, ticking off its letters in order.</li>
     <li>Keep the longest one that passes in <code>best</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>kept from <code>s</code> = ABCBDAB</th><th>subsequence</th><th>inside <code>t</code> = BDCAB?</th></tr>
-    <tr><td>places 0, 1, 2, 3</td><td>ABCB</td><td>no (no C after the A)</td></tr>
-    <tr><td>places 1, 2, 5, 6</td><td>BCAB</td><td>yes: length <b>4</b></td></tr>
-    <tr><td>places 1, 4, 5, 6</td><td>BDAB</td><td>yes: length 4</td></tr>
+    <tr><th>Positions kept from ABCBDAB</th><th>Subsequence</th><th>Inside BDCAB?</th></tr>
+    <tr><td>0, 1, 2, 3</td><td>ABCB</td><td>no: after the A, BDCAB has no C</td></tr>
+    <tr><td>1, 2, 5, 6</td><td>BCAB</td><td>yes: length <b>4</b></td></tr>
+    <tr><td>1, 4, 5, 6</td><td>BDAB</td><td>yes: length 4</td></tr>
   </table>
-  <p>All 128 masks are tried; none of length 5 or more passes, so <code>best</code> = 4.</p>
+  <p>Total: all 2<sup>7</sup> = 128 masks are tried. None of length 5 or more passes, so <code>best</code> = 4.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(2<sup>m</sup> &times; (m + n))</span><span>Space: O(m)</span></p>
-  <p>Too slow: 30 letters already give 2<sup>30</sup> &asymp; 10<sup>9</sup> subsequences. Fine up to about 20 letters.</p>
+  <p>Too slow: 30 letters already give 2<sup>30</sup> &asymp; 10<sup>9</sup> subsequences. It is fine up to about 20 letters, for partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what is the LCS of the first <code>i</code> letters of <code>first</code> and the first <code>j</code> letters of <code>second</code>? The brute force redoes this work for every subsequence.</p>
+  <p>Look only at the last letter of each part. If they match, they end the common subsequence. If not, one of them is useless, so drop it. Each answer comes from smaller answers kept in a table.</p>
   <ol class="steps">
-    <li>Make a table <code>dp</code> with <code>m + 1</code> rows and <code>n + 1</code> columns.</li>
-    <li><code>dp[i][j]</code> = LCS length of the first <code>i</code> characters of <code>s</code> and the first <code>j</code> of <code>t</code>.</li>
-    <li>Row 0 and column 0 are all 0: an empty string has nothing in common with anything.</li>
-    <li>Fill row by row. If <code>s[i-1] == t[j-1]</code>: <code>dp[i][j] = dp[i-1][j-1] + 1</code> (diagonal plus one).</li>
-    <li>Otherwise: <code>dp[i][j] = max(dp[i-1][j], dp[i][j-1])</code> (the bigger of up and left).</li>
-    <li>The answer is the bottom-right cell, <code>dp[m][n]</code>.</li>
+    <li>Make a table <code>longest</code> with m + 1 rows and n + 1 columns (m and n are the two lengths).</li>
+    <li><code>longest[i][j]</code> means: the LCS length of the first <code>i</code> letters of <code>first</code> and the first <code>j</code> letters of <code>second</code>. For example, <code>longest[3][3]</code> is about ABC and BDC.</li>
+    <li>Row 0 and column 0 are all 0: an empty part has nothing in common with anything.</li>
+    <li>Fill row by row. The last letters are <code>first[i &minus; 1]</code> and <code>second[j &minus; 1]</code>, because positions start at 0. If they match: <code>longest[i][j] = longest[i &minus; 1][j &minus; 1] + 1</code>, the up-left cell plus one.</li>
+    <li>Otherwise: <code>longest[i][j] = max(longest[i &minus; 1][j], longest[i][j &minus; 1])</code>, the bigger of the cell above and the cell to the left.</li>
+    <li>The answer is the bottom-right cell, <code>longest[m][n]</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th></th><th>j = 0</th><th>1 (B)</th><th>2 (D)</th><th>3 (C)</th><th>4 (A)</th><th>5 (B)</th></tr>
+    <tr><th><code>longest</code></th><th>j = 0</th><th>1 (B)</th><th>2 (D)</th><th>3 (C)</th><th>4 (A)</th><th>5 (B)</th></tr>
     <tr><th>i = 0</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
     <tr><th>1 (A)</th><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><th>2 (B)</th><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
@@ -70,13 +72,9 @@
     <tr><th>6 (A)</th><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td></tr>
     <tr><th>7 (B)</th><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td><b>4</b></td></tr>
   </table>
-  <p>Two cells read closely:</p>
-  <ul>
-    <li><code>dp[3][3]</code> ("ABC" and "BDC"): 'C' matches 'C', so <code>dp[2][2] + 1</code> = 1 + 1 = 2.</li>
-    <li><code>dp[3][4]</code> ("ABC" and "BDCA"): 'C' and 'A' differ, so max(up <code>dp[2][4]</code> = 1, left <code>dp[3][3]</code> = 2) = 2.</li>
-  </ul>
-  <div class="callout tip"><b>Why this works</b> If the last characters match, using them as the final pair is never worse. If they differ, at least one of them can be dropped, so try both and keep the better.</div>
-  <div class="callout note"><b>Memory hook</b> "Match: diagonal plus one. No match: best of up and left."</div>
+  <p>The answer is <code>longest[7][5]</code> = 4, the same as the brute force.</p>
+  <div class="callout tip"><b>Why up-left plus one on a match?</b> At <code>longest[3][3]</code>, ABC and BDC both end in C. Use that C as the last common letter. Before it, AB and BD share <code>longest[2][2]</code> = 1 letter (the B). So 1 + 1 = 2.</div>
+  <div class="callout note"><b>Why the bigger of up and left on a mismatch?</b> At <code>longest[3][4]</code>, ABC ends in C and BDCA ends in A. They cannot both be the last common letter, so drop one. Up (AB, BDCA) gives 1; left (ABC, BDC) gives 2. Keep 2.</div>
 </section>
 
 <section class="part">
@@ -91,39 +89,40 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: recursion with a memo.</b> <code>lcs(i, j)</code> means the same as <code>dp[i][j]</code>: on a match, <code>lcs(i - 1, j - 1) + 1</code>; otherwise the bigger of dropping one last character. <code>memo</code> saves each answer.</p>
+  <p><b>Way 2: recursion with a memo.</b> <code>longest_common(i, j)</code> (Java: <code>longestCommon</code>) means the same as <code>longest[i][j]</code>. On a match it is <code>longest_common(i &minus; 1, j &minus; 1) + 1</code>; otherwise the bigger of dropping one last letter.</p>
+  <p><code>memo</code> saves each answer. Calls can go m + n deep, so the Python version raises the recursion limit.</p>
   <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(m &times; n)</span></p>
   <table class="mini">
-    <tr><th>call</th><th>last characters</th><th>result</th></tr>
-    <tr><td><code>lcs(7, 5)</code></td><td>'B' = 'B'</td><td><code>lcs(6, 4)</code> + 1 = <b>4</b></td></tr>
-    <tr><td><code>lcs(6, 4)</code></td><td>'A' = 'A'</td><td><code>lcs(5, 3)</code> + 1 = 3</td></tr>
-    <tr><td><code>lcs(5, 3)</code></td><td>'D' &ne; 'C'</td><td>max(<code>lcs(4, 3)</code>, <code>lcs(5, 2)</code>) = 2</td></tr>
+    <tr><th>Call</th><th>Last letters</th><th>Result</th></tr>
+    <tr><td><code>longest_common(7, 5)</code></td><td>B and B match</td><td><code>longest_common(6, 4)</code> + 1 = <b>4</b></td></tr>
+    <tr><td><code>longest_common(6, 4)</code></td><td>A and A match</td><td><code>longest_common(5, 3)</code> + 1 = 3</td></tr>
+    <tr><td><code>longest_common(5, 3)</code></td><td>D and C differ</td><td>max(<code>longest_common(4, 3)</code>, <code>longest_common(5, 2)</code>) = 2</td></tr>
   </table>
-  <p>Calls can go <code>m + n</code> deep, so the Python version raises the recursion limit.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: two rows at a time.</b> Each cell needs only the row above and the cell to its left, so keep <code>prev</code> and <code>cur</code>. You lose the table, so you cannot spell out the subsequence.</p>
+  <p><b>Way 3: two rows at a time.</b> Each cell needs only the row above and the cell to its left. So keep two lists: <code>above</code> (row i &minus; 1) and <code>row</code> (row i).</p>
+  <p>Memory drops to two rows, but you lose the full table, so you cannot spell out the subsequence.</p>
   <p class="cx"><span>Time: O(m &times; n)</span><span>Space: O(n)</span></p>
   <table class="mini">
     <tr><th></th><th>j = 0</th><th>1 (B)</th><th>2 (D)</th><th>3 (C)</th><th>4 (A)</th><th>5 (B)</th></tr>
-    <tr><td><code>prev</code> (row 2, "AB")</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
-    <tr><td><code>cur</code> (row 3, "ABC")</td><td>0</td><td>1</td><td>1</td><td><b>2</b></td><td>2</td><td>2</td></tr>
+    <tr><td><code>above</code> (row 2, "AB")</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+    <tr><td><code>row</code> (row 3, "ABC")</td><td>0</td><td>1</td><td>1</td><td><b>2</b></td><td>2</td><td>2</td></tr>
   </table>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>m + 1</code> rows and <code>n + 1</code> columns?</b> Row 0 and column 0 stand for an empty prefix and stay 0. So every cell can look up, left and diagonally without falling off.</p>
-  <p><b>Why compare <code>s[i - 1]</code>, not <code>s[i]</code>?</b> Row <code>i</code> means the first <code>i</code> characters, <code>s[0]</code> to <code>s[i - 1]</code>. The last of them is <code>s[i - 1]</code>.</p>
-  <p><b>Why not plain recursion without a memo?</b> The same pair of prefixes gets solved again and again, so the time grows exponentially. Saving each answer fixes that.</p>
+  <p><b>Why m + 1 rows and n + 1 columns?</b> Row 0 and column 0 stand for an empty part and stay 0. Then every cell can look up, left and up-left without falling off the table.</p>
+  <p><b>Why compare <code>first[i - 1]</code>, not <code>first[i]</code>?</b> Row <code>i</code> means the first <code>i</code> letters: <code>first[0]</code> to <code>first[i - 1]</code>. For i = 3 the last one is C.</p>
+  <p><b>Why not plain recursion without a memo?</b> The same pair of parts gets solved again and again, so the time explodes. Saving each answer fixes that.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Off-by-one:</b> <code>dp[i][j]</code> talks about <code>s[i-1]</code> and <code>t[j-1]</code>.</li>
-    <li><b>Subsequence vs substring:</b> a common <i>substring</i> resets to 0 on a mismatch.</li>
-    <li><b>Memory:</b> two strings of 10<sup>4</sup> letters need 10<sup>8</sup> cells. Keep two rows.</li>
+    <li>Off by one: <code>longest[i][j]</code> is about <code>first[i - 1]</code> and <code>second[j - 1]</code>.</li>
+    <li>Subsequence vs substring: a substring has no gaps. For the sample the longest common substring is only 2 letters (AB), not 4.</li>
+    <li>Memory: two strings of 10<sup>4</sup> letters need 10<sup>8</sup> cells. If you only need the length, keep two rows.</li>
   </ul>
 </section>

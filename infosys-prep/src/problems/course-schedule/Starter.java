@@ -2,10 +2,11 @@
  * Course Schedule
  *
  * Input:
- *   line 1: n m   (n courses 0 .. n-1,
- *           m pairs)
- *   next m lines: u v   (finish u
- *           before v)
+ *   line 1: n m   (n = how many courses,
+ *           numbered 0 .. n-1;
+ *           m = how many pairs)
+ *   next m lines: before after
+ *           (finish 'before' first)
  * Output:
  *   Yes, then the order on the next line
  *   (in rounds: first every course that
@@ -33,7 +34,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    // pairs[e][0] = u, pairs[e][1] = v.
+    // pairs[i][0] = before, pairs[i][1] = after.
     // Return the order, or an empty list if the
     // courses cannot all be finished.
     static List<Integer> solve(int n, int m, int[][] pairs) {
@@ -47,9 +48,9 @@ public class Main {
         int n = sc.nextInt();
         int m = sc.nextInt();
         int[][] pairs = new int[m][2];
-        for (int e = 0; e < m; e++) {
-            pairs[e][0] = sc.nextInt();
-            pairs[e][1] = sc.nextInt();
+        for (int pair = 0; pair < m; pair++) {
+            pairs[pair][0] = sc.nextInt();   // before
+            pairs[pair][1] = sc.nextInt();   // after
         }
 
         List<Integer> order = solve(n, m, pairs);
@@ -57,12 +58,9 @@ public class Main {
             System.out.println("No");
         } else {
             System.out.println("Yes");
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < order.size(); i++) {
-                if (i > 0) sb.append(" ");
-                sb.append(order.get(i));
-            }
-            System.out.println(sb);
+            StringBuilder line = new StringBuilder();
+            for (int course : order) line.append(course).append(' ');
+            System.out.println(line.toString().trim());
         }
     }
 }

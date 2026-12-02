@@ -64,14 +64,15 @@
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
   <ul>
     <li>For the input <code>5</code> / <code>1 2 3 4 5</code> it prints <code>15</code>.</li>
-    <li>Space is O(n) because Python keeps all the words in <code>data</code>. The Java versions add each number to <code>total</code> as they read it.</li>
-    <li>In the BufferedReader version, <code>next()</code> reads a new line whenever the current <code>StringTokenizer</code> runs out of words. <code>Scanner</code> does this by itself.</li>
+    <li>The numbers may be split over several lines. Every version reads them all into the list <code>nums</code> first, then adds them up in one pass.</li>
+    <li>Space is O(n) because the list <code>nums</code> holds all n numbers.</li>
+    <li>In the BufferedReader version, <code>next()</code> reads a new line whenever the current line runs out of words. <code>Scanner</code> does this by itself.</li>
   </ul>
   <p>Both Java versions print the same answer. Speed for 10 lakh (10<sup>6</sup>) numbers on our test machine:</p>
   <table class="mini">
     <tr><th>Java reader</th><th>Time</th><th>Use it when</th></tr>
-    <tr><td><code>Scanner</code> (shown first)</td><td>about 0.5 s</td><td>small inputs; easiest to type</td></tr>
-    <tr><td><code>BufferedReader</code> (button above the Java code)</td><td>about 0.15 s</td><td>10<sup>5</sup> numbers or more</td></tr>
+    <tr><td><code>Scanner</code> (shown first)</td><td>about 0.3 s</td><td>small inputs; easiest to type</td></tr>
+    <tr><td><code>BufferedReader</code> (button above the Java code)</td><td>about 0.1 s</td><td>10<sup>5</sup> numbers or more</td></tr>
   </table>
 </section>
 
@@ -90,16 +91,16 @@
 <section class="part">
   <h3>Questions you might have</h3>
   <p><b>Why is <code>total</code> a <code>long</code> in Java?</b> Three numbers of 10<sup>9</sup> sum to 3,000,000,000, past the <code>int</code> limit of 2,147,483,647. An <code>int</code> total would print a wrong, negative number.</p>
-  <p><b>What does <code>sys.stdin.read().split()</code> give?</b> All the input as one list of words, ignoring line breaks. For <code>4</code> / <code>1 2</code> / <code>3 4</code> it is <code>['4', '1', '2', '3', '4']</code>.</p>
-  <p><b>Why not call <code>input()</code> once per line?</b> Each call is slow. One big read is much faster for 10<sup>5</sup> numbers.</p>
+  <p><b>What does <code>sys.stdin.read().split()</code> give?</b> All the input as one list of <code>words</code>, ignoring line breaks. For <code>4</code> / <code>1 2</code> / <code>3 4</code> it is <code>['4', '1', '2', '3', '4']</code>.</p>
+  <p><b>Why not <code>input()</code> here?</b> <code>input()</code> reads one line, but here we do not know how many lines the numbers fill. One big read takes them all. When everything sits on one line, <code>input().split()</code> is fine.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Hidden loops:</b> <code>x in list</code>, <code>list.index()</code>, <code>ArrayList.remove(0)</code> are O(n) each. Inside a loop they make O(n<sup>2</sup>).</li>
-    <li><b>Slow input:</b> <code>input()</code> and <code>Scanner</code> are slow for 10<sup>5</sup>+ numbers. Use the template.</li>
-    <li><b>Many test cases:</b> with T tests of n up to 10<sup>5</sup> each, check whether the <i>total</i> n is limited.</li>
+    <li><b>Hidden loops:</b> <code>target in nums</code>, <code>nums.index(target)</code>, <code>ArrayList.remove(0)</code> are O(n) each. Inside a loop they make O(n<sup>2</sup>).</li>
+    <li><b>Slow input:</b> 10<sup>6</sup> calls to <code>input()</code>, or <code>Scanner</code> on 10<sup>6</sup> numbers, eat much of the second. Read in bulk.</li>
+    <li><b>Many test cases:</b> with 100 tests of n up to 10<sup>5</sup> each, check whether the <i>total</i> n is limited.</li>
     <li><b>Overflow:</b> 10<sup>5</sup> values of 10<sup>9</sup> sum to 10<sup>14</sup>; an <code>int</code> stops near 2.1 &times; 10<sup>9</sup>.</li>
   </ul>
 </section>

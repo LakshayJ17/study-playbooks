@@ -7,11 +7,11 @@ public class Main {
         String line = sc.nextLine();                    // the WHOLE line
         String[] words = line.trim().split("\\s+");     // cut at every run of spaces
 
-        String ans = "";
+        String answer = "";
         for (String word : words) {                     // the words from left to right
-            if (ans.isEmpty()) ans = word;              // the first word
-            else ans = word + " " + ans;                // glue in front: this copies the whole answer so far
+            if (answer.isEmpty()) answer = word;        // the first word
+            else answer = word + " " + answer;          // glue in front: this copies the whole answer so far
         }
-        System.out.println(ans);
+        System.out.println(answer);
     }
 }

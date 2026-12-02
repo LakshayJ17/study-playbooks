@@ -4,20 +4,22 @@ public class Main {
     // Another way: two passes. Pass 1 finds the largest; pass 2 finds the largest value below it.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-
-        // pass 1: find the largest value
-        int first = -1;
-        for (int x : a) {
-            if (x > first) first = x;
+        int n = sc.nextInt();                  // n = how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
         }
 
-        // pass 2: the largest value that is strictly smaller than first
+        // pass 1: find the largest value
+        int largest = -1;
+        for (int number : numbers) {
+            if (number > largest) largest = number;
+        }
+
+        // pass 2: the largest value that is strictly smaller than largest
         int second = -1;
-        for (int x : a) {
-            if (x < first && x > second) second = x;
+        for (int number : numbers) {
+            if (number < largest && number > second) second = number;
         }
         System.out.println(second);
     }

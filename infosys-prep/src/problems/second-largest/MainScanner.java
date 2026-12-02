@@ -3,20 +3,22 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                  // n = how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
+        }
 
-        int first = -1;    // the largest value so far (-1 = none yet; every number is at least 1)
-        int second = -1;   // the largest value that is SMALLER than first (-1 = none yet)
-        for (int x : a) {
-            if (x > first) {
-                second = first;    // the old largest becomes the runner-up
-                first = x;
-            } else if (x < first && x > second) {
-                second = x;        // not a new largest, but a better runner-up
+        int largest = -1;  // the largest value so far (-1 = none yet; every number is at least 1)
+        int second = -1;   // the largest value that is SMALLER than largest (-1 = none yet)
+        for (int number : numbers) {
+            if (number > largest) {
+                second = largest;      // the old largest becomes the runner-up
+                largest = number;
+            } else if (number < largest && number > second) {
+                second = number;       // not a new largest, but a better runner-up
             }
-            // x == first: another copy of the largest, it changes nothing
+            // number == largest: another copy of the largest, it changes nothing
         }
         System.out.println(second);
     }

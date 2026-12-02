@@ -1,10 +1,10 @@
 # Longest Vacation
 #
 # Input:
-#   line 1: n m k
+#   line 1: n m cancels
 #     n = days (numbered 1 to n)
 #     m = how many busy days
-#     k = busy days you may cancel (at most)
+#     cancels = busy days you may cancel (at most)
 #   line 2: the m busy days
 #           (any order, may repeat)
 # Output:
@@ -19,14 +19,14 @@
 #   5
 
 
-def solve(n, m, k, days):
+def solve(n, m, cancels, days):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-n, m, k = map(int, input().split())
+n, m, cancels = map(int, input().split())
 days = list(map(int, input().split()))
 
-print(solve(n, m, k, days))
+print(solve(n, m, cancels, days))

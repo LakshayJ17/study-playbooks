@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Start at city 0, visit all <code>n</code> cities exactly once, and come back to city 0. Going from <code>i</code> to <code>j</code> costs <code>cost[i][j]</code>. Find the cheapest round trip.</p>
+  <p>There are <code>n</code> cities, numbered 0 to n &minus; 1. Start at city 0, visit every city exactly once, and come back to city 0. Going from city <code>i</code> to city <code>j</code> costs <code>cost[i][j]</code>. Find the cheapest round trip.</p>
   <ul>
-    <li><b>Input:</b> <code>n</code>, then <code>n</code> lines of <code>n</code> costs (row <code>i</code> is <code>cost[i][0..n-1]</code>).</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Then <code>n</code> lines of <code>n</code> costs: line <code>i</code> holds <code>cost[i][0]</code> to <code>cost[i][n &minus; 1]</code>.</li>
     <li><b>Output:</b> the cheapest total cost.</li>
-    <li><b>Limits:</b> 1 &le; n &le; 15, 0 &le; cost &le; 10<sup>9</sup>. <code>cost[i][j]</code> may differ from <code>cost[j][i]</code>.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 15, each cost from 0 to 10<sup>9</sup>. <code>cost[i][j]</code> may differ from <code>cost[j][i]</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
@@ -14,62 +14,64 @@
 10 4 3 0</pre></div>
     <div><b>Output</b><pre>18</pre></div>
   </div>
-  <p class="why"><b>Why 18?</b> 0 &rarr; 1 &rarr; 3 &rarr; 2 &rarr; 0 costs 2 + 4 + 3 + 9 = 18. No order is cheaper.</p>
+  <p class="why"><b>Why 18?</b> 0 &rarr; 1 &rarr; 3 &rarr; 2 &rarr; 0 costs 2 + 4 + 3 + 9 = 18. No other order is cheaper.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>A <b>mask</b> stores a set of visited cities as bits, read from the right: bit <code>c</code> is 1 when city <code>c</code> is visited.</p>
   <table class="mini">
-    <tr><th>mask (binary)</th><th>as a number</th><th>cities visited</th></tr>
+    <tr><th>Mask (binary)</th><th>As a number</th><th>Cities visited</th></tr>
     <tr><td>0001</td><td>1</td><td>{0}</td></tr>
     <tr><td>1011</td><td>8 + 2 + 1 = 11</td><td>{0, 1, 3}</td></tr>
-    <tr><td>1111</td><td>15</td><td>all: this is <code>full</code></td></tr>
+    <tr><td>1111</td><td>15</td><td>all four: this is <code>full</code></td></tr>
   </table>
-  <ul>
-    <li>A <b>mask</b> stores the set of visited cities as bits: bit <code>c</code> is 1 when city <code>c</code> is visited.</li>
-    <li>To plan the rest, you need only <b>which</b> cities are done and <b>where</b> you stand, not the order.</li>
-  </ul>
+  <p>To plan the rest of a trip, you need only <b>which</b> cities are done and <b>where</b> you stand, not the order you came in.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"visit every city exactly once"</span><span class="tech">state = (set visited, current city)</span></li>
-    <li><span class="clue">n &le; 15</span><span class="tech">2<sup>n</sup> subsets fit: bitmask <a href="#concept-dp">DP</a></span></li>
-    <li><span class="clue">"minimum total cost"</span><span class="tech">keep the cheapest value per state</span></li>
+    <li><span class="clue">"visit every city exactly once"</span><span class="tech">state = (cities visited, current city)</span></li>
+    <li><span class="clue">n &le; 15</span><span class="tech">2<sup>n</sup> sets fit: bitmask <a href="#concept-dp">DP</a></span></li>
+    <li><span class="clue">"minimum total cost"</span><span class="tech">keep the cheapest value for each state</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Stand at city 0 with only city 0 visited.</li>
-    <li>Try every unvisited city <code>j</code> as the next stop, add <code>cost[i][j]</code>, and go on from <code>j</code>.</li>
-    <li>When all <code>n</code> cities are visited, add the trip home <code>cost[i][0]</code> and keep the cheapest total.</li>
+    <li>Stand at city 0, with only city 0 visited.</li>
+    <li>Try every unvisited city <code>j</code> as the next stop: add <code>cost[i][j]</code> and carry on from <code>j</code>. This tries every possible order.</li>
+    <li>When all <code>n</code> cities are visited, add the trip home <code>cost[i][0]</code>. Keep the cheapest total.</li>
   </ol>
   <table class="mini">
-    <tr><th>order (and its reverse)</th><th>total</th></tr>
+    <tr><th>Order (and the same order backwards)</th><th>Total</th></tr>
     <tr><td>0 1 2 3 0 (0 3 2 1 0)</td><td>2 + 6 + 3 + 10 = 21 (and 21)</td></tr>
     <tr><td>0 1 3 2 0 (0 2 3 1 0)</td><td>2 + 4 + 3 + 9 = <b>18</b> (and 18)</td></tr>
     <tr><td>0 2 1 3 0 (0 3 1 2 0)</td><td>9 + 6 + 4 + 10 = 29 (and 29)</td></tr>
   </table>
+  <p>The cheapest of the 6 orders is 18.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n!)</span><span>Space: O(n)</span></p>
-  <p>Too slow: n = 15 has 14! &asymp; 8.7 &times; 10<sup>10</sup> orders. Fine up to n &asymp; 10 (362,880 orders), so good for partial marks.</p>
+  <p>Too slow for the limits: 15 cities have 14! &asymp; 8.7 &times; 10<sup>10</sup> orders. At 10<sup>8</sup> steps a second, that is about 15 minutes.</p>
+  <p>It is fine up to n &asymp; 10 (362,880 orders), so it earns partial marks.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what work does the brute force repeat? The orders 0 &rarr; 1 &rarr; 3 &rarr; 2 (cost 9) and 0 &rarr; 3 &rarr; 1 &rarr; 2 (cost 20) visit the same cities and stand at city 2.</p>
+  <p>Whatever comes next is the same for both, so only the cheaper one, 9, can matter. We keep one best cost for each (cities visited, current city) state.</p>
   <ol class="steps">
-    <li>Make <code>dp</code> with <code>2<sup>n</sup></code> rows and <code>n</code> columns, all <code>INF</code>. <code>dp[mask][i]</code> = cheapest way to visit exactly <code>mask</code> and stand at <code>i</code>.</li>
-    <li>Set <code>dp[1][0] = 0</code>: only city 0 visited, standing on it.</li>
-    <li>Go through masks in increasing order. Skip a mask without city 0 (<code>mask &amp; 1</code> is 0).</li>
-    <li>For each <code>i</code> with <code>cur = dp[mask][i]</code> not <code>INF</code>, and each unvisited <code>j</code>: <code>nxt = mask | (1 &lt;&lt; j)</code>.</li>
-    <li>If <code>cur + cost[i][j]</code> is cheaper, store it in <code>dp[nxt][j]</code>.</li>
-    <li>Answer: the smallest <code>dp[full][i] + cost[i][0]</code>, where <code>full = 2<sup>n</sup> &minus; 1</code>.</li>
+    <li>Make a table <code>cheapest</code> with 2<sup>n</sup> rows (one per mask) and <code>n</code> columns (one per city), all <code>INF</code>, a huge number meaning "not reached yet". <code>cheapest[mask][i]</code> = the cheapest way to start at city 0, visit exactly the cities in <code>mask</code>, and stand at city <code>i</code>.</li>
+    <li>Set <code>cheapest[1][0] = 0</code>: only city 0 visited, standing on it, nothing spent.</li>
+    <li>Go through the masks from small to big. Skip a mask without city 0 (<code>mask &amp; 1</code> is 0).</li>
+    <li>For each city <code>i</code> we can stand at (<code>spent = cheapest[mask][i]</code> is not <code>INF</code>), try each unvisited city <code>j</code>. The new mask is <code>next_mask = mask | (1 &lt;&lt; j)</code> (Java: <code>nextMask</code>).</li>
+    <li>If <code>spent + cost[i][j]</code> is cheaper than <code>cheapest[next_mask][j]</code>, store it there.</li>
+    <li>The answer is the smallest <code>cheapest[full][i] + cost[i][0]</code>: all cities visited, plus the trip home.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>mask</code></th><th>at 0</th><th>at 1</th><th>at 2</th><th>at 3</th><th>how the best value was reached</th></tr>
+    <tr><th>Mask</th><th>at 0</th><th>at 1</th><th>at 2</th><th>at 3</th><th>How the best value was reached</th></tr>
     <tr><td>0001</td><td>0</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>start</td></tr>
     <tr><td>0011</td><td>&ndash;</td><td>2</td><td>&ndash;</td><td>&ndash;</td><td>0 &rarr; 1</td></tr>
     <tr><td>0101</td><td>&ndash;</td><td>&ndash;</td><td>9</td><td>&ndash;</td><td>0 &rarr; 2</td></tr>
@@ -79,8 +81,9 @@
     <tr><td>1101</td><td>&ndash;</td><td>&ndash;</td><td>13</td><td>12</td><td>0 &rarr; 3 &rarr; 2; 0 &rarr; 2 &rarr; 3</td></tr>
     <tr><td>1111</td><td>&ndash;</td><td>16</td><td>9</td><td>11</td><td>at 2: min(14 + 6, 6 + 3) = 9</td></tr>
   </table>
-  <p>Add the trip home: 16 + 2 = 18, 9 + 9 = 18, 11 + 10 = 21. The answer is <b>18</b>.</p>
-  <div class="callout tip"><b>Why this works</b> How to finish depends only on (which cities, where you stand). So keep only the cheapest way into each state. Every move makes the mask bigger, so masks in increasing order are final before use.</div>
+  <p>Add the trip home: 16 + 2 = 18, 9 + 9 = 18, 11 + 10 = 21. The answer is <b>18</b>, the same as the brute force.</p>
+  <div class="callout tip"><b>Why go through masks from small to big?</b> Visiting city <code>j</code> only adds a bit, so <code>next_mask</code> is always bigger than <code>mask</code>. By the time we reach a mask, every way into it has been tried, so its values are final.</div>
+  <div class="callout note"><b>Why the row 1111, "at 2", is 9</b> Two ways reach it: from 1011 at city 1 (14 + 6 = 20) and from 1011 at city 3 (6 + 3 = 9). We keep only the cheaper, 9.</div>
 </section>
 
 <section class="part">
@@ -95,10 +98,11 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: recursion with a memo.</b> <code>finish(mask, i)</code> = cheapest way to visit the rest from <code>i</code> and get home. Try each unvisited <code>j</code>: <code>cost[i][j] + finish(mask | (1 &lt;&lt; j), j)</code>. Save answers in <code>memo</code>.</p>
+  <p><b>Way 2: recursion with a memo.</b> <code>finish(mask, i)</code> = the cheapest way to visit the remaining cities from city <code>i</code> and get home. It tries each unvisited <code>j</code>: <code>cost[i][j] + finish(mask | (1 &lt;&lt; j), j)</code>.</p>
+  <p>Each answer is saved in <code>memo</code>, so it is worked out only once.</p>
   <p class="cx"><span>Time: O(2<sup>n</sup> &times; n&sup2;)</span><span>Space: O(2<sup>n</sup> &times; n)</span></p>
   <table class="mini">
-    <tr><th>first stop <code>j</code></th><th><code>cost[0][j]</code> + <code>finish</code></th><th>total</th></tr>
+    <tr><th>First stop <code>j</code></th><th><code>cost[0][j]</code> + <code>finish</code></th><th>Total</th></tr>
     <tr><td>1</td><td>2 + 16</td><td><b>18</b></td></tr>
     <tr><td>2</td><td>9 + 9</td><td><b>18</b></td></tr>
     <tr><td>3</td><td>10 + 11</td><td>21</td></tr>
@@ -108,17 +112,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>How do <code>mask &amp; (1 &lt;&lt; j)</code> and <code>mask | (1 &lt;&lt; j)</code> work?</b> 1011 &amp; 0100 = 0000, so city 2 is not visited. 1011 | 0100 = 1111 adds it.</p>
-  <p><b>Why skip masks without city 0?</b> Every trip starts at 0, so such a mask never gets a value. It saves half the work.</p>
+  <p><b>How do <code>mask &amp; (1 &lt;&lt; j)</code> and <code>mask | (1 &lt;&lt; j)</code> work?</b> <code>1 &lt;&lt; 2</code> is 0100. Then 1011 &amp; 0100 = 0000, so city 2 is not visited, and 1011 | 0100 = 1111 adds it.</p>
+  <p><b>Why skip masks without city 0?</b> Every trip starts at 0, so such a mask never gets a value. Skipping saves half the work.</p>
   <p><b>Why <code>long</code> in Java?</b> 15 roads of 10<sup>9</sup> make 1.5 &times; 10<sup>10</sup>, more than an <code>int</code> holds.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Going to the nearest city each time. Greedy can miss the cheapest trip.</li>
     <li>Java brackets: write <code>(mask &amp; (1 &lt;&lt; j)) != 0</code>.</li>
     <li>Forgetting the trip home <code>cost[i][0]</code>. For <code>n = 1</code> the answer is 0.</li>
-    <li>Using this for big n: n = 20 already needs 20 million cells.</li>
+    <li>Using this for big n: n = 20 already needs 2<sup>20</sup> &times; 20 &asymp; 21 million table cells.</li>
   </ul>
 </section>

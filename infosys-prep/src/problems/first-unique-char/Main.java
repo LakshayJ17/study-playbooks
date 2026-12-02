@@ -1,23 +1,22 @@
 import java.io.*;
-import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        StringTokenizer st = new StringTokenizer(br.readLine());
-        String s = st.nextToken();
+        String word = br.readLine().trim();      // one word, no spaces
 
-        // pass 1: count every character (256 slots cover all ASCII characters)
+        // pass 1: count[letter] = how many times this character appears (a char is a number, 'a' = 97)
         int[] count = new int[256];
-        for (char ch : s.toCharArray()) count[ch]++;
+        for (char letter : word.toCharArray()) count[letter]++;
 
-        // pass 2: the first character (in word order) with count 1 wins
-        for (char ch : s.toCharArray()) {
-            if (count[ch] == 1) {
-                System.out.println(ch);
-                return;
+        // pass 2: walk the word again, in word order; the first character with count 1 wins
+        String answer = "-1";                    // stays -1 if every character repeats
+        for (char letter : word.toCharArray()) {
+            if (count[letter] == 1) {
+                answer = String.valueOf(letter);
+                break;
             }
         }
-        System.out.println(-1);
+        System.out.println(answer);
     }
 }

@@ -1,11 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A crate of oranges is a grid of <code>R</code> rows and <code>C</code> columns. Each cell is <code>0</code> (empty), <code>1</code> (fresh) or <code>2</code> (rotten).</p>
-  <p>Every minute, each rotten orange rots its fresh neighbours: up, down, left, right. Print the <b>fewest minutes</b> until nothing fresh is left, or <code>-1</code> if some orange never rots.</p>
+  <p>A crate of oranges is a grid with <code>rows</code> rows and <code>cols</code> columns. Each cell is <code>0</code> (empty), <code>1</code> (fresh) or <code>2</code> (rotten).</p>
+  <p>Every minute, each rotten orange rots its fresh neighbours: up, down, left and right. Print the <b>fewest minutes</b> until nothing fresh is left, or <code>-1</code> if some orange never rots.</p>
   <ul>
-    <li>Input: <code>R C</code>, then <code>R</code> lines of <code>C</code> numbers.</li>
+    <li><b>Input:</b> line 1 has <code>rows cols</code>. Then one line per row.</li>
     <li>No fresh orange at the start: print <code>0</code>.</li>
-    <li>Limits: 1 &le; R, C &le; 500.</li>
+    <li><b>Limits:</b> 1 &le; rows, cols &le; 500.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>3 5
@@ -14,24 +14,25 @@
 0 1 1 1 2</pre></div>
     <div><b>Output</b><pre>3</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> The rot spreads from both rotten corners at once. The last two oranges, at (1, 2) and (2, 1), rot in minute 3.</p>
+  <p class="why"><b>Why 3?</b> The rot spreads from both rotten corners at once. The last two oranges, at (row 1, col 2) and (row 2, col 1), rot in minute 3.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>An orange rots at the minute equal to its number of steps from the <b>nearest</b> rotten orange at the start. The answer is the biggest such number.</p>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>a cell and its 4 neighbours</td><td>a node and its edges in a graph</td></tr>
-    <tr><td>all the rotten oranges at the start</td><td>many BFS starting points, all at distance 0</td></tr>
-    <tr><td>the minute an orange rots</td><td>its distance from the <b>nearest</b> rotten one; the answer is the biggest, or -1 if unreached</td></tr>
+    <tr><td>a cell and its 4 neighbours</td><td>you can step one cell up, down, left or right</td></tr>
+    <tr><td>all the rotten oranges at the start</td><td>many starting points, all at step 0</td></tr>
+    <tr><td>some orange never rots</td><td>empty cells cut it off from every rotten one: print -1</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"every minute it spreads to its neighbours"</span><span class="tech"><a href="#concept-graphs">BFS</a>: one ring per minute</span></li>
-    <li><span class="clue">many rotten oranges at the start</span><span class="tech">multi-source BFS: all in the queue first</span></li>
+    <li><span class="clue">"every minute it spreads to its neighbours"</span><span class="tech">breadth-first search: one ring per minute (<a href="#concept-graphs">Graphs</a>)</span></li>
+    <li><span class="clue">many rotten oranges at the start</span><span class="tech">put all of them in the queue first</span></li>
     <li><span class="clue">"print -1 if impossible"</span><span class="tech">count the fresh ones; any left means -1</span></li>
   </ul>
 </section>
@@ -40,35 +41,36 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Count the fresh oranges. If none are left, print <code>minutes</code>.</li>
-    <li>Make a copy <code>next_grid</code> (Java: <code>nextGrid</code>), so new rot waits for the next minute.</li>
+    <li>Make a copy <code>next_grid</code> (Java: <code>nextGrid</code>). New rot goes into the copy, so an orange that rots this minute cannot spread until the next one.</li>
     <li>Scan every cell. A fresh orange that touches a rotten one becomes 2 in the copy.</li>
-    <li>If nothing changed, print -1. Otherwise <code>grid = next_grid</code>, <code>minutes += 1</code>, and repeat.</li>
+    <li>If nothing changed, print -1. Otherwise the copy becomes the grid, add 1 to <code>minutes</code>, and repeat.</li>
   </ol>
   <table class="mini">
-    <tr><th>minute</th><th>oranges that rot</th><th>fresh left</th></tr>
+    <tr><th>Minute</th><th>Oranges that rot (row, col)</th><th>Fresh left</th></tr>
     <tr><td>1</td><td>(0, 1), (1, 0), (1, 4), (2, 3)</td><td>10 &rarr; 6</td></tr>
     <tr><td>2</td><td>(0, 2), (0, 4), (1, 3), (2, 2)</td><td>6 &rarr; 2</td></tr>
     <tr><td>3</td><td>(1, 2), (2, 1)</td><td>2 &rarr; 0, print 3</td></tr>
   </table>
   <div data-brute></div>
-  <p class="cx"><span>Time: O((R &times; C)<sup>2</sup>)</span><span>Space: O(R &times; C)</span></p>
-  <p>Too slow: a snake-shaped 500 &times; 500 crate can need over 100,000 minutes of 250,000 cells each, about 3 &times; 10<sup>10</sup> steps.</p>
+  <p class="cx"><span>Time: O((rows &times; cols)<sup>2</sup>)</span><span>Space: O(rows &times; cols)</span></p>
+  <p>Too slow: a snake-shaped 500 &times; 500 crate can need over 100,000 minutes, each scanning 250,000 cells. That is about 3 &times; 10<sup>10</sup> steps, minutes even in Java.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which oranges can rot this minute? Only the neighbours of oranges that rotted in the minute before. The brute force rescans the whole crate to find them.</p>
+  <p>Instead, keep those newly rotten oranges in a <b>queue</b>: a line where we add at the back and take from the front. This is called breadth-first search.</p>
   <ol class="steps">
-    <li>Scan the grid once. Put <b>every</b> rotten orange in the queue. Count the fresh ones in <code>fresh</code>.</li>
+    <li>Scan the grid once. Put <b>every</b> rotten orange in the queue. Count the fresh ones in <code>fresh</code>. For the sample: the queue holds (0, 0) and (2, 4), and <code>fresh</code> = 10.</li>
     <li>Set <code>minutes = 0</code>.</li>
-    <li>While the queue is not empty <b>and</b> <code>fresh &gt; 0</code>: one more minute passes, <code>minutes += 1</code>.</li>
-    <li>Take out exactly <code>len(queue)</code> oranges: those rotten when this minute began (Java saves <code>size</code> first).</li>
-    <li>For each <code>(r, c)</code>, look at its 4 neighbours <code>(nr, nc)</code> using <code>dr</code> and <code>dc</code>.</li>
-    <li>A fresh neighbour rots now: set it to 2, <code>fresh -= 1</code>, add it to the queue.</li>
-    <li>After the loop: if <code>fresh &gt; 0</code>, print -1; else print <code>minutes</code>.</li>
+    <li>While the queue is not empty <b>and</b> <code>fresh &gt; 0</code>: one more minute passes, so add 1 to <code>minutes</code>.</li>
+    <li>Take out exactly <code>len(queue)</code> oranges, measured before the minute starts. These are the oranges that were rotten when this minute began. (Java saves <code>queue.size()</code> in <code>size</code> first.)</li>
+    <li>For each one at (<code>row</code>, <code>col</code>), look at its 4 neighbours (<code>near_row</code>, <code>near_col</code>). Java: <code>nearRow</code>, <code>nearCol</code>.</li>
+    <li>A fresh neighbour rots now: set it to 2, subtract 1 from <code>fresh</code>, and add it to the back of the queue.</li>
+    <li>After the loop: if <code>fresh &gt; 0</code>, print -1. Otherwise print <code>minutes</code>.</li>
   </ol>
-  <p>Dry run on the sample. At the start, the queue holds (0, 0) and (2, 4), and <code>fresh</code> = 10.</p>
   <table class="mini">
-    <tr><th><code>minutes</code></th><th>taken out of the queue</th><th>rot now (added to the queue)</th><th><code>fresh</code></th></tr>
+    <tr><th><code>minutes</code></th><th>Taken out of the queue</th><th>Rot now (added to the queue)</th><th><code>fresh</code></th></tr>
     <tr><td>1</td><td>(0, 0), (2, 4)</td><td>(1, 0), (0, 1), (1, 4), (2, 3)</td><td>6</td></tr>
     <tr><td>2</td><td>(1, 0), (0, 1), (1, 4), (2, 3)</td><td>(0, 2), (0, 4), (1, 3), (2, 2)</td><td>2</td></tr>
     <tr><td>3</td><td>(0, 2), (0, 4), (1, 3), (2, 2)</td><td>(1, 2), (2, 1)</td><td>0, stop</td></tr>
@@ -80,9 +82,8 @@
     <tr><th>row 1</th><td>1</td><td>&ndash;</td><td>3</td><td>2</td><td>1</td></tr>
     <tr><th>row 2</th><td>&ndash;</td><td>3</td><td>2</td><td>1</td><td><b>0</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> BFS takes cells out in rings. Ring t holds the oranges t steps from the nearest rotten one, and rot also moves one step per minute.
-  The check <code>fresh &gt; 0</code> stops the loop before an extra, empty minute.</div>
-  <div class="callout note"><b>Memory hook</b> "All the rotten ones go in the queue first. One queue level is one minute."</div>
+  <div class="callout tip"><b>Why also check <code>fresh &gt; 0</code>?</b> After minute 3 the queue still holds (1, 2) and (2, 1). They have nothing left to rot. Without the check, an empty minute 4 would run and 4 would be printed.</div>
+  <div class="callout note"><b>Why must all rotten oranges go in first?</b> Each orange counts from the <b>nearest</b> rotten one. Starting from (0, 0) alone, (1, 4) would rot at minute 5, but it sits right next to (2, 4) and really rots at minute 1.</div>
 </section>
 
 <section class="part">
@@ -98,32 +99,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: each orange carries its own minute.</b> The queue holds <code>(r, c, t)</code>: <code>t</code> is the minute it rotted (0 at the start).</p>
-  <p>A fresh neighbour rots at <code>t + 1</code>, and <code>minutes</code> keeps the biggest. Run until the queue is empty.</p>
-  <p class="cx"><span>Time: O(R &times; C)</span><span>Space: O(R &times; C)</span></p>
+  <p><b>Way 2: each orange carries its own minute.</b> The queue holds (row, col, minute): the minute that orange rotted (0 at the start).</p>
+  <p>A fresh neighbour rots at <code>minute + 1</code>, and <code>minutes</code> keeps the biggest. Run until the queue is empty. No level counting, so no extra-minute trap.</p>
+  <p class="cx"><span>Time: O(rows &times; cols)</span><span>Space: O(rows &times; cols)</span></p>
   <table class="mini">
-    <tr><th>taken out</th><th>rots now</th><th><code>minutes</code></th></tr>
-    <tr><td>(0, 0, 0)</td><td>(1, 0), (0, 1) with t = 1</td><td>1</td></tr>
-    <tr><td>(0, 1, 1)</td><td>(0, 2) with t = 2</td><td>2</td></tr>
-    <tr><td>(0, 2, 2), (2, 2, 2)</td><td>(1, 2), (2, 1) with t = 3</td><td><b>3</b></td></tr>
+    <tr><th>Taken out</th><th>Rots now</th><th><code>minutes</code></th></tr>
+    <tr><td>(0, 0, minute 0)</td><td>(1, 0) and (0, 1), at minute 1</td><td>1</td></tr>
+    <tr><td>(0, 1, minute 1)</td><td>(0, 2), at minute 2</td><td>2</td></tr>
+    <tr><td>(0, 2, minute 2) and (2, 2, minute 2)</td><td>(1, 2) and (2, 1), at minute 3</td><td><b>3</b></td></tr>
   </table>
-  <p>No level counting, so no extra-minute trap.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why must all rotten oranges go in the queue first?</b> Each orange counts from the nearest rotten one. From (0, 0) alone, (1, 4) would rot at minute 5, but it sits next to (2, 4).</p>
-  <p><b>Why read <code>len(queue)</code> once per minute?</b> New rotten oranges join the back during the minute, but they must wait for the next one.</p>
-  <p><b>Why also check <code>fresh &gt; 0</code>?</b> After minute 3 the queue still holds (1, 2) and (2, 1). Without the check, an empty minute 4 runs and 4 is printed.</p>
+  <p><b>Why read <code>len(queue)</code> once per minute?</b> Oranges that rot this minute join the back of the queue. They must wait for the next minute, so we stop after the oranges that were there at the start.</p>
+  <p><b>Why set the orange to 2 when it joins the queue?</b> Otherwise two rotten neighbours could both add it, and <code>fresh</code> would drop twice for one orange.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>One rotten orange at a time:</b> the times come out too big.</li>
-    <li><b>One minute too many:</b> keep <code>fresh &gt; 0</code> in the loop condition.</li>
-    <li><b>Missing the 0 case:</b> no fresh orange at the start means 0.</li>
-    <li><b>Marking too late:</b> set the orange to 2 when you add it, or <code>fresh</code> drops twice.</li>
+    <li>Starting from one rotten orange at a time: (1, 4) gets minute 5 instead of 1.</li>
+    <li>Dropping <code>fresh &gt; 0</code> from the loop: the sample prints 4 instead of 3.</li>
+    <li>Missing the 0 case: a crate with no fresh orange needs 0 minutes, even with no rotten one.</li>
   </ul>
 </section>

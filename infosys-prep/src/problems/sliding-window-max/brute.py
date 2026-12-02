@@ -1,21 +1,13 @@
-# Brute force: for every window, scan its k numbers for the biggest
-import sys
+# Brute force: for every window, scan its numbers for the biggest
+n, width = map(int, input().split())          # n = how many numbers, width = how many numbers fit in one window
+numbers = list(map(int, input().split()))
 
+answers = []
+for start in range(n - width + 1):            # the window is positions start .. start + width - 1
+    biggest = numbers[start]
+    for j in range(start + 1, start + width):
+        if numbers[j] > biggest:
+            biggest = numbers[j]
+    answers.append(biggest)
 
-def main():
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
-    a = list(map(int, data[2:2 + n]))
-
-    out = []
-    for start in range(n - k + 1):        # the window is a[start .. start + k - 1]
-        biggest = a[start]
-        for j in range(start + 1, start + k):
-            if a[j] > biggest:
-                biggest = a[j]
-        out.append(biggest)
-
-    print(' '.join(map(str, out)))
-
-
-main()
+print(' '.join(map(str, answers)))

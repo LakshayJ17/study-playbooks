@@ -1,69 +1,69 @@
 TRACE.register('trapping-rain', {
   inputs: [
-    { id: 'h', label: 'h (wall heights)', value: '0 1 0 2 1 0 1 3 2 1 2 1' }
+    { id: 'heights', label: 'heights (of the walls, left to right)', value: '0 1 0 2 1 0 1 3 2 1 2 1' }
   ],
   run(inp, T) {
-    const h = T.ints(inp.h, 'h');
-    T.check(h.every(x => x >= 0), 'Heights cannot be negative.');
+    const h = T.ints(inp.heights, 'heights');
+    T.check(h.every(height => height >= 0), 'Heights cannot be negative.');
     T.check(h.length <= 14, 'Use 14 walls or fewer so the steps stay readable.');
 
     const n = h.length;
-    const added = Array(n).fill('');   // water added at each spot (the code keeps only the sum, water)
+    const added = Array(n).fill('');   // water added at each position (the code keeps only the sum, water)
     const frames = [];
-    let L = 0, R = n - 1, left_max = 0, right_max = 0, water = 0;
+    let left = 0, right = n - 1, left_max = 0, right_max = 0, water = 0;
 
     function snap(note, curIdx) {
       const c = {};
-      for (let k = 0; k < n; k++) if (k < L || k > R) c[k] = 'dim';
+      for (let k = 0; k < n; k++) if (k < left || k > right) c[k] = 'dim';
       if (curIdx != null) c[curIdx] = 'cur';
       const wc = {};
       for (let k = 0; k < n; k++) if (added[k] !== '' && added[k] > 0) wc[k] = 'win';
-      const p = {};
-      if (L <= R) { p[L] = 'L'; p[R] = L === R ? 'L' : 'R'; }
+      const marks = {};
+      if (left <= right) { marks[left] = 'left'; marks[right] = left === right ? 'left' : 'right'; }
       return {
         note,
         arrays: [
-          { label: 'h (wall heights)', values: [...h], cls: c, ptrs: p },
-          { label: 'water added at this spot', values: [...added], cls: wc }
+          { label: 'heights', values: [...h], cls: c, ptrs: marks },
+          { label: 'water added at this position', values: [...added], cls: wc }
         ],
-        vars: { L, R, left_max, right_max, water }
+        vars: { left, right, left_max, right_max, water }
       };
     }
 
-    frames.push(snap(`L = 0 starts at the left end and R = ${n - 1} at the right end. left_max and right_max (the tallest walls seen so far from each side) start at 0, and so does water. Each step, the shorter side decides, so we work on the shorter side.`, null));
+    frames.push(snap(`left = 0 starts at the left end and right = ${n - 1} at the right end. left_max and right_max (the tallest walls seen so far from each side) start at 0, and so does water. Each step, the lower side decides the water level, so we work on the lower side.`, null));
 
-    while (L < R) {
-      if (h[L] < h[R]) {
-        const i = L;
+    while (left < right) {
+      if (h[left] < h[right]) {
+        const i = left;
         const before = left_max;
         left_max = Math.max(left_max, h[i]);
-        const w = left_max - h[i];
-        added[i] = w;
-        water += w;
-        const note = `h[L] = ${h[i]} is smaller than h[R] = ${h[R]}, so the left side decides. ` +
-          (h[i] > before ? `${h[i]} is a new tallest wall on the left (left_max = ${left_max}), so left_max &minus; h[L] = 0: no water sits on it.` :
-            `left_max is ${left_max}, so the water here is left_max &minus; h[L] = ${left_max} &minus; ${h[i]} = ${w}.`) +
-          ` water = ${water}. Move L right.`;
+        const here = left_max - h[i];
+        added[i] = here;
+        water += here;
+        const note = `heights[left] = ${h[i]} is smaller than heights[right] = ${h[right]}, so the left side decides. ` +
+          (h[i] > before ? `${h[i]} is a new tallest wall on the left (left_max = ${left_max}), so left_max &minus; heights[left] = 0: no water sits on it.` :
+            `left_max is ${left_max}, so the water here is left_max &minus; heights[left] = ${left_max} &minus; ${h[i]} = ${here}.`) +
+          ` water = ${water}. Move left one step right.`;
         frames.push(snap(note, i));
-        L++;
+        left++;
       } else {
-        const i = R;
+        const i = right;
         const before = right_max;
         right_max = Math.max(right_max, h[i]);
-        const w = right_max - h[i];
-        added[i] = w;
-        water += w;
-        const note = `h[L] = ${h[L]} is at least h[R] = ${h[i]}, so the right side decides. ` +
-          (h[i] > before ? `${h[i]} is a new tallest wall on the right (right_max = ${right_max}), so right_max &minus; h[R] = 0: no water sits on it.` :
-            `right_max is ${right_max}, so the water here is right_max &minus; h[R] = ${right_max} &minus; ${h[i]} = ${w}.`) +
-          ` water = ${water}. Move R left.`;
+        const here = right_max - h[i];
+        added[i] = here;
+        water += here;
+        const note = `heights[left] = ${h[left]} is at least heights[right] = ${h[i]}, so the right side decides. ` +
+          (h[i] > before ? `${h[i]} is a new tallest wall on the right (right_max = ${right_max}), so right_max &minus; heights[right] = 0: no water sits on it.` :
+            `right_max is ${right_max}, so the water here is right_max &minus; heights[right] = ${right_max} &minus; ${h[i]} = ${here}.`) +
+          ` water = ${water}. Move right one step left.`;
         frames.push(snap(note, i));
-        R--;
+        right--;
       }
     }
-    if (n > 0 && added[L] === '') added[L] = 0;
+    if (n > 0 && added[left] === '') added[left] = 0;
 
-    const fin = snap(`L and R met at index ${L}. That spot is the tallest wall overall (or tied), so it holds no water. Total trapped water: water = ${water}.`, null);
+    const fin = snap(`left and right met at position ${left}. That wall is the tallest overall (or tied), so it holds no water. Total trapped water: water = ${water}.`, null);
     fin.arrays[0].cls = {};
     fin.done = true;
     fin.result = String(water);

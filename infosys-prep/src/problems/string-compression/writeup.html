@@ -1,16 +1,16 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>Write each <b>run</b> of the same letter as the letter and its length: <code>aaabbc</code> becomes <code>a3b2c1</code>.</p>
+  <p>A <b>run</b> is a group of the same letter standing next to each other. Write each run as the letter followed by its length. For example, <code>aaabbc</code> becomes <code>a3b2c1</code>.</p>
   <ul>
-    <li><b>Input:</b> one word <code>s</code> of lowercase letters, length 1 to 10<sup>5</sup>.</li>
-    <li><b>Output:</b> the compressed word. Always write the count, even 1.</li>
-    <li>A letter that comes back starts a new run. Counts can have many digits (<code>a12</code>).</li>
+    <li><b>Input:</b> one <code>word</code> of lowercase letters, length 1 to 10<sup>5</sup> (1 lakh).</li>
+    <li><b>Output:</b> the compressed word. Always write the count, even when it is 1.</li>
+    <li>A letter that comes back later starts a new run. A count can have many digits, like <code>a12</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>aaabbcaa</pre></div>
     <div><b>Output</b><pre>a3b2c1a2</pre></div>
   </div>
-  <p class="why"><b>Why a3b2c1a2?</b> The runs are aaa, bb, c, aa. The c separates the last two a's from the first three.</p>
+  <p class="why"><b>Why a3b2c1a2?</b> The runs are aaa, bb, c and aa. The c separates the last two a's from the first three, so they are two different runs.</p>
 </section>
 
 <section class="part">
@@ -19,55 +19,61 @@
   <div class="cells-cap">the four runs of the sample: aaa, bb, c, aa</div>
   <ul>
     <li>Only letters <b>next to each other</b> are counted together.</li>
-    <li>Each run becomes (letter, run length).</li>
+    <li>Each run turns into two things: its letter, then its length.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"consecutive repeats"</span><span class="tech">one pointer marks a run's start, another finds its end</span></li>
+    <li><span class="clue">"repeats next to each other"</span><span class="tech">one position marks a run's start, another walks to its end</span></li>
     <li><span class="clue">"a3b2c1"</span><span class="tech">run-length encoding: letter, then length</span></li>
-    <li><span class="clue">length up to 10<sup>5</sup></span><span class="tech">build the answer in a list or <code>StringBuilder</code></span></li>
+    <li><span class="clue">length up to 1 lakh</span><span class="tech">build the answer in a list or <code>StringBuilder</code></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Look at the first letter <code>s[0]</code>. Count how many copies <code>k</code> stand at the front.</li>
-    <li>Write <code>s[0]</code> and <code>k</code>.</li>
-    <li>Cut those <code>k</code> letters off the word. Repeat until the word is empty.</li>
+    <li>Look at the first letter, <code>word[0]</code>. Count how many copies of it stand at the front. Call that <code>count</code>.</li>
+    <li>Write the letter and <code>count</code>. That is the first run, done.</li>
+    <li>Cut those <code>count</code> letters off the front of the word, so the next run is now at the front. Repeat until the word is empty.</li>
   </ol>
   <table class="mini">
-    <tr><th>round</th><th><code>s</code> before</th><th><code>k</code></th><th>written</th><th><code>s</code> after cutting</th></tr>
+    <tr><th>Round</th><th>Word before</th><th>Copies of the first letter at the front</th><th>Written</th><th>Word after cutting</th></tr>
     <tr><td>1</td><td>aaabbcaa</td><td>3</td><td>a3</td><td>bbcaa</td></tr>
     <tr><td>2</td><td>bbcaa</td><td>2</td><td>b2</td><td>caa</td></tr>
     <tr><td>3</td><td>caa</td><td>1</td><td>c1</td><td>aa</td></tr>
     <tr><td>4</td><td>aa</td><td>2</td><td>a2</td><td>empty</td></tr>
   </table>
+  <p>Written in all: a3b2c1a2, the right answer.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(n)</span></p>
-  <p>Too slow: each cut copies the rest of the word. For <code>abab...</code> with 10<sup>5</sup> letters that is about 5 &times; 10<sup>9</sup> letter copies.</p>
+  <p>Too slow for the limits: each cut copies the rest of the word. For <code>abab...</code> with 1 lakh letters that is about 5 &times; 10<sup>9</sup> letter copies.</p>
+  <p>At about 10<sup>8</sup> simple steps a second, that takes around 50 seconds.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> why cut the word at all? The brute force copies the rest of the word after every run, only to look at its front again.</p>
+  <p>Instead, we leave the word alone and remember where the current run starts. Two positions are enough: <code>start</code> (the first letter of the run) and <code>end</code> (walks right until the letter changes).</p>
   <ol class="steps">
-    <li>Start with <code>i = 0</code> (start of the first run) and an empty list <code>out</code>.</li>
-    <li>Set <code>j = i</code>. Move <code>j</code> right while <code>s[j] == s[i]</code>.</li>
-    <li>Now <code>j</code> is on the first different letter (or past the end). The run has <code>j &minus; i</code> letters.</li>
-    <li>Add <code>s[i]</code> and <code>j &minus; i</code> to <code>out</code>.</li>
-    <li>Set <code>i = j</code>. Repeat until <code>i</code> reaches <code>n</code>, then print <code>out</code>.</li>
+    <li>Make an empty list <code>compressed</code> for the pieces of the answer. Set <code>start = 0</code>: the first run starts at position 0.</li>
+    <li>Set <code>end = start</code>. Move <code>end</code> right while <code>word[end]</code> is the same letter as <code>word[start]</code>.</li>
+    <li>Now <code>end</code> is on the first different letter, or just past the last letter. The run covers positions <code>start</code> to <code>end &minus; 1</code>, so it has <code>end &minus; start</code> letters.</li>
+    <li>Add the letter <code>word[start]</code> and the count <code>end &minus; start</code> to <code>compressed</code>.</li>
+    <li>Set <code>start = end</code>, because the next run begins exactly where this one stopped. Repeat until <code>start</code> reaches <code>n</code> (the length). Then print the pieces joined together.</li>
   </ol>
   <table class="mini">
-    <tr><th>run</th><th><code>i</code></th><th><code>j</code> stops at</th><th>letter <code>s[i]</code></th><th><code>j &minus; i</code></th><th><code>out</code> after</th></tr>
-    <tr><td>1</td><td>0</td><td>3 (a 'b')</td><td>a</td><td>3</td><td>a3</td></tr>
-    <tr><td>2</td><td>3</td><td>5 (a 'c')</td><td>b</td><td>2</td><td>a3b2</td></tr>
-    <tr><td>3</td><td>5</td><td>6 (an 'a')</td><td>c</td><td>1</td><td>a3b2c1</td></tr>
-    <tr><td>4</td><td>6</td><td>8 (the end)</td><td>a</td><td>2</td><td>a3b2c1a2</td></tr>
+    <tr><th>Run</th><th><code>start</code></th><th><code>end</code> stops at</th><th>Letter <code>word[start]</code></th><th>Count (<code>end &minus; start</code>)</th><th><code>compressed</code> after</th></tr>
+    <tr><td>1</td><td>0</td><td>3 (shows b)</td><td>a</td><td>3</td><td>a3</td></tr>
+    <tr><td>2</td><td>3</td><td>5 (shows c)</td><td>b</td><td>2</td><td>a3b2</td></tr>
+    <tr><td>3</td><td>5</td><td>6 (shows a)</td><td>c</td><td>1</td><td>a3b2c1</td></tr>
+    <tr><td>4</td><td>6</td><td>8 (past the last letter)</td><td>a</td><td>2</td><td>a3b2c1a2</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Each run starts where the last one stopped, so every letter is counted once. Nothing is copied, so it is one walk of <code>n</code> steps.</div>
+  <p>The answer is a3b2c1a2, the same as the brute force.</p>
+  <div class="callout tip"><b>Why <code>end &minus; start</code> and not <code>end &minus; start + 1</code>?</b> <code>end</code> stops on the first letter <i>outside</i> the run. In run 1, positions 0, 1 and 2 hold a, and <code>end</code> stops at 3 (the b). So the count is 3 &minus; 0 = 3.</div>
+  <div class="callout note"><b>Why the last run is not lost</b> In run 4, no different letter comes after the a's. <code>end</code> walks to 8, the length, and the check <code>end &lt; n</code> stops it. We still write a2.</div>
 </section>
 
 <section class="part">
@@ -82,17 +88,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>j &minus; i</code> and not <code>j &minus; i + 1</code>?</b> <code>j</code> stops on the first letter <i>outside</i> the run. For run 1, places 0 to 2 give 3 &minus; 0 = 3.</p>
-  <p><b>Why <code>str(j - i)</code>?</b> The count must be written as digits, so 12 becomes <code>"12"</code>. In Java, <code>'a' + 3</code> is the number 100, so use <code>append</code>.</p>
-  <p><b>Two loops, so O(n&sup2;)?</b> No. <code>j</code> only moves forward and <code>i</code> jumps to <code>j</code>, so about <code>n</code> steps in total.</p>
+  <p><b>Why <code>str(end - start)</code>?</b> The count must be written as digits, so 12 becomes the two characters <code>"12"</code>.</p>
+  <p><b>Why <code>append</code> twice in Java?</b> Java stores <code>'a'</code> as the number 97, so <code>'a' + 3</code> gives 100, not "a3". Two <code>append</code> calls add the letter, then the digits.</p>
+  <p><b>Two loops inside each other: is it O(n&sup2;)?</b> No. <code>end</code> only moves forward, and <code>start</code> jumps to <code>end</code>. For the 8 letters of the sample, <code>end</code> moves 8 times in total.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Counting each letter in the whole word gives <code>a5b2c1</code>. The question wants runs.</li>
-    <li>Writing the count as one character breaks at 10: ten z's are <code>z10</code>.</li>
-    <li>Forgetting the last run, because no different letter comes after it.</li>
-    <li>Some versions drop a count of 1. Follow the statement you are given.</li>
+    <li>Counting each letter in the whole word: the sample gives <code>a5b2c1</code>. The question wants runs.</li>
+    <li>Writing the count as one character: ten z's must become <code>z10</code>.</li>
+    <li>Gluing strings with <code>+</code> in a Java loop: each <code>+</code> copies the whole answer so far. Use a <code>StringBuilder</code>.</li>
+    <li>Some versions drop a count of 1 (<code>abc</code> stays <code>abc</code>). Follow the statement you are given.</li>
   </ul>
 </section>

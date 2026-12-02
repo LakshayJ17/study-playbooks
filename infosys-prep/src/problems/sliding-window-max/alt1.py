@@ -1,22 +1,17 @@
-import sys
+# Another way: a max-heap of (value, position); before reading the top, throw away tops that slid out of the window.
 import heapq
 
+n, width = map(int, input().split())          # n = how many numbers, width = how many numbers fit in one window
+numbers = list(map(int, input().split()))
 
-def main():
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
-    a = list(map(int, data[2:2 + n]))
+# Python's heapq always keeps the SMALLEST entry on top, so we store -value to get the biggest value on top
+heap = []                                     # entries are (-value, position)
+answers = []
+for i in range(n):
+    heapq.heappush(heap, (-numbers[i], i))
+    if i >= width - 1:
+        while heap[0][1] <= i - width:
+            heapq.heappop(heap)               # the top has slid out of the window: throw it away only now ("lazy removal")
+        answers.append(-heap[0][0])           # the top is the biggest value still inside the window
 
-    heap = []       # (-value, index): Python's heapq keeps the SMALLEST on top, so store -value to get the biggest
-    out = []
-    for i in range(n):
-        heapq.heappush(heap, (-a[i], i))
-        if i >= k - 1:
-            while heap[0][1] <= i - k:
-                heapq.heappop(heap)     # the top is outside the window: throw it away now (lazy removal)
-            out.append(-heap[0][0])     # the top is the biggest value still inside the window
-
-    print(' '.join(map(str, out)))
-
-
-main()
+print(' '.join(map(str, answers)))

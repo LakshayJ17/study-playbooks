@@ -1,34 +1,28 @@
-# Another way: sieve once, keep the primes in a sorted list, and count the ones from l to r with binary search.
-import sys
+# Another way: sieve once, keep the primes in a sorted list, and count the ones from low to high with binary search.
 from bisect import bisect_left, bisect_right
 
+query_count = int(input())                     # how many queries
+queries = []
+for i in range(query_count):
+    low, high = map(int, input().split())
+    queries.append((low, high))
 
-def main():
-    data = sys.stdin.read().split()
-    q = int(data[0])
-    queries = []
-    for i in range(q):
-        queries.append((int(data[1 + 2 * i]), int(data[2 + 2 * i])))
+limit = max(high for low, high in queries)     # we only need primes up to the biggest high
 
-    n = max(r for l, r in queries)    # we only need primes up to the biggest R
+is_prime = bytearray([1]) * (limit + 1)
+is_prime[0] = 0
+is_prime[1] = 0
+i = 2
+while i * i <= limit:
+    if is_prime[i]:
+        is_prime[i * i::i] = bytes(len(range(i * i, limit + 1, i)))   # cross out i*i, i*i + i, ...
+    i += 1
 
-    is_prime = bytearray([1]) * (n + 1)
-    is_prime[0] = 0
-    is_prime[1] = 0
-    i = 2
-    while i * i <= n:
-        if is_prime[i]:
-            is_prime[i * i::i] = bytes(len(range(i * i, n + 1, i)))   # cross out i*i, i*i + i, ...
-        i += 1
+primes = [number for number in range(limit + 1) if is_prime[number]]   # 2, 3, 5, 7, ... in increasing order
 
-    primes = [x for x in range(n + 1) if is_prime[x]]   # 2, 3, 5, 7, ... in increasing order
-
-    out = []
-    for l, r in queries:
-        # bisect_left(primes, l): how many primes are smaller than l
-        # bisect_right(primes, r): how many primes are at most r
-        out.append(bisect_right(primes, r) - bisect_left(primes, l))
-    print('\n'.join(map(str, out)))
-
-
-main()
+answers = []
+for low, high in queries:
+    # bisect_left(primes, low): how many primes are smaller than low
+    # bisect_right(primes, high): how many primes are at most high
+    answers.append(bisect_right(primes, high) - bisect_left(primes, low))
+print('\n'.join(map(str, answers)))

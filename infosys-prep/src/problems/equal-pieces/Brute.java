@@ -1,26 +1,25 @@
-// Brute force: try every piece count p from the length down to 1; p works when it divides every letter count.
+// Brute force: try every number of pieces from the length down to 1; it works when it divides every letter count.
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String text = sc.next();
 
-        // count how many times each letter appears
+        // count[letter] = how many times this letter appears
         int[] count = new int[256];
-        for (char ch : s.toCharArray()) count[ch]++;
+        for (char letter : text.toCharArray()) count[letter]++;
 
-        // try every number of pieces p, from the most possible down to 1
-        for (int p = s.length(); p >= 1; p--) {
-            boolean ok = true;
-            for (int c : count) {
-                if (c > 0 && c % p != 0) {
-                    ok = false;             // this letter cannot be shared equally among p pieces
+        for (int pieces = text.length(); pieces >= 1; pieces--) {   // from the most possible down to 1
+            boolean works = true;
+            for (int times : count) {
+                if (times > 0 && times % pieces != 0) {
+                    works = false;          // this letter cannot be shared equally among the pieces
                     break;
                 }
             }
-            if (ok) {
-                System.out.println(p);      // the first p that works is the largest
+            if (works) {
+                System.out.println(pieces); // the first number that works is the largest
                 return;
             }
         }

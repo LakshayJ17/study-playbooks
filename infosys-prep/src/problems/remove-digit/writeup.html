@@ -1,26 +1,27 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a number as a string <code>num</code> (digits 1 to 9, 2 to 100 digits) and a digit <code>d</code> that appears in it.
-  Remove <b>exactly one</b> copy of <code>d</code> so that the number left is as <b>large</b> as possible.</p>
+  <p>You get a number as a string of digits and a <code>digit</code> that appears in it. Remove <b>exactly one</b> copy of that digit so that the number left is as <b>large</b> as possible.</p>
   <ul>
-    <li>Input: <code>num</code>, then <code>d</code>.</li>
-    <li>Output: the largest number left.</li>
+    <li><b>Input:</b> the number and the digit, on one line.</li>
+    <li><b>Output:</b> the largest number left.</li>
+    <li><b>Limits:</b> 2 to 100 digits, each from 1 to 9.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>1231 1</pre></div>
     <div><b>Output</b><pre>231</pre></div>
   </div>
-  <p class="why"><b>Why 231?</b> Removing the first 1 gives <code>231</code>, removing the last gives <code>123</code>. 231 is bigger.</p>
+  <p class="why"><b>Why 231?</b> The digit 1 sits at positions 0 and 3. Removing the first 1 gives <code>231</code>. Removing the last 1 gives <code>123</code>. 231 is bigger.</p>
   <p>Only the name of this Infosys question was reported. This is the standard problem with that name (LeetCode 2259).</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Every choice leaves a number with the same length. Numbers of the same length are compared from the left: the first digit that differs decides.</p>
   <table class="mini">
     <tr><th>Statement says</th><th>It really means</th></tr>
-    <tr><td>number as a string</td><td>it may be too long for any integer type, so compare digit by digit</td></tr>
-    <tr><td>remove one occurrence of d</td><td>choose which copy of <code>d</code> to delete</td></tr>
-    <tr><td>largest result</td><td>all results have the same length, so the first different digit decides</td></tr>
+    <tr><td>number as a string</td><td>it can be too long for <code>long</code>, so we work with the digits</td></tr>
+    <tr><td>remove one copy of the digit</td><td>choose which position to delete</td></tr>
+    <tr><td>largest result</td><td>make the leftmost changed digit as big as possible</td></tr>
   </table>
 </section>
 
@@ -28,50 +29,53 @@
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"largest number" after removing a digit</span><span class="tech"><a href="#concept-sorting-greedy">greedy</a> from the left: the leftmost change matters most</span></li>
-    <li><span class="clue">one removal of a fixed digit</span><span class="tech">one scan, compare each <code>d</code> with the next digit</span></li>
-    <li><span class="clue">number given as a string</span><span class="tech">compare characters, no integer conversion</span></li>
+    <li><span class="clue">one removal of a fixed digit</span><span class="tech">one scan, comparing each copy with the digit after it</span></li>
+    <li><span class="clue">number given as a string</span><span class="tech">compare characters, no conversion to a number</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>For each position <code>i</code> where <code>num[i] == d</code>, build <code>num</code> without position <code>i</code>.</li>
-    <li>All the results have the same length, so compare them as strings.</li>
-    <li>Keep the biggest one in <code>best</code> and print it.</li>
+    <li>For each position <code>i</code> that shows the digit, build the number without position <code>i</code>. Call it <code>candidate</code>.</li>
+    <li>All candidates have the same length, so comparing them as strings gives the same order as comparing them as numbers.</li>
+    <li>Keep the biggest candidate in <code>best</code> and print it.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code> removed</th><th>result</th><th><code>best</code> after</th></tr>
-    <tr><td>0</td><td><code>231</code></td><td><code>231</code></td></tr>
-    <tr><td>3</td><td><code>123</code></td><td><code>231</code> (123 is smaller)</td></tr>
+    <tr><th>Position removed</th><th>Candidate</th><th><code>best</code> after</th></tr>
+    <tr><td>0 (shows 1)</td><td><code>231</code></td><td><code>231</code></td></tr>
+    <tr><td>3 (shows 1)</td><td><code>123</code></td><td><code>231</code> (123 is smaller)</td></tr>
   </table>
+  <p>The answer is 231.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n)</span></p>
-  <p>Here it passes: 100 digits means about 10,000 steps. The greedy below is the O(n) idea that harder versions need.</p>
+  <p>Here it passes: 100 digits means about 100 candidates of 100 digits, only 10,000 steps. The scan below is the O(n) idea that harder versions need.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> what changes when we delete position <code>i</code>? The digits before <code>i</code> stay. The next digit slides left into position <code>i</code>. So position <code>i</code> is the first position where the new number differs.</p>
+  <p>If the next digit is <b>bigger</b> than the removed one, the number grows there. The further left this happens, the bigger the gain. So we want the first such copy.</p>
   <ol class="steps">
-    <li>Start with <code>remove_at = -1</code> (Java: <code>removeAt</code>): no position chosen yet.</li>
+    <li>Start with <code>remove_at = -1</code> (Java: <code>removeAt</code>). It is the position we will delete; -1 means none chosen yet.</li>
     <li>Scan <code>i</code> from left to right.</li>
-    <li>When <code>num[i] == d</code>, set <code>remove_at = i</code>.</li>
-    <li>If the next digit <code>num[i + 1]</code> is bigger than <code>d</code>, stop: this is the best removal.</li>
-    <li>If the scan never stops early, <code>remove_at</code> stays on the <b>last</b> <code>d</code>.</li>
-    <li>Print <code>num[:remove_at] + num[remove_at + 1:]</code>: everything except that position.</li>
+    <li>When <code>number[i]</code> is the digit, set <code>remove_at = i</code>.</li>
+    <li>If there is a next digit and <code>number[i + 1]</code> is bigger than the digit, stop: this is the best removal.</li>
+    <li>If the scan never stops early, <code>remove_at</code> ends on the <b>last</b> copy. That is the fallback.</li>
+    <li>Print <code>number[:remove_at] + number[remove_at + 1:]</code>: the part before that position glued to the part after it.</li>
   </ol>
   <div class="cells"><span class="cur">1</span><span class="ok">2</span><span>3</span><span>1</span></div>
-  <div class="cells-cap">The first 1 is followed by a 2. Removing it moves the 2 into the most valuable seat.</div>
-  <p>Dry run on two inputs:</p>
+  <div class="cells-cap">The 1 at position 0 is followed by a 2. Removing it moves the 2 into position 0.</div>
+  <p>Dry run on the sample, and on <code>5251 5</code> to see the fallback:</p>
   <table class="mini">
-    <tr><th>input</th><th><code>i</code></th><th><code>num[i]</code></th><th>next digit</th><th><code>remove_at</code></th><th>action</th></tr>
-    <tr><td><code>1231 1</code></td><td>0</td><td>1 = d</td><td>2, bigger</td><td>0</td><td>stop, print <b>231</b></td></tr>
-    <tr><td><code>551 5</code></td><td>0</td><td>5 = d</td><td>5, not bigger</td><td>0</td><td>go on</td></tr>
-    <tr><td></td><td>1</td><td>5 = d</td><td>1, not bigger</td><td>1</td><td>go on</td></tr>
-    <tr><td></td><td>2</td><td>1</td><td>&ndash;</td><td>1</td><td>end, print <b>51</b></td></tr>
+    <tr><th>Input</th><th>Position <code>i</code></th><th>Shows</th><th>Next digit</th><th><code>remove_at</code></th><th>What we do</th></tr>
+    <tr><td><code>1231 1</code></td><td>0</td><td>1 (the digit)</td><td>2, bigger</td><td>0</td><td>stop, print <b>231</b></td></tr>
+    <tr><td><code>5251 5</code></td><td>0</td><td>5 (the digit)</td><td>2, not bigger</td><td>0</td><td>go on</td></tr>
+    <tr><td></td><td>1</td><td>2</td><td>&ndash;</td><td>0</td><td>go on</td></tr>
+    <tr><td></td><td>2</td><td>5 (the digit)</td><td>1, not bigger</td><td>2</td><td>go on</td></tr>
+    <tr><td></td><td>3</td><td>1</td><td>&ndash;</td><td>2</td><td>end, print <b>521</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> Removing a <code>d</code> that has a bigger digit after it raises that seat, and the leftmost seat matters most.
-  If no <code>d</code> has a bigger next digit, removing the last <code>d</code> does the least damage.</div>
+  <div class="callout tip"><b>Why fall back to the last copy?</b> When no copy has a bigger digit after it, every removal makes the number smaller at the position it touches. For <code>5251</code>, removing the first 5 gives 251, but removing the last 5 gives 521. A change further right hurts less.</div>
 </section>
 
 <section class="part">
@@ -86,19 +90,17 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>remove_at</code> change at every <code>d</code>, even one that does not help?</b> That is how it remembers the fallback, the last <code>d</code>.
-  For <code>551</code> the scan ends with <code>remove_at = 1</code> and prints <code>51</code>.</p>
-  <p><b>Can we compare characters, like <code>num[i + 1] &gt; d</code>?</b> Yes. The characters '0' to '9' are stored in order, so <code>'2' &gt; '1'</code> is true.</p>
-  <p><b>What does <code>num[:remove_at] + num[remove_at + 1:]</code> build?</b> The part before <code>remove_at</code> glued to the part after it.
-  Java: <code>num.substring(0, removeAt) + num.substring(removeAt + 1)</code>.</p>
+  <p><b>Can we compare characters, like <code>number[i + 1] &gt; digit</code>?</b> Yes. The characters '0' to '9' are stored in order, so <code>'2' &gt; '1'</code> is true.</p>
+  <p><b>What does <code>number[:remove_at] + number[remove_at + 1:]</code> build?</b> For <code>1231</code> with <code>remove_at</code> = 0: <code>""</code> + <code>"231"</code> = <code>"231"</code>. Java: <code>number.substring(0, removeAt) + number.substring(removeAt + 1)</code>.</p>
+  <p><b>Why does <code>remove_at</code> change at every copy?</b> So that if we never stop, it already holds the last copy.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Converting to an integer:</b> 100 digits do not fit in a <code>long</code>. Keep a string.</li>
-    <li><b>Checking past the end:</b> look at <code>num[i+1]</code> only when <code>i + 1</code> is inside the string.</li>
-    <li><b>Equal next digit:</b> use <code>&gt;</code>, not <code>&ge;</code>. In <code>551</code> the first 5 does not help.</li>
-    <li><b>Zeros:</b> if the real question allows 0, decide what to do with leading zeros.</li>
+    <li>Using <code>&gt;=</code> instead of <code>&gt;</code>: for <code>55159 5</code> it stops at position 0 and prints 5159, not 5519.</li>
+    <li>Always removing the first copy: for <code>5251 5</code> that gives 251, not 521.</li>
+    <li>Reading past the end: in <code>1231</code> the last 1 has no next digit, so check <code>i + 1 &lt; len(number)</code> first.</li>
+    <li>Turning the string into a number: 100 digits do not fit in a <code>long</code>.</li>
   </ul>
 </section>

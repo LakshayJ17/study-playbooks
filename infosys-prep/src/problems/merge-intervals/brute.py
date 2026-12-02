@@ -1,36 +1,28 @@
-import sys
+# Brute force: join any two bookings that overlap or touch, and repeat until no pair joins
 
 
-def find_pair(intervals):
-    # return the places i, j of two bookings that overlap or touch, or None
-    for i in range(len(intervals)):
-        for j in range(i + 1, len(intervals)):
-            a, b = intervals[i], intervals[j]
-            if a[0] <= b[1] and b[0] <= a[1]:
+def find_pair(bookings):
+    # return the positions i, j of two bookings that overlap or touch, or None
+    for i in range(len(bookings)):
+        for j in range(i + 1, len(bookings)):
+            first, second = bookings[i], bookings[j]
+            if first[0] <= second[1] and second[0] <= first[1]:   # each starts before the other ends
                 return i, j
     return None
 
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    intervals = []
-    for i in range(n):
-        s, e = int(data[1 + 2 * i]), int(data[2 + 2 * i])
-        intervals.append([s, e])
+n = int(input())                              # n = how many bookings
+bookings = [list(map(int, input().split())) for _ in range(n)]   # each is [start, end]
 
-    while True:                      # keep joining pairs until no pair joins
-        pair = find_pair(intervals)
-        if pair is None:
-            break
-        i, j = pair
-        a, b = intervals[i], intervals[j]
-        intervals[i] = [min(a[0], b[0]), max(a[1], b[1])]   # one bigger booking covers both
-        intervals.pop(j)
+while True:                                   # keep joining pairs until no pair joins
+    pair = find_pair(bookings)
+    if pair is None:
+        break
+    i, j = pair
+    first, second = bookings[i], bookings[j]
+    bookings[i] = [min(first[0], second[0]), max(first[1], second[1])]   # one bigger booking covers both
+    bookings.pop(j)
 
-    intervals.sort()                 # print the blocks in order of start time
-    out = [f"{s} {e}" for s, e in intervals]
-    print("\n".join(out))
-
-
-main()
+bookings.sort()                               # print the blocks in order of start time
+for start, end in bookings:
+    print(start, end)

@@ -4,16 +4,16 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String word = sc.next();                   // the word to compress
 
-        StringBuilder out = new StringBuilder();
-        while (s.length() > 0) {                                     // until no letters are left
-            int k = 1;
-            while (k < s.length() && s.charAt(k) == s.charAt(0)) k++; // copies of s[0] at the front
-            out.append(s.charAt(0)).append(k);                       // the letter and its run length
-            s = s.substring(k);                                      // cut the run off (copies the rest)
+        StringBuilder compressed = new StringBuilder();
+        while (word.length() > 0) {                // until no letters are left
+            int count = 1;                         // how many copies of word[0] stand at the front
+            while (count < word.length() && word.charAt(count) == word.charAt(0)) count++;
+            compressed.append(word.charAt(0)).append(count);   // the letter and its run length
+            word = word.substring(count);          // cut the run off (this copies the rest)
         }
 
-        System.out.println(out);
+        System.out.println(compressed);
     }
 }

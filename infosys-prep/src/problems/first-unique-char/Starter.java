@@ -2,10 +2,10 @@
  * First Non-Repeating Character
  *
  * Input:
- *   line 1: the word s   (no spaces)
+ *   line 1: the word   (no spaces)
  * Output:
  *   the first character (from the left)
- *   that appears exactly once in s,
+ *   that appears exactly once in it,
  *   or -1 if every character repeats
  *
  * Limits: one word; plan for up to
@@ -22,7 +22,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the character as a String, or "-1".
-    static String solve(String s) {
+    static String solve(String word) {
         // your code here
 
         return "";
@@ -30,8 +30,8 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String word = sc.next();
 
-        System.out.println(solve(s));
+        System.out.println(solve(word));
     }
 }

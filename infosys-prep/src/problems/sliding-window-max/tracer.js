@@ -1,71 +1,70 @@
 TRACE.register('sliding-window-max', {
   inputs: [
-    { id: 'k', label: 'k (window size)', value: '3' },
-    { id: 'a', label: 'a (the numbers)', value: '4 2 12 3 8 7 1 9' }
+    { id: 'width', label: 'width (the window size)', value: '3' },
+    { id: 'numbers', label: 'numbers', value: '4 2 12 3 8 7 1 9' }
   ],
   run(inp, T) {
-    const k = T.int(inp.k, 'k');
-    const a = T.ints(inp.a, 'a');
-    const n = a.length;
+    const width = T.int(inp.width, 'width');
+    const numbers = T.ints(inp.numbers, 'numbers');
+    const n = numbers.length;
     T.check(n <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
-    T.check(k >= 1 && k <= n, `k must be from 1 to ${n} (the number of numbers).`);
+    T.check(width >= 1 && width <= n, `width must be from 1 to ${n} (how many numbers there are).`);
 
     const frames = [];
-    const dq = [];
-    const out = [];
+    const candidates = [];
+    const answers = [];
 
     function snap(i, note, extra) {
       const cls = {};
       if (i != null) {
-        for (let j = Math.max(0, i - k + 1); j <= i; j++) cls[j] = 'win';
+        for (let pos = Math.max(0, i - width + 1); pos <= i; pos++) cls[pos] = 'win';
         cls[i] = 'cur';
       }
       Object.assign(cls, extra || {});
       return {
         note,
         arrays: [
-          { label: 'a', values: [...a], cls, ptrs: i != null ? { [i]: 'i' } : {} },
-          { label: 'dq (index: value), front on the left', values: dq.map(j => `${j}: ${a[j]}`), idx: false, cls: dq.length ? { 0: 'ok' } : {} },
-          { label: 'out', values: [...out] }
+          { label: 'numbers', values: [...numbers], cls, ptrs: i != null ? { [i]: 'i' } : {} },
+          { label: 'candidates (position: value), front on the left', values: candidates.map(pos => `${pos}: ${numbers[pos]}`), idx: false, cls: candidates.length ? { 0: 'ok' } : {} },
+          { label: 'answers', values: [...answers] }
         ],
-        vars: i != null ? { i, 'i - k': i - k } : {}
+        vars: i != null ? { i, 'i - width': i - width } : {}
       };
     }
 
-    frames.push(snap(null, `k = ${k}. dq will hold indexes whose values fall from front to back, so the front is always the biggest of the window. The teal part of a is the current window.`));
+    frames.push(snap(null, `width = ${width}. <b>candidates</b> holds positions whose values fall from front to back, so the front is always the biggest of the window. The teal part of numbers is the current window.`));
 
     for (let i = 0; i < n; i++) {
       const steps = [];
       const gone = {};
-      if (dq.length && dq[0] <= i - k) {
-        const f = dq.shift();
-        steps.push(`the front index ${f} is &le; i &minus; k = ${i - k}, so it has slid out of the window: pop it from the front`);
-        gone[f] = 'dim';
+      if (candidates.length && candidates[0] <= i - width) {
+        const front = candidates.shift();
+        steps.push(`the front position ${front} is &le; i &minus; width = ${i - width}, so it has slid out of the window: remove it from the front`);
+        gone[front] = 'dim';
       }
       const popped = [];
-      while (dq.length && a[dq[dq.length - 1]] <= a[i]) popped.push(dq.pop());
+      while (candidates.length && numbers[candidates[candidates.length - 1]] <= numbers[i]) popped.push(candidates.pop());
       if (popped.length) {
-        steps.push(`a[${i}] = ${a[i]} is at least as big as ${popped.map(j => `a[${j}] = ${a[j]}`).join(' and ')}, so ${popped.length === 1 ? 'that one' : 'those'} can never be a maximum again: pop from the back`);
-        popped.forEach(j => { gone[j] = 'bad'; });
+        steps.push(`${numbers[i]} is at least as big as ${popped.map(pos => `${numbers[pos]} (position ${pos})`).join(' and ')}, so ${popped.length === 1 ? 'that one' : 'those'} can never be the biggest again: remove from the back`);
+        popped.forEach(pos => { gone[pos] = 'bad'; });
       }
       if (steps.length) {
-        frames.push(snap(i, `i = ${i}, a[i] = ${a[i]}. First clean up: ${steps.join('; then ')}.`, gone));
+        frames.push(snap(i, `Position ${i} shows ${numbers[i]}. First clean up: ${steps.join('; then ')}.`, gone));
       }
-      dq.push(i);
-      let note = steps.length ? `Now add index ${i} at the back.` : `i = ${i}, a[i] = ${a[i]}. Nothing to remove. Add index ${i} at the back.`;
-      if (i >= k - 1) {
-        out.push(a[dq[0]]);
-        note += ` The window a[${i - k + 1}..${i}] is full, and its maximum is at the front of dq: a[${dq[0]}] = <b>${a[dq[0]]}</b>. Add it to out.`;
+      candidates.push(i);
+      let note = steps.length ? `Now add position ${i} at the back.` : `Position ${i} shows ${numbers[i]}. Nothing to remove. Add position ${i} at the back.`;
+      if (i >= width - 1) {
+        answers.push(numbers[candidates[0]]);
+        note += ` The window (positions ${i - width + 1} to ${i}) is full. Its biggest is at the front of candidates: position ${candidates[0]} shows <b>${numbers[candidates[0]]}</b>. Add it to answers.`;
       } else {
-        note += ` The window is not full yet (it needs ${k} numbers), so nothing goes to out.`;
+        note += ` The window is not full yet (it needs ${width} numbers), so nothing goes to answers.`;
       }
-      const hl = i >= k - 1 ? { [dq[0]]: 'ok' } : {};
-      if (i >= k - 1 && dq[0] === i) hl[i] = 'ok';
+      const hl = i >= width - 1 ? { [candidates[0]]: 'ok' } : {};
       frames.push(snap(i, note, hl));
     }
 
-    const result = out.join(' ');
-    frames.push(Object.assign(snap(null, `Every window has its maximum: <b>${result}</b>. Each index went into dq once and came out at most once.`), { done: true, result }));
+    const result = answers.join(' ');
+    frames.push(Object.assign(snap(null, `Every window has its biggest number: <b>${result}</b>. Each position went into candidates once and came out at most once.`), { done: true, result }));
     return frames;
   }
 });

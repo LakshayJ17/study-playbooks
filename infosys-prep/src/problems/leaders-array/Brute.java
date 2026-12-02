@@ -1,27 +1,27 @@
-// Brute force: for each place, compare it with every number to its right.
+// Brute force: for each position, compare its number with every number to its right.
 import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] a = new long[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextLong();
+        int n = sc.nextInt();                   // how many numbers
+        long[] numbers = new long[n];
+        for (int i = 0; i < n; i++) numbers[i] = sc.nextLong();
 
         StringBuilder out = new StringBuilder();
-        for (int i = 0; i < n; i++) {             // judge every place, left to right
+        for (int i = 0; i < n; i++) {             // judge every position, left to right
             boolean isLeader = true;
             for (int j = i + 1; j < n; j++) {     // compare with every number to its right
-                if (a[j] >= a[i]) {               // an equal or bigger number to the right stops it
+                if (numbers[j] >= numbers[i]) {   // an equal or bigger number to the right stops it
                     isLeader = false;
                     break;
                 }
             }
             if (isLeader) {
                 if (out.length() > 0) out.append(' ');
-                out.append(a[i]);
+                out.append(numbers[i]);
             }
         }
-        System.out.println(out);                  // already in the array's order
+        System.out.println(out);                  // already in the row's order
     }
 }

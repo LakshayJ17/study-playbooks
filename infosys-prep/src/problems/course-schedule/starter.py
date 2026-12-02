@@ -1,10 +1,11 @@
 # Course Schedule
 #
 # Input:
-#   line 1: n m   (n courses 0 .. n-1,
-#           m pairs)
-#   next m lines: u v   (finish u
-#           before v)
+#   line 1: n m   (n = how many courses,
+#           numbered 0 .. n-1;
+#           m = how many pairs)
+#   next m lines: before after
+#           (finish 'before' first)
 # Output:
 #   Yes, then the order on the next line
 #   (in rounds: first every course that
@@ -30,7 +31,7 @@
 
 def solve(n, m, pairs):
     # Write your logic here and return the answer.
-    # pairs is a list of (u, v).
+    # pairs is a list of (before, after).
     # Return the order, or an empty list if the
     # courses cannot all be finished.
     # your code here
@@ -40,9 +41,9 @@ def solve(n, m, pairs):
 
 n, m = map(int, input().split())
 pairs = []
-for e in range(m):
-    u, v = map(int, input().split())
-    pairs.append((u, v))
+for _ in range(m):
+    before, after = map(int, input().split())
+    pairs.append((before, after))
 
 order = solve(n, m, pairs)
 if len(order) == 0:

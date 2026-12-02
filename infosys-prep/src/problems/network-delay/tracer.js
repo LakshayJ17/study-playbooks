@@ -1,100 +1,100 @@
 TRACE.register('network-delay', {
   inputs: [
-    { id: 'n', label: 'n (number of nodes, 1 to n)', value: '5' },
-    { id: 'src', label: 'src (the node that sends the signal)', value: '1' },
-    { id: 'edges', label: 'cables "u v w" (from u to v, takes w), one per line', value: '1 2 4\n1 3 1\n3 2 2\n2 4 1\n3 4 5\n4 5 3\n3 5 9', type: 'textarea', rows: 7 }
+    { id: 'n', label: 'n (computers 1 to n)', value: '5' },
+    { id: 'source', label: 'source (the computer that sends the signal)', value: '1' },
+    { id: 'cables', label: 'cables "sender receiver delay", one per line', value: '1 2 4\n1 3 1\n3 2 2\n2 4 1\n3 4 5\n4 5 3\n3 5 9', type: 'textarea', rows: 7 }
   ],
   run(inp, T) {
     const n = T.int(inp.n, 'n');
     T.check(n >= 1 && n <= 8, 'Use 1 to 8 nodes so the steps stay readable.');
-    const src = T.int(inp.src, 'src');
-    T.check(src >= 1 && src <= n, `src must be a node from 1 to ${n}.`);
-    const lines = T.lines(inp.edges);
+    const source = T.int(inp.source, 'source');
+    T.check(source >= 1 && source <= n, `source must be a computer from 1 to ${n}.`);
+    const lines = T.lines(inp.cables);
     T.check(lines.length <= 14, 'Use 14 cables or fewer.');
-    const adj = T.range(n + 1).map(() => []);
-    lines.forEach(l => {
-      const p = T.ints(l, 'Each cable');
-      T.check(p.length === 3, `"${l}" should be three numbers: u v w.`);
-      T.check(p[0] >= 1 && p[0] <= n && p[1] >= 1 && p[1] <= n, `Nodes must be from 1 to ${n}.`);
-      T.check(p[2] >= 1, 'Each time w must be at least 1.');
-      adj[p[0]].push([p[1], p[2]]);
+    const cables = T.range(n + 1).map(() => []);   // cables[sender] = list of [receiver, delay]
+    lines.forEach(line => {
+      const cable = T.ints(line, 'Each cable');
+      T.check(cable.length === 3, `"${line}" should be three numbers: sender receiver delay.`);
+      T.check(cable[0] >= 1 && cable[0] <= n && cable[1] >= 1 && cable[1] <= n, `Computers must be from 1 to ${n}.`);
+      T.check(cable[2] >= 1, 'Each delay must be at least 1.');
+      cables[cable[0]].push([cable[1], cable[2]]);
     });
 
     const INF = Infinity;
-    const dist = Array(n + 1).fill(INF);
-    dist[src] = 0;
-    let heap = [[0, src]];
+    const arrival = Array(n + 1).fill(INF);   // arrival[node] = the earliest time we know the signal reaches node
+    arrival[source] = 0;
+    let heap = [[0, source]];
     const settled = new Set();
     const frames = [];
-    const show = v => (v === INF ? '∞' : v);
-    const cols = T.range(n).map(v => String(v + 1));
+    const show = time => (time === INF ? '∞' : time);
+    const colLabels = T.range(n).map(node => String(node + 1));
     function table(cls) {
-      return { title: 'dist[v] = earliest known time at node v', rowLabels: ['dist'], colLabels: cols, cells: [dist.slice(1).map(show)], cls: cls || {} };
+      return { title: 'arrival[node] = earliest known time at that computer', rowLabels: ['arrival'], colLabels, cells: [arrival.slice(1).map(show)], cls: cls || {} };
     }
     function heapArr(hl) {
-      const sorted = [...heap].sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-      return { label: 'heap (time, node), shown smallest first', values: sorted.map(([d, u]) => `(${d}, ${u})`), idx: false, cls: hl || {} };
+      const sorted = [...heap].sort((one, other) => one[0] - other[0] || one[1] - other[1]);
+      return { label: 'heap (time, node), shown smallest first', values: sorted.map(([time, node]) => `(${time}, ${node})`), idx: false, cls: hl || {} };
     }
 
     frames.push({
-      note: `The signal starts at node ${src} at time 0, so dist[${src}] = 0 and every other dist is ∞ (not reached yet). The heap holds (time, node) pairs and always hands out the smallest time first.`,
+      note: `The signal starts at computer ${source} at time 0, so arrival[${source}] = 0 and every other arrival is ∞ (not reached yet). The heap holds (time, node) pairs and always hands out the smallest time first.`,
       arrays: [heapArr({ 0: 'cur' })],
-      table: table({ ['0,' + (src - 1)]: 'ok' }),
-      vars: { src }
+      table: table({ ['0,' + (source - 1)]: 'ok' }),
+      vars: { source }
     });
 
     while (heap.length) {
-      heap.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-      const [d, u] = heap.shift();
-      if (d > dist[u]) {
+      heap.sort((one, other) => one[0] - other[0] || one[1] - other[1]);
+      const [time, node] = heap.shift();
+      if (time > arrival[node]) {
         frames.push({
-          note: `Take (${d}, ${u}) out of the heap. But dist[${u}] is already ${dist[u]}, smaller than ${d}: this is an old entry, so skip it.`,
+          note: `Take (${time}, ${node}) out of the heap. But arrival[${node}] is already ${arrival[node]}, smaller than ${time}: this is an old entry, so skip it.`,
           arrays: [heapArr()],
-          table: table({ ['0,' + (u - 1)]: 'dim' }),
-          vars: { d, u, 'dist[u]': dist[u] }
+          table: table({ ['0,' + (node - 1)]: 'dim' }),
+          vars: { time, node, 'arrival[node]': arrival[node] }
         });
         continue;
       }
-      settled.add(u);
+      settled.add(node);
       const parts = [];
       const cls = {};
-      settled.forEach(x => { cls['0,' + (x - 1)] = 'dim'; });
-      cls['0,' + (u - 1)] = 'cur';
-      for (const [v, w] of adj[u]) {
-        if (d + w < dist[v]) {
-          parts.push(`to ${v}: ${d} + ${w} = ${d + w}, better than ${show(dist[v])}, so dist[${v}] = ${d + w}`);
-          dist[v] = d + w;
-          heap.push([dist[v], v]);
-          cls['0,' + (v - 1)] = 'ok';
+      settled.forEach(done => { cls['0,' + (done - 1)] = 'dim'; });
+      cls['0,' + (node - 1)] = 'cur';
+      for (const [receiver, delay] of cables[node]) {
+        if (time + delay < arrival[receiver]) {
+          parts.push(`to ${receiver}: ${time} + ${delay} = ${time + delay}, better than ${show(arrival[receiver])}, so arrival[${receiver}] = ${time + delay}`);
+          arrival[receiver] = time + delay;
+          heap.push([arrival[receiver], receiver]);
+          cls['0,' + (receiver - 1)] = 'ok';
         } else {
-          parts.push(`to ${v}: ${d} + ${w} = ${d + w}, not better than ${dist[v]}`);
+          parts.push(`to ${receiver}: ${time} + ${delay} = ${time + delay}, not better than ${arrival[receiver]}`);
         }
       }
       frames.push({
         note: (settled.size === 1
-          ? `Take (${d}, ${u}): node ${u} is reached at time ${d}, and nothing can beat that, because every other entry in the heap has a time of at least ${d} and times only grow. `
-          : `Take (${d}, ${u}): the smallest time in the heap, so node ${u} is final at time ${d}. `) +
+          ? `Take (${time}, ${node}): computer ${node} is reached at time ${time}, and nothing can beat that, because every other entry in the heap has a time of at least ${time} and times only grow. `
+          : `Take (${time}, ${node}): the smallest time in the heap, so computer ${node} is final at time ${time}. `) +
           (parts.length ? `Try its cables: ${parts.join('; ')}.` : 'It has no cables going out.'),
         arrays: [heapArr()],
         table: table(cls),
-        vars: { d, u }
+        vars: { time, node }
       });
     }
 
-    const reached = dist.slice(1).every(x => x < INF);
-    const ans = reached ? Math.max(...dist.slice(1)) : -1;
-    const fin = {};
-    if (reached) fin['0,' + (dist.slice(1).indexOf(ans))] = 'ans';
-    else dist.slice(1).forEach((x, k) => { if (x === INF) fin['0,' + k] = 'bad'; });
+    const reached = arrival.slice(1).every(time => time < INF);
+    const last = reached ? Math.max(...arrival.slice(1)) : -1;
+    const finalCls = {};
+    if (reached) finalCls['0,' + (arrival.slice(1).indexOf(last))] = 'ans';
+    else arrival.slice(1).forEach((time, position) => { if (time === INF) finalCls['0,' + position] = 'bad'; });
     frames.push({
       note: reached
-        ? `The heap is empty, so every dist is final. The last node to get the signal gets it at time max(dist) = ${ans}. Print ${ans}.`
-        : `The heap is empty, but some node still has dist ∞: no cable route leads there. Print -1.`,
+        ? `The heap is empty, so every arrival time is final. The last computer to get the signal gets it at time max(arrival) = ${last}. Print ${last}.`
+        : `The heap is empty, but some computer still has arrival ∞: no cable route leads there. Print -1.`,
       arrays: [heapArr()],
-      table: table(fin),
-      vars: { answer: ans },
+      table: table(finalCls),
+      vars: { last },
       done: true,
-      result: String(ans)
+      result: String(last)
     });
     return frames;
   }

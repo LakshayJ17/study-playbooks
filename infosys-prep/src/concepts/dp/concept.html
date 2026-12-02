@@ -7,10 +7,10 @@
 <section class="part">
   <h3>Real-life picture</h3>
   <p><b>The notebook trick:</b> a friend adds eight 1s and gets 8. Add one more 1 and they say 9 at once. They <i>remembered</i> 8. That is DP.</p>
-  <p><b>Climbing stairs</b> (1 or 2 steps at a time): you reach step n from step n-1 or from step n-2. So ways(n) = ways(n-1) + ways(n-2).</p>
+  <p><b>Climbing stairs</b> (1 or 2 steps at a time): you reach step i from step i − 1 or step i − 2. So the ways to reach it are <code>ways[i] = ways[i − 1] + ways[i − 2]</code>.</p>
   <table class="mini">
-    <tr><th>step n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th>ways(n)</th><td>1</td><td>2</td><td>1+2 = 3</td><td>2+3 = 5</td><td>3+5 = 8</td><td>5+8 = 13</td></tr>
+    <tr><th>Step i</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>ways[i]</th><td>1</td><td>2</td><td>1+2 = 3</td><td>2+3 = 5</td><td>3+5 = 8</td><td>5+8 = 13</td></tr>
   </table>
   <p>Each box uses the two before it, so nothing is worked out twice. Plain recursion, with no notebook, repeats work:</p>
   <svg viewBox="0 0 520 250" width="100%" role="img" aria-label="Recursion tree of fib(4). fib(4) calls fib(3) and fib(2). fib(3) calls fib(2) and fib(1). fib(2) appears twice, highlighted, showing repeated work.">
@@ -47,15 +47,16 @@
 <section class="part">
   <h3>How it works</h3>
   <p>Every DP solution answers the same four questions. Write them in plain words <b>before</b> you code.</p>
+  <p>Many people call the table <code>dp</code>. Here we name it for what it holds, like <code>ways</code> or <code>best</code>.</p>
   <ol class="steps">
-    <li><b>State.</b> Finish the sentence "<code>dp[i]</code> means ...". Example: "<code>dp[i]</code> = the number of ways to reach step <code>i</code>".</li>
-    <li><b>Choices (transition).</b> What was the last decision? Each choice points to a smaller state. Example: last move was 1 step or 2 steps, so <code>dp[i] = dp[i-1] + dp[i-2]</code>.</li>
-    <li><b>Base case.</b> The smallest states you know without thinking. Example: <code>dp[1] = 1</code>, <code>dp[2] = 2</code>.</li>
-    <li><b>Answer.</b> Which cell holds the final answer? Example: <code>dp[n]</code>. Sometimes it is the max over all cells.</li>
+    <li><b>State.</b> Decide what one cell of the table means, and finish the sentence. Example: "<code>ways[i]</code> = the number of ways to reach step <code>i</code>".</li>
+    <li><b>Choices (transition).</b> Ask: what was the last move? Each choice leads back to a smaller cell. Example: the last move was 1 step (from step <code>i − 1</code>) or 2 steps (from step <code>i − 2</code>). So <code>ways[i] = ways[i − 1] + ways[i − 2]</code>.</li>
+    <li><b>Base case.</b> The smallest cells you know without any work. Example: <code>ways[1] = 1</code> (one step), <code>ways[2] = 2</code> (1 + 1, or 2).</li>
+    <li><b>Answer.</b> Which cell holds the final answer? Example: <code>ways[n]</code> for the top step. Sometimes it is the max over all cells.</li>
   </ol>
   <ul>
-    <li><b>Count</b> the ways: add the choices.</li>
-    <li><b>Best</b> (max or min): take the max or min of the choices.</li>
+    <li><b>Count</b> the ways: add up what the choices give.</li>
+    <li><b>Best</b> (max or min): take the max or min of what the choices give.</li>
   </ul>
 
   <p><b>Three versions of the same function.</b> Fibonacci is the classic example: <code>fib(n) = fib(n-1) + fib(n-2)</code>.</p>
@@ -66,7 +67,7 @@ def fib(n):
     return fib(n - 1) + fib(n - 2)
 
 # 2. Top-down (memoization): same recursion, plus a notebook.
-memo = {}
+memo = {}                             # memo[n] = fib(n), once we have worked it out
 def fib(n):
     if n &lt;= 1:
         return n
@@ -77,12 +78,12 @@ def fib(n):
 
 # 3. Bottom-up (tabulation): fill the table from small to big with a loop.
 def fib(n):
-    dp = [0] * (n + 1)
+    table = [0] * (n + 1)             # table[i] will hold fib(i)
     if n &gt;= 1:
-        dp[1] = 1
+        table[1] = 1
     for i in range(2, n + 1):
-        dp[i] = dp[i - 1] + dp[i - 2]   # both cells are already filled
-    return dp[n]</pre>
+        table[i] = table[i - 1] + table[i - 2]   # both cells are already filled
+    return table[n]</pre>
   <table class="mini">
     <tr><th></th><th>Top-down (memo)</th><th>Bottom-up (table)</th></tr>
     <tr><td>Starts from</td><td>the big question, asks smaller ones</td><td>the smallest cells, builds up</td></tr>
@@ -94,19 +95,20 @@ def fib(n):
 
   <p><b>Worked example: House Robber.</b> Houses in a row hold money <code>[2, 7, 9, 3, 1]</code>. You cannot rob two neighbours. What is the most you can take?</p>
   <ol class="steps">
-    <li><b>State:</b> <code>dp[i]</code> = the most money from houses <code>0..i</code>.</li>
-    <li><b>Choices:</b> skip house <code>i</code> (keep <code>dp[i-1]</code>) or rob it (then house <code>i-1</code> is off-limits, so <code>dp[i-2] + money[i]</code>). Take the bigger.</li>
-    <li><b>Base:</b> <code>dp[0] = money[0]</code>, <code>dp[1] = max(money[0], money[1])</code>. (<code>dp[1]</code> is the best from houses 0..1, not "house 1 robbed".)</li>
-    <li><b>Answer:</b> <code>dp[n-1]</code>.</li>
+    <li><b>State:</b> <code>best[i]</code> = the most money we can take from houses 0 to <code>i</code> only, never robbing two neighbours.</li>
+    <li><b>Choices at house <code>i</code>:</b> skip it, and the total stays <code>best[i − 1]</code>. Or rob it: then house <code>i − 1</code> must be left alone, so the total is <code>best[i − 2] + money[i]</code>. Take the bigger.</li>
+    <li><b>Base:</b> <code>best[0] = money[0]</code> (one house: rob it). <code>best[1] = max(money[0], money[1])</code> (two neighbours: rob the richer one).</li>
+    <li><b>Answer:</b> <code>best[n − 1]</code>, the best using all the houses.</li>
   </ol>
   <table class="mini">
-    <tr><th>i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>House</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
     <tr><th>money</th><td>2</td><td>7</td><td>9</td><td>3</td><td>1</td></tr>
-    <tr><th>skip</th><td></td><td></td><td>7</td><td>11</td><td>11</td></tr>
-    <tr><th>rob</th><td></td><td></td><td>2+9 = 11</td><td>7+3 = 10</td><td>11+1 = 12</td></tr>
-    <tr><th>dp</th><td>2</td><td>7</td><td>11</td><td>11</td><td><b>12</b></td></tr>
+    <tr><th>Skip it: best[i − 1]</th><td></td><td></td><td>7</td><td>11</td><td>11</td></tr>
+    <tr><th>Rob it: best[i − 2] + money[i]</th><td></td><td></td><td>2 + 9 = 11</td><td>7 + 3 = 10</td><td>11 + 1 = 12</td></tr>
+    <tr><th>best[i] (the bigger)</th><td>2</td><td>7</td><td>11</td><td>11</td><td><b>12</b></td></tr>
   </table>
-  <p>Answer 12: rob houses 0, 2 and 4 (2 + 9 + 1).</p>
+  <p>The answer is 12: rob houses 0, 2 and 4 (2 + 9 + 1).</p>
+  <div class="callout note"><b>Why best[1] is 7, not "house 1 robbed"</b> <code>best[1]</code> is the best from houses 0 and 1 together. It does not say which house was robbed. That is why "skip house 2" can simply copy it.</div>
   <p><b>How to recognise a DP question:</b></p>
   <ul>
     <li>It asks to <b>count the ways</b> or find the <b>max / min</b>.</li>
@@ -124,10 +126,11 @@ def fib(n):
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program solves House Robber. It reads <code>n</code> and the money in <code>n</code> houses, and prints the largest total with no two neighbours robbed.</p>
+  <p>This program solves House Robber. Line 1 has <code>n</code>, the number of houses. Line 2 has the money in each house. It prints the largest total with no two neighbours robbed.</p>
   <div data-code></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n)</span></p>
-  <p>One pass over <code>n</code> houses. You can cut space to O(1) by keeping only the last two dp values, but the full table is easier to debug.</p>
+  <p>For the input <code>5</code> / <code>2 7 9 3 1</code> it prints <code>12</code>, the same as the table above.</p>
+  <p>It makes one pass over the <code>n</code> houses. You can cut space to O(1) by keeping only the last two values of <code>best</code>, but the full table is easier to debug.</p>
 </section>
 
 <section class="part">
@@ -144,16 +147,16 @@ def fib(n):
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the loop start at <code>i = 2</code>?</b> <code>dp[0]</code> and <code>dp[1]</code> are set before the loop. For <code>i = 1</code>, <code>dp[i - 2]</code> would be <code>dp[-1]</code>: a crash in Java, a wrong value in Python.</p>
-  <p><b>Why check <code>n &gt; 1</code> before setting <code>dp[1]</code>?</b> With one house (input <code>1</code> / <code>5</code>) there is no <code>money[1]</code>. The answer is just <code>dp[0] = 5</code>.</p>
+  <p><b>Why does the loop start at <code>i = 2</code>?</b> <code>best[0]</code> and <code>best[1]</code> are set before the loop. For <code>i = 1</code>, <code>best[i - 2]</code> would be <code>best[-1]</code>: a crash in Java, a wrong value in Python.</p>
+  <p><b>Why check <code>n &gt; 1</code> before setting <code>best[1]</code>?</b> With one house (input <code>1</code> / <code>5</code>) there is no <code>money[1]</code>. The answer is just <code>best[0] = 5</code>.</p>
   <p><b>Why <code>long</code> in Java?</b> Five houses of 1,000,000,000 give 3,000,000,000 (houses 0, 2, 4). That is past the <code>int</code> limit of 2,147,483,647.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>No state sentence:</b> if you cannot finish "dp[i] means ...", do not code yet.</li>
-    <li><b>Base case or size:</b> use <code>n + 1</code> cells when you read <code>dp[n]</code>; test <code>n = 1</code>.</li>
+    <li><b>No state sentence:</b> if you cannot finish "best[i] means ...", do not code yet.</li>
+    <li><b>Base case or size:</b> use <code>n + 1</code> cells when you read <code>ways[n]</code>; test <code>n = 1</code>.</li>
     <li><b>Fill order:</b> a cell may read only filled cells. (1D 0/1 knapsack: capacity from high to low.)</li>
     <li><b>Overflow:</b> use <code>long</code> in Java; apply <code>% MOD</code> after every addition when asked.</li>
   </ul>
@@ -162,10 +165,10 @@ def fib(n):
 <section class="part">
   <h3>Variations you will meet</h3>
   <ul>
-    <li><b>1D:</b> <code>dp[i]</code> = best or number of ways up to i. <a href="#problem-kadane">Kadane</a>, <a href="#problem-climb-stairs">Climbing Stairs</a>, <a href="#problem-coin-change">Coin Change</a>.</li>
-    <li><b>Knapsack:</b> <code>dp[w]</code> = best value with capacity w. <a href="#problem-knapsack">0/1 Knapsack</a>.</li>
-    <li><b>Two strings:</b> <code>dp[i][j]</code> = answer for the first i letters of A and first j of B. <a href="#problem-lcs">LCS</a>, <a href="#problem-edit-distance">Edit Distance</a>.</li>
-    <li><b>Chains and groups:</b> <code>dp[i]</code> = longest chain ending at i; <code>dp[k][i]</code> = best with k groups. <a href="#problem-lis-bitwise">LIS with a Bitwise Condition</a>, <a href="#problem-gift-boxes">Gift Boxes</a>.</li>
+    <li><b>One row:</b> one cell per position: the best, or the number of ways, up to i. <a href="#problem-kadane">Kadane</a>, <a href="#problem-climb-stairs">Climbing Stairs</a>, <a href="#problem-coin-change">Coin Change</a>.</li>
+    <li><b>Knapsack:</b> <code>best[cap]</code> = the best value that fits in a bag of capacity <code>cap</code>. <a href="#problem-knapsack">0/1 Knapsack</a>.</li>
+    <li><b>Two strings:</b> cell <code>[i][j]</code> = the answer for the first i letters of one word and the first j of the other. <a href="#problem-lcs">LCS</a>, <a href="#problem-edit-distance">Edit Distance</a>.</li>
+    <li><b>Chains and groups:</b> <code>longest[i]</code> = the longest chain ending at position i. Groups add a second dimension. <a href="#problem-lis-bitwise">LIS with a Bitwise Condition</a>, <a href="#problem-gift-boxes">Gift Boxes</a>.</li>
   </ul>
   <div class="callout note"><b>Memory hook</b> State, choices, base, answer. Say the state sentence out loud before you code.</div>
 </section>

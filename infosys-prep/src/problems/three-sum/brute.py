@@ -1,23 +1,16 @@
-# Brute force: try every three places i < j < k and keep each zero-sum triplet once
-import sys
+# Brute force: try every three positions first < second < third and keep each zero-sum triplet once
+n = int(input())                                  # n = how many numbers
+numbers = sorted(map(int, input().split()))       # sorted, so every triplet comes out smallest number first
 
+found = set()                                     # a set keeps one copy of each triplet
+for first in range(n):
+    for second in range(first + 1, n):
+        for third in range(second + 1, n):
+            if numbers[first] + numbers[second] + numbers[third] == 0:
+                found.add((numbers[first], numbers[second], numbers[third]))
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = sorted(map(int, data[1:1 + n]))      # sorted, so every triplet comes out as x <= y <= z
-
-    found = set()                            # a set keeps one copy of each triplet
-    for i in range(n):
-        for j in range(i + 1, n):
-            for k in range(j + 1, n):
-                if a[i] + a[j] + a[k] == 0:
-                    found.add((a[i], a[j], a[k]))
-
-    lines = [str(len(found))]
-    for x, y, z in sorted(found):            # smallest triplet first
-        lines.append(f"{x} {y} {z}")
-    print('\n'.join(lines))
-
-
-main()
+triplets = sorted(found)                          # smallest triplet first
+lines = [str(len(triplets))]
+for triplet in triplets:
+    lines.append(f"{triplet[0]} {triplet[1]} {triplet[2]}")
+print('\n'.join(lines))

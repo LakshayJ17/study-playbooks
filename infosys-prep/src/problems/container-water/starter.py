@@ -1,14 +1,14 @@
 # Container With Most Water
 #
 # Input:
-#   line 1: n   (number of poles)
-#   line 2: n heights h[0] .. h[n-1]
+#   line 1: n   (n = how many poles)
+#   line 2: the n pole heights
 # Output:
 #   the most water two poles i < j hold:
-#   min(h[i], h[j]) * (j - i)
+#   min(heights[i], heights[j]) * (j - i)
 #
 # Limits: 2 <= n <= 10^5,
-#         0 <= h[i] <= 10^9
+#         0 <= each height <= 10^9
 #
 # Sample input:
 #   8
@@ -17,7 +17,7 @@
 #   30
 
 
-def solve(n, h):
+def solve(n, heights):
     # Write your logic here and return the answer.
     # your code here
 
@@ -25,6 +25,6 @@ def solve(n, h):
 
 
 n = int(input())
-h = list(map(int, input().split()))
+heights = list(map(int, input().split()))
 
-print(solve(n, h))
+print(solve(n, heights))

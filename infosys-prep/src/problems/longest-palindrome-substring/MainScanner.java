@@ -3,25 +3,25 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();              // the word (no spaces inside)
-        int n = s.length();
+        String word = sc.next();           // the word (no spaces inside)
+        int n = word.length();             // how many letters
 
-        int start = 0, best = 1;           // the best palindrome so far is s[start .. start + best - 1]
-        for (int c = 0; c < n; c++) {      // c = the centre
-            for (int k = 0; k < 2; k++) {  // k = 0: odd length, centred on s[c]; k = 1: even length, between s[c] and s[c+1]
-                int lo = c, hi = c + k;
-                while (lo >= 0 && hi < n && s.charAt(lo) == s.charAt(hi)) {   // both ends match: grow one step on each side
-                    lo--;
-                    hi++;
+        int start = 0, longest = 1;        // the best palindrome so far starts at start and has longest letters
+        for (int centre = 0; centre < n; centre++) {
+            for (int gap = 0; gap < 2; gap++) {   // gap = 0: middle on a letter (odd length); gap = 1: middle between two letters (even)
+                int left = centre, right = centre + gap;
+                while (left >= 0 && right < n && word.charAt(left) == word.charAt(right)) {   // both ends match: grow
+                    left--;
+                    right++;
                 }
-                // the loop stopped one step too far on each side, so the palindrome is s[lo+1 .. hi-1]
-                if (hi - lo - 1 > best) {  // strictly longer only, so a tie keeps the earlier start
-                    best = hi - lo - 1;
-                    start = lo + 1;
+                // the loop stopped one step too far on each side, so the palindrome is word[left+1 .. right-1]
+                if (right - left - 1 > longest) {   // strictly longer only, so a tie keeps the earlier start
+                    longest = right - left - 1;
+                    start = left + 1;
                 }
             }
         }
 
-        System.out.println(s.substring(start, start + best));
+        System.out.println(word.substring(start, start + longest));
     }
 }

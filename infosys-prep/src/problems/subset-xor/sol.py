@@ -1,45 +1,36 @@
-import sys
+n = int(input())                              # n = how many numbers (even)
+numbers = list(map(int, input().split()))
+largest = max(numbers)
+budget = n // 2                               # we may pick at most this many numbers
 
+# every XOR of these numbers is below limit = 2^bits (the next power of two above the largest number)
+limit, bits = 1, 0
+while limit <= largest:
+    limit *= 2
+    bits += 1
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-    max_value = max(a)
-    budget = n // 2
+if budget >= bits:
+    # Shortcut: any XOR that can be made at all needs at most `bits` numbers,
+    # so the budget never stops us. Find every XOR we can reach and print the largest.
+    reachable = {0}
+    for number in numbers:
+        if number not in reachable:           # it adds new values only if it is not reachable yet
+            reachable |= {value ^ number for value in reachable}
+    print(max(reachable))
+else:
+    impossible = n + 1                        # "cannot be made": more numbers than we have
+    fewest = [impossible] * limit             # fewest[value] = fewest numbers whose XOR is value
+    fewest[0] = 0                             # choosing nothing gives 0
 
-    # every XOR of these numbers is below M = 2^bits (next power of two above the max)
-    M, bits = 1, 0
-    while M <= max_value:
-        M *= 2
-        bits += 1
-
-    # Shortcut: any XOR that can be made at all needs at most `bits` numbers.
-    # So if the budget is at least `bits`, the budget never stops us: find every reachable XOR.
-    if budget >= bits:
-        reachable = {0}
-        for v in a:
-            if v not in reachable:      # v adds new values only if it is not reachable yet
-                reachable |= {x ^ v for x in reachable}
-        print(max(reachable))
-        return
-
-    INF = n + 1                     # "cannot be made" (more than n numbers)
-    min_count = [INF] * M           # min_count[x] = fewest numbers whose XOR is x
-    min_count[0] = 0                # choosing nothing gives 0
-
-    values = range(M)
-    for v in a:
-        # skip v (keep old) or take v on top of x ^ v
-        taken = [min_count[x ^ v] + 1 for x in values]
-        min_count = list(map(min, min_count, taken))
+    for number in numbers:
+        # for every value: skip this number (keep fewest[value]),
+        # or take it on top of value ^ number (fewest[value ^ number] + 1)
+        taken = [fewest[value ^ number] + 1 for value in range(limit)]
+        fewest = list(map(min, fewest, taken))   # the smaller of the two, value by value (fast in Python)
 
     answer = 0
-    for x in range(M - 1, 0, -1):   # largest value first, at least one number
-        if min_count[x] <= budget:
-            answer = x
+    for value in range(limit - 1, 0, -1):     # largest value first; at least one number, so stop at 1
+        if fewest[value] <= budget:
+            answer = value
             break
     print(answer)
-
-
-main()

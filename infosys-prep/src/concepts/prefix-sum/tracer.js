@@ -1,74 +1,73 @@
 TRACE.register('prefix-sum', {
   inputs: [
-    { id: 'nums', label: 'a (the numbers)', value: '3 1 4 1 5 9' },
-    { id: 'l', label: 'Range start l (0-based)', value: '2' },
-    { id: 'r', label: 'Range end r (included)', value: '4' }
+    { id: 'nums', label: 'nums (the numbers)', value: '3 1 4 1 5 9' },
+    { id: 'left', label: 'left (first position of the range, from 0)', value: '2' },
+    { id: 'right', label: 'right (last position of the range, included)', value: '4' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.nums, 'Numbers');
-    const l = T.int(inp.l, 'Range start l');
-    const r = T.int(inp.r, 'Range end r');
-    T.check(a.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
-    T.check(l >= 0 && r < a.length && l <= r, `Pick 0 ≤ l ≤ r ≤ ${a.length - 1}.`);
+    const nums = T.ints(inp.nums, 'nums');
+    const left = T.int(inp.left, 'left');
+    const right = T.int(inp.right, 'right');
+    T.check(nums.length <= 12, 'Use 12 numbers or fewer so the steps stay readable.');
+    T.check(left >= 0 && right < nums.length && left <= right, `Pick 0 ≤ left ≤ right ≤ ${nums.length - 1}.`);
 
-    const n = a.length;
+    const n = nums.length;
     const frames = [];
-    const pre = [0];
-    const blank = () => pre.concat(Array(n + 1 - pre.length).fill(''));
+    const prefix = [0];                // prefix[i] = the sum of the first i numbers
+    const blank = () => prefix.concat(Array(n + 1 - prefix.length).fill(''));
 
     frames.push({
-      note: 'We make a prefix array one longer than the input. prefix[0] = 0 means "the sum of zero numbers".',
+      note: 'We make a prefix array one longer than the input. prefix[0] = 0 means "the sum of zero numbers". prefix[i] will be the sum of the first i numbers.',
       arrays: [
-        { label: 'a', values: [...a] },
+        { label: 'nums', values: [...nums] },
         { label: 'prefix', values: blank(), cls: { 0: 'ok' } }
       ],
       vars: { n, 'prefix[0]': 0 }
     });
 
     for (let i = 0; i < n; i++) {
-      pre.push(pre[i] + a[i]);
-      const aCls = { [i]: 'cur' };
-      const pCls = { [i]: 'cmp', [i + 1]: 'ok' };
+      prefix.push(prefix[i] + nums[i]);
       frames.push({
-        note: `prefix[${i + 1}] = prefix[${i}] + a[${i}] = ${pre[i]} + ${a[i]} = ${pre[i + 1]}. It is the total of the first ${i + 1} number${i ? 's' : ''}.`,
+        note: `prefix[${i + 1}] = prefix[${i}] + nums[${i}] = ${prefix[i]} + ${nums[i]} = ${prefix[i + 1]}. It is the total of the first ${i + 1} number${i ? 's' : ''}.`,
         arrays: [
-          { label: 'a', values: [...a], cls: aCls, ptrs: { [i]: 'i' } },
-          { label: 'prefix', values: blank(), cls: pCls }
+          { label: 'nums', values: [...nums], cls: { [i]: 'cur' }, ptrs: { [i]: 'i' } },
+          { label: 'prefix', values: blank(), cls: { [i]: 'cmp', [i + 1]: 'ok' } }
         ],
-        vars: { i, 'prefix[i + 1]': pre[i + 1] }
+        vars: { i, 'prefix[i + 1]': prefix[i + 1] }
       });
     }
 
-    const win = {};
-    for (let k = l; k <= r; k++) win[k] = 'win';
+    const range = {};
+    for (let p = left; p <= right; p++) range[p] = 'win';
+    const ends = left === right ? { [left]: 'left right' } : { [left]: 'left', [right]: 'right' };
     frames.push({
-      note: `Now the question: what is the sum of a[${l}] to a[${r}]? Instead of adding them one by one, we look up two prefix values.`,
+      note: `Now the question: what is the sum of nums[${left}] to nums[${right}]? Instead of adding them one by one, we look up two prefix values.`,
       arrays: [
-        { label: 'a', values: [...a], cls: win, ptrs: { [l]: 'l', [r]: 'r' } },
-        { label: 'prefix', values: [...pre] }
+        { label: 'nums', values: [...nums], cls: range, ptrs: ends },
+        { label: 'prefix', values: [...prefix] }
       ],
-      vars: { l, r }
+      vars: { left, right }
     });
 
-    const ans = pre[r + 1] - pre[l];
+    const answer = prefix[right + 1] - prefix[left];
     frames.push({
-      note: `prefix[${r + 1}] = ${pre[r + 1]} is the total up to and including a[${r}]. prefix[${l}] = ${pre[l]} is the total of everything before a[${l}]. Subtract: ${pre[r + 1]} − ${pre[l]} = ${ans}.`,
+      note: `prefix[${right + 1}] = ${prefix[right + 1]} is the total up to and including nums[${right}]. prefix[${left}] = ${prefix[left]} is the total of everything before nums[${left}]. Subtract: ${prefix[right + 1]} − ${prefix[left]} = ${answer}.`,
       arrays: [
-        { label: 'a', values: [...a], cls: win, ptrs: { [l]: 'l', [r]: 'r' } },
-        { label: 'prefix', values: [...pre], cls: { [l]: 'cur', [r + 1]: 'ans' } }
+        { label: 'nums', values: [...nums], cls: range, ptrs: ends },
+        { label: 'prefix', values: [...prefix], cls: { [left]: 'cur', [right + 1]: 'ans' } }
       ],
-      vars: { l, r, 'prefix[r + 1]': pre[r + 1], 'prefix[l]': pre[l], 'prefix[r + 1] - prefix[l]': ans }
+      vars: { left, right, 'prefix[right + 1]': prefix[right + 1], 'prefix[left]': prefix[left], 'prefix[right + 1] - prefix[left]': answer }
     });
 
     frames.push({
-      note: `The sum of a[${l}..${r}] is ${ans}. Building the prefix array took one pass; every later question takes just one subtraction.`,
+      note: `The sum of nums[${left}..${right}] is ${answer}. Building the prefix array took one pass; every later question takes just one subtraction.`,
       arrays: [
-        { label: 'a', values: [...a], cls: win },
-        { label: 'prefix', values: [...pre], cls: { [l]: 'cur', [r + 1]: 'ans' } }
+        { label: 'nums', values: [...nums], cls: range },
+        { label: 'prefix', values: [...prefix], cls: { [left]: 'cur', [right + 1]: 'ans' } }
       ],
-      vars: { 'prefix[r + 1] - prefix[l]': ans },
+      vars: { 'prefix[right + 1] - prefix[left]': answer },
       done: true,
-      result: String(ans)
+      result: String(answer)
     });
     return frames;
   }

@@ -14,7 +14,7 @@ TRACE.register('reverse-words', {
     line.split('').forEach((c, j) => { if (c !== ' ') inWord[j] = 'win'; });
     const spaces = line.split('').filter(c => c === ' ').length;
     const frames = [];
-    const out = [];
+    const backwards = [];
 
     frames.push({
       note: `The line has ${line.length} characters. Each dot · is a space: there are ${spaces} of them. The teal runs are the words. Gaps can be wide, and the line may start or end with spaces.`,
@@ -31,28 +31,28 @@ TRACE.register('reverse-words', {
     });
 
     for (let i = words.length - 1; i >= 0; i--) {
-      out.push(words[i]);
+      backwards.push(words[i]);
       const cls = {};
       for (let j = i + 1; j < words.length; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
         note: i === words.length - 1
-          ? `Start at the last word: i = len(words) &minus; 1 = ${i}. Add words[${i}] = '${words[i]}' to out.`
-          : `i = ${i}: add words[${i}] = '${words[i]}' to out. Grey words are already in out.`,
+          ? `Start at the last word: i = len(words) &minus; 1 = ${i}. Add words[${i}] = '${words[i]}' to backwards.`
+          : `i = ${i}: add words[${i}] = '${words[i]}' to backwards. Grey words are already in backwards.`,
         arrays: [
           { label: 'words', values: [...words], cls, ptrs: { [i]: 'i' } },
-          { label: 'out', values: [...out], cls: { [out.length - 1]: 'ok' } }
+          { label: 'backwards', values: [...backwards], cls: { [backwards.length - 1]: 'ok' } }
         ],
         vars: { i, 'words[i]': words[i] }
       });
     }
 
-    const result = out.join(' ');
+    const result = backwards.join(' ');
     frames.push({
-      note: `i went below 0, so every word is in out. Join them with one space each: <b>${result}</b>. No space at the start or the end.`,
+      note: `i went below 0, so every word is in backwards. Join them with one space each: <b>${result}</b>. No space at the start or the end.`,
       arrays: [
         { label: 'words', values: [...words], cls: Object.fromEntries(words.map((_, j) => [j, 'dim'])) },
-        { label: 'out', values: [...out], cls: Object.fromEntries(out.map((_, j) => [j, 'ans'])) }
+        { label: 'backwards', values: [...backwards], cls: Object.fromEntries(backwards.map((_, j) => [j, 'ans'])) }
       ],
       done: true,
       result

@@ -1,29 +1,20 @@
-import sys
+# n = how many days (numbered 1 to n), m = how many busy days are listed,
+# cancels = how many busy days we may cancel (at most)
+n, m, cancels = map(int, input().split())
+days = list(map(int, input().split()))       # the busy days, as given (any order, may repeat)
 
+busy = sorted(set(days))                     # busy days, sorted, each day only once
 
-def main():
-    data = sys.stdin.read().split()
-    n, m, k = int(data[0]), int(data[1]), int(data[2])
-    days = list(map(int, data[3:3 + m]))
-
-    # busy days, sorted, each day only once
-    busy = sorted(set(days))
-
-    # we can cancel every obligation: the whole range is free
-    if k >= len(busy):
-        print(n)
-        return
-
-    # fences: day 0 and day n+1 act like walls at both ends
-    fence = [0] + busy + [n + 1]
+if cancels >= len(busy):
+    print(n)                                 # we can cancel every busy day: all n days are free
+else:
+    # walls: day 0 and day n + 1 act like extra busy days at both ends
+    walls = [0] + busy + [n + 1]
 
     best = 0
-    # cancelling the k obligations between fence[i] and fence[i+k+1]
-    for i in range(len(fence) - k - 1):
-        free = fence[i + k + 1] - fence[i] - 1   # days strictly between the two walls
+    # cancel the `cancels` busy days just after walls[i]; the next wall left standing is walls[i + cancels + 1]
+    for i in range(len(walls) - cancels - 1):
+        free = walls[i + cancels + 1] - walls[i] - 1   # days strictly between the two walls
         best = max(best, free)
 
     print(best)
-
-
-main()

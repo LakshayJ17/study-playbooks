@@ -1,9 +1,9 @@
 # Equal Pieces from a String
 #
 # Input:
-#   line 1: the string s
+#   line 1: the string of letters
 # Output:
-#   the most pieces you can cut s into
+#   the most pieces you can cut it into
 #   (after rearranging its letters) so
 #   that all pieces are exactly the same
 #
@@ -11,18 +11,18 @@
 #         1 <= length <= 2 * 10^5
 #
 # Sample input:
-#   zzzzz
+#   abccdcabacda
 # Sample output:
-#   5
+#   2
 
 
-def solve(s):
+def solve(text):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-s = input().strip()
+text = input().strip()
 
-print(solve(s))
+print(solve(text))

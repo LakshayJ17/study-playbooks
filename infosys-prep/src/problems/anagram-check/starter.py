@@ -1,10 +1,10 @@
 # Are Two Words Anagrams?
 #
 # Input:
-#   line 1: the word s
-#   line 2: the word t
+#   line 1: the first word
+#   line 2: the second word
 # Output:
-#   YES if s and t use the same letters,
+#   YES if both words use the same letters,
 #   each the same number of times,
 #   otherwise NO
 #
@@ -18,7 +18,7 @@
 #   YES
 
 
-def solve(s, t):
+def solve(first, second):
     # Write your logic here and return the answer.
     # Return True for YES, False for NO.
     # your code here
@@ -26,7 +26,7 @@ def solve(s, t):
     return False
 
 
-s = input().strip()
-t = input().strip()
+first = input().strip()
+second = input().strip()
 
-print("YES" if solve(s, t) else "NO")
+print("YES" if solve(first, second) else "NO")

@@ -1,10 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers <code>a</code>. Find every triplet of three different places that adds up to <b>0</b>. The same three values count once.</p>
+  <p>You get <code>n</code> numbers. Find every <b>triplet</b>: three numbers at three different positions that add up to <b>0</b>. The same three values count only once.</p>
   <ul>
-    <li><b>Input:</b> <code>n</code>, then the <code>n</code> numbers.</li>
-    <li><b>Output:</b> the number of triplets, then each as <code>x y z</code> with <code>x &le; y &le; z</code>, smallest first.</li>
-    <li><b>Limits:</b> 3 &le; n &le; 3000, |a[i]| &le; 10<sup>5</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> how many triplets, then each triplet on its own line. Write each one smallest number first, and list the triplets smallest first.</li>
+    <li><b>Limits:</b> 3 &le; n &le; 3000, each number between &minus;10<sup>5</sup> and 10<sup>5</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>7
@@ -14,16 +14,16 @@
 -2 0 2
 -1 0 1</pre></div>
   </div>
-  <p class="why"><b>Why 3?</b> These three add up to 0. The two -2s make (-2, -1, 3) twice, but it is listed once.</p>
+  <p class="why"><b>Why 3?</b> These three triplets add up to 0. The two &minus;2s could each make (&minus;2, &minus;1, 3), but the same values are listed once.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
   <div class="cells"><span class="cur">-2</span><span>-2</span><span class="win">-1</span><span class="win">0</span><span class="win">1</span><span class="win">2</span><span class="win">3</span></div>
-  <div class="cells-cap">Sorted sample. Fix the amber -2; in the teal part, find pairs that add up to 2: (-1, 3) and (0, 2).</div>
+  <div class="cells-cap">The sample, sorted. Fix the amber &minus;2. In the teal part, find pairs that add up to 2: (&minus;1, 3) and (0, 2).</div>
   <ul>
-    <li>Fix the first number. Then you need two numbers with a known sum.</li>
-    <li>"Unique" means equal values must be skipped.</li>
+    <li>Once the first number is fixed, we need two numbers with a known sum: that is the pair question.</li>
+    <li>"Listed once" means equal values must be skipped.</li>
   </ul>
 </section>
 
@@ -31,7 +31,7 @@
   <h3>Spot the pattern</h3>
   <ul class="clues">
     <li><span class="clue">"three numbers that add to"</span><span class="tech">fix one, then <a href="#concept-two-pointers">two pointers</a></span></li>
-    <li><span class="clue">"unique triplets"</span><span class="tech">sort, so equal values sit together</span></li>
+    <li><span class="clue">"each triplet once"</span><span class="tech">sort, so equal values sit together</span></li>
     <li><span class="clue">n up to 3000</span><span class="tech">O(n<sup>2</sup>) is fine, O(n<sup>3</sup>) is not</span></li>
   </ul>
 </section>
@@ -39,43 +39,49 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Sort <code>a</code>, so each triplet comes out as <code>x &le; y &le; z</code>.</li>
-    <li>Try every three places <code>i &lt; j &lt; k</code>.</li>
-    <li>If they add up to 0, put the triplet in a set (it drops repeats).</li>
+    <li>Sort the numbers, so each triplet comes out smallest number first.</li>
+    <li>Try every three positions <code>first &lt; second &lt; third</code>.</li>
+    <li>If their numbers add up to 0, put the triplet in a set. A set keeps only one copy, so repeats disappear.</li>
     <li>Print the set's size, then its triplets in order.</li>
   </ol>
+  <p>Sorted sample: &minus;2 &minus;2 &minus;1 0 1 2 3 (positions 0 to 6).</p>
   <table class="mini">
-    <tr><th>places (sorted list)</th><th>values</th><th>in the set?</th></tr>
-    <tr><td>0, 2, 6 and 0, 3, 5</td><td>-2 -1 3 and -2 0 2</td><td>new, new</td></tr>
+    <tr><th>Positions</th><th>Numbers</th><th>In the set?</th></tr>
+    <tr><td>0, 2, 6 and 0, 3, 5</td><td>&minus;2 &minus;1 3 and &minus;2 0 2</td><td>new, new</td></tr>
     <tr><td>1, 2, 6 and 1, 3, 5</td><td>the same two again</td><td>repeats, dropped</td></tr>
-    <tr><td>2, 3, 4</td><td>-1 0 1</td><td>new</td></tr>
+    <tr><td>2, 3, 4</td><td>&minus;1 0 1</td><td>new</td></tr>
   </table>
+  <p>The set ends with 3 triplets.</p>
   <div data-brute></div>
-  <p class="cx"><span>Time: O(n&sup3;)</span><span>Space: O(t) for the triplets</span></p>
-  <p>Too slow: n = 3000 gives about 4.5 &times; 10<sup>9</sup> choices, about 45 seconds in Java. Fine up to n &asymp; 300.</p>
+  <p class="cx"><span>Time: O(n&sup3;)</span><span>Space: O(t) for the t triplets</span></p>
+  <p>Too slow for the limits: 3000 numbers give about 4.5 &times; 10<sup>9</sup> sets of three positions. Java does about 10<sup>8</sup> simple steps a second, so this takes around 45 seconds. It is fine up to n &asymp; 300.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> once the first number is fixed, how do we find the other two quickly? The brute force tries every pair.</p>
+  <p>In a sorted list, we can start with one pointer at each end. The sum tells us which pointer to move, so each fixed first number needs only one walk.</p>
   <ol class="steps">
-    <li>Sort <code>a</code>: <code>-2 -2 -1 0 1 2 3</code>.</li>
-    <li>For each <code>i</code> (the first number): skip it if <code>a[i] == a[i - 1]</code>.</li>
-    <li>Set <code>lo = i + 1</code>, <code>hi = n - 1</code>, and <code>total = a[i] + a[lo] + a[hi]</code>.</li>
-    <li><code>total &lt; 0</code>: <code>lo</code> moves right. <code>total &gt; 0</code>: <code>hi</code> moves left.</li>
-    <li><code>total = 0</code>: add to <code>found</code>, move both, then skip copies of <code>a[lo]</code>.</li>
-    <li>Print <code>len(found)</code>, then each triplet.</li>
+    <li>Sort the numbers: <code>-2 -2 -1 0 1 2 3</code>.</li>
+    <li>For each position <code>i</code> (the first number): skip it if <code>numbers[i]</code> equals the number before it. It would find the same triplets again.</li>
+    <li>Set <code>left = i + 1</code> and <code>right = n &minus; 1</code>. Work out <code>total = numbers[i] + numbers[left] + numbers[right]</code>.</li>
+    <li>If <code>total &lt; 0</code>, it is too small: move <code>left</code> right, to a bigger number. If <code>total &gt; 0</code>, it is too big: move <code>right</code> left, to a smaller number.</li>
+    <li>If <code>total = 0</code>, save the triplet in <code>triplets</code>. Move both pointers in, then move <code>left</code> past copies of the middle number just used.</li>
+    <li>Print how many triplets, then each one.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>lo</code>, <code>hi</code></th><th><code>total</code></th><th>what happens</th></tr>
-    <tr><td>0 (-2)</td><td>1, 6</td><td>-2 - 2 + 3 = -1</td><td>too small: <code>lo</code> moves right</td></tr>
-    <tr><td></td><td>2, 6</td><td>-2 - 1 + 3 = 0</td><td>found (-2, -1, 3); both move</td></tr>
-    <tr><td></td><td>3, 5</td><td>-2 + 0 + 2 = 0</td><td>found (-2, 0, 2); both move, now <code>lo</code> = <code>hi</code> = 4: stop</td></tr>
-    <tr><td>1 (-2)</td><td></td><td></td><td>same as <code>a[0]</code>: skipped</td></tr>
-    <tr><td>2 (-1)</td><td>3, 6 then 3, 5</td><td>2, then 1</td><td>too big twice: <code>hi</code> moves left to 4</td></tr>
-    <tr><td></td><td>3, 4</td><td>-1 + 0 + 1 = 0</td><td>found (-1, 0, 1)</td></tr>
-    <tr><td>3 (0), 4 (1)</td><td></td><td>always &gt; 0</td><td><code>hi</code> walks down to <code>lo</code>; nothing found</td></tr>
+    <tr><th><code>i</code> (number)</th><th><code>left</code>, <code>right</code></th><th><code>total</code></th><th>What happens</th></tr>
+    <tr><td>0 (&minus;2)</td><td>1, 6</td><td>&minus;2 &minus; 2 + 3 = &minus;1</td><td>too small: <code>left</code> moves right</td></tr>
+    <tr><td></td><td>2, 6</td><td>&minus;2 &minus; 1 + 3 = 0</td><td>save (&minus;2, &minus;1, 3); both move in</td></tr>
+    <tr><td></td><td>3, 5</td><td>&minus;2 + 0 + 2 = 0</td><td>save (&minus;2, 0, 2); both move in to 4: they meet, so stop</td></tr>
+    <tr><td>1 (&minus;2)</td><td></td><td></td><td>same as the number before: skipped</td></tr>
+    <tr><td>2 (&minus;1)</td><td>3, 6 then 3, 5</td><td>2, then 1</td><td>too big twice: <code>right</code> moves left to 4</td></tr>
+    <tr><td></td><td>3, 4</td><td>&minus;1 + 0 + 1 = 0</td><td>save (&minus;1, 0, 1)</td></tr>
+    <tr><td>3 (0), 4 (1)</td><td></td><td>always above 0</td><td><code>right</code> walks down to <code>left</code>; nothing saved</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> In a sorted list, moving <code>lo</code> right only raises <code>total</code>, and moving <code>hi</code> left only lowers it. So each move drops a number that cannot be in any answer with this <code>a[i]</code>.</div>
+  <p>The answer is 3 triplets, the same as the brute force.</p>
+  <div class="callout tip"><b>Why can we throw a number away when we move a pointer?</b> At i = 0, left = 1, right = 6, the total is &minus;1. Even the biggest partner (3) is not enough for the &minus;2 at <code>left</code>. So that &minus;2 can never help, and <code>left</code> moves on.</div>
+  <div class="callout note"><b>Why sorted order matters</b> Moving <code>left</code> right can only raise the total, and moving <code>right</code> left can only lower it. Without sorting, a move could do either.</div>
 </section>
 
 <section class="part">
@@ -90,12 +96,13 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: count the values, then try pairs.</b> Keep <code>count</code> of each value. For each pair of values <code>x &le; y</code>, the third is <code>z = -x - y</code>. Keep it if <code>z &ge; y</code> and copies suffice.</p>
+  <p><b>Way 2: count the values, then try pairs.</b> Keep <code>count[value]</code>. For each pair of values <code>smallest &le; middle</code>, the third is forced: <code>largest = &minus;smallest &minus; middle</code>.</p>
+  <p>Keep it if <code>largest &ge; middle</code> and there are enough copies.</p>
   <p class="cx"><span>Time: O(d<sup>2</sup>), d = number of different values</span><span>Space: O(d)</span></p>
   <table class="mini">
-    <tr><th><code>x</code>, <code>y</code></th><th><code>z</code></th><th>kept?</th></tr>
-    <tr><td>-2, -1</td><td>3</td><td>yes</td></tr>
-    <tr><td>-2, 1</td><td>1</td><td>no: needs two 1s, <code>count[1]</code> = 1</td></tr>
+    <tr><th><code>smallest</code>, <code>middle</code></th><th><code>largest</code></th><th>Kept?</th></tr>
+    <tr><td>&minus;2, &minus;1</td><td>3</td><td>yes</td></tr>
+    <tr><td>&minus;2, 1</td><td>1</td><td>no: needs two 1s, but count[1] = 1</td></tr>
     <tr><td>0, 0</td><td>0</td><td>no: needs three 0s</td></tr>
   </table>
   <div data-alt="1"></div>
@@ -103,17 +110,16 @@
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why sort first?</b> Pointer moves only make sense in order. Unsorted, a move could raise or lower the sum.</p>
-  <p><b>Why skip <code>i</code> when <code>a[i] == a[i - 1]</code>?</b> The second -2 would find (-2, -1, 3) and (-2, 0, 2) again.</p>
-  <p><b>Why skip copies of <code>a[lo]</code> but not <code>a[hi]</code>?</b> A repeated <code>a[lo]</code> repeats the triplet. A repeated <code>a[hi]</code> now gives <code>total &gt; 0</code>, so nothing is recorded.</p>
+  <p><b>Why skip <code>i</code> when it equals the number before?</b> In the sample, the second &minus;2 would find (&minus;2, &minus;1, 3) and (&minus;2, 0, 2) again.</p>
+  <p><b>Why skip copies of <code>numbers[left]</code> only?</b> A repeated left number would save the same triplet again. After the skip, <code>left</code> shows a bigger number, so a copy of the old right number gives a total above 0.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li>Duplicate triplets. Test <code>0 0 0 0</code>: one triplet.</li>
-    <li>Using one place twice. Keep <code>lo &lt; hi</code> and <code>lo</code> from <code>i + 1</code>.</li>
-    <li>Not moving after a find: the loop never ends.</li>
-    <li>Printing only the count, or only the list. Print both.</li>
+    <li>Duplicate triplets: test <code>0 0 0 0</code>, which has just one triplet.</li>
+    <li>Using one position twice: keep <code>left &lt; right</code> and start <code>left</code> at <code>i + 1</code>.</li>
+    <li>Not moving the pointers after a save: the loop never ends.</li>
+    <li>Printing only the count, or only the list: print both.</li>
   </ul>
 </section>

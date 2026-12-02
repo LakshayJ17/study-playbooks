@@ -4,21 +4,25 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        List<Long> seen = new ArrayList<>();   // every number so far, in arrival order
-        StringBuilder out = new StringBuilder();
-        for (int t = 0; t < n; t++) {
-            long x = sc.nextLong();
-            seen.add(x);
-            List<Long> s = new ArrayList<>(seen);
-            Collections.sort(s);                                   // sort everything seen so far, from scratch
-            int k = s.size();
-            double median;
-            if (k % 2 == 1) median = s.get(k / 2);                 // odd count: the middle number
-            else median = (s.get(k / 2 - 1) + s.get(k / 2)) / 2.0; // even count: the average of the two middle numbers
-            if (t > 0) out.append(' ');
-            out.append(String.format(Locale.US, "%.1f", median));  // Locale.US: always a dot, never a comma
+        int n = sc.nextInt();                  // how many numbers arrive
+        long[] numbers = new long[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextLong();
         }
-        System.out.println(out);
+
+        List<Long> seen = new ArrayList<>();   // every number so far, in arrival order
+        StringBuilder medians = new StringBuilder();
+        for (long number : numbers) {
+            seen.add(number);
+            List<Long> ordered = new ArrayList<>(seen);
+            Collections.sort(ordered);                                    // sort everything seen so far, from scratch
+            int count = ordered.size();
+            double median;
+            if (count % 2 == 1) median = ordered.get(count / 2);         // odd count: the middle number
+            else median = (ordered.get(count / 2 - 1) + ordered.get(count / 2)) / 2.0;   // even count: the two middle numbers
+            if (medians.length() > 0) medians.append(' ');
+            medians.append(String.format(Locale.US, "%.1f", median));    // Locale.US: always a dot, never a comma
+        }
+        System.out.println(medians);
     }
 }

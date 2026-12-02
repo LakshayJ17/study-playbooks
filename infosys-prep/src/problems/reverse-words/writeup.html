@@ -1,9 +1,8 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get one line of words. A gap may hold several spaces, and the line may start or end with spaces.
-  Print the words in <b>reverse order</b>, with exactly <b>one space</b> between words and none at the ends.</p>
+  <p>You get one line of words. A gap may hold several spaces, and the line may start or end with spaces. Print the words in <b>reverse order</b>, with exactly <b>one space</b> between words and none at the ends.</p>
   <ul>
-    <li>Input: one line of 1 to 10<sup>5</sup> characters, with at least one word.</li>
+    <li><b>Input:</b> one line of 1 to 10<sup>5</sup> characters, with at least one word.</li>
     <li>A word is any run of characters with no space (letters, digits, signs).</li>
     <li>The letters inside a word stay as they are.</li>
   </ul>
@@ -37,12 +36,12 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Cut the line into words.</li>
-    <li>Start with an empty answer <code>ans</code>.</li>
-    <li>Take the words from the left. Glue each one to the <b>front</b>: <code>ans = word + " " + ans</code>.</li>
-    <li>Print <code>ans</code>.</li>
+    <li>Start with an empty <code>answer</code>.</li>
+    <li>Take the words from the left. Glue each one to the <b>front</b>: <code>answer = word + " " + answer</code>. The word read last ends up first.</li>
+    <li>Print <code>answer</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>word</code></th><th><code>ans</code> after</th></tr>
+    <tr><th>Word</th><th><code>answer</code> after gluing it in front</th></tr>
     <tr><td>the</td><td>the</td></tr>
     <tr><td>sky</td><td>sky the</td></tr>
     <tr><td>is</td><td>is sky the</td></tr>
@@ -50,31 +49,30 @@
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(n)</span></p>
-  <p>Too slow: each glue copies the whole answer. 50,000 one-letter words copy about 2.5 &times; 10<sup>9</sup> characters in total.</p>
+  <p>Too slow on long lines: each glue copies the whole answer so far. 50,000 one-letter words copy about 2.5 &times; 10<sup>9</sup> characters in total, many seconds even in Java.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> how do we get the words last to first without copying the answer again and again? Put the words in a list once. Then read that list from the end and join it once.</p>
   <ol class="steps">
-    <li>Read the <b>whole</b> line: Python <code>sys.stdin.readline()</code>, Java <code>br.readLine()</code> or <code>sc.nextLine()</code>.</li>
-    <li>Cut it into <code>words</code>: Python <code>line.split()</code>, Java <code>line.trim().split("\\s+")</code>.</li>
-    <li>Walk <code>i</code> from the last word, <code>len(words) - 1</code>, down to 0. Add <code>words[i]</code> to <code>out</code>.</li>
-    <li>Print <code>out</code> with one space between words: Python <code>' '.join(out)</code>; Java adds a space only when <code>i &gt; 0</code>.</li>
+    <li>Read the <b>whole</b> line: Python <code>input()</code>, Java <code>sc.nextLine()</code> (or <code>br.readLine()</code>).</li>
+    <li>Cut it into <code>words</code>: Python <code>line.split()</code>, Java <code>line.trim().split("\\s+")</code>. Both cut at every run of spaces and drop the empty pieces.</li>
+    <li>Walk <code>i</code> from the last position, <code>len(words) &minus; 1</code>, down to 0. Add <code>words[i]</code> to the list <code>backwards</code>.</li>
+    <li>Print <code>backwards</code> with one space between words: Python <code>' '.join(backwards)</code>. Java adds a space only when <code>i &gt; 0</code>, so no space comes after the last word.</li>
   </ol>
   <p>The sample line, with each space drawn as a dot:</p>
   <div class="cells"><span>·</span><span>·</span><span class="win">t</span><span class="win">h</span><span class="win">e</span><span>·</span><span class="win">s</span><span class="win">k</span><span class="win">y</span><span>·</span><span>·</span><span>·</span><span class="win">i</span><span class="win">s</span><span>·</span><span class="win">b</span><span class="win">l</span><span class="win">u</span><span class="win">e</span><span>·</span><span>·</span></div>
   <div class="cells-cap">The teal runs are the words: <code>words = [the, sky, is, blue]</code>.</div>
   <table class="mini">
-    <tr><th><code>i</code></th><th><code>words[i]</code></th><th><code>out</code> after</th></tr>
+    <tr><th>Position <code>i</code></th><th><code>words[i]</code></th><th><code>backwards</code> after</th></tr>
     <tr><td>3</td><td>blue</td><td>blue</td></tr>
     <tr><td>2</td><td>is</td><td>blue is</td></tr>
     <tr><td>1</td><td>sky</td><td>blue is sky</td></tr>
     <tr><td>0</td><td>the</td><td>blue is sky the</td></tr>
   </table>
   <p>Joined with single spaces, it prints <b>blue is sky the</b>.</p>
-  <div class="callout tip"><b>Why this works</b> <code>split</code> finds each run of non-space characters once, in order. Walking that list backwards gives the words last to first,
-  and joining with one space rebuilds a clean line.</div>
-  <div class="callout note"><b>Memory hook</b> "Cut at the gaps, walk back, join with one."</div>
+  <div class="callout tip"><b>Why <code>split()</code> and not <code>split(' ')</code>?</b> <code>split(' ')</code> cuts at every single space, so each extra space makes an empty word. On the sample it gives 6 empty pieces, and the join would print extra spaces. <code>split()</code> drops them.</div>
 </section>
 
 <section class="part">
@@ -89,32 +87,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: walk the line from the right by hand.</b> Move <code>i</code> left, skipping spaces. A letter is a word's <code>end</code>;
-  keep moving <code>i</code> left to the space before the word. The word is <code>line[i+1 .. end]</code>.</p>
+  <p><b>Way 2: walk the line from the right by hand.</b> Move <code>i</code> left, skipping spaces. The first letter we hit is a word's <code>end</code>.</p>
+  <p>Keep moving <code>i</code> left to the space before the word. The word is <code>line[i + 1:end + 1]</code> (Java: <code>substring(i + 1, end + 1)</code>).</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(n) for the answer</span></p>
   <table class="mini">
-    <tr><th>word</th><th><code>end</code></th><th><code>i</code> stops at</th><th><code>out</code></th></tr>
+    <tr><th>Word</th><th><code>end</code></th><th><code>i</code> stops at</th><th><code>backwards</code></th></tr>
     <tr><td>blue</td><td>18</td><td>14 (a space)</td><td>blue</td></tr>
     <tr><td>is</td><td>13</td><td>11 (a space)</td><td>blue is</td></tr>
     <tr><td>sky</td><td>8</td><td>5 (a space)</td><td>blue is sky</td></tr>
+    <tr><td>the</td><td>4</td><td>1 (a space)</td><td>blue is sky the</td></tr>
   </table>
-  <p>Use it when told not to use <code>split</code>. The word is <code>line[i + 1:end + 1]</code> (Java: <code>substring(i + 1, end + 1)</code>).</p>
+  <p>Use it when told not to use <code>split</code>.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>split()</code> and not <code>split(' ')</code>?</b> <code>split(' ')</code> makes an empty word for every extra space; the sample gets six. <code>split()</code> drops them.</p>
-  <p><b>Why does Java need <code>trim()</code>?</b> Java's <code>split</code> keeps an empty piece when the line starts with a space. That leaves a stray space at the end of the answer.</p>
-  <p><b>Why a <code>StringBuilder</code> in Java?</b> <code>out = out + word</code> copies everything each time, like the brute force. <code>append</code> adds to the end without copying.</p>
+  <p><b>Why does Java need <code>trim()</code>?</b> Java's <code>split</code> keeps an empty first piece when the line starts with a space. That piece would print as a stray space at the end of the answer.</p>
+  <p><b>Why a <code>StringBuilder</code> in Java?</b> <code>text = text + word</code> copies everything each time, like the brute force. <code>append</code> adds to the end without copying.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Splitting on a single space:</b> extra spaces become empty words.</li>
-    <li><b>Reversing the letters:</b> <code>eulb si yks eht</code> is wrong; only the word order changes.</li>
-    <li><b>Reading one word:</b> <code>sc.next()</code> reads only <code>the</code>. Use <code>nextLine()</code>.</li>
-    <li><b>A space at the end:</b> put spaces only between words.</li>
+    <li>Reversing the letters: <code>eulb si yks eht</code> is wrong; only the word order changes.</li>
+    <li>Reading one word: <code>sc.next()</code> reads only <code>the</code>. Use <code>nextLine()</code>.</li>
+    <li>A space at the end: <code>"blue is sky the "</code> fails the test. Put spaces only between words.</li>
   </ul>
 </section>

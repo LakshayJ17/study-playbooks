@@ -1,20 +1,12 @@
-# Brute force: selection sort, putting the smallest remaining number into each place
-import sys
+# Brute force: selection sort, putting the smallest remaining number into each position
+n = int(input())                              # n = how many numbers
+numbers = list(map(int, input().split()))     # each number is 0, 1 or 2
 
+for i in range(n):
+    min_at = i                                # position of the smallest number from i to the end
+    for j in range(i + 1, n):
+        if numbers[j] < numbers[min_at]:
+            min_at = j
+    numbers[i], numbers[min_at] = numbers[min_at], numbers[i]   # put that smallest number at position i
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    for i in range(n):
-        min_at = i                         # place of the smallest number in a[i .. n-1]
-        for j in range(i + 1, n):
-            if a[j] < a[min_at]:
-                min_at = j
-        a[i], a[min_at] = a[min_at], a[i]  # put that smallest number at place i
-
-    print(' '.join(map(str, a)))
-
-
-main()
+print(' '.join(map(str, numbers)))

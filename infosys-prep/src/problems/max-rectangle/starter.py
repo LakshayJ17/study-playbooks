@@ -1,15 +1,15 @@
 # Largest Rectangle of 1s
 #
 # Input:
-#   line 1: R C   (rows, columns)
-#   next R lines: C numbers, each 0 or 1
+#   line 1: rows cols   (the grid size)
+#   next rows lines: cols numbers, each 0 or 1
 #                 (the grid)
 # Output:
 #   the area (number of cells) of the
 #   largest rectangle made only of 1s;
 #   0 if there is no 1
 #
-# Limits: 1 <= R, C <= 500
+# Limits: 1 <= rows, cols <= 500
 #
 # Sample input:
 #   4 5
@@ -21,16 +21,16 @@
 #   9
 
 
-def solve(R, C, grid):
+def solve(rows, cols, grid):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-R, C = map(int, input().split())
+rows, cols = map(int, input().split())
 grid = []
-for r in range(R):
+for row in range(rows):
     grid.append(list(map(int, input().split())))
 
-print(solve(R, C, grid))
+print(solve(rows, cols, grid))

@@ -3,18 +3,19 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] price = new long[n];
-        for (int i = 0; i < n; i++) { price[i] = sc.nextLong(); }
+        int n = sc.nextInt();                  // how many days
+        long[] prices = new long[n];           // the price on each day, in day order
+        for (int i = 0; i < n; i++) {
+            prices[i] = sc.nextLong();
+        }
 
-        long minPrice = price[0];   // cheapest price seen so far: the best day to have bought
-        long best = 0;              // not trading at all gives profit 0
-        for (int i = 1; i < n; i++) {
-            long p = price[i];   // p = today's price, from day 2 onwards
+        long cheapest = prices[0];   // the cheapest price seen so far: the best day to have bought
+        long best = 0;               // the best profit so far; not trading at all gives profit 0
+        for (long price : prices) {  // price = today's price
             // sell today, having bought on the cheapest earlier day
-            best = Math.max(best, p - minPrice);
+            best = Math.max(best, price - cheapest);
             // today may become the cheapest day to buy for a later sale
-            minPrice = Math.min(minPrice, p);
+            cheapest = Math.min(cheapest, price);
         }
         System.out.println(best);
     }

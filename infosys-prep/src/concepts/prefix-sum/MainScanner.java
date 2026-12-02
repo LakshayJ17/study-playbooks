@@ -1,28 +1,27 @@
 import java.util.*;
 
 public class Main {
-    // Same solution as the BufferedReader version, reading input with Scanner (simpler to read, a little slower on very large inputs).
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] a = new long[n];
+        int n = sc.nextInt();                  // how many numbers
+        long[] nums = new long[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextLong();
+            nums[i] = sc.nextLong();
         }
 
-        // prefix[k] = sum of the first k numbers; prefix[0] = 0
-        long[] prefix = new long[n + 1];
+        // prefix[i] = the sum of the first i numbers; prefix[0] = 0 (the sum of no numbers)
+        long[] prefix = new long[n + 1];       // long: the totals can pass 2 * 10^9
         for (int i = 0; i < n; i++) {
-            prefix[i + 1] = prefix[i] + a[i];
+            prefix[i + 1] = prefix[i] + nums[i];
         }
 
-        int q = sc.nextInt();
-        StringBuilder out = new StringBuilder();
-        for (int query = 0; query < q; query++) {
-            int l = sc.nextInt();
-            int r = sc.nextInt();
-            out.append(prefix[r + 1] - prefix[l]).append('\n');   // sum of a[l..r]
+        int queries = sc.nextInt();            // how many range questions follow
+        StringBuilder answers = new StringBuilder();
+        for (int query = 0; query < queries; query++) {
+            int left = sc.nextInt();           // positions, both ends included
+            int right = sc.nextInt();
+            answers.append(prefix[right + 1] - prefix[left]).append('\n');   // sum of nums[left..right]
         }
-        System.out.print(out);
+        System.out.print(answers);
     }
 }

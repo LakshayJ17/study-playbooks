@@ -1,17 +1,10 @@
-import sys
+# Brute force: check every pair of positions i < j
+n = int(input())
+numbers = list(map(int, input().split()))
 
-
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    a = list(map(int, data[1:1 + n]))
-
-    inv = 0
-    for i in range(n):
-        for j in range(i + 1, n):     # every later place j
-            if a[i] > a[j]:
-                inv += 1              # a bigger number stands before a smaller one
-    print(inv)
-
-
-main()
+inversions = 0
+for i in range(n):                    # i = position of the left number
+    for j in range(i + 1, n):         # j = every later position
+        if numbers[i] > numbers[j]:
+            inversions += 1           # a bigger number stands before a smaller one
+print(inversions)

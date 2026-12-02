@@ -1,27 +1,27 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A sorted list of different numbers was cut at an unknown point, and the front part moved to the end:
-  <code>3 7 9 12 15 18 22 29</code> became <code>15 18 22 29 3 7 9 12</code>.</p>
-  <p>Find the index of <code>target</code> in this <b>rotated</b> list, or print -1. Aim for about <code>log n</code> steps.</p>
+  <p>A sorted list of different numbers was cut at an unknown point, and the front part moved to the end: <code>3 7 9 12 15 18 22 29</code> became <code>15 18 22 29 3 7 9 12</code>.</p>
+  <p>Find the position of <code>target</code> in this <b>turned</b> list, or print -1. Aim for about <code>log n</code> steps.</p>
   <ul>
-    <li>Input: <code>n</code> and <code>target</code>, then the <code>n</code> numbers <code>a</code>.</li>
-    <li>Output: the index (counting from 0), or <code>-1</code>.</li>
-    <li>Limits: 1 &le; n &le; 10<sup>5</sup>, all values different, between &minus;10<sup>9</sup> and 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> and <code>target</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> the position (counting from 0), or <code>-1</code>.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 10<sup>5</sup>, all numbers different, from &minus;10<sup>9</sup> to 10<sup>9</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>8 9
 15 18 22 29 3 7 9 12</pre></div>
     <div><b>Output</b><pre>6</pre></div>
   </div>
-  <p class="why"><b>Why 6?</b> Counting from 0, the 9 sits at index 6. Target 10 would give -1.</p>
+  <p class="why"><b>Why 6?</b> Counting from 0, the 9 sits at position 6. Target 10 would give -1.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>The list is two sorted runs glued together: <code>15 18 22 29</code> and <code>3 7 9 12</code>.</p>
+  <p>Between them is the only point where a number is bigger than the next one (29, then 3). We call it <b>the drop</b>.</p>
   <table class="mini">
     <tr><th>Story says</th><th>It really means</th></tr>
-    <tr><td>sorted, then cut and moved</td><td>two sorted runs joined: <code>15 18 22 29</code> and <code>3 7 9 12</code></td></tr>
-    <tr><td>the cut point</td><td>the one place where a number is bigger than the next (29 then 3): <b>the drop</b></td></tr>
+    <tr><td>sorted, then cut and moved</td><td>two sorted runs, with one drop between them</td></tr>
     <tr><td>about log n steps</td><td>binary search, with a new rule for which half to keep</td></tr>
   </table>
 </section>
@@ -31,22 +31,22 @@
   <ul class="clues">
     <li><span class="clue">"sorted" + "find the position"</span><span class="tech"><a href="#concept-binary-search">binary search</a></span></li>
     <li><span class="clue">"rotated at an unknown point"</span><span class="tech">one half around <code>mid</code> is always sorted</span></li>
-    <li><span class="clue">"all values distinct"</span><span class="tech">the test <code>a[lo] &le; a[mid]</code> is safe</span></li>
+    <li><span class="clue">"all values distinct"</span><span class="tech">the test <code>numbers[low] &le; numbers[mid]</code> is safe</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Set <code>ans = -1</code>.</li>
-    <li>Walk <code>i</code> from 0 to n &minus; 1.</li>
-    <li>If <code>a[i] == target</code>, set <code>ans = i</code> and stop.</li>
-    <li>Print <code>ans</code>.</li>
+    <li>Set <code>answer = -1</code>. It stays -1 if we never find the target.</li>
+    <li>Walk <code>i</code> from 0 to <code>n &minus; 1</code>.</li>
+    <li>If position <code>i</code> shows the target, set <code>answer = i</code> and stop.</li>
+    <li>Print <code>answer</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-    <tr><th><code>a[i]</code></th><td>15</td><td>18</td><td>22</td><td>29</td><td>3</td><td>7</td><td><b>9</b></td></tr>
-    <tr><th>equal to 9?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes: ans = 6</b></td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    <tr><th>Number</th><td>15</td><td>18</td><td>22</td><td>29</td><td>3</td><td>7</td><td><b>9</b></td></tr>
+    <tr><th>Equal to 9?</th><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td>no</td><td><b>yes: answer = 6</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
@@ -55,28 +55,28 @@
 
 <section class="part">
   <h3>The smart idea</h3>
-  <p>Plain binary search breaks here: at <code>mid = 3</code>, 29 &gt; 9 says "go left", but 9 is on the right.</p>
+  <p><b>The key question:</b> can we still throw away half the list at each step? Plain binary search breaks here. At position 3, 29 &gt; 9 says &ldquo;go left&rdquo;, but 9 is on the right.</p>
+  <p>The fix: the drop is at one point only. So when we cut the range at <code>mid</code>, one of the two halves has no drop and is sorted.</p>
+  <p>For a sorted half, two comparisons tell us if the target can be inside it.</p>
   <div class="cells"><span class="win">15</span><span class="win">18</span><span class="win">22</span><span class="win">29</span><span>3</span><span>7</span><span>9</span><span>12</span></div>
-  <div class="cells-cap">Two sorted runs. The drop is between 29 and 3, in one place only.</div>
+  <div class="cells-cap">Two sorted runs. The drop is between 29 and 3.</div>
   <ol class="steps">
-    <li>Set <code>lo = 0</code>, <code>hi = n - 1</code>, <code>ans = -1</code>.</li>
-    <li>While <code>lo &le; hi</code>: <code>mid = (lo + hi) // 2</code> (Java: <code>lo + (hi - lo) / 2</code>).</li>
-    <li>If <code>a[mid] == target</code>: <code>ans = mid</code>, stop.</li>
-    <li>If <code>a[lo] &le; a[mid]</code>, the <b>left half</b> <code>lo..mid</code> is sorted.</li>
-    <li>In that case: if <code>a[lo] &le; target &lt; a[mid]</code>, keep the left (<code>hi = mid - 1</code>); else go right (<code>lo = mid + 1</code>).</li>
-    <li>Otherwise the <b>right half</b> <code>mid..hi</code> is sorted.</li>
-    <li>In that case: if <code>a[mid] &lt; target &le; a[hi]</code>, keep the right (<code>lo = mid + 1</code>); else go left (<code>hi = mid - 1</code>).</li>
-    <li>When the loop ends, print <code>ans</code>.</li>
+    <li>Set <code>low = 0</code> and <code>high = n &minus; 1</code>: the target can only be at a position from <code>low</code> to <code>high</code>. Set <code>answer = -1</code>.</li>
+    <li>While <code>low &le; high</code>: <code>mid = (low + high) // 2</code>. If position <code>mid</code> shows the target, set <code>answer = mid</code> and stop.</li>
+    <li>If <code>numbers[low] &le; numbers[mid]</code>, the left half <code>low..mid</code> goes up the whole way, so it is sorted.</li>
+    <li>Then, if <code>numbers[low] &le; target &lt; numbers[mid]</code>, the target can only be in the left half: <code>high = mid &minus; 1</code>. Otherwise it is not there: <code>low = mid + 1</code>.</li>
+    <li>Otherwise the drop is in the left half, so the right half <code>mid..high</code> is sorted.</li>
+    <li>Then, if <code>numbers[mid] &lt; target &le; numbers[high]</code>, keep the right half: <code>low = mid + 1</code>. Otherwise: <code>high = mid &minus; 1</code>.</li>
+    <li>When the loop ends, print <code>answer</code>.</li>
   </ol>
   <p>Dry run, target 9:</p>
   <table class="mini">
-    <tr><th>lo</th><th>hi</th><th>mid</th><th>a[mid]</th><th>sorted half</th><th>decision</th></tr>
-    <tr><td>0</td><td>7</td><td>3</td><td>29</td><td>left: 15 .. 29</td><td>9 is not in 15 .. 29, go right: lo = 4</td></tr>
-    <tr><td>4</td><td>7</td><td>5</td><td>7</td><td>left: 3 .. 7</td><td>9 is not in 3 .. 7, go right: lo = 6</td></tr>
-    <tr><td>6</td><td>7</td><td>6</td><td>9</td><td></td><td>found it: <b>ans = 6</b></td></tr>
+    <tr><th><code>low</code></th><th><code>high</code></th><th><code>mid</code></th><th>Shows</th><th>Sorted half</th><th>Is 9 inside it?</th><th>What we keep</th></tr>
+    <tr><td>0</td><td>7</td><td>3</td><td>29</td><td>left: 15 .. 29</td><td>no</td><td>right: <code>low</code> = 4</td></tr>
+    <tr><td>4</td><td>7</td><td>5</td><td>7</td><td>left: 3 .. 7</td><td>no</td><td>right: <code>low</code> = 6</td></tr>
+    <tr><td>6</td><td>7</td><td>6</td><td>9</td><td></td><td></td><td>found it: <b><code>answer</code> = 6</b></td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> The drop is in one place, so one half around <code>mid</code> has no drop and is sorted.
-  Two comparisons tell if the target is inside it. Either way half the range goes, so 10<sup>5</sup> numbers need about 17 steps.</div>
+  <div class="callout tip"><b>Why check the sorted half, not the other one?</b> Only a sorted half has its smallest number first and its biggest last. In the first row, 15 .. 29 is sorted, so &ldquo;9 is not between 15 and 29&rdquo; proves 9 is not there. The other half, 3 7 9 12, gives no such promise.</div>
 </section>
 
 <section class="part">
@@ -91,32 +91,29 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: find the drop first, then a plain binary search.</b> Search 1 finds <code>start</code>, the index of the smallest number.
-  Then pick the sorted run that can hold the target and binary-search it.</p>
+  <p><b>Way 2: find the drop first, then a plain binary search.</b> Search 1 finds <code>start</code>, the position of the smallest number. Then pick the sorted run that can hold the target, and binary-search only that run.</p>
   <p class="cx"><span>Time: O(log n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>search</th><th>rule</th><th>result</th></tr>
-    <tr><td>1: find <code>start</code></td><td>if <code>a[mid] &gt; a[hi]</code>: <code>lo = mid + 1</code>, else <code>hi = mid</code></td><td><code>start</code> = 4 (the 3)</td></tr>
-    <tr><td>pick a run</td><td>a[4] = 3 &le; 9 &le; a[7] = 12</td><td>search indexes 4 to 7</td></tr>
-    <tr><td>2: plain search</td><td>mid = 5 (7 &lt; 9), then mid = 6</td><td><code>ans</code> = 6</td></tr>
+    <tr><th>Search</th><th>Rule</th><th>Result</th></tr>
+    <tr><td>1: find <code>start</code></td><td>if <code>numbers[mid] &gt; numbers[high]</code>, the drop is to the right: <code>low = mid + 1</code>; else <code>high = mid</code></td><td><code>start</code> = 4 (shows 3)</td></tr>
+    <tr><td>pick a run</td><td>3 &le; 9 &le; 12 (positions 4 and 7)</td><td>search positions 4 to 7</td></tr>
+    <tr><td>2: plain search</td><td><code>mid</code> = 5 shows 7 &lt; 9, then <code>mid</code> = 6</td><td><code>answer</code> = 6</td></tr>
   </table>
-  <p>Two standard searches, and <code>start</code> also tells how far the list was turned.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>lo &lt;= hi</code> and not <code>lo &lt; hi</code>?</b> When <code>lo == hi</code>, one number is still unchecked. Target 12 ends at <code>lo = hi = 7</code>.</p>
-  <p><b>Why does Java write <code>lo + (hi - lo) / 2</code>?</b> It is the same number, but <code>lo + hi</code> of two big <code>int</code>s can overflow. <code>hi - lo</code> stays small.</p>
-  <p><b>How does <code>ans</code> end up as -1?</b> It changes only on a match. For target 10, <code>lo</code> passes <code>hi</code> with no match.</p>
+  <p><b>Why <code>low &lt;= high</code> and not <code>low &lt; high</code>?</b> When <code>low == high</code>, one number is still unchecked. Target 12 ends at <code>low = high = 7</code>.</p>
+  <p><b>Why does Java write <code>low + (high - low) / 2</code>?</b> It is the same number, but <code>low + high</code> of two big <code>int</code>s can pass the <code>int</code> limit. <code>high - low</code> stays small.</p>
+  <p><b>How does <code>answer</code> end up as -1?</b> It changes only on a match. For target 10, <code>low</code> passes <code>high</code> with no match.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b><code>a[lo] &lt; a[mid]</code> instead of <code>&le;</code>:</b> for <code>3 1</code>, target 1, <code>lo = mid = 0</code> and it wrongly prints -1.</li>
-    <li><b>Wrong ends in the range check:</b> the left check is <code>a[lo] &le; target &lt; a[mid]</code>.</li>
-    <li><b>Repeated values:</b> <code>a[lo] &le; a[mid]</code> can no longer tell which half is sorted (LeetCode 81).</li>
-    <li><b>No cut at all:</b> still valid input; it becomes plain binary search.</li>
+    <li>Writing <code>numbers[low] &lt; numbers[mid]</code> instead of <code>&le;</code>: for <code>3 1</code> with target 1, <code>low = mid = 0</code> and it wrongly prints -1.</li>
+    <li>Mixing up the ends of the range check: the left check is <code>numbers[low] &le; target &lt; numbers[mid]</code>, with &lt; at <code>mid</code> because <code>mid</code> was already checked.</li>
+    <li>Repeated values break the test: in <code>1 0 1 1 1</code>, positions 0 and 2 both show 1, yet the left half 1 0 1 is not sorted.</li>
   </ul>
 </section>

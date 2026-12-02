@@ -1,51 +1,53 @@
 TRACE.register('repeat-counts', {
   inputs: [
-    { id: 'a', label: 'a (the numbers)', value: '1 2 2 3 3 3' }
+    { id: 'numbers', label: 'numbers', value: '1 2 2 3 3 3' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'Numbers');
-    T.check(a.length <= 14, 'Use 14 numbers or fewer so the steps stay readable.');
+    const numbers = T.ints(inp.numbers, 'Numbers');
+    T.check(numbers.length <= 14, 'Use 14 numbers or fewer so the steps stay readable.');
 
     const frames = [];
     const count = new Map();
 
-    function table(hlKey, kindCls) {
-      const keys = [...count.keys()];
+    function table(hlValue, kindCls) {
+      const values = [...count.keys()];
       const cls = {};
-      if (kindCls) keys.forEach((k, j) => { cls['0,' + j] = count.get(k) > 1 ? 'win' : 'ok'; });
-      if (hlKey != null) cls['0,' + keys.indexOf(hlKey)] = 'cur';
-      return { title: 'count', rowLabels: ['count'], colLabels: keys.map(String), cells: [keys.map(k => count.get(k))], cls };
+      if (kindCls) values.forEach((value, col) => { cls['0,' + col] = count.get(value) > 1 ? 'win' : 'ok'; });
+      if (hlValue != null) cls['0,' + values.indexOf(hlValue)] = 'cur';
+      return { title: 'count: value → how many times it appears', rowLabels: ['times'], colLabels: values.map(String), cells: [values.map(value => count.get(value))], cls };
     }
 
     frames.push({
-      note: 'Loop 1: for each number x in a, add 1 to count[x]. The map count starts empty.',
-      arrays: [{ label: 'a (the numbers)', values: [...a] }],
+      note: 'Loop 1: for each number, add 1 to count[number]. The map <b>count</b> starts empty.',
+      arrays: [{ label: 'numbers', values: [...numbers] }],
       vars: { repeated: 0, once: 0 }
     });
 
-    a.forEach((x, i) => {
-      count.set(x, (count.get(x) || 0) + 1);
-      const c = {};
-      for (let k = 0; k < i; k++) c[k] = 'dim';
-      c[i] = 'cur';
+    numbers.forEach((number, i) => {
+      count.set(number, (count.get(number) || 0) + 1);
+      const cls = {};
+      for (let pos = 0; pos < i; pos++) cls[pos] = 'dim';
+      cls[i] = 'cur';
       frames.push({
-        note: count.get(x) === 1 ? `x = ${x} is new, so count.get(${x}, 0) gives 0 and count[${x}] becomes 1.` : `x = ${x} is already in the map, so count[${x}] goes up to ${count.get(x)}.`,
-        arrays: [{ label: 'a (the numbers)', values: [...a], cls: c, ptrs: { [i]: 'i' } }],
-        table: table(x, false),
-        vars: { x, 'count[x]': count.get(x) }
+        note: count.get(number) === 1
+          ? `Position ${i} shows ${number}. It is new, so count.get(${number}, 0) gives 0, and count[${number}] becomes 1.`
+          : `Position ${i} shows ${number}. It is already in the map, so count[${number}] goes up to ${count.get(number)}.`,
+        arrays: [{ label: 'numbers', values: [...numbers], cls, ptrs: { [i]: 'i' } }],
+        table: table(number, false),
+        vars: { number, 'count[number]': count.get(number) }
       });
     });
 
     let repeated = 0, once = 0;
-    for (const [v, c] of count) {
-      if (c > 1) repeated++; else once++;
+    for (const [value, times] of count) {
+      if (times > 1) repeated++; else once++;
       frames.push({
-        note: c > 1
-          ? `Loop 2: c = count[${v}] = ${c}, more than 1. Value ${v} is repeated: repeated = ${repeated}.`
-          : `Loop 2: c = count[${v}] = 1. Value ${v} appears exactly once: once = ${once}.`,
-        arrays: [{ label: 'a (the numbers)', values: [...a] }],
-        table: table(v, true),
-        vars: { c, repeated, once }
+        note: times > 1
+          ? `Loop 2: the value ${value} appears ${times} times, more than once. It is repeated: repeated = ${repeated}.`
+          : `Loop 2: the value ${value} appears exactly once: once = ${once}.`,
+        arrays: [{ label: 'numbers', values: [...numbers] }],
+        table: table(value, true),
+        vars: { times, repeated, once }
       });
     }
 

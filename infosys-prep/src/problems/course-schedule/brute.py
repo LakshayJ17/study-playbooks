@@ -1,31 +1,28 @@
-import sys
+# Brute force: in every round, scan all courses and take those whose prerequisites were all taken earlier
+n, m = map(int, input().split())
+needs = [[] for _ in range(n)]            # needs[course] = the courses that must come before it
+for _ in range(m):
+    before, after = map(int, input().split())
+    needs[after].append(before)
 
+taken = [False] * n                       # taken[course] = the course is already in the order
+order = []
+possible = True
+while len(order) < n:
+    # this round: take every course whose prerequisites were all taken in earlier rounds
+    this_round = []
+    for course in range(n):
+        if not taken[course] and all(taken[earlier] for earlier in needs[course]):
+            this_round.append(course)
+    if not this_round:
+        possible = False                  # nobody can start: the rest wait on a cycle
+        break
+    for course in this_round:
+        taken[course] = True              # mark them only after the scan, so this round's courses
+    order += this_round                   # do not unlock anything until the next round
 
-def main():
-    data = sys.stdin.read().split()
-    n, m = int(data[0]), int(data[1])
-    pre = [[] for _ in range(n)]          # pre[v] = the courses that must come before v
-    for e in range(m):
-        u, v = int(data[2 + 2 * e]), int(data[3 + 2 * e])
-        pre[v].append(u)
-
-    taken = [False] * n                   # taken[v] = v is already in the order
-    order = []
-    while len(order) < n:
-        # this round: scan every course; take it if all its prerequisites were taken in earlier rounds
-        now = []
-        for v in range(n):
-            if not taken[v] and all(taken[u] for u in pre[v]):
-                now.append(v)
-        if not now:
-            print("No")                   # nobody can start: the rest wait on a cycle
-            return
-        for v in now:
-            taken[v] = True               # mark them only after the scan, so this round's courses
-        order += now                      # do not unlock anything until the next round
-
+if possible:
     print("Yes")
-    print(' '.join(map(str, order)))
-
-
-main()
+    print(*order)
+else:
+    print("No")

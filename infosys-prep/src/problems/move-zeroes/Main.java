@@ -11,25 +11,27 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(next());
-
-        int w = 0;                             // the next place that should receive a non-zero number
+        int n = Integer.parseInt(next());      // how many numbers
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            if (a[i] != 0) {
-                int t = a[w];                  // swap a[w] and a[i]: the non-zero moves down to place w,
-                a[w] = a[i];                   // the zero at w moves up to i
-                a[i] = t;
-                w++;                           // places 0 .. w-1 now hold the non-zeros, in their old order
+            numbers[i] = Integer.parseInt(next());
+        }
+
+        int write = 0;                         // the next position that should receive a non-zero number
+        for (int i = 0; i < n; i++) {          // i reads every position from left to right
+            if (numbers[i] != 0) {
+                int waiting = numbers[write];  // swap: the 0 waiting at position write moves up to i,
+                numbers[write] = numbers[i];   // and the non-zero moves down to position write
+                numbers[i] = waiting;
+                write++;                       // positions 0 .. write-1 now hold the non-zeros, in their old order
             }
         }
 
-        StringBuilder out = new StringBuilder();   // build the whole line, then print once (fast)
-        for (int i = 0; i < n; i++) {
-            if (i > 0) out.append(' ');
-            out.append(a[i]);
+        StringBuilder output = new StringBuilder();   // build the whole line, then print once (fast)
+        for (int number : numbers) {
+            if (output.length() > 0) output.append(' ');
+            output.append(number);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

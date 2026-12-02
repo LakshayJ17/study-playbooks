@@ -1,16 +1,16 @@
 # Wine Bottle Transport
 #
 # Input:
-#   line 1: n   (houses in a line)
-#   line 2: n numbers a[0] .. a[n-1]
-#     a[i] > 0: house i buys a[i] bottles
-#     a[i] < 0: house i sells -a[i] bottles
+#   line 1: n   (n = how many houses in a line)
+#   line 2: the n orders, one per house
+#     order > 0: the house buys that many bottles
+#     order < 0: the house sells that many bottles
 #     (the numbers add up to 0)
 # Output:
 #   the least total work, where carrying one
 #   bottle to the next-door house costs 1
 #
-# Limits: n <= 10^5, |a[i]| <= 1000
+# Limits: n <= 10^5, -1000 <= each order <= 1000
 #
 # Sample input:
 #   5
@@ -19,7 +19,7 @@
 #   9
 
 
-def solve(n, a):
+def solve(n, orders):
     # Write your logic here and return the answer.
     # your code here
 
@@ -27,6 +27,6 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+orders = list(map(int, input().split()))
 
-print(solve(n, a))
+print(solve(n, orders))

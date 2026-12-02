@@ -8,11 +8,11 @@ public class Main {
     // different types among gifts[from .. to-1], counted from scratch
     static int distinct(int from, int to) {
         Set<Long> seen = new HashSet<>();
-        for (int t = from; t < to; t++) seen.add(gifts[t]);
+        for (int i = from; i < to; i++) seen.add(gifts[i]);
         return seen.size();
     }
 
-    // best total when gifts[start ..] must go into exactly boxes boxes, trying every cut (no table)
+    // the best total when gifts[start ..] must go into exactly 'boxes' boxes, trying every cut (no table)
     static int bestTotal(int start, int boxes) {
         if (boxes == 1) return distinct(start, n);               // the last box takes every gift that is left
         int best = -1;
@@ -28,9 +28,11 @@ public class Main {
         n = sc.nextInt();
         int k = sc.nextInt();
         gifts = new long[n];
-        for (int i = 0; i < n; i++) gifts[i] = sc.nextLong();
+        for (int i = 0; i < n; i++) {
+            gifts[i] = sc.nextLong();
+        }
 
-        if (k > n) {                                             // cannot make k non-empty boxes
+        if (k > n) {                                             // k boxes cannot all get a gift
             System.out.println(-1);
             return;
         }

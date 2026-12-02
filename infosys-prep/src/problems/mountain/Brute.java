@@ -4,16 +4,18 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                             // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
+        }
 
         int fewest = n;                                   // changing every number always works
-        for (int j = 0; j < n; j++) {                     // try the mountain that keeps position j unchanged
-            int c = a[j] - Math.min(j, n - 1 - j);        // that mountain's end value
+        for (int kept = 0; kept < n; kept++) {            // try the mountain that keeps position 'kept' unchanged
+            int start = numbers[kept] - Math.min(kept, n - 1 - kept);   // that mountain's start (its value at both ends)
             int changes = 0;
             for (int i = 0; i < n; i++) {                 // compare every position with that mountain
-                if (a[i] != c + Math.min(i, n - 1 - i)) changes++;
+                if (numbers[i] != start + Math.min(i, n - 1 - i)) changes++;
             }
             fewest = Math.min(fewest, changes);
         }

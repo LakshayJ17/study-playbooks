@@ -2,13 +2,13 @@
 #
 # Input:
 #   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 2: the n numbers
 # Output:
-#   the array with every 0 moved to the end
+#   the numbers with every 0 moved to the end
 #   (the others keep their order), on one
 #   line, separated by spaces
 #
-# Limits: n <= 10^5, |a[i]| <= 10^9
+# Limits: n <= 10^5, |number| <= 10^9
 #
 # Sample input:
 #   7
@@ -17,16 +17,16 @@
 #   1 3 12 5 0 0 0
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
-    # Return the changed array as a list.
+    # Return the changed numbers as a list.
     # your code here
 
     return []
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-ans = solve(n, a)
-print(' '.join(map(str, ans)))
+moved = solve(n, numbers)
+print(' '.join(map(str, moved)))

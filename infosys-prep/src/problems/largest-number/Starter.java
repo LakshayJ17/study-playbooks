@@ -26,7 +26,7 @@ public class Main {
     // Write your logic here and return the answer.
     // The numbers are read as text, and the answer
     // is text too (it is too long for any number).
-    static String solve(int n, String[] nums) {
+    static String solve(int n, String[] numbers) {
         // your code here
 
         return "";
@@ -35,11 +35,11 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        String[] nums = new String[n];
+        String[] numbers = new String[n];
         for (int i = 0; i < n; i++) {
-            nums[i] = sc.next();
+            numbers[i] = sc.next();
         }
 
-        System.out.println(solve(n, nums));
+        System.out.println(solve(n, numbers));
     }
 }

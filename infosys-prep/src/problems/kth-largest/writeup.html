@@ -1,32 +1,35 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers and a number <code>k</code>. Print the <b>k-th biggest</b>: line them up from biggest to smallest and take place <code>k</code> (counting from 1). Repeats count separately.</p>
+  <p>You get <code>n</code> numbers and a number <code>k</code>. Print the <b>k-th biggest</b> number: line the numbers up from biggest to smallest, and take the k-th one in that line. Repeats count separately.</p>
   <ul>
-    <li>Input: <code>n k</code>, then the <code>n</code> numbers (the array <code>a</code>). 1 &le; k &le; n &le; 10<sup>5</sup>.</li>
-    <li>Output: one number.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> and <code>k</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> one number.</li>
+    <li><b>Limits:</b> 1 &le; k &le; n &le; 10<sup>5</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6 2
 3 2 1 5 6 4</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> Biggest to smallest: 6 5 4 3 2 1. The 2nd biggest is 5.</p>
+  <p class="why"><b>Why 5?</b> From biggest to smallest: 6, 5, 4, 3, 2, 1. The 1st biggest is 6 and the 2nd biggest is 5.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>After sorting from small to big, the k-th biggest sits at place <code>n &minus; k</code> (counting from 0).</li>
-    <li>Repeats count: in <code>5 5 3</code>, the 2nd biggest is 5.</li>
-    <li>Only one number is asked for, so we only need the top <code>k</code>, not a full sort.</li>
-  </ul>
+  <p>Sort the numbers from small to big. The biggest is at the last position, n &minus; 1. The 2nd biggest is at n &minus; 2, so the k-th biggest is at n &minus; k.</p>
+  <table class="mini">
+    <tr><th>Sorted position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Number</th><td>1</td><td>2</td><td>3</td><td>4</td><td><b>5</b></td><td>6</td></tr>
+    <tr><th>Which biggest</th><td>6th</td><td>5th</td><td>4th</td><td>3rd</td><td><b>2nd</b></td><td>1st</td></tr>
+  </table>
+  <p>Repeats count: in 5 5 3, the 2nd biggest is 5. And only one number is asked for, so we only need the top k, not a full sort.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"k-th largest", "top k"</span><span class="tech">min-heap of size k</span></li>
-    <li><span class="clue">whole list given at once</span><span class="tech"><a href="#concept-sorting-greedy">sorting</a> works too: place <code>n &minus; k</code></span></li>
+    <li><span class="clue">"k-th largest", "top k"</span><span class="tech">a min-heap that holds k numbers</span></li>
+    <li><span class="clue">whole list given at once</span><span class="tech"><a href="#concept-sorting-greedy">sorting</a> works too: position n &minus; k</span></li>
     <li><span class="clue">numbers arrive one by one</span><span class="tech">the heap needs no full list</span></li>
   </ul>
 </section>
@@ -35,41 +38,44 @@
   <h3>Brute force first</h3>
   <ol class="steps">
     <li>Scan the list and find the biggest number.</li>
-    <li>Remove it. Do this <code>k &minus; 1</code> times.</li>
-    <li>The biggest number left is the k-th biggest.</li>
+    <li>Remove it. Do this k &minus; 1 times, so the k &minus; 1 biggest numbers are gone.</li>
+    <li>Now the biggest number left is the k-th biggest. Print it.</li>
   </ol>
   <table class="mini">
-    <tr><th>round</th><th>list</th><th>biggest</th><th>action</th></tr>
-    <tr><td>1</td><td>3 2 1 5 6 4</td><td>6</td><td>remove it</td></tr>
+    <tr><th>Round</th><th>Numbers left</th><th>Biggest</th><th>Action</th></tr>
+    <tr><td>1</td><td>3 2 1 5 6 4</td><td>6</td><td>remove it (k &minus; 1 = 1 removal)</td></tr>
     <tr><td>end</td><td>3 2 1 5 4</td><td><b>5</b></td><td>print it</td></tr>
   </table>
+  <p>Total: one removal, then the biggest number left is 5.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n &times; k)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> and k = 50,000 give about 5 &times; 10<sup>9</sup> steps. Fast when <code>k</code> is tiny.</p>
+  <p>Too slow for the limits: with n = 10<sup>5</sup> and k = 50,000, the scans add up to about 5 &times; 10<sup>9</sup> steps, around 50 seconds even in Java. It is fast when k is tiny.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> which numbers do we need to remember? The brute force scans the whole list again for each of the k biggest.</p>
+  <p>We only need the k biggest numbers seen so far. When a new number comes, the smallest of those is the one that may be pushed out. A <b>min-heap</b> finds that smallest one fast.</p>
   <ol class="steps">
-    <li>Make an empty min-heap <code>heap</code>. It will hold the <code>k</code> biggest numbers seen so far.</li>
-    <li>A min-heap hands you its smallest number in one step; a push or pop costs about <code>log k</code> steps.</li>
-    <li>For each number <code>x</code>, push it into <code>heap</code>.</li>
-    <li>If <code>heap</code> now holds more than <code>k</code> numbers, pop the smallest.</li>
-    <li>That popped number cannot be in the top <code>k</code>: the other <code>k</code> are all at least as big.</li>
-    <li>At the end print the heap's smallest: <code>heap[0]</code> in Python, <code>heap.peek()</code> in Java.</li>
+    <li>A min-heap is a box of numbers that always shows its smallest first: <code>heap[0]</code> in Python, <code>heap.peek()</code> in Java. Adding one (push) or taking out the smallest (pop) costs about log k steps.</li>
+    <li>Make an empty <code>heap</code>. It will hold the k biggest numbers seen so far.</li>
+    <li>For each number, push it into the heap.</li>
+    <li>If the heap now holds more than k numbers, pop the smallest. It cannot be in the top k, because the other k numbers are all at least as big.</li>
+    <li>At the end the heap holds the k biggest numbers. Print its smallest.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>x</code></th><th><code>heap</code> after the push</th><th>popped</th><th><code>heap</code> after</th></tr>
-    <tr><td>3</td><td>3</td><td></td><td>3</td></tr>
-    <tr><td>2</td><td>2 3</td><td></td><td>2 3</td></tr>
+    <tr><th>Number</th><th>Heap after the push</th><th>Popped (the smallest)</th><th>Heap after</th></tr>
+    <tr><td>3</td><td>3</td><td>none: only 1 number</td><td>3</td></tr>
+    <tr><td>2</td><td>2 3</td><td>none: exactly k = 2</td><td>2 3</td></tr>
     <tr><td>1</td><td>1 2 3</td><td>1</td><td>2 3</td></tr>
     <tr><td>5</td><td>2 3 5</td><td>2</td><td>3 5</td></tr>
     <tr><td>6</td><td>3 5 6</td><td>3</td><td>5 6</td></tr>
     <tr><td>4</td><td>4 5 6</td><td>4</td><td><b>5</b> 6</td></tr>
   </table>
-  <p>The heap ends as {5, 6}, the two biggest. Its smallest, <b>5</b>, is the answer. (The table lists the heap in sorted order to keep it readable.)</p>
-  <div class="callout tip"><b>Why this works</b> After each step the heap holds exactly the <code>k</code> biggest numbers seen so far. At the end those are the <code>k</code> biggest of all, and the smallest of them is the k-th biggest.</div>
-  <div class="callout note"><b>Memory hook</b> "To keep the biggest k, throw out the smallest: a min-heap of size k."</div>
+  <p>The heap ends as 5 and 6, the two biggest. Its smallest, 5, is the answer: the same as the brute force. (The table shows the heap in sorted order to keep it readable.)</p>
+  <div class="callout tip"><b>Why a <i>min</i>-heap when we want the <i>biggest</i>?</b> We must find the weakest of our k candidates fast, to throw it out. When 5 arrives the heap holds 2, 3, 5, and the weakest, 2, comes out at once.</div>
+  <div class="callout note"><b>Why "more than k" and not "k or more"?</b> We keep exactly k numbers. Popping at k would shrink the heap to k &minus; 1 = 1 number. It would end as just 6 and print 6, not 5.</div>
 </section>
 
 <section class="part">
@@ -84,39 +90,40 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort, then pick.</b> Sort from small to big. The k-th biggest sits at place <code>n &minus; k</code>: here place 4, which holds 5.</p>
+  <p><b>Way 2: sort, then pick.</b> Sort from small to big. The k-th biggest sits at position n &minus; k: here 6 &minus; 2 = 4, which holds 5.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(1) besides the array</span></p>
   <table class="mini">
-    <tr><th>place</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th><code>a</code> after sorting</th><td>1</td><td>2</td><td>3</td><td>4</td><td><b>5</b></td><td>6</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th><code>numbers</code> after sorting</th><td>1</td><td>2</td><td>3</td><td>4</td><td><b>5</b></td><td>6</td></tr>
   </table>
-  <p>The quickest to write in an exam when you have the whole list.</p>
+  <p>Total: 5. It is the quickest to write in an exam when you have the whole list.</p>
   <div data-alt="1"></div>
 
-  <p><b>Way 3: quickselect.</b> Split the range around a random <code>pivot</code> into smaller | equal | bigger. Keep only the part that holds place <code>target = n &minus; k</code>, and repeat.</p>
+  <p><b>Way 3: quickselect.</b> Pick a number from the range, the <code>pivot</code>. Split the range into smaller, equal and bigger parts.</p>
+  <p>Only the part that holds position <code>target = n &minus; k</code> can contain the answer. Keep that part and repeat.</p>
   <p class="cx"><span>Time: O(n) on average</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>round</th><th><code>pivot</code> (say)</th><th>smaller | equal | bigger</th><th>place 4 is in</th></tr>
-    <tr><td>1</td><td>4</td><td>3 2 1 | 4 | 6 5 (places 4-5)</td><td>bigger: keep places 4 to 5</td></tr>
-    <tr><td>2</td><td>5</td><td>none | 5 (place 4) | 6</td><td>equal: the answer is <b>5</b></td></tr>
+    <tr><th>Round</th><th><code>pivot</code> (say)</th><th>Smaller | equal | bigger</th><th>Position 4 is in</th></tr>
+    <tr><td>1</td><td>4</td><td>3 2 1 | 4 | 6 5 (positions 4 and 5)</td><td>bigger: keep positions 4 to 5</td></tr>
+    <tr><td>2</td><td>5</td><td>none | 5 (position 4) | 6</td><td>equal: the answer is <b>5</b></td></tr>
   </table>
-  <p>Fastest on paper, but the hardest to write correctly.</p>
+  <p>Total: 5. It is fastest on paper, but the hardest to write correctly.</p>
   <div data-alt="2"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why a <i>min</i>-heap when we want the <i>largest</i>?</b> We must find the weakest candidate fast, to throw it out. A min-heap keeps the smallest at the front.</p>
-  <p><b>Why <code>len(heap) &gt; k</code> and not <code>&gt;=</code>?</b> We keep exactly <code>k</code> numbers. With <code>&gt;=</code> the heap shrinks to <code>k &minus; 1</code> and prints 6, not 5.</p>
-  <p><b>Why <code>a[n - k]</code> in Way 2 and not <code>a[k - 1]</code>?</b> After an ascending sort, <code>a[k - 1]</code> is the k-th <i>smallest</i>: 2 here, not 5.</p>
+  <p><b>Why <code>numbers[n - k]</code> in Way 2 and not <code>numbers[k - 1]</code>?</b> After sorting small to big, <code>numbers[k - 1]</code> is the k-th <i>smallest</i>: 2 here, not 5.</p>
+  <p><b>What do k = 1 and k = n give?</b> k = 1 gives the biggest number (6). k = n gives the smallest (1), since it comes last in the line from biggest to smallest.</p>
+  <p><b>Is Java's heap the same as Python's?</b> Yes. Java's <code>PriorityQueue</code> is a min-heap: <code>peek()</code> shows the smallest and <code>poll()</code> takes it out. Python's <code>heapq</code> works on a plain list.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Largest vs smallest:</b> check that <code>k = 1</code> gives the maximum.</li>
-    <li><b>Distinct values:</b> some versions want the k-th <i>different</i> value (<code>5 5 3</code>, <code>k = 2</code> gives 3).</li>
-    <li><b>Java's heap:</b> <code>new PriorityQueue&lt;&gt;()</code> is a min-heap; a max-heap needs <code>Collections.reverseOrder()</code>.</li>
-    <li><b>Printing the heap:</b> its inside order is not sorted. Only its smallest is the answer.</li>
+    <li>Mixing up biggest and smallest: check that k = 1 gives the maximum, 6 for the sample.</li>
+    <li>Distinct values: some versions want the k-th <i>different</i> value. For 5 5 3 with k = 2 they want 3; here we print 5.</li>
+    <li>Java's heap order: <code>new PriorityQueue&lt;&gt;()</code> is a min-heap; a max-heap needs <code>Collections.reverseOrder()</code>.</li>
+    <li>Printing the whole heap: inside, it is not sorted. Only its smallest is the answer.</li>
   </ul>
 </section>

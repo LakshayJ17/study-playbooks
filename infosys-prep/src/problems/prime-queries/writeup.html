@@ -1,11 +1,11 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>q</code> queries. Each gives two numbers <code>l</code> and <code>r</code>. For each, print <b>how many primes lie from l to r</b>, both included.</p>
+  <p>You get many queries. Each query gives two numbers, <code>low</code> and <code>high</code>. For each query, print <b>how many primes lie from low to high</b>, both included.</p>
   <p>A prime is a number above 1 that divides only by 1 and itself: 2, 3, 5, 7, 11, ... 1 is not prime.</p>
   <ul>
-    <li>Input: <code>q</code>, then <code>q</code> lines, each <code>l r</code>.</li>
-    <li>Output: one answer per line, in query order.</li>
-    <li>Limits: q &le; 10<sup>5</sup>, 1 &le; l &le; r &le; 10<sup>6</sup>.</li>
+    <li><b>Input:</b> line 1 has the number of queries. Then one line per query: <code>low high</code>.</li>
+    <li><b>Output:</b> one answer per line, in query order.</li>
+    <li><b>Limits:</b> up to 10<sup>5</sup> queries, and 1 &le; low &le; high &le; 10<sup>6</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>4
@@ -23,88 +23,93 @@
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>With up to 1 lakh queries, we cannot afford to test numbers again for every query. Work done once must be shared by all of them.</p>
   <table class="mini">
     <tr><th>Question says</th><th>It really means</th></tr>
-    <tr><td>up to 10<sup>5</sup> queries</td><td>work done once can be shared by all queries</td></tr>
-    <tr><td>how many primes from l to r</td><td>(primes from 1 to r) minus (primes from 1 to l &minus; 1)</td></tr>
-    <tr><td>r at most 10<sup>6</sup></td><td>an array with 10<sup>6</sup> + 1 boxes fits easily</td></tr>
+    <tr><td>how many primes from low to high</td><td>(primes from 1 to high) minus (primes from 1 to low &minus; 1)</td></tr>
+    <tr><td>high at most 10<sup>6</sup></td><td>a list with 10<sup>6</sup> + 1 boxes fits easily</td></tr>
   </table>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"q queries", q up to 10<sup>5</sup></span><span class="tech">do the heavy work once, answer each query fast</span></li>
+    <li><span class="clue">many queries, up to 10<sup>5</sup></span><span class="tech">do the heavy work once, answer each query fast</span></li>
     <li><span class="clue">"how many primes", up to 10<sup>6</sup></span><span class="tech">Sieve of Eratosthenes (<a href="#concept-math">Math</a>)</span></li>
-    <li><span class="clue">"how many from l to r"</span><span class="tech"><a href="#concept-prefix-sum">prefix count</a>: <code>count[r] &minus; count[l &minus; 1]</code></span></li>
+    <li><span class="clue">"how many from low to high"</span><span class="tech">a running count: <a href="#concept-prefix-sum">Prefix sum</a></span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>For each query, walk <code>x</code> from <code>l</code> to <code>r</code>.</li>
-    <li>Test <code>x</code>: try every <code>d</code> from 2 while <code>d &times; d &le; x</code>.</li>
-    <li>If some <code>d</code> divides <code>x</code>, it is not prime. If none does (and <code>x &ge; 2</code>), it is prime.</li>
+    <li>For each query, walk <code>number</code> from <code>low</code> to <code>high</code>.</li>
+    <li>Test each <code>number</code>: try every <code>divisor</code> from 2 while <code>divisor &times; divisor &le; number</code>. Why stop there: if a bigger divisor existed, it would pair with a smaller one we already tried.</li>
+    <li>If some divisor divides the number, it is not prime. If none does (and the number is at least 2), it is prime.</li>
     <li>Count the primes and print the count.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>x</code></th><th>divisors tried</th><th>prime?</th></tr>
+    <tr><th>Number</th><th>Divisors tried</th><th>Prime?</th></tr>
     <tr><td>13</td><td>2, 3 (then 4 &times; 4 = 16 &gt; 13, stop)</td><td>yes</td></tr>
     <tr><td>14</td><td>2 divides it</td><td>no</td></tr>
     <tr><td>15</td><td>2, then 3 divides it</td><td>no</td></tr>
     <tr><td>16</td><td>2 divides it</td><td>no</td></tr>
   </table>
-  <p>So the query 14 16 gives 0 and the query 13 13 gives 1.</p>
+  <p>So the query 14 16 gives 0, and the query 13 13 gives 1.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(q &times; n &times; &radic;n)</span><span>Space: O(1)</span></p>
-  <p>Too slow: one query from 1 to 10<sup>6</sup> needs about 5 &times; 10<sup>7</sup> divisions, and there can be 10<sup>5</sup> queries.</p>
+  <p>Too slow: one query from 1 to 10<sup>6</sup> needs about 5 &times; 10<sup>7</sup> divisions. With 10<sup>5</sup> such queries that is 5 &times; 10<sup>12</sup> steps, many hours even in Java.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> why test the same number again in every query? If many queries cover 1 to 10<sup>6</sup>, the brute force checks 7 again and again.</p>
+  <p>Instead, we find every prime up to the biggest <code>high</code> once (the sieve), count them once, and then answer each query with one subtraction.</p>
   <ol class="steps">
-    <li>Read all the queries. Let <code>n</code> be the biggest <code>r</code>.</li>
-    <li>Make <code>is_prime</code> (Java: <code>isPrime</code>) with n + 1 boxes, all 1 ("maybe prime"). Set boxes 0 and 1 to 0.</li>
-    <li>For i = 2, 3, 4, ... while <code>i &times; i &le; n</code>: if box i is still 1, then i is prime.</li>
-    <li>Cross out (set to 0) its multiples <code>i&times;i, i&times;i + i, i&times;i + 2i, ...</code> up to n.</li>
-    <li>Build <code>count</code>: <code>count[0] = 0</code>, then <code>count[x] = count[x &minus; 1] + is_prime[x]</code>. Java adds <code>(isPrime[x] ? 1 : 0)</code>.</li>
-    <li>For each query, print <code>count[r] &minus; count[l &minus; 1]</code>.</li>
+    <li>Read all the queries first. Let <code>limit</code> be the biggest <code>high</code>. In the sample, <code>limit</code> = 20.</li>
+    <li>Make a list <code>is_prime</code> (Java: <code>isPrime</code>) with <code>limit + 1</code> boxes. <code>is_prime[number]</code> = 1 means &ldquo;number may be prime&rdquo;, 0 means &ldquo;not prime&rdquo;. Start with all 1, then set boxes 0 and 1 to 0.</li>
+    <li>For <code>i</code> = 2, 3, 4, ... while <code>i &times; i &le; limit</code>: if box <code>i</code> is still 1, then <code>i</code> is prime.</li>
+    <li>Cross out (set to 0) the multiples of that prime: <code>i&times;i</code>, <code>i&times;i + i</code>, <code>i&times;i + 2i</code>, ... up to <code>limit</code>. A multiple of <code>i</code> has <code>i</code> as a factor, so it is not prime.</li>
+    <li>Build <code>count</code>. <code>count[number]</code> means: how many primes there are from 1 to <code>number</code>. Start with <code>count[0] = 0</code>, then <code>count[number] = count[number &minus; 1] + is_prime[number]</code>.</li>
+    <li>For each query, print <code>count[high] &minus; count[low &minus; 1]</code>.</li>
   </ol>
-  <p>Dry run on the sample: the biggest r is 20, so <code>n = 20</code>.</p>
+  <p>Dry run, part 1: the sieve up to 20.</p>
   <table class="mini">
-    <tr><th>i</th><th>box i</th><th>crossed out</th></tr>
-    <tr><td>2</td><td>1, prime</td><td>4, 6, 8, 10, 12, 14, 16, 18, 20</td></tr>
-    <tr><td>3</td><td>1, prime</td><td>9, 12, 15, 18</td></tr>
-    <tr><td>4</td><td>0, skip</td><td>nothing</td></tr>
-    <tr><td>5</td><td colspan="2">5 &times; 5 = 25 &gt; 20, stop. Left: 2, 3, 5, 7, 11, 13, 17, 19</td></tr>
+    <tr><th><code>i</code></th><th>Is box <code>i</code> still 1?</th><th>Crossed out</th></tr>
+    <tr><td>2</td><td>yes, so 2 is prime</td><td>4, 6, 8, 10, 12, 14, 16, 18, 20</td></tr>
+    <tr><td>3</td><td>yes, so 3 is prime</td><td>9, 12, 15, 18</td></tr>
+    <tr><td>4</td><td>no (crossed out by 2), skip</td><td>nothing</td></tr>
+    <tr><td>5</td><td colspan="2">5 &times; 5 = 25 &gt; 20, so stop. Still standing: 2, 3, 5, 7, 11, 13, 17, 19</td></tr>
+  </table>
+  <p>Part 2: the running count. It goes up by 1 at each prime.</p>
+  <table class="mini">
+    <tr><th>Number</th><td>0</td><td>1</td><td><b>2</b></td><td><b>3</b></td><td>4</td><td><b>5</b></td><td>6</td><td><b>7</b></td><td>8</td><td>9</td><td>10</td></tr>
+    <tr><th><code>count</code></th><td>0</td><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
   </table>
   <table class="mini">
-    <tr><th>x</th><td>0</td><td>1</td><td><b>2</b></td><td><b>3</b></td><td>4</td><td><b>5</b></td><td>6</td><td><b>7</b></td><td>8</td><td>9</td><td>10</td></tr>
-    <tr><th>is_prime</th><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
-    <tr><th>count</th><td>0</td><td>0</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+    <tr><th>Number</th><td><b>11</b></td><td>12</td><td><b>13</b></td><td>14</td><td>15</td><td>16</td><td><b>17</b></td><td>18</td><td><b>19</b></td><td>20</td></tr>
+    <tr><th><code>count</code></th><td>5</td><td>5</td><td>6</td><td>6</td><td>6</td><td>6</td><td>7</td><td>7</td><td>8</td><td>8</td></tr>
   </table>
+  <p>Part 3: one subtraction per query.</p>
   <table class="mini">
-    <tr><th>query</th><th><code>count[r]</code></th><th><code>count[l &minus; 1]</code></th><th>answer</th></tr>
+    <tr><th>Query</th><th>Primes from 1 to high</th><th>Primes from 1 to low &minus; 1</th><th>Answer</th></tr>
     <tr><td>1 10</td><td>count[10] = 4</td><td>count[0] = 0</td><td>4</td></tr>
     <tr><td>6 20</td><td>count[20] = 8</td><td>count[5] = 3</td><td>5</td></tr>
     <tr><td>14 16</td><td>count[16] = 6</td><td>count[13] = 6</td><td>0</td></tr>
     <tr><td>13 13</td><td>count[13] = 6</td><td>count[12] = 5</td><td>1</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> <code>count[l &minus; 1]</code> holds exactly the primes before the range, so taking it away leaves the primes from l to r.
-  The sieve is right because every non-prime, like 91 = 7 &times; 13, has a prime factor p with p &times; p &le; it, so it is crossed out when i reaches p.</div>
-  <div class="callout note"><b>The one fast Python line</b> <code>is_prime[i * i::i] = bytes(len(range(i * i, n + 1, i)))</code>. With i = 3 and n = 20:
+  <div class="callout tip"><b>Why subtract <code>count[low &minus; 1]</code>?</b> For the query 6 20, <code>count[20]</code> = 8 counts 2, 3, 5, 7, 11, 13, 17, 19. Three of them (2, 3, 5) come before 6, and <code>count[5]</code> = 3 holds exactly those. Taking them away leaves 8 &minus; 3 = 5.</div>
+  <div class="callout note"><b>The one fast Python line</b> <code>is_prime[i * i::i] = bytes(len(range(i * i, limit + 1, i)))</code>. With i = 3 and limit = 20:
   <ul>
     <li><code>is_prime[9::3]</code> means boxes 9, 12, 15, 18.</li>
     <li><code>len(range(9, 21, 3))</code> is 4, and <code>bytes(4)</code> is four zeros.</li>
     <li>So 0 goes into all four boxes at once, much faster than a Python loop. Java keeps the plain loop.</li>
   </ul></div>
-  <div class="callout note"><b>Memory hook</b> "Sieve once, count once, subtract per query."</div>
 </section>
 
 <section class="part">
   <h3>Watch it run</h3>
-  <p>The grid shows 0 to the biggest r in rows of ten. Red: being crossed out. Grey: crossed out. Green: prime.</p>
+  <p>The grid shows 0 to the biggest high in rows of ten. Red: being crossed out. Grey: crossed out. Green: prime.</p>
   <div data-tracer="prime-queries"></div>
 </section>
 
@@ -115,32 +120,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: a sorted list of primes and binary search.</b> Sieve, then collect the primes into a sorted list <code>primes</code>.
-  The answer is <code>bisect_right(primes, r) &minus; bisect_left(primes, l)</code>.</p>
+  <p><b>Way 2: a sorted list of primes and binary search.</b> Sieve, then put the primes in a sorted list <code>primes</code> = 2 3 5 7 11 13 17 19.</p>
+  <p><code>bisect_left(primes, low)</code> tells how many primes are smaller than <code>low</code>. <code>bisect_right(primes, high)</code> tells how many are at most <code>high</code>. The answer is the second minus the first.</p>
   <p class="cx"><span>Time: O(n log log n + q log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>query</th><th><code>bisect_left(primes, l)</code></th><th><code>bisect_right(primes, r)</code></th><th>answer</th></tr>
+    <tr><th>Query</th><th>Primes smaller than low</th><th>Primes at most high</th><th>Answer</th></tr>
     <tr><td>1 10</td><td>0</td><td>4 (2, 3, 5, 7)</td><td>4</td></tr>
     <tr><td>6 20</td><td>3 (2, 3, 5)</td><td>8</td><td>5</td></tr>
     <tr><td>13 13</td><td>5</td><td>6</td><td>1</td></tr>
   </table>
-  <p>Use it when you also need the primes themselves. The Java version writes its own binary search, <code>countBelow</code>.</p>
+  <p>Java writes its own binary search, <code>countBelow</code>.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why read all the queries before sieving?</b> The sieve must reach the biggest <code>r</code>. In the sample that is 20, so 21 boxes are enough.</p>
-  <p><b>Why start crossing out at <code>i * i</code>?</b> Smaller multiples were already crossed out by a smaller prime. For i = 5, the multiples 10, 15 and 20 are already gone.</p>
-  <p><b>Why stop once <code>i * i &gt; n</code>?</b> Every non-prime up to n has a factor whose square is at most n. For n = 20, every non-prime has a factor 2 or 3.</p>
+  <p><b>Why read all the queries before sieving?</b> The sieve must reach the biggest <code>high</code>. In the sample that is 20, so 21 boxes are enough.</p>
+  <p><b>Why start crossing out at <code>i &times; i</code>?</b> Smaller multiples were already crossed out by a smaller prime. For i = 5, the multiples 10, 15 and 20 are already gone.</p>
+  <p><b>Why stop once <code>i &times; i</code> passes <code>limit</code>?</b> Every non-prime has a factor no bigger than its square root. Up to 20, every non-prime has the factor 2 or 3.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Off by one:</b> subtract <code>count[l &minus; 1]</code>, not <code>count[l]</code>. For 13 13 the answer is 1, not 0.</li>
-    <li><b>Calling 1 a prime:</b> set boxes 0 and 1 to 0. The test "1 1" must print 0.</li>
-    <li><b>Sieving in every query:</b> sieve once, before the queries.</li>
-    <li><b>Slow output:</b> collect the answers and print them once.</li>
+    <li>Subtracting <code>count[low]</code> instead of <code>count[low &minus; 1]</code>: the query 13 13 gives 6 &minus; 6 = 0 instead of 1.</li>
+    <li>Calling 1 a prime: the query 1 1 must print 0, so set box 1 to 0.</li>
+    <li>Sieving inside every query: 10<sup>5</sup> queries &times; 10<sup>6</sup> boxes is 10<sup>11</sup> steps. Sieve once, before the queries.</li>
   </ul>
 </section>

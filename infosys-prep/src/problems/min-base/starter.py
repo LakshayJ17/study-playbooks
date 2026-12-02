@@ -1,12 +1,12 @@
 # Smallest Base with Identical Digits
 #
 # Input:
-#   line 1: m   (the number)
+#   line 1: number   (M in the statement)
 # Output:
 #   the smallest base (2 or more) in which
-#   every digit of m is the same
+#   every digit of number is the same
 #
-# Limits: 1 <= m <= 10^12
+# Limits: 1 <= number <= 10^12
 #
 # Sample input:
 #   41
@@ -14,13 +14,13 @@
 #   40
 
 
-def solve(m):
+def solve(number):
     # Write your logic here and return the answer.
     # your code here
 
     return 0
 
 
-m = int(input())
+number = int(input())
 
-print(solve(m))
+print(solve(number))

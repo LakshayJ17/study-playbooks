@@ -1,25 +1,21 @@
-import sys
+# Brute force: try every board with one queen per row and per column, then check the diagonals
 from itertools import permutations
 
 
-def safe(queen, n):
+def safe(queen_col):
     # True if no two queens share a diagonal (as many columns apart as rows apart)
-    for r1 in range(n):
-        for r2 in range(r1 + 1, n):
-            if abs(queen[r1] - queen[r2]) == r2 - r1:
+    for upper in range(n):
+        for lower in range(upper + 1, n):
+            if abs(queen_col[upper] - queen_col[lower]) == lower - upper:
                 return False
     return True
 
 
-def main():
-    n = int(sys.stdin.read().split()[0])
-    ways = 0
-    # queen[r] = column of the queen in row r; every order of the columns gives
-    # each row one queen and each column one queen
-    for queen in permutations(range(n)):
-        if safe(queen, n):          # check the full board only at the end
-            ways += 1
-    print(ways)
-
-
-main()
+n = int(input())                                  # the board is n x n
+ways = 0
+# queen_col[row] = the column of the queen in that row; every order of the columns
+# gives each row one queen and each column one queen
+for queen_col in permutations(range(n)):
+    if safe(queen_col):                           # check the full board only at the end
+        ways += 1
+print(ways)

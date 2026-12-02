@@ -1,30 +1,31 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get a string <code>s</code> of lowercase letters. Find the longest <b>substring</b> (a block of neighbouring letters) in which no letter appears twice. Print its length.</p>
+  <p>You get a string <code>text</code> of lowercase letters. Find the longest <b>substring</b> (a block of neighbouring letters) in which no letter appears twice. Print its length.</p>
   <ul>
-    <li>Input: one line with <code>s</code>. Its length is 1 to 10<sup>5</sup>.</li>
-    <li>Output: one number.</li>
+    <li><b>Input:</b> one line with <code>text</code>. <b>Output:</b> one number.</li>
+    <li><b>Limits:</b> 1 to 10<sup>5</sup> letters.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>programming</pre></div>
     <div><b>Output</b><pre>5</pre></div>
   </div>
-  <p class="why"><b>Why 5?</b> <code>ogram</code> (places 2 to 6) has five different letters. Every longer piece repeats a letter: <code>rogram</code> has two r's.</p>
+  <table class="mini">
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+    <tr><th>Letter</th><td>p</td><td>r</td><td>o</td><td>g</td><td>r</td><td>a</td><td>m</td><td>m</td><td>i</td><td>n</td><td>g</td></tr>
+  </table>
+  <p class="why"><b>Why 5?</b> ogram (positions 2 to 6) has five different letters. Every longer block repeats a letter: rogram has two r's, and ogramm has two m's.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>The window <code>s[left..right]</code> is one block of the string.</li>
-    <li>"No letter twice" means every letter's count inside the window is at most 1.</li>
-    <li>Like a caterpillar: the head eats on the right; on a repeat, the tail lets go from the back. It never crawls backwards.</li>
-  </ul>
+  <p>We look at one block at a time, called the <b>window</b>: the positions from <code>left</code> to <code>right</code>. "No letter twice" means every letter appears at most once inside the window.</p>
+  <p>Think of a caterpillar. Its head (<code>right</code>) eats one letter at a time. On a repeat, its tail (<code>left</code>) lets go from the back until the repeat is gone. Neither end ever moves backwards.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"substring", "longest ... such that"</span><span class="tech">variable <a href="#concept-sliding-window">Sliding Window</a></span></li>
+    <li><span class="clue">"substring", "longest ... such that"</span><span class="tech">a growing and shrinking <a href="#concept-sliding-window">Sliding Window</a></span></li>
     <li><span class="clue">"no repeated character"</span><span class="tech">count each letter in the window</span></li>
     <li><span class="clue">length up to 10<sup>5</sup></span><span class="tech">one pass, O(n)</span></li>
   </ul>
@@ -33,43 +34,49 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Try every start <code>i</code>.</li>
-    <li>From there, try every end <code>j</code>, adding <code>s[j]</code> to a set <code>seen</code>.</li>
-    <li>The piece <code>s[i..j]</code> is good while no letter has been seen twice. Keep the longest good length in <code>best</code>.</li>
+    <li>Try every start position <code>i</code>.</li>
+    <li>From there, try every end position <code>j</code>, adding <code>text[j]</code> to a set <code>seen</code> (the letters of the block so far).</li>
+    <li>The block from <code>i</code> to <code>j</code> is good while no letter has come twice. Keep the longest good length in <code>longest</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th colspan="4">Sample, start <code>i</code> = 2</th></tr>
-    <tr><th><code>j</code></th><th><code>s[j]</code></th><th>good?</th><th>length</th></tr>
+    <tr><th colspan="4">The blocks that start at position 2</th></tr>
+    <tr><th>End <code>j</code></th><th>Letter</th><th>Good?</th><th>Length</th></tr>
     <tr><td>2 to 5</td><td>o, g, r, a</td><td>yes</td><td>1, 2, 3, 4</td></tr>
     <tr><td>6</td><td>m</td><td>yes</td><td><b>5</b></td></tr>
     <tr><td>7</td><td>m</td><td>no: m is already in <code>seen</code></td><td>&ndash;</td></tr>
   </table>
+  <p>Total: the best block is 5 letters long, from position 2. No other start does better.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: n = 10<sup>5</sup> gives about 5 &times; 10<sup>9</sup> pieces.</p>
+  <p>Too slow for the limits: 10<sup>5</sup> letters give about 5 &times; 10<sup>9</sup> blocks, around 50 seconds even in Java.</p>
+  <p>It still earns marks on the small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> when the window hits a repeat, must we start over? The brute force starts over from every position.</p>
+  <p>No. Only the letter that just came in can be repeated. So we drop letters from the left until its old copy is gone, and carry on. Each end only moves forward.</p>
   <ol class="steps">
-    <li>Keep a window <code>s[left..right]</code> and a <code>count</code> for every letter in it. Start with <code>left = 0</code>, all counts 0.</li>
-    <li>Move <code>right</code> one step. Its letter <code>ch</code> comes in: <code>count[ch] += 1</code>.</li>
-    <li><b>While</b> <code>count[ch] &gt; 1</code>, the window has a repeat: lower <code>count[s[left]]</code> by 1 and move <code>left</code> one step right.</li>
-    <li>Now the window has no repeats. Its length is <code>right &minus; left + 1</code>; keep the biggest in <code>best</code>.</li>
-    <li>When <code>right</code> reaches the end, print <code>best</code>.</li>
+    <li>Keep a window from <code>left</code> to <code>right</code> and a <code>count</code> for the letters inside it. <code>count[letter]</code> means: how many times this letter is in the window now. For example, <code>{p: 1, r: 1}</code> means one p and one r. Start with <code>left</code> = 0 and nothing counted.</li>
+    <li>Move <code>right</code> one step. Its letter comes in: <code>count[letter] += 1</code>.</li>
+    <li><b>While</b> <code>count[letter] &gt; 1</code>, the window has a repeat: lower <code>count[text[left]]</code> by 1 and move <code>left</code> one step right.</li>
+    <li>Now the window has no repeats. Its length is <code>right &minus; left + 1</code>; keep the biggest in <code>longest</code>.</li>
+    <li>When <code>right</code> reaches the end, print <code>longest</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th>right</th><th>ch</th><th>shrink?</th><th>left after</th><th>window</th><th>right &minus; left + 1</th><th>best</th></tr>
+    <tr><th><code>right</code></th><th>Letter</th><th>Shrink?</th><th><code>left</code> after</th><th>Window</th><th>Length (right &minus; left + 1)</th><th><code>longest</code></th></tr>
     <tr><td>0 to 3</td><td>p, r, o, g</td><td>no</td><td>0</td><td>prog</td><td>4</td><td>4</td></tr>
-    <tr><td>4</td><td>r</td><td>remove p, then r</td><td>2</td><td>ogr</td><td>3</td><td>4</td></tr>
+    <tr><td>4</td><td>r</td><td>drop p, then r</td><td>2</td><td>ogr</td><td>3</td><td>4</td></tr>
     <tr><td>5</td><td>a</td><td>no</td><td>2</td><td>ogra</td><td>4</td><td>4</td></tr>
     <tr><td>6</td><td>m</td><td>no</td><td>2</td><td>ogram</td><td>5</td><td>5</td></tr>
-    <tr><td>7</td><td>m</td><td>remove o, g, r, a, m</td><td>7</td><td>m</td><td>1</td><td>5</td></tr>
+    <tr><td>7</td><td>m</td><td>drop o, g, r, a, m</td><td>7</td><td>m</td><td>1</td><td>5</td></tr>
     <tr><td>8 to 10</td><td>i, n, g</td><td>no</td><td>7</td><td>ming</td><td>4</td><td>5</td></tr>
   </table>
+  <p>The answer is 5, the same as the brute force.</p>
   <div class="cells"><span>p</span><span>r</span><span class="ans">o</span><span class="ans">g</span><span class="ans">r</span><span class="ans">a</span><span class="ans">m</span><span>m</span><span>i</span><span>n</span><span>g</span></div>
-  <div class="cells-cap">The best piece, "ogram": 5 different letters.</div>
-  <div class="callout tip"><b>Why this works</b> After shrinking, the window is the longest good piece that ends at <code>right</code>. <code>left</code> and <code>right</code> only move forward, so there are at most 2n moves.</div>
+  <div class="cells-cap">The best block, ogram: 5 different letters.</div>
+  <div class="callout tip"><b>Why <code>while</code> and not <code>if</code>?</b> At right = 4 the new r repeats the r at position 1. Dropping p (position 0) is not enough; that r must go too. So the window shrinks twice, from prog + r to ogr.</div>
+  <div class="callout note"><b>Why check only the new letter?</b> Before it came in, the window had no repeats. So only the new letter can now be there twice.</div>
 </section>
 
 <section class="part">
@@ -84,30 +91,31 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: remember where each letter was last seen, and jump.</b> Keep <code>last[ch]</code>. On a repeat, jump in one step: <code>left = max(left, last[ch] + 1)</code>, so <code>left</code> never moves back.</p>
+  <p><b>Way 2: remember where each letter was last seen, and jump.</b> <code>last[letter]</code> means the last position where we saw that letter.</p>
+  <p>On a repeat, move <code>left</code> in one jump to just past the old copy: <code>left = max(left, last[letter] + 1)</code>. The <code>max</code> stops <code>left</code> from moving backwards when the old copy is already outside the window.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>right</th><th>ch</th><th>last[ch] before</th><th>left after</th><th>window</th></tr>
+    <tr><th><code>right</code></th><th>Letter</th><th><code>last[letter]</code> before</th><th><code>left</code> after</th><th>Window</th></tr>
     <tr><td>4</td><td>r</td><td>1</td><td>max(0, 2) = 2</td><td>ogr</td></tr>
     <tr><td>7</td><td>m</td><td>6</td><td>max(2, 7) = 7</td><td>m</td></tr>
     <tr><td>10</td><td>g</td><td>3</td><td>max(7, 4) = 7 (no jump back)</td><td>ming</td></tr>
   </table>
+  <p>Total: <code>longest</code> = 5 again.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does the <code>while</code> only check <code>count[ch]</code>?</b> Before <code>ch</code> came in, the window had no repeats. So only <code>ch</code> can now be there twice.</p>
-  <p><b>What is <code>count[ch]</code> in Java?</b> A <code>char</code> is also a number: <code>'a'</code> is 97. So <code>count['r']</code> is box 114 of a 128-box array.</p>
-  <p><b>Would the brute force pass if each walk stopped at the first repeat?</b> Here, yes: a good piece has at most 26 letters, so about 26 &times; n steps. The window is O(n) for any characters.</p>
+  <p><b>What is <code>count[letter]</code> in Java?</b> A <code>char</code> is also a number: 'a' is 97. So <code>count['r']</code> is box 114 of a 128-box array, one box per ASCII character.</p>
+  <p><b>Would the brute force pass if each walk stopped at the first repeat?</b> Here, yes: a good block has at most 26 letters, so about 26 &times; n steps. The window stays O(n) even when digits and symbols are allowed.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b><code>if</code> instead of <code>while</code>:</b> for <code>abcb</code>, one step leaves <code>bcb</code>, still with two b's.</li>
-    <li><b>Measuring too early:</b> record the length only after shrinking.</li>
-    <li><b>Off by one:</b> the window holds <code>right &minus; left + 1</code> letters.</li>
-    <li><b>Jumping without <code>max</code>:</b> <code>abba</code> then prints 3; the answer is 2.</li>
+    <li><code>if</code> instead of <code>while</code>: for abcb, one step leaves bcb, still with two b's.</li>
+    <li>Measuring too early: record the length only after shrinking.</li>
+    <li>Off by one: the window holds <code>right &minus; left + 1</code> letters.</li>
+    <li>Jumping without <code>max</code> (Way 2): abba then prints 3; the answer is 2.</li>
   </ul>
 </section>

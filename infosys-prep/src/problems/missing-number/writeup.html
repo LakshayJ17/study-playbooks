@@ -1,9 +1,10 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>The numbers 1 to <code>n</code> were written on cards. <b>Exactly one</b> card is lost and the rest are shuffled. Print the lost number.</p>
+  <p>The numbers 1 to <code>n</code> were written on cards, one number per card. <b>Exactly one</b> card is lost, and the rest are shuffled. Print the number on the lost card.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n &minus; 1</code> numbers left (the array <code>a</code>). For <code>n = 1</code> the second line is empty.</li>
-    <li>Limits: n &le; 10<sup>5</sup>; all numbers are different and between 1 and <code>n</code>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n &minus; 1</code> cards that are left (the list <code>cards</code>). For <code>n = 1</code> there are none.</li>
+    <li><b>Output:</b> the lost number.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>. All cards are different and between 1 and <code>n</code>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>6
@@ -15,52 +16,56 @@
 
 <section class="part">
   <h3>Understand it</h3>
-  <ul>
-    <li>We know the full set, 1 to <code>n</code>, without being told it.</li>
-    <li>Its total is known too: 1 + 2 + ... + 6 = 21.</li>
-    <li>The cards we have add up to 17. The 4 that is short is the lost card.</li>
-  </ul>
+  <p>We know the full set, 1 to <code>n</code>, without being told it. So we also know its total.</p>
+  <table class="mini">
+    <tr><th></th><th>Numbers</th><th>Total</th></tr>
+    <tr><td>All the cards (nothing lost)</td><td>1, 2, 3, 4, 5, 6</td><td>21</td></tr>
+    <tr><td>The cards we have</td><td>3, 1, 6, 2, 5</td><td>17</td></tr>
+    <tr><td>Difference</td><td></td><td>21 &minus; 17 = 4</td></tr>
+  </table>
+  <p>The total is short by exactly the lost card.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">"numbers from 1 to n"</span><span class="tech">full total <code>n(n + 1) / 2</code> (<a href="#concept-math">Maths</a>)</span></li>
+    <li><span class="clue">"numbers from 1 to n"</span><span class="tech">full total n &times; (n + 1) / 2 (<a href="#concept-math">Maths</a>)</span></li>
     <li><span class="clue">"exactly one is missing"</span><span class="tech">full total minus the total we have</span></li>
-    <li><span class="clue">"every number twice except one"</span><span class="tech">XOR cancels pairs (<a href="#concept-bits">Bits</a>)</span></li>
+    <li><span class="clue">"everything appears twice except one"</span><span class="tech">XOR cancels pairs (<a href="#concept-bits">Bits</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Try each value <code>v</code> from 1 to <code>n</code>.</li>
-    <li>Search the whole list <code>a</code> for <code>v</code>.</li>
-    <li>The first <code>v</code> we cannot find is the answer.</li>
+    <li>Try each <code>value</code> from 1 to <code>n</code>.</li>
+    <li>Search the whole list <code>cards</code> for that value.</li>
+    <li>The first value we cannot find is the lost card. Print it and stop.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>v</code></th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>found in 3 1 6 2 5?</th><td>yes</td><td>yes</td><td>yes</td><td><b>no: answer</b></td></tr>
+    <tr><th><code>value</code></th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Found in 3 1 6 2 5?</th><td>yes</td><td>yes</td><td>yes</td><td><b>no: print 4</b></td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for <code>n = 10<sup>5</sup></code>, up to 10<sup>5</sup> searches of 10<sup>5</sup> numbers is about 10<sup>10</sup> steps.</p>
+  <p>Too slow: for n = 10<sup>5</sup>, up to 10<sup>5</sup> searches of 10<sup>5</sup> cards is about 10<sup>10</sup> steps. At 10<sup>8</sup> steps a second, Java needs about 100 seconds.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force searches the list again for every value. But we never need to know <i>where</i> each card is. One total tells us how much is missing, and only one card is missing.</p>
   <ol class="steps">
-    <li><code>full = n &times; (n + 1) / 2</code>: the total if nothing were missing. For <code>n = 6</code>: 21.</li>
-    <li>Start <code>have = 0</code> and add every number <code>x</code> in <code>a</code>.</li>
-    <li>Print <code>full &minus; have</code>.</li>
+    <li>Work out <code>full = n &times; (n + 1) / 2</code>: the total of 1 to <code>n</code>, if no card were lost. For <code>n = 6</code>: 6 &times; 7 / 2 = 21.</li>
+    <li>Start <code>total = 0</code> and add every <code>card</code> we have.</li>
+    <li>Print <code>full &minus; total</code>. Every card we have appears in both totals, so it cancels. Only the lost card is left.</li>
   </ol>
-  <p>Dry run on the sample:</p>
   <table class="mini">
-    <tr><th><code>x</code></th><td>3</td><td>1</td><td>6</td><td>2</td><td>5</td></tr>
-    <tr><th><code>have</code> after</th><td>3</td><td>4</td><td>10</td><td>12</td><td>17</td></tr>
+    <tr><th><code>card</code></th><td>3</td><td>1</td><td>6</td><td>2</td><td>5</td></tr>
+    <tr><th><code>total</code> after adding it</th><td>3</td><td>4</td><td>10</td><td>12</td><td>17</td></tr>
   </table>
-  <p>Answer: 21 &minus; 17 = <b>4</b>.</p>
-  <div class="callout tip"><b>Why this works</b> Every number except one is in both totals, so they cancel. Only the missing number is left.</div>
+  <p>Answer: 21 &minus; 17 = <b>4</b>, the same as the brute force.</p>
+  <div class="callout tip"><b>Where does n &times; (n + 1) / 2 come from?</b> Pair the ends of 1 to 6: 1 + 6, 2 + 5, 3 + 4. That is 3 pairs, each adding to 7, so 3 &times; 7 = 21. In general there are n / 2 pairs of (n + 1).</div>
 </section>
 
 <section class="part">
@@ -75,30 +80,30 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: XOR everything.</b> <code>v ^ v = 0</code> and <code>v ^ 0 = v</code>. XOR 1 to <code>n</code> and every <code>x</code> into <code>xor</code>: pairs cancel, and the missing number is left.</p>
+  <p><b>Way 2: XOR everything.</b> XOR (<code>^</code>) has two useful rules: a number XOR itself is 0 (5 ^ 5 = 0), and a number XOR 0 is itself (5 ^ 0 = 5).</p>
+  <p>Mix 1 to <code>n</code> and every card into <code>xor</code>. Each card cancels its twin from 1 to <code>n</code>, so only the lost card is left.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>mix in</th><th><code>xor</code> after</th></tr>
+    <tr><th>Mix in</th><th><code>xor</code> after</th></tr>
     <tr><td>1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6</td><td>7</td></tr>
-    <tr><td>3, 1, 6</td><td>7 ^ 3 = 4, then 5, then 3</td></tr>
-    <tr><td>2, 5</td><td>3 ^ 2 = 1, then 1 ^ 5 = <b>4</b></td></tr>
+    <tr><td>cards 3, 1, 6</td><td>7 ^ 3 = 4, then 4 ^ 1 = 5, then 5 ^ 6 = 3</td></tr>
+    <tr><td>cards 2, 5</td><td>3 ^ 2 = 1, then 1 ^ 5 = <b>4</b></td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Where does <code>n &times; (n + 1) / 2</code> come from?</b> Pair the ends: 1 + 6, 2 + 5, 3 + 4. That is 3 pairs of 7, so 21.</p>
-  <p><b>Why <code>(long) n * (n + 1)</code> in Java?</b> For n = 10<sup>5</sup> the product is about 10<sup>10</sup>, past the <code>int</code> limit. The cast makes the multiplication itself use <code>long</code>.</p>
-  <p><b>Why <code>data[1:n]</code> in Python?</b> <code>data[0]</code> is <code>n</code>. The <code>n &minus; 1</code> numbers sit at places 1 to <code>n &minus; 1</code>.</p>
+  <p><b>Why <code>(long) n * (n + 1)</code> in Java?</b> For n = 10<sup>5</sup> the product is about 10<sup>10</sup>, past the <code>int</code> limit (about 2.1 &times; 10<sup>9</sup>). <code>(long)</code> makes the multiplication itself use <code>long</code>.</p>
+  <p><b>Why does Python read with <code>sys.stdin.read()</code>?</b> The cards may wrap onto several lines, and for n = 1 there is no card line at all. Reading everything at once handles both.</p>
+  <p><b>Why <code>numbers[1:n]</code>?</b> <code>numbers[0]</code> is <code>n</code> itself. The <code>n &minus; 1</code> cards sit at positions 1 to <code>n &minus; 1</code>.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Overflow in Java.</b> Use <code>long</code> for <code>full</code> and <code>have</code>.</li>
-    <li><b>Reading <code>n</code> numbers.</b> There are only <code>n &minus; 1</code>; for <code>n = 1</code>, none.</li>
-    <li><b>The 0 to n version.</b> LeetCode gives <code>n</code> numbers from 0 to <code>n</code>. Read the range.</li>
-    <li><b>Sort and compare positions.</b> It misses the case where the lost card is <code>n</code>.</li>
+    <li>An <code>int</code> for <code>full</code> in Java: 10<sup>5</sup> &times; 100,001 / 2 is about 5 &times; 10<sup>9</sup>. Use <code>long</code>.</li>
+    <li>Reading <code>n</code> cards: there are only <code>n &minus; 1</code> (for n = 6, five cards).</li>
+    <li>The 0 to n version: LeetCode gives <code>n</code> numbers from 0 to <code>n</code>. Check the range before using the formula.</li>
   </ul>
 </section>

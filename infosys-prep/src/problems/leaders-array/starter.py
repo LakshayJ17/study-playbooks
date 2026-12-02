@@ -2,7 +2,7 @@
 #
 # Input:
 #   line 1: n   (how many numbers)
-#   line 2: n numbers a[0] .. a[n-1]
+#   line 2: the n numbers
 # Output:
 #   the leaders, left to right, on one line,
 #   separated by spaces (a leader is bigger
@@ -18,7 +18,7 @@
 #   17 5 2
 
 
-def solve(n, a):
+def solve(n, numbers):
     # Write your logic here and return the answer.
     # Return the leaders as a list, left to right.
     # your code here
@@ -27,7 +27,7 @@ def solve(n, a):
 
 
 n = int(input())
-a = list(map(int, input().split()))
+numbers = list(map(int, input().split()))
 
-leaders = solve(n, a)
+leaders = solve(n, numbers)
 print(' '.join(map(str, leaders)))

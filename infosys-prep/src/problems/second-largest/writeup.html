@@ -1,10 +1,9 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>You get <code>n</code> numbers <code>a</code>. Print the <b>second largest different value</b>: the biggest number that is <i>smaller</i> than the largest.
-  If there is none, print <code>-1</code>.</p>
+  <p>You get <code>n</code> numbers. Print the <b>second largest different value</b>: the biggest number that is <i>smaller</i> than the largest. If there is none, print <code>-1</code>.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers.</li>
-    <li>Limits: 1 &le; n &le; 10<sup>5</sup>, 1 &le; each number &le; 10<sup>9</sup>.</li>
+    <li><b>Input:</b> line 1 has <code>n</code>. Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Limits:</b> 1 &le; n &le; 10<sup>5</sup>, each number from 1 to 10<sup>9</sup>.</li>
     <li>Every number is at least 1, so -1 can never be a real answer.</li>
   </ul>
   <div class="sample">
@@ -12,7 +11,7 @@
 10 35 1 12 35 1</pre></div>
     <div><b>Output</b><pre>12</pre></div>
   </div>
-  <p class="why"><b>Why 12?</b> The largest is 35, twice. A copy of 35 does not count. The biggest value below 35 is 12.</p>
+  <p class="why"><b>Why 12?</b> The largest is 35, and it appears twice. A second copy of 35 does not count. The biggest value below 35 is 12.</p>
 </section>
 
 <section class="part">
@@ -21,7 +20,7 @@
     <tr><th>Story says</th><th>It really means</th></tr>
     <tr><td>second largest</td><td>the largest value strictly <b>below</b> the maximum</td></tr>
     <tr><td>distinct</td><td>copies of the maximum are ignored</td></tr>
-    <tr><td>if none, print -1</td><td>n = 1, or every number is the same</td></tr>
+    <tr><td>if none, print -1</td><td>n = 1, or every number is the same, like <code>5 5 5</code></td></tr>
   </table>
 </section>
 
@@ -37,43 +36,44 @@
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Sort <code>a</code>, smallest first. The largest, <code>first</code>, is now at the end.</li>
-    <li>Start <code>i</code> at the last place. Walk back while <code>a[i] == first</code>.</li>
-    <li>The first smaller number is <code>second</code>. If <code>i</code> falls off the start, print -1.</li>
+    <li>Sort the numbers, smallest first. Now the largest sits at the end.</li>
+    <li>Start <code>i</code> at the last position. Step back while position <code>i</code> still shows the largest: those are copies.</li>
+    <li>The first smaller number is the answer. If <code>i</code> falls off the start, every number was the largest, so print -1.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>i</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th>sorted <code>a[i]</code></th><td>1</td><td>1</td><td>10</td><td><b>12</b></td><td>35</td><td>35</td></tr>
-    <tr><th>walk</th><td></td><td></td><td></td><td>smaller: <b>answer</b></td><td>copy, step back</td><td>copy, step back</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>After sorting</th><td>1</td><td>1</td><td>10</td><td><b>12</b></td><td>35</td><td>35</td></tr>
+    <tr><th>Walking back</th><td></td><td></td><td></td><td>smaller: the <b>answer</b></td><td>copy, step back</td><td>copy, step back</td></tr>
   </table>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n) for sorting</span></p>
-  <p>Not too slow: about 1.7 million steps for 10<sup>5</sup> numbers. One pass needs only 2 &times; 10<sup>5</sup> comparisons.</p>
+  <p>Not too slow: about 1.7 million steps for 10<sup>5</sup> numbers. But one pass needs only about 2 &times; 10<sup>5</sup> comparisons, and it does not need sorting.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key question:</b> do we need the numbers in order? No. We only need the top two different values. We can keep both in two boxes while walking the list once.</p>
   <ol class="steps">
-    <li>Start with <code>first = -1</code> and <code>second = -1</code> ("none yet").</li>
-    <li>Walk the numbers <code>x</code> one by one.</li>
-    <li>If <code>x &gt; first</code>: the old largest becomes runner-up (<code>second = first</code>), then <code>first = x</code>.</li>
-    <li>Else, if <code>x &lt; first</code> and <code>x &gt; second</code>: a better runner-up, <code>second = x</code>.</li>
-    <li>Else (a copy of <code>first</code>, or too small): nothing changes.</li>
+    <li>Start with <code>largest = -1</code> and <code>second = -1</code>. Here -1 means &ldquo;none yet&rdquo;. <code>second</code> always holds the largest value seen that is smaller than <code>largest</code>.</li>
+    <li>Walk the numbers one by one.</li>
+    <li>If <code>number &gt; largest</code>: the old largest becomes the runner-up (<code>second = largest</code>), then <code>largest = number</code>.</li>
+    <li>Else, if <code>number &lt; largest</code> and <code>number &gt; second</code>: it is a better runner-up, so <code>second = number</code>.</li>
+    <li>Otherwise (a copy of <code>largest</code>, or too small) nothing changes.</li>
     <li>Print <code>second</code>. It stays -1 if nothing below the largest was seen.</li>
   </ol>
   <div class="cells"><span>10</span><span class="ans">35</span><span>1</span><span class="ok">12</span><span class="ans">35</span><span>1</span></div>
   <div class="cells-cap">The two 35s are the largest. 12 is the largest value below them.</div>
   <table class="mini">
-    <tr><th><code>x</code></th><th>which case</th><th><code>first</code></th><th><code>second</code></th></tr>
-    <tr><td>10</td><td>bigger than <code>first</code> (-1)</td><td>10</td><td>-1</td></tr>
-    <tr><td>35</td><td>bigger than <code>first</code> (10): 10 drops to second</td><td>35</td><td>10</td></tr>
-    <tr><td>1</td><td>not bigger than <code>second</code></td><td>35</td><td>10</td></tr>
+    <tr><th>Number</th><th>Which case</th><th><code>largest</code></th><th><code>second</code></th></tr>
+    <tr><td>10</td><td>bigger than <code>largest</code> (-1)</td><td>10</td><td>-1</td></tr>
+    <tr><td>35</td><td>bigger than <code>largest</code> (10): 10 drops to second</td><td>35</td><td>10</td></tr>
+    <tr><td>1</td><td>not bigger than <code>second</code> (10)</td><td>35</td><td>10</td></tr>
     <tr><td>12</td><td>between: below 35, above 10</td><td>35</td><td><b>12</b></td></tr>
-    <tr><td>35</td><td>equal to <code>first</code>: a copy, ignored</td><td>35</td><td>12</td></tr>
-    <tr><td>1</td><td>not bigger than <code>second</code></td><td>35</td><td>12</td></tr>
+    <tr><td>35</td><td>equal to <code>largest</code>: a copy, ignored</td><td>35</td><td>12</td></tr>
+    <tr><td>1</td><td>not bigger than <code>second</code> (12)</td><td>35</td><td>12</td></tr>
   </table>
-  <div class="callout tip"><b>Why this works</b> After each step, <code>first</code> is the largest value seen and <code>second</code> is the largest value seen below it.
-  A new largest pushes the old one down to second, so both stay true.</div>
+  <p>The answer is 12, the same as the brute force.</p>
+  <div class="callout tip"><b>Why does <code>second = largest</code> come before <code>largest = number</code>?</b> When 35 arrives, <code>largest</code> is 10. Saving it into <code>second</code> first keeps the 10. The other order sets <code>largest</code> to 35 first, then copies 35 into <code>second</code>, and the 10 is lost.</div>
   <div class="callout note"><b>Memory hook</b> "New gold? Old gold gets silver. Tie with gold? No medal."</div>
 </section>
 
@@ -89,30 +89,28 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: two passes.</b> Pass 1 finds the largest, <code>first</code>. Pass 2 keeps the biggest number strictly below <code>first</code> in <code>second</code>.</p>
+  <p><b>Way 2: two passes.</b> Pass 1 finds <code>largest</code>. Pass 2 keeps, in <code>second</code>, the biggest number strictly below <code>largest</code>. Very hard to get wrong.</p>
   <p class="cx"><span>Time: O(n)</span><span>Space: O(1)</span></p>
   <table class="mini">
-    <tr><th>pass</th><th>what it does on <code>10 35 1 12 35 1</code></th><th>result</th></tr>
-    <tr><td>1</td><td>the maximum of all six numbers</td><td><code>first</code> = 35</td></tr>
-    <tr><td>2</td><td>skips both 35s; the maximum of 10, 1, 12, 1</td><td><code>second</code> = 12</td></tr>
+    <tr><th>Pass</th><th>What it does on <code>10 35 1 12 35 1</code></th><th>Result</th></tr>
+    <tr><td>1</td><td>the biggest of all six numbers</td><td><code>largest</code> = 35</td></tr>
+    <tr><td>2</td><td>skips both 35s; the biggest of 10, 1, 12, 1</td><td><code>second</code> = 12</td></tr>
   </table>
-  <p>Very hard to get wrong. The one-pass version helps when the numbers can be read only once.</p>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why does <code>second = first</code> come before <code>first = x</code>?</b> When 35 arrives, <code>first</code> is 10, and saving it first keeps 10 as runner-up. The other order makes second 35 and loses the 10.</p>
-  <p><b>Why does the second test need <code>x &lt; first</code>?</b> Without it, the second 35 passes <code>x &gt; second</code> (35 &gt; 12) and becomes second.</p>
-  <p><b>Why is -1 safe as "none yet"?</b> Every number is at least 1, so any real number beats -1. With 0 or negatives you would need a separate flag.</p>
+  <p><b>Why does the second test need <code>number &lt; largest</code>?</b> Without it, the second 35 passes <code>number &gt; second</code> (35 &gt; 12) and becomes <code>second</code>. The answer would be 35.</p>
+  <p><b>Why is -1 safe as &ldquo;none yet&rdquo;?</b> Every number is at least 1, so any real number beats -1. With 0 or negative numbers you would need a separate yes/no flag.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Sorting and printing <code>a[n - 2]</code>:</b> on the sample that is 35, a copy of the largest.</li>
-    <li><b>Counting a copy:</b> <code>5 5 5</code> gives -1, not 5.</li>
-    <li><b>Starting <code>second</code> at <code>a[0]</code>:</b> it breaks for <code>35 12</code>. Start at "none".</li>
-    <li><b>Forgetting n = 1:</b> one number has no second value, so print -1.</li>
+    <li>Sorting and printing the second-to-last number: on the sample that is 35, a copy of the largest.</li>
+    <li>Counting a copy: <code>5 5 5</code> must give -1, not 5.</li>
+    <li>Starting <code>second</code> at the first number: for <code>35 12</code> it starts at 35, which is not below the largest.</li>
+    <li>Forgetting n = 1: one number has no second value, so print -1.</li>
   </ul>
 </section>

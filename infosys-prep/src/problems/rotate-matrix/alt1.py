@@ -1,22 +1,16 @@
-import sys
+# Another way: rotate ring by ring; in each ring, four cells (top, right, bottom, left) trade places in one cycle.
+n = int(input())                      # n = how many rows (and columns)
+grid = []
+for row in range(n):
+    grid.append(list(map(int, input().split())))
 
+for ring in range(n // 2):                     # ring 0 is the outer edge, ring 1 is one step in, ...
+    for col in range(ring, n - 1 - ring):      # each cell of the ring's top side, except its last corner
+        saved = grid[ring][col]                                       # save the top cell
+        grid[ring][col] = grid[n - 1 - col][ring]                     # left   -> top
+        grid[n - 1 - col][ring] = grid[n - 1 - ring][n - 1 - col]     # bottom -> left
+        grid[n - 1 - ring][n - 1 - col] = grid[col][n - 1 - ring]     # right  -> bottom
+        grid[col][n - 1 - ring] = saved                               # saved top -> right
 
-def main():
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    vals = list(map(int, data[1:1 + n * n]))
-    mat = [vals[i * n:(i + 1) * n] for i in range(n)]
-
-    # rotate ring by ring; in each ring, four cells trade places in one cycle
-    for i in range(n // 2):                    # ring i starts i steps in from the edge
-        for j in range(i, n - 1 - i):          # each cell of the ring's top side, except its last corner
-            t = mat[i][j]                                  # save the top cell
-            mat[i][j] = mat[n - 1 - j][i]                  # left   -> top
-            mat[n - 1 - j][i] = mat[n - 1 - i][n - 1 - j]  # bottom -> left
-            mat[n - 1 - i][n - 1 - j] = mat[j][n - 1 - i]  # right  -> bottom
-            mat[j][n - 1 - i] = t                          # saved top -> right
-
-    print('\n'.join(' '.join(map(str, row)) for row in mat))
-
-
-main()
+for line in grid:
+    print(' '.join(map(str, line)))

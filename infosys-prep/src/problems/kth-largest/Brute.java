@@ -4,19 +4,19 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int k = sc.nextInt();
-        ArrayList<Integer> a = new ArrayList<>();
-        for (int i = 0; i < n; i++) a.add(sc.nextInt());
+        int n = sc.nextInt();                   // how many numbers
+        int k = sc.nextInt();                   // we want the k-th biggest
+        ArrayList<Integer> numbers = new ArrayList<>();
+        for (int i = 0; i < n; i++) numbers.add(sc.nextInt());
 
-        for (int r = 0; r < k - 1; r++) {      // remove the biggest number, k - 1 times
-            int big = 0;                       // index of the biggest number left
-            for (int i = 1; i < a.size(); i++) {
-                if (a.get(i) > a.get(big)) big = i;
+        for (int round = 0; round < k - 1; round++) {    // remove the biggest number, k - 1 times
+            int biggest = 0;                   // position of the biggest number left
+            for (int i = 1; i < numbers.size(); i++) {
+                if (numbers.get(i) > numbers.get(biggest)) biggest = i;
             }
-            a.remove(big);                     // big is an int, so this removes by index
+            numbers.remove(biggest);           // biggest is an int, so this removes by position
         }
 
-        System.out.println(Collections.max(a));   // the biggest one left is the k-th biggest
+        System.out.println(Collections.max(numbers));   // the biggest one left is the k-th biggest
     }
 }

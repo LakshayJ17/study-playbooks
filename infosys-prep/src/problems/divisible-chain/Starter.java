@@ -2,27 +2,28 @@
  * Count Divisible-Chain Arrays
  *
  * Input:
- *   line 1: n k   (values 1 .. n,
- *           array length k; they may
- *           also come on two lines)
+ *   line 1: n length   (n = the largest
+ *           value allowed, length = how
+ *           many elements; they may also
+ *           come on two lines)
  * Output:
- *   how many arrays of length k have
+ *   how many arrays of that length have
  *   every element from 1 to n, each one
  *   dividing the next, modulo 10000
  *
- * Limits: n <= 10^5, k <= 20
+ * Limits: n <= 10^5, length <= 20
  *
  * Sample input:
- *   2 1
+ *   3 2
  * Sample output:
- *   2
+ *   5
  */
 import java.util.*;
 
 public class Main {
 
     // Write your logic here and return the answer.
-    static long solve(int n, int k) {
+    static long solve(int n, int length) {
         // your code here
 
         return 0;
@@ -31,8 +32,8 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int k = sc.nextInt();
+        int length = sc.nextInt();
 
-        System.out.println(solve(n, k));
+        System.out.println(solve(n, length));
     }
 }

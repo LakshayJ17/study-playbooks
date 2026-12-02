@@ -1,23 +1,17 @@
-import sys
+line = input()                                # the whole line, spaces and signs included
 
+left, right = 0, len(line) - 1                # one position at each end
+answer = "YES"
+while left < right:
+    if not line[left].isalnum():
+        left += 1                             # a space or a sign on the left: skip it
+    elif not line[right].isalnum():
+        right -= 1                            # a space or a sign on the right: skip it
+    elif line[left].lower() != line[right].lower():
+        answer = "NO"                         # two real characters that differ: not a palindrome
+        break
+    else:
+        left += 1                             # this pair matches: move both inwards
+        right -= 1
 
-def main():
-    s = sys.stdin.readline().rstrip('\n')   # the whole line, spaces and signs included
-
-    lo, hi = 0, len(s) - 1                  # one pointer at each end
-    while lo < hi:
-        if not s[lo].isalnum():
-            lo += 1                         # a space or a sign on the left: skip it
-        elif not s[hi].isalnum():
-            hi -= 1                         # a space or a sign on the right: skip it
-        elif s[lo].lower() != s[hi].lower():
-            print("NO")                     # two real characters that differ: not a palindrome
-            return
-        else:
-            lo += 1                         # this pair matches: move both pointers inwards
-            hi -= 1
-
-    print("YES")
-
-
-main()
+print(answer)

@@ -2,9 +2,9 @@
  * Minimum Platforms
  *
  * Input:
- *   line 1: n   (how many trains)
- *   line 2: arr[0] .. arr[n-1]  (arrivals)
- *   line 3: dep[0] .. dep[n-1]  (departures)
+ *   line 1: n   (n = how many trains)
+ *   line 2: the n arrival times
+ *   line 3: the n departure times
  *   (times are HHMM: 950 is 9:50)
  * Output:
  *   the fewest platforms so that no train
@@ -25,7 +25,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(int n, int[] arr, int[] dep) {
+    static int solve(int n, int[] arrivals, int[] departures) {
         // your code here
 
         return 0;
@@ -34,15 +34,15 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int[] arr = new int[n];
-        int[] dep = new int[n];
+        int[] arrivals = new int[n];
+        int[] departures = new int[n];
         for (int i = 0; i < n; i++) {
-            arr[i] = sc.nextInt();
+            arrivals[i] = sc.nextInt();
         }
         for (int i = 0; i < n; i++) {
-            dep[i] = sc.nextInt();
+            departures[i] = sc.nextInt();
         }
 
-        System.out.println(solve(n, arr, dep));
+        System.out.println(solve(n, arrivals, departures));
     }
 }

@@ -16,11 +16,11 @@ raw = subprocess.run(['node', '-e', "global.window={};require(process.argv[1]);c
 groups = json.loads(raw)
 items = [it for g in groups for it in g['items']]
 
-PY_PRELUDE = "import sys, math, heapq, bisect\nfrom collections import Counter, deque\na = [3, 1, 2]\ncnt = Counter([3, 1, 3])\n"
+PY_PRELUDE = "import sys, math, heapq, bisect\nfrom collections import Counter, deque\nnums = [3, 1, 2]\ncount = Counter([3, 1, 3])\n"
 JAVA_PRELUDE = {  # name -> declaration, added only when the snippet uses the name without declaring it
     'br': 'BufferedReader br = new BufferedReader(new StringReader("3\\n1 2 3\\n4 5 6\\n"));',
-    'a': 'int[] a = {3, 1, 2};',
-    'cnt': 'HashMap<Integer, Integer> cnt = new HashMap<>(); cnt.put(3, 2); cnt.put(1, 1);',
+    'nums': 'int[] nums = {3, 1, 2};',
+    'count': 'HashMap<Integer, Integer> count = new HashMap<>(); count.put(3, 2); count.put(1, 1);',
     'h': 'PriorityQueue<Integer> h = new PriorityQueue<>();',
 }
 

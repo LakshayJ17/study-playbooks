@@ -2,12 +2,12 @@
  * Bitwise AND of a Range
  *
  * Input:
- *   line 1: L R   (0 <= L <= R)
+ *   line 1: low high   (0 <= low <= high)
  * Output:
- *   L & (L+1) & ... & R, the bitwise AND
- *   of every number from L to R
+ *   low & (low+1) & ... & high, the bitwise AND
+ *   of every number from low to high
  *
- * Limits: L, R <= 2^31 - 1 (about 2 * 10^9)
+ * Limits: low, high <= 2^31 - 1 (about 2 * 10^9)
  *
  * Sample input:
  *   5 7
@@ -19,9 +19,9 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    // R can be 2^31 - 1, right at the int limit,
-    // so L and R are long.
-    static long solve(long L, long R) {
+    // high can be 2^31 - 1, right at the int limit,
+    // so low and high are long.
+    static long solve(long low, long high) {
         // your code here
 
         return 0;
@@ -29,9 +29,9 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        long L = sc.nextLong();
-        long R = sc.nextLong();
+        long low = sc.nextLong();
+        long high = sc.nextLong();
 
-        System.out.println(solve(L, R));
+        System.out.println(solve(low, high));
     }
 }

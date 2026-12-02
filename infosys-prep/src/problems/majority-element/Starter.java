@@ -3,12 +3,13 @@
  *
  * Input:
  *   line 1: n   (how many numbers)
- *   line 2: n numbers a[0] .. a[n-1]
+ *   line 2: the n numbers
  * Output:
  *   the value that appears more than n / 2
  *   times, or -1 if no value does
  *
- * Limits: 1 <= n <= 10^5, 0 <= a[i] <= 10^9
+ * Limits: 1 <= n <= 10^5, each number
+ *         from 0 to 10^9
  *
  * Sample input:
  *   7
@@ -21,7 +22,7 @@ import java.util.*;
 public class Main {
 
     // Write your logic here and return the answer.
-    static int solve(int n, int[] a) {
+    static int solve(int n, int[] numbers) {
         // your code here
 
         return 0;
@@ -30,11 +31,11 @@ public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         int n = sc.nextInt();
-        int[] a = new int[n];
+        int[] numbers = new int[n];
         for (int i = 0; i < n; i++) {
-            a[i] = sc.nextInt();
+            numbers[i] = sc.nextInt();
         }
 
-        System.out.println(solve(n, a));
+        System.out.println(solve(n, numbers));
     }
 }

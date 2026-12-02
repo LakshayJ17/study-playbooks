@@ -1,26 +1,20 @@
-import sys
 from collections import deque
 
+n, amount = map(int, input().split())
+coins = list(map(int, input().split()))
 
-def main():
-    data = sys.stdin.read().split()
-    n, amount = int(data[0]), int(data[1])
-    coins = list(map(int, data[2:2 + n]))
+# fewest[value] = the fewest coins that make exactly value; -1 means "not reached yet"
+fewest = [-1] * (amount + 1)
+fewest[0] = 0
+queue = deque([0])                        # values to grow from, in order of coins used
 
-    # dist[x] = fewest coins to make exactly x; -1 means "not reached yet"
-    dist = [-1] * (amount + 1)
-    dist[0] = 0
-    queue = deque([0])                # amounts to grow from, in order of coins used
+while queue:
+    value = queue.popleft()
+    for coin in coins:
+        next_value = value + coin         # add one more coin
+        if next_value <= amount and fewest[next_value] == -1:
+            # the first visit uses the fewest coins, because the queue goes level by level
+            fewest[next_value] = fewest[value] + 1
+            queue.append(next_value)
 
-    while queue:
-        x = queue.popleft()
-        for c in coins:
-            y = x + c                 # add one more coin
-            if y <= amount and dist[y] == -1:
-                dist[y] = dist[x] + 1     # first visit = fewest coins, since the queue goes level by level
-                queue.append(y)
-
-    print(dist[amount])               # still -1 if amount was never reached
-
-
-main()
+print(fewest[amount])                     # still -1 if the amount was never reached

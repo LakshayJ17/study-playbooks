@@ -4,24 +4,24 @@ public class Main {
     // Another way: one pass that remembers each character's first position, then pick the earliest one with count 1.
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();   // the word (no spaces inside)
+        String word = sc.next();   // one word, no spaces
 
-        int[] first = new int[256];   // first[ch] = position where ch first appears (-1 = not seen)
+        int[] firstSeen = new int[256];   // firstSeen[letter] = position where it first appears (-1 = not seen)
         int[] count = new int[256];
-        Arrays.fill(first, -1);
-        for (int i = 0; i < s.length(); i++) {
-            char ch = s.charAt(i);
-            if (first[ch] == -1) first[ch] = i;
-            count[ch]++;
+        Arrays.fill(firstSeen, -1);
+        for (int i = 0; i < word.length(); i++) {
+            char letter = word.charAt(i);
+            if (firstSeen[letter] == -1) firstSeen[letter] = i;
+            count[letter]++;
         }
 
-        // the boxes are in character-code order, so compare positions to restore word order
-        int best = -1;   // position in s of the answer so far (-1 = none yet)
-        for (int ch = 0; ch < 256; ch++) {
-            if (count[ch] == 1 && (best == -1 || first[ch] < best)) best = first[ch];
+        // the boxes are in character-code order, so compare positions to get back to word order
+        int best = -1;   // position in the word of the answer so far (-1 = none yet)
+        for (int code = 0; code < 256; code++) {
+            if (count[code] == 1 && (best == -1 || firstSeen[code] < best)) best = firstSeen[code];
         }
 
-        if (best != -1) System.out.println(s.charAt(best));
+        if (best != -1) System.out.println(word.charAt(best));
         else System.out.println(-1);
     }
 }

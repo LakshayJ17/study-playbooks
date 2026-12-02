@@ -1,35 +1,43 @@
 import java.util.*;
 
 public class Main {
-    // Another way: quickselect; split around a random pivot and keep only the side that holds place n - k.
+    // Another way: quickselect; split around a random pivot and keep only the side that holds position n - k.
+    static void swap(int[] numbers, int i, int j) {
+        int held = numbers[i];
+        numbers[i] = numbers[j];
+        numbers[j] = held;
+    }
+
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), k = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                   // how many numbers
+        int k = sc.nextInt();                   // we want the k-th biggest
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) numbers[i] = sc.nextInt();
 
-        Random rng = new Random();
-        int target = n - k;                  // in sorted order (smallest first) the answer would sit at place target
-        int lo = 0, hi = n - 1;              // the answer is somewhere in a[lo..hi]
+        Random random = new Random();
+        int target = n - k;                  // in sorted order (smallest first) the answer would sit at position target
+        int low = 0, high = n - 1;           // the answer is somewhere in positions low..high
         while (true) {
-            int pivot = a[lo + rng.nextInt(hi - lo + 1)];
-            // split a[lo..hi] into three parts: < pivot (lo..lt-1), == pivot (lt..gt), > pivot (gt+1..hi)
-            int lt = lo, i = lo, gt = hi;
-            while (i <= gt) {
-                if (a[i] < pivot) {
-                    int t = a[lt]; a[lt] = a[i]; a[i] = t;
-                    lt++;
+            int pivot = numbers[low + random.nextInt(high - low + 1)];
+            // split positions low..high into three parts:
+            //   < pivot: low .. equalStart-1,  == pivot: equalStart .. equalEnd,  > pivot: equalEnd+1 .. high
+            int equalStart = low, i = low, equalEnd = high;
+            while (i <= equalEnd) {
+                if (numbers[i] < pivot) {
+                    swap(numbers, equalStart, i);
+                    equalStart++;
                     i++;
-                } else if (a[i] > pivot) {
-                    int t = a[i]; a[i] = a[gt]; a[gt] = t;
-                    gt--;
+                } else if (numbers[i] > pivot) {
+                    swap(numbers, i, equalEnd);
+                    equalEnd--;
                 } else {
                     i++;
                 }
             }
-            if (target < lt) hi = lt - 1;            // the answer is among the smaller numbers
-            else if (target > gt) lo = gt + 1;       // the answer is among the bigger numbers
-            else {                                   // place target holds a copy of the pivot
+            if (target < equalStart) high = equalStart - 1;     // the answer is among the smaller numbers
+            else if (target > equalEnd) low = equalEnd + 1;     // the answer is among the bigger numbers
+            else {                                              // position target holds a copy of the pivot
                 System.out.println(pivot);
                 return;
             }

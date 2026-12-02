@@ -44,52 +44,54 @@
 
 <section class="part">
   <h3>How it works</h3>
-  <p><b>Building the adjacency list</b> from <code>m</code> roads given as pairs <code>u v</code> (nodes numbered 0 to n-1):</p>
-<pre>adj = [[] for _ in range(n)]
-for u, v in roads:
-    adj[u].append(v)
-    adj[v].append(u)      # skip this line if roads are one-way</pre>
-  <p><b>A grid is a graph without building anything.</b> From cell <code>(r, c)</code> the four neighbours are found with two small arrays:</p>
-<pre>dr = [-1, 1, 0, 0]        # up, down, left, right
-dc = [0, 0, -1, 1]
-for k in range(4):
-    nr, nc = r + dr[k], c + dc[k]
-    if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and grid[nr][nc] != '#':
-        ...               # (nr, nc) is a neighbour we may walk to</pre>
-  <p><b>The visited array:</b></p>
+  <p><b>Building the adjacency list.</b> Say there are <code>n</code> nodes, numbered 0 to n − 1, and <code>m</code> roads. Each road is a pair of nodes it joins.</p>
+<pre>neighbours = [[] for _ in range(n)]   # neighbours[node] = the nodes one road away
+for start, end in roads:
+    neighbours[start].append(end)
+    neighbours[end].append(start)     # skip this line if roads are one-way</pre>
+  <p><b>A grid is a graph without building anything.</b> A cell is written <code>(row, col)</code>. Its four neighbours come from a list of moves. Each move says how the row and the column change.</p>
+<pre>moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]   # up, down, left, right
+for row_change, col_change in moves:
+    next_row, next_col = row + row_change, col + col_change
+    if 0 &lt;= next_row &lt; rows and 0 &lt;= next_col &lt; cols and grid[next_row][next_col] != '#':
+        ...   # (next_row, next_col) is a neighbour we may walk to</pre>
+  <p>In Java these are <code>nextRow</code> and <code>nextCol</code>. For cell (1, 2), the move (-1, 0) gives (0, 2), the cell just above it.</p>
+  <p><b>The visited mark:</b></p>
   <ul>
     <li>Without it you walk A to B, then B back to A, forever.</li>
     <li>Mark a place visited the moment you <b>add</b> it, and never add it again.</li>
-    <li>The template has no separate visited array: <code>dist[r][c] = -1</code> means "not visited yet", and writing a distance marks it visited.</li>
+    <li>The template has no separate visited array. <code>steps[row][col] = -1</code> means "not visited yet", and writing a step count marks it visited.</li>
   </ul>
 
   <p><b>BFS (breadth-first search)</b> uses a <a href="#concept-stack">queue</a>: first in, first out.</p>
   <ol class="steps">
-    <li>Put the start in the queue. Mark it visited with distance 0.</li>
+    <li>Put the start in the queue. Mark it visited with 0 steps.</li>
     <li>Take the cell at the <b>front</b> of the queue.</li>
-    <li>For each neighbour that is open and not visited: mark it, give it distance + 1, add it to the <b>back</b> of the queue.</li>
+    <li>For each neighbour that is open and not visited: mark it with one more step than the cell we took, and add it to the <b>back</b> of the queue.</li>
     <li>Repeat until the queue is empty (or you reach the target).</li>
   </ol>
-  <p><b>DFS (depth-first search)</b> uses recursion, which is a stack behind the scenes.</p>
-<pre>def dfs(r, c):
-    seen[r][c] = True
-    for k in range(4):
-        nr, nc = r + dr[k], c + dc[k]
-        if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and grid[nr][nc] == '1' and not seen[nr][nc]:
-            dfs(nr, nc)    # go deeper first, come back later</pre>
+  <p>Why this finds the fewest steps: every 1-step cell joins the queue before any 2-step cell, and so on. So the first count a cell gets is its smallest.</p>
+  <p><b>DFS (depth-first search)</b> uses recursion, which is a stack behind the scenes. Here <code>'1'</code> is land, <code>'0'</code> is water, and <code>seen[row][col]</code> says whether we visited a cell.</p>
+<pre>def dfs(row, col):
+    seen[row][col] = True
+    for row_change, col_change in moves:
+        next_row, next_col = row + row_change, col + col_change
+        if 0 &lt;= next_row &lt; rows and 0 &lt;= next_col &lt; cols:
+            if grid[next_row][next_col] == '1' and not seen[next_row][next_col]:
+                dfs(next_row, next_col)   # go deeper first, come back later</pre>
   <p>Call <code>dfs</code> from every unvisited land cell and count the calls: that is <a href="#problem-islands">Number of Islands</a>.</p>
   <table class="mini">
     <tr><th></th><th>BFS</th><th>DFS</th></tr>
     <tr><td>Tool</td><td>queue</td><td>recursion / stack</td></tr>
     <tr><td>Shortest path (all steps cost the same)</td><td>yes</td><td>no</td></tr>
     <tr><td>Count groups, check reachability</td><td>yes</td><td>yes, and shorter to write</td></tr>
-    <tr><td>Time</td><td colspan="2">O(V + E): every node and every edge is handled once. For an R &times; C grid that is O(R &middot; C).</td></tr>
+    <tr><td>Time</td><td colspan="2">O(V + E), where V is the number of nodes and E the number of edges: each is handled once. For a grid that is O(rows &middot; cols).</td></tr>
   </table>
   <p><b>Dijkstra</b>, when roads have different lengths (BFS rings need every step to cost the same):</p>
   <ol class="steps">
-    <li>Keep a <b>min-heap</b> of (distance, node): <code>heapq</code> in Python, <code>PriorityQueue</code> in Java.</li>
-    <li>Take the closest unfinished node.</li>
-    <li>Try to improve each neighbour's distance through it.</li>
+    <li>Keep a <b>min-heap</b> of (distance, node) pairs. It always hands back the smallest distance first: <code>heapq</code> in Python, <code>PriorityQueue</code> in Java.</li>
+    <li>Take the closest node not finished yet.</li>
+    <li>Try to improve each neighbour's distance by going through it.</li>
   </ol>
   <p>Time O((V + E) log V). Lengths must not be negative.</p>
   <p><b>Topological order:</b> when edges mean "must come before", keep removing a node with no incoming edges (Kahn's algorithm, a BFS). The removal order is a valid task order.</p>
@@ -97,26 +99,26 @@ for k in range(4):
 
 <section class="part">
   <h3>See it move</h3>
-  <p>Edit the grid (S start, E end, # wall, . open). Watch the queue and the distance written into each cell. Green cells just joined the queue.</p>
+  <p>Edit the grid (S start, E end, # wall, . open). Watch the queue and the step count written into each cell. Green cells just joined the queue.</p>
   <div data-tracer="graphs"></div>
 </section>
 
 <section class="part">
   <h3>Template code</h3>
-  <p>This program reads <code>R C</code> and then <code>R</code> rows made of <code>. # S E</code>. It prints the fewest steps from S to E, or -1 if E cannot be reached.</p>
+  <p>Line 1 has <code>rows</code> and <code>cols</code>. Then come <code>rows</code> lines made of <code>. # S E</code>. The program prints the fewest steps from S to E, or -1 if E cannot be reached.</p>
   <div data-code></div>
-  <p class="cx"><span>Time: O(R &middot; C)</span><span>Space: O(R &middot; C)</span></p>
+  <p class="cx"><span>Time: O(rows &middot; cols)</span><span>Space: O(rows &middot; cols)</span></p>
   <p>Each cell enters the queue at most once, and each one checks 4 neighbours.</p>
   <p><b>Dry run</b> on the player's grid (input <code>3 4</code>, then <code>S..#</code>, <code>.#..</code>, <code>...E</code>). Cells are (row, column):</p>
   <table class="mini">
-    <tr><th>Taken out of q</th><th>Added to q (dist)</th></tr>
+    <tr><th>Taken from the front of the queue</th><th>Added to the back (its steps)</th></tr>
     <tr><td>(0,0) S</td><td>(1,0) = 1, (0,1) = 1</td></tr>
     <tr><td>(1,0)</td><td>(2,0) = 2</td></tr>
     <tr><td>(0,1)</td><td>(0,2) = 2</td></tr>
     <tr><td>(2,0)</td><td>(2,1) = 3</td></tr>
     <tr><td>(0,2)</td><td>(1,2) = 3</td></tr>
     <tr><td>(2,1)</td><td>(2,2) = 4</td></tr>
-    <tr><td>(1,2)</td><td>(1,3) = 4; (2,2) already has a dist, so it is not added again</td></tr>
+    <tr><td>(1,2)</td><td>(1,3) = 4; (2,2) already has a count, so it is not added again</td></tr>
     <tr><td>(2,2)</td><td>(2,3) E = 5</td></tr>
     <tr><td>(1,3)</td><td>nothing new</td></tr>
     <tr><td>(2,3) E</td><td>stop: print <b>5</b></td></tr>
@@ -137,16 +139,16 @@ for k in range(4):
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>What do <code>dr</code> and <code>dc</code> mean?</b> For <code>k = 0, 1, 2, 3</code> the pair <code>(dr[k], dc[k])</code> is up, down, left, right. That is why (1,0) joins <code>q</code> before (0,1).</p>
-  <p><b>Why stop when E is taken out, not when it first gets a distance?</b> Either works, because a <code>dist</code> never changes once written. In the dry run, E gets 5 two turns before it is taken out.</p>
-  <p><b>Why is the Java Scanner called <code>input</code>, with an extra <code>input.nextLine()</code>?</b> <code>sc</code> already means "start column". And <code>nextInt()</code> leaves the line end behind, which would make the first grid row empty.</p>
+  <p><b>Why does (1,0) join the queue before (0,1)?</b> <code>moves</code> lists up, down, left, right in that order. From (0,0), "down" gives (1,0) and comes before "right", which gives (0,1).</p>
+  <p><b>Why stop when E is taken out, not when it first gets a count?</b> Either works, because a step count never changes once written. In the dry run, E gets 5 two turns before it is taken out.</p>
+  <p><b>Why -1 for "not visited"?</b> 0 is a real count: S has 0 steps. -1 can never be a real count, and it is also what we print when E is never reached.</p>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
     <li><b>Marking visited when taking out, not when adding:</b> cells then join the queue many times.</li>
-    <li><b>Reading the grid before the bounds check:</b> check <code>0 &le; nr &lt; R</code> and <code>0 &le; nc &lt; C</code> first.</li>
+    <li><b>Reading the grid before the bounds check:</b> for cell (0, 0), "up" gives row -1. Check <code>0 &le; next_row &lt; rows</code> and <code>0 &le; next_col &lt; cols</code> first.</li>
     <li><b>Python list as a queue:</b> <code>list.pop(0)</code> is slow. Use <code>collections.deque</code> and <code>popleft()</code>.</li>
     <li><b>Deep DFS recursion:</b> a 1000 &times; 1000 grid can need 10<sup>6</sup> nested calls; Python stops near 1000. Use BFS or a stack.</li>
   </ul>
@@ -156,7 +158,7 @@ for k in range(4):
   <h3>Variations you will meet</h3>
   <ul>
     <li><b>Multi-source BFS:</b> push every source with distance 0 before the loop starts (rotting oranges, nearest exit). See <a href="#problem-rotting-oranges">Rotting Oranges</a>.</li>
-    <li><b>8 directions:</b> add the four diagonal pairs to <code>dr</code> and <code>dc</code>.</li>
+    <li><b>8 directions:</b> add the four diagonal moves, like (-1, -1), to <code>moves</code>.</li>
     <li><b>Count connected components:</b> loop over all nodes; at each unvisited one, run BFS/DFS from it and add 1.</li>
     <li><b>Shortest path with costs:</b> Dijkstra, as in the note above.</li>
   </ul>

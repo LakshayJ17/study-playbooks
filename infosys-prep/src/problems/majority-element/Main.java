@@ -11,21 +11,22 @@ public class Main {
     }
 
     public static void main(String[] args) throws IOException {
-        int n = Integer.parseInt(next());
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(next());
+        int n = Integer.parseInt(next());       // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) numbers[i] = Integer.parseInt(next());
 
-        HashMap<Integer, Integer> count = new HashMap<>();   // value -> how many times it appears
-        for (int x : a) {
-            count.put(x, count.getOrDefault(x, 0) + 1);
+        HashMap<Integer, Integer> count = new HashMap<>();   // count[value] = how many times the value appears
+        for (int number : numbers) {
+            count.put(number, count.getOrDefault(number, 0) + 1);
         }
 
-        for (int x : count.keySet()) {
-            if (count.get(x) > n / 2) {          // more than half: with n = 7, n / 2 = 3, so 4 or more
-                System.out.println(x);
-                return;                          // only one value can be more than half
+        int answer = -1;                         // -1 means "no majority" (numbers are never negative)
+        for (int value : count.keySet()) {
+            if (count.get(value) > n / 2) {      // more than half: with n = 7, n / 2 = 3, so 4 or more
+                answer = value;
+                break;                           // only one value can be more than half
             }
         }
-        System.out.println(-1);
+        System.out.println(answer);
     }
 }

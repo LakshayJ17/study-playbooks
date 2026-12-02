@@ -2,14 +2,14 @@
  * Spiral Order of a Matrix
  *
  * Input:
- *   line 1: r c   (rows, columns)
- *   next r lines: c numbers each (a row)
+ *   line 1: rows cols   (the size of the grid)
+ *   next rows lines: cols numbers each (one row)
  * Output:
- *   all r x c numbers in spiral order
+ *   all rows x cols numbers in spiral order
  *   (right, down, left, up, then inwards),
  *   on one line, separated by spaces
  *
- * Limits: 1 <= r, c <= 500
+ * Limits: 1 <= rows, cols <= 500
  *         (the grid need not be square)
  *
  * Sample input:
@@ -26,7 +26,7 @@ public class Main {
 
     // Write your logic here and return the answer.
     // Return the numbers in spiral order.
-    static int[] solve(int r, int c, int[][] mat) {
+    static int[] solve(int rows, int cols, int[][] grid) {
         // your code here
 
         return new int[0];
@@ -34,21 +34,21 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int r = sc.nextInt();
-        int c = sc.nextInt();
-        int[][] mat = new int[r][c];
-        for (int i = 0; i < r; i++) {
-            for (int j = 0; j < c; j++) {
-                mat[i][j] = sc.nextInt();
+        int rows = sc.nextInt();
+        int cols = sc.nextInt();
+        int[][] grid = new int[rows][cols];
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                grid[i][j] = sc.nextInt();
             }
         }
 
-        int[] ans = solve(r, c, mat);
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < ans.length; i++) {
-            if (i > 0) out.append(' ');
-            out.append(ans[i]);
+        int[] order = solve(rows, cols, grid);
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < order.length; i++) {
+            if (i > 0) line.append(' ');
+            line.append(order[i]);
         }
-        System.out.println(out);
+        System.out.println(line);
     }
 }

@@ -3,33 +3,37 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
-        Arrays.sort(a);                          // sort first: the pointers need it, and repeats sit side by side
+        int n = sc.nextInt();                    // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
+        }
+        Arrays.sort(numbers);                    // sort first: the pointers need it, and repeats sit side by side
 
-        List<int[]> found = new ArrayList<>();
-        for (int i = 0; i < n - 2; i++) {
-            if (i > 0 && a[i] == a[i - 1]) continue;   // same first number as the last i: it would find the same triplets
-            int lo = i + 1, hi = n - 1;
-            while (lo < hi) {
-                int total = a[i] + a[lo] + a[hi];
+        List<int[]> triplets = new ArrayList<>();   // the different triplets found, smallest first
+        for (int i = 0; i < n - 2; i++) {        // i = position of the first number of the triplet
+            if (i > 0 && numbers[i] == numbers[i - 1]) continue;   // same first number as before: same triplets
+            int left = i + 1, right = n - 1;     // the other two numbers come from positions left and right
+            while (left < right) {
+                int total = numbers[i] + numbers[left] + numbers[right];
                 if (total < 0) {
-                    lo++;                        // too small: only a bigger middle number can help
+                    left++;                      // too small: only a bigger middle number can help
                 } else if (total > 0) {
-                    hi--;                        // too big: only a smaller last number can help
+                    right--;                     // too big: only a smaller last number can help
                 } else {
-                    found.add(new int[]{a[i], a[lo], a[hi]});
-                    lo++;
-                    hi--;
-                    while (lo < hi && a[lo] == a[lo - 1]) lo++;   // skip copies of the middle number we just used
+                    triplets.add(new int[]{numbers[i], numbers[left], numbers[right]});
+                    left++;
+                    right--;
+                    while (left < right && numbers[left] == numbers[left - 1]) left++;   // skip copies of the middle number
                 }
             }
         }
 
-        StringBuilder out = new StringBuilder();
-        out.append(found.size()).append('\n');
-        for (int[] t : found) out.append(t[0]).append(' ').append(t[1]).append(' ').append(t[2]).append('\n');
-        System.out.print(out);
+        StringBuilder lines = new StringBuilder();
+        lines.append(triplets.size()).append('\n');
+        for (int[] triplet : triplets) {
+            lines.append(triplet[0]).append(' ').append(triplet[1]).append(' ').append(triplet[2]).append('\n');
+        }
+        System.out.print(lines);
     }
 }

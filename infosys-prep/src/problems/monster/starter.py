@@ -1,18 +1,18 @@
 # Monster Quest
 #
 # Input:
-#   line 1: n     (how many monsters)
-#   line 2: exp   (your starting experience)
-#   line 3: power[0] .. power[n-1]
-#   line 4: bonus[0] .. bonus[n-1]
+#   line 1: n            (how many monsters)
+#   line 2: experience   (your starting experience)
+#   line 3: the n powers
+#   line 4: the n bonuses
 # Output:
 #   the most monsters you can beat. You can
-#   fight one only if exp >= its power; a
-#   win adds its bonus to exp. Any order,
-#   each monster at most once.
+#   fight one only if experience >= its power;
+#   a win adds its bonus to experience. Any
+#   order, each monster at most once.
 #
-# Limits: n <= 10^5; exp, each power and bonus
-#         up to 10^9
+# Limits: n <= 10^5; experience, each power
+#         and each bonus up to 10^9
 #
 # Sample input:
 #   2
@@ -23,7 +23,7 @@
 #   2
 
 
-def solve(n, exp, power, bonus):
+def solve(n, experience, powers, bonuses):
     # Write your logic here and return the answer.
     # your code here
 
@@ -31,8 +31,8 @@ def solve(n, exp, power, bonus):
 
 
 n = int(input())
-exp = int(input())
-power = list(map(int, input().split()))
-bonus = list(map(int, input().split()))
+experience = int(input())
+powers = list(map(int, input().split()))
+bonuses = list(map(int, input().split()))
 
-print(solve(n, exp, power, bonus))
+print(solve(n, experience, powers, bonuses))

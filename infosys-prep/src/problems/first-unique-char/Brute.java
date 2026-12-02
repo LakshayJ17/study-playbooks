@@ -4,16 +4,16 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        String s = sc.next();
+        String word = sc.next();
 
-        for (int i = 0; i < s.length(); i++) {
-            // count s.charAt(i) by scanning the whole word again
+        for (int i = 0; i < word.length(); i++) {      // i = position of the character we test
+            // count word.charAt(i) by scanning the whole word again
             int times = 0;
-            for (int j = 0; j < s.length(); j++) {
-                if (s.charAt(j) == s.charAt(i)) times++;
+            for (int j = 0; j < word.length(); j++) {
+                if (word.charAt(j) == word.charAt(i)) times++;
             }
             if (times == 1) {
-                System.out.println(s.charAt(i));   // the first character (in word order) that appears once
+                System.out.println(word.charAt(i));    // the first character (in word order) that appears once
                 return;
             }
         }

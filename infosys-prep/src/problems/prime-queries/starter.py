@@ -1,14 +1,15 @@
 # Primes in a Range
 #
 # Input:
-#   line 1: q   (how many queries)
-#   next q lines: l r
+#   line 1: query_count   (how many queries)
+#   next lines: low high (one query per line)
 # Output:
 #   for each query, how many primes lie
-#   from l to r (both included), one
+#   from low to high (both included), one
 #   answer per line, in query order
 #
-# Limits: q <= 10^5, 1 <= l <= r <= 10^6
+# Limits: up to 10^5 queries,
+#         1 <= low <= high <= 10^6
 #
 # Sample input:
 #   4
@@ -23,7 +24,7 @@
 #   1
 
 
-def solve(q, queries):
+def solve(query_count, queries):
     # Write your logic here and return the answer.
     # Return a list with one answer per query.
     # your code here
@@ -31,12 +32,12 @@ def solve(q, queries):
     return []
 
 
-q = int(input())
+query_count = int(input())
 queries = []
-for i in range(q):
-    l, r = map(int, input().split())
-    queries.append((l, r))
+for i in range(query_count):
+    low, high = map(int, input().split())
+    queries.append((low, high))
 
-ans = solve(q, queries)
-for x in ans:
-    print(x)
+answers = solve(query_count, queries)
+for answer in answers:
+    print(answer)

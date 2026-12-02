@@ -4,27 +4,29 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = sc.nextInt();
+        int n = sc.nextInt();                  // how many numbers
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = sc.nextInt();
+        }
 
         boolean changed = true;
         while (changed) {                          // repeat whole passes until nothing moves
             changed = false;
             for (int i = 0; i < n - 1; i++) {
-                if (a[i] == 0 && a[i + 1] != 0) {
-                    a[i] = a[i + 1];               // the 0 steps one place to the right
-                    a[i + 1] = 0;
+                if (numbers[i] == 0 && numbers[i + 1] != 0) {
+                    numbers[i] = numbers[i + 1];   // the 0 steps one position right
+                    numbers[i + 1] = 0;
                     changed = true;
                 }
             }
         }
 
-        StringBuilder out = new StringBuilder();   // build the whole line, then print once
-        for (int i = 0; i < n; i++) {
-            if (i > 0) out.append(' ');
-            out.append(a[i]);
+        StringBuilder output = new StringBuilder();   // build the whole line, then print once
+        for (int number : numbers) {
+            if (output.length() > 0) output.append(' ');
+            output.append(number);
         }
-        System.out.println(out);
+        System.out.println(output);
     }
 }

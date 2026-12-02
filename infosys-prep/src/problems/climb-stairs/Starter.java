@@ -2,7 +2,7 @@
  * Climbing Stairs
  *
  * Input:
- *   line 1: n   (number of steps)
+ *   line 1: n   (n = how many steps)
  * Output:
  *   how many lists of 1-step and 2-step
  *   moves reach the top, modulo

@@ -1,8 +1,8 @@
 # Minimum Coins
 #
 # Input:
-#   line 1: n amount   (n coin values,
-#           the amount to make)
+#   line 1: n amount   (n = how many coin
+#           values, then the amount to make)
 #   line 2: n coin values
 # Output:
 #   the fewest coins that add up to

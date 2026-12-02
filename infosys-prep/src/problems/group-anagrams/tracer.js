@@ -6,49 +6,49 @@ TRACE.register('group-anagrams', {
     const words = T.words(inp.words);
     T.check(words.length > 0, 'Type at least one word.');
     T.check(words.length <= 10, 'Use 10 words or fewer so the steps stay readable.');
-    T.check(words.every(w => /^[a-z]+$/.test(w) && w.length <= 8), 'Use lowercase words of at most 8 letters.');
+    T.check(words.every(word => /^[a-z]+$/.test(word) && word.length <= 8), 'Use lowercase words of at most 8 letters.');
     const frames = [];
     const groups = new Map();   // key -> words, in the order keys were first added
 
-    function table(hl) {
+    function table(mark) {
       const keys = [...groups.keys()];
       if (!keys.length) return null;
-      const width = Math.max(...keys.map(k => groups.get(k).length));
+      const width = Math.max(...keys.map(key => groups.get(key).length));
       const cls = {};
-      if (hl != null) {
-        const r = keys.indexOf(hl);
-        cls[r + ',' + (groups.get(hl).length - 1)] = 'cur';
+      if (mark != null) {
+        const row = keys.indexOf(mark);
+        cls[row + ',' + (groups.get(mark).length - 1)] = 'cur';
       }
       return {
-        title: 'groups (key -> words)',
+        title: 'groups: key → the words with that key',
         rowLabels: keys,
         colLabels: T.range(width).map(String),
-        cells: keys.map(k => { const row = [...groups.get(k)]; while (row.length < width) row.push(''); return row; }),
+        cells: keys.map(key => { const row = [...groups.get(key)]; while (row.length < width) row.push(''); return row; }),
         cls
       };
     }
 
     frames.push({
-      note: 'For each word <code>w</code> we build its <code>key</code>: the same letters, sorted. Anagrams use the same letters, so they get the same key. <code>groups</code> maps each key to its list of words.',
+      note: 'For each word we build its <b>key</b>: the same letters in alphabetical order. Anagrams use the same letters, so they get the same key. The map <b>groups</b> holds, for each key, the list of words with that key. It starts empty.',
       arrays: [{ label: 'words', values: [...words] }],
       vars: { groups: '(empty)' }
     });
 
-    words.forEach((w, i) => {
-      const key = w.split('').sort().join('');
+    words.forEach((word, i) => {
+      const key = word.split('').sort().join('');
       const isNew = !groups.has(key);
       if (isNew) groups.set(key, []);
-      groups.get(key).push(w);
+      groups.get(key).push(word);
       const cls = {};
       for (let j = 0; j < i; j++) cls[j] = 'dim';
       cls[i] = 'cur';
       frames.push({
-        note: `<code>w</code> = "${w}". Sorted, its letters read <code>key</code> = "<b>${key}</b>". ` +
-          (isNew ? `No group has this key yet, so a new group starts (it goes at the end, so groups stay in first-seen order).`
-                 : `The group "${key}" already exists, so "${w}" joins it: ${groups.get(key).join(', ')}.`),
-        arrays: [{ label: 'words', values: [...words], cls, ptrs: { [i]: 'w' } }],
+        note: `Position ${i} shows "${word}". Its letters in alphabetical order read <b>${key}</b>, so key = "${key}". ` +
+          (isNew ? `No group has this key yet, so "${word}" starts a new group. New groups go at the end, so groups stay in the order they started.`
+                 : `The group "${key}" already exists, so "${word}" joins it. The group is now: ${groups.get(key).join(', ')}.`),
+        arrays: [{ label: 'words', values: [...words], cls, ptrs: { [i]: 'word' } }],
         table: table(key),
-        vars: { w, key, 'groups so far': groups.size }
+        vars: { word, key, 'groups so far': groups.size }
       });
     });
 

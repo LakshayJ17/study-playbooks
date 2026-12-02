@@ -1,80 +1,81 @@
 TRACE.register('partition-equal-subset', {
   inputs: [
-    { id: 'a', label: 'a (the numbers)', value: '3 1 4 2 2' }
+    { id: 'numbers', label: 'numbers', value: '3 1 4 2 2' }
   ],
   run(inp, T) {
-    const a = T.ints(inp.a, 'a');
-    T.check(a.every(x => x >= 1), 'Use positive numbers only.');
-    T.check(a.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
-    const total = a.reduce((p, q) => p + q, 0);
+    const numbers = T.ints(inp.numbers, 'numbers');
+    T.check(numbers.every(v => v >= 1), 'Use positive numbers only.');
+    T.check(numbers.length <= 8, 'Use 8 numbers or fewer so the steps stay readable.');
+    const total = numbers.reduce((sum, v) => sum + v, 0);
     T.check(total <= 40, 'Keep the total at 40 or less so the table fits on screen.');
 
     const frames = [];
     if (total % 2 === 1) {
       frames.push({
-        note: `total = ${total} is odd. Two equal parts would each be ${total} / 2, which is not a whole number, so the answer is No at once.`,
-        arrays: [{ label: 'a', values: [...a] }],
+        note: `total = ${total} is odd. Two equal groups would each need ${total} / 2, which is not a whole number. So the answer is No straight away.`,
+        arrays: [{ label: 'numbers', values: [...numbers] }],
         vars: { total },
         done: true,
         result: 'No'
       });
       return frames;
     }
-    const target = total / 2;
-    const dp = Array(target + 1).fill(false);
-    dp[0] = true;
-    const cols = T.range(target + 1).map(String);
-    const show = () => dp.map(v => (v ? 'T' : 'F'));
-    const how = {};                              // how[s] = a small text like "3 + 1" for the note
+    const half = total / 2;
+    const possible = Array(half + 1).fill(false);
+    possible[0] = true;
+    const cols = T.range(half + 1).map(String);
+    const show = () => possible.map(v => (v ? 'T' : 'F'));
+    const how = {};                              // how[amount] = a small text like "3 + 1", for the notes
     how[0] = 'nothing';
     function table(cls) {
-      return { title: 'dp[s] (T = some chosen numbers add up to s)', rowLabels: ['dp'], colLabels: cols, cells: [show()], cls: cls || {} };
+      return { title: 'possible[amount] (T = some numbers add up to amount)', rowLabels: ['possible'], colLabels: cols, cells: [show()], cls: cls || {} };
     }
 
     frames.push({
-      note: `total = ${total}, so each part must add up to target = ${target}. dp[s] says whether some of the numbers seen so far add up to exactly s. At the start we have seen nothing: only dp[0] = T (pick nothing).`,
-      arrays: [{ label: 'a', values: [...a] }],
+      note: `total = ${total}, so each group must add up to half = ${half}. possible[amount] says whether some of the numbers seen so far add up to exactly amount. We have seen no numbers yet, so only possible[0] = T (pick nothing, sum 0).`,
+      arrays: [{ label: 'numbers', values: [...numbers] }],
       table: table({ '0,0': 'ok' }),
-      vars: { total, target }
+      vars: { total, half }
     });
 
-    for (let i = 0; i < a.length; i++) {
-      const x = a[i];
+    for (let i = 0; i < numbers.length; i++) {
+      const number = numbers[i];
       const fresh = [];
-      for (let s = target; s >= x; s--) {
-        if (dp[s - x] && !dp[s]) {
-          dp[s] = true;
-          how[s] = how[s - x] === 'nothing' ? String(x) : how[s - x] + ' + ' + x;
-          fresh.push(s);
+      for (let amount = half; amount >= number; amount--) {
+        if (possible[amount - number] && !possible[amount]) {
+          possible[amount] = true;
+          how[amount] = how[amount - number] === 'nothing' ? String(number) : how[amount - number] + ' + ' + number;
+          fresh.push(amount);
         }
       }
       const cls = {};
-      fresh.forEach(s => { cls['0,' + s] = 'ok'; cls['0,' + (s - x)] = cls['0,' + (s - x)] || 'cmp'; });
-      const done = T.range(a.length).reduce((m, k) => (k < i ? Object.assign(m, { [k]: 'dim' }) : m), {});
-      done[i] = 'cur';
-      let note = `x = ${x}. Walk s from ${target} down to ${x}: wherever dp[s &minus; ${x}] is T, set dp[s] = T. `;
+      fresh.forEach(amount => { cls['0,' + amount] = 'ok'; cls['0,' + (amount - number)] = cls['0,' + (amount - number)] || 'cmp'; });
+      const marks = {};
+      for (let j = 0; j < i; j++) marks[j] = 'dim';
+      marks[i] = 'cur';
+      let note = `Now add the number <b>${number}</b>. Walk amount from ${half} down to ${number}. Wherever possible[amount &minus; ${number}] is T, set possible[amount] = T. `;
       note += fresh.length
-        ? `New sums: ${fresh.map(s => `${s} (= ${how[s]})`).join(', ')}.`
+        ? `New sums (green): ${fresh.map(amount => `${amount} (= ${how[amount]})`).join(', ')}.`
         : 'No new sums appear.';
-      if (x > target) note = `x = ${x} is bigger than target = ${target}, so it can never be inside the part that adds up to ${target}. Nothing changes.`;
-      if (dp[target] && fresh.includes(target)) note += ` dp[${target}] is now T: we have found one part.`;
+      if (number > half) note = `The number ${number} is bigger than half = ${half}, so it can never be in the group that adds up to ${half}. Nothing changes.`;
+      if (possible[half] && fresh.includes(half)) note += ` possible[${half}] is now T: we have found one group.`;
       frames.push({
         note,
-        arrays: [{ label: 'a', values: [...a], cls: done, ptrs: { [i]: 'x' } }],
+        arrays: [{ label: 'numbers', values: [...numbers], cls: marks, ptrs: { [i]: 'now' } }],
         table: table(cls),
-        vars: { x, target, 'dp[target]': dp[target] }
+        vars: { number, half, 'possible[half]': possible[half] }
       });
     }
 
     frames.push({
-      note: dp[target]
-        ? `dp[${target}] = T: ${how[target]} = ${target}. Those numbers form one part, and the rest also add up to ${total} &minus; ${target} = ${target}. Print Yes.`
-        : `dp[${target}] = F: no group of the numbers adds up to ${target}. Print No.`,
-      arrays: [{ label: 'a', values: [...a] }],
-      table: table({ ['0,' + target]: dp[target] ? 'ans' : 'bad' }),
-      vars: { 'dp[target]': dp[target] },
+      note: possible[half]
+        ? `possible[${half}] = T: ${how[half]} = ${half}. Those numbers form group A. The rest add up to ${total} &minus; ${half} = ${half}, so they form group B. Print Yes.`
+        : `possible[${half}] = F: no group of the numbers adds up to ${half}. Print No.`,
+      arrays: [{ label: 'numbers', values: [...numbers] }],
+      table: table({ ['0,' + half]: possible[half] ? 'ans' : 'bad' }),
+      vars: { 'possible[half]': possible[half] },
       done: true,
-      result: dp[target] ? 'Yes' : 'No'
+      result: possible[half] ? 'Yes' : 'No'
     });
     return frames;
   }

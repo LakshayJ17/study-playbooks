@@ -4,25 +4,29 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) throws IOException {
         StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
-        in.nextToken(); int n = (int) in.nval;
-        int[] a = new int[n];
-        int maxValue = 0;
-        for (int i = 0; i < n; i++) { in.nextToken(); a[i] = (int) in.nval; maxValue = Math.max(maxValue, a[i]); }
-        int budget = n / 2;
+        in.nextToken(); int n = (int) in.nval;     // how many numbers (even)
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            in.nextToken();
+            numbers[i] = (int) in.nval;
+        }
+        int largest = 0;
+        for (int number : numbers) largest = Math.max(largest, number);
+        int budget = n / 2;                    // we may pick at most this many numbers
 
-        // every XOR of these numbers is below M = 2^bits (next power of two above the max)
-        int M = 1, bits = 0;
-        while (M <= maxValue) { M *= 2; bits++; }
+        // every XOR of these numbers is below limit = 2^bits (the next power of two above the largest number)
+        int limit = 1, bits = 0;
+        while (limit <= largest) { limit *= 2; bits++; }
 
         // Shortcut: any XOR that can be made at all needs at most `bits` numbers.
         // So if the budget is at least `bits`, the budget never stops us: find every reachable XOR.
         if (budget >= bits) {
             HashSet<Integer> reachable = new HashSet<>();
             reachable.add(0);
-            for (int v : a) {
-                if (!reachable.contains(v)) {          // v adds new values only if it is not reachable yet
+            for (int number : numbers) {
+                if (!reachable.contains(number)) {     // it adds new values only if it is not reachable yet
                     List<Integer> added = new ArrayList<>();
-                    for (int x : reachable) added.add(x ^ v);
+                    for (int value : reachable) added.add(value ^ number);
                     reachable.addAll(added);
                 }
             }
@@ -30,21 +34,21 @@ public class Main {
             return;
         }
 
-        int INF = n + 1;                       // "cannot be made"
-        int[] minCount = new int[M];           // minCount[x] = fewest numbers whose XOR is x
-        Arrays.fill(minCount, INF);
-        minCount[0] = 0;                       // choosing nothing gives 0
+        int impossible = n + 1;                // "cannot be made": more numbers than we have
+        int[] fewest = new int[limit];         // fewest[value] = fewest numbers whose XOR is value
+        Arrays.fill(fewest, impossible);
+        fewest[0] = 0;                         // choosing nothing gives 0
 
-        int[] next = new int[M];
-        for (int v : a) {
-            // skip v (keep old) or take v on top of x ^ v
-            for (int x = 0; x < M; x++) next[x] = Math.min(minCount[x], minCount[x ^ v] + 1);
-            int[] tmp = minCount; minCount = next; next = tmp;
+        int[] updated = new int[limit];
+        for (int number : numbers) {
+            // skip this number (keep fewest[value]) or take it on top of value ^ number
+            for (int value = 0; value < limit; value++) updated[value] = Math.min(fewest[value], fewest[value ^ number] + 1);
+            int[] old = fewest; fewest = updated; updated = old;   // swap, so the old array is reused next time
         }
 
         int answer = 0;
-        for (int x = M - 1; x >= 1; x--) {     // largest value first, at least one number
-            if (minCount[x] <= budget) { answer = x; break; }
+        for (int value = limit - 1; value >= 1; value--) {   // largest value first; at least one number
+            if (fewest[value] <= budget) { answer = value; break; }
         }
         System.out.println(answer);
     }

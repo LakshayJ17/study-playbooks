@@ -1,74 +1,146 @@
 <section class="part">
   <h3>The question in simple words</h3>
-  <p>A <b>mountain</b> rises by exactly 1 from both ends towards the middle, like <code>3 4 5 4 3</code> or <code>2 3 3 2</code>.</p>
-  <p>One change replaces any number with any value, even zero or negative. Print the <b>fewest changes</b> that make the array a mountain.</p>
+  <p>A <b>mountain</b> is a row of numbers that goes up by exactly 1 from each end to the middle, like <code>3 4 5 4 3</code> or <code>2 3 3 2</code>.</p>
+  <p>One change replaces any number with any value (even 0 or a negative number). Print the <b>fewest changes</b> that turn the row into a mountain.</p>
   <ul>
-    <li>Input: <code>n</code>, then the <code>n</code> numbers (the array <code>a</code>).</li>
-    <li>Output: one number, the fewest changes.</li>
+    <li><b>Input:</b> line 1 has <code>n</code> (how many numbers). Line 2 has the <code>n</code> numbers.</li>
+    <li><b>Output:</b> one number: the fewest changes.</li>
+    <li><b>Limits:</b> n &le; 10<sup>5</sup>.</li>
   </ul>
   <div class="sample">
     <div><b>Input</b><pre>5
 1 2 3 4 5</pre></div>
     <div><b>Output</b><pre>2</pre></div>
   </div>
-  <p class="why"><b>Why 2?</b> Keep <code>1 2 3</code> and change the last two to <code>2 1</code>: the array becomes <code>1 2 3 2 1</code>.</p>
+  <p class="why"><b>Why 2?</b> Keep <code>1 2 3</code> and change the last two numbers (4 becomes 2, 5 becomes 1). The row becomes the mountain <code>1 2 3 2 1</code>.</p>
 </section>
 
 <section class="part">
   <h3>Understand it</h3>
+  <p>Every mountain of <code>n</code> numbers is a <b>start</b> number plus one fixed <b>pattern</b>. Subtract the first number from every number of a mountain, and the same pattern is left:</p>
   <table class="mini">
-    <tr><th>position i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th><code>dist</code> = distance from the nearer end</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
-    <tr><th>mountain value</th><td>c</td><td>c+1</td><td>c+2</td><td>c+1</td><td>c</td></tr>
+    <tr><th>Mountain</th><th>Its start (first number)</th><th>Mountain minus start = pattern</th></tr>
+    <tr><td>1 2 3 2 1</td><td>1</td><td>0 1 2 1 0</td></tr>
+    <tr><td>3 4 5 4 3</td><td>3</td><td>0 1 2 1 0</td></tr>
+    <tr><td>10 11 12 11 10</td><td>10</td><td>0 1 2 1 0</td></tr>
   </table>
+  <svg viewBox="0 0 560 230" width="100%" role="img" aria-label="The mountain 3 4 5 4 3 drawn as columns of blocks over positions 0 to 4. Each column has a base of 3, the start. Above the base sit 0, 1, 2, 1 and 0 extra blocks: the pattern.">
+    <text class="d-muted" x="16" y="72" font-size="10">pattern = blocks</text>
+    <text class="d-muted" x="16" y="86" font-size="10">above the start</text>
+    <text class="d-text" x="16" y="132" font-size="12">start = 3</text>
+    <text class="d-muted" x="16" y="148" font-size="10">(the value at</text>
+    <text class="d-muted" x="16" y="162" font-size="10">both ends)</text>
+    <rect class="d-box" x="150" y="98" width="60" height="72" rx="3"/><text class="d-text" x="180" y="139" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-box" x="226" y="98" width="60" height="72" rx="3"/><text class="d-text" x="256" y="139" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-box" x="302" y="98" width="60" height="72" rx="3"/><text class="d-text" x="332" y="139" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-box" x="378" y="98" width="60" height="72" rx="3"/><text class="d-text" x="408" y="139" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-box" x="454" y="98" width="60" height="72" rx="3"/><text class="d-text" x="484" y="139" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-hl" x="226" y="74" width="60" height="24" rx="3"/><text class="d-text" x="256" y="90" font-size="11" text-anchor="middle">+1</text>
+    <rect class="d-hl" x="302" y="74" width="60" height="24" rx="3"/><text class="d-text" x="332" y="90" font-size="11" text-anchor="middle">+1</text>
+    <rect class="d-hl" x="302" y="50" width="60" height="24" rx="3"/><text class="d-text" x="332" y="66" font-size="11" text-anchor="middle">+1</text>
+    <rect class="d-hl" x="378" y="74" width="60" height="24" rx="3"/><text class="d-text" x="408" y="90" font-size="11" text-anchor="middle">+1</text>
+    <text class="d-text" x="180" y="90" font-size="13" text-anchor="middle">3</text>
+    <text class="d-text" x="256" y="66" font-size="13" text-anchor="middle">4</text>
+    <text class="d-text" x="332" y="42" font-size="13" text-anchor="middle">5</text>
+    <text class="d-text" x="408" y="66" font-size="13" text-anchor="middle">4</text>
+    <text class="d-text" x="484" y="90" font-size="13" text-anchor="middle">3</text>
+    <line class="d-line" x1="140" y1="170" x2="524" y2="170"/>
+    <text class="d-muted" x="16" y="190" font-size="11">position</text>
+    <text class="d-muted" x="180" y="190" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="256" y="190" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="332" y="190" font-size="11" text-anchor="middle">2</text>
+    <text class="d-muted" x="408" y="190" font-size="11" text-anchor="middle">3</text>
+    <text class="d-muted" x="484" y="190" font-size="11" text-anchor="middle">4</text>
+    <text class="d-text" x="16" y="214" font-size="12">pattern</text>
+    <text class="d-text" x="180" y="214" font-size="12" text-anchor="middle">0</text>
+    <text class="d-text" x="256" y="214" font-size="12" text-anchor="middle">1</text>
+    <text class="d-text" x="332" y="214" font-size="12" text-anchor="middle">2</text>
+    <text class="d-text" x="408" y="214" font-size="12" text-anchor="middle">1</text>
+    <text class="d-text" x="484" y="214" font-size="12" text-anchor="middle">0</text>
+  </svg>
+  <p>The pattern counts up 0, 1, 2 to the middle and back down. It depends only on <code>n</code>: for n = 6 it is 0 1 2 2 1 0.</p>
 </section>
 
 <section class="part">
   <h3>Spot the pattern</h3>
   <ul class="clues">
-    <li><span class="clue">a fixed shape, unknown start value</span><span class="tech">subtract the shape: <code>a[i] - dist</code></span></li>
-    <li><span class="clue">"minimum changes"</span><span class="tech">maximum numbers we can keep</span></li>
-    <li><span class="clue">the most common value</span><span class="tech">count with a hash map (<a href="#concept-hashing">Hashing</a>)</span></li>
+    <li><span class="clue">a fixed shape at an unknown height</span><span class="tech">subtract the pattern: number &minus; pattern</span></li>
+    <li><span class="clue">"fewest changes"</span><span class="tech">keep the most numbers</span></li>
+    <li><span class="clue">the most common value</span><span class="tech">count with a map (<a href="#concept-hashing">Hashing</a>)</span></li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Brute force first</h3>
   <ol class="steps">
-    <li>Pick a position <code>j</code> to keep. Its end value is <code>c = a[j] - min(j, n - 1 - j)</code>.</li>
-    <li>The mountain then needs <code>c + min(i, n - 1 - i)</code> at every position <code>i</code>.</li>
-    <li>Count the positions where <code>a[i]</code> differs: those are the changes.</li>
-    <li>The answer, <code>fewest</code>, is the smallest count over all <code>j</code>.</li>
+    <li>Pick a position <code>kept</code> and say its number stays. Then the mountain's start is that number minus the pattern there.</li>
+    <li>Build that whole mountain: position <code>i</code> must hold start + pattern at <code>i</code>.</li>
+    <li>Count the positions where our number is different. Those are the changes.</li>
+    <li>Keep the smallest count in <code>fewest</code>.</li>
   </ol>
   <table class="mini">
-    <tr><th><code>j</code></th><th><code>c</code></th><th>mountain</th><th>changes</th></tr>
-    <tr><td>0, 1 or 2</td><td>1</td><td>1 2 3 2 1</td><td><b>2</b></td></tr>
+    <tr><th>Position kept</th><th>Start</th><th>Mountain</th><th>Changes needed</th></tr>
+    <tr><td>0, 1 or 2</td><td>1 &minus; 0 = 1</td><td>1 2 3 2 1</td><td><b>2</b> (positions 3 and 4)</td></tr>
     <tr><td>3</td><td>4 &minus; 1 = 3</td><td>3 4 5 4 3</td><td>4</td></tr>
-    <tr><td>4</td><td>5</td><td>5 6 7 6 5</td><td>4</td></tr>
+    <tr><td>4</td><td>5 &minus; 0 = 5</td><td>5 6 7 6 5</td><td>4</td></tr>
   </table>
+  <p>The smallest count is 2.</p>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n&sup2;)</span><span>Space: O(1)</span></p>
-  <p>Too slow: for n = 10<sup>5</sup> that is 10<sup>5</sup> &times; 10<sup>5</sup> = 10<sup>10</sup> comparisons.</p>
+  <p>Too slow: for n = 10<sup>5</sup> that is 10<sup>5</sup> mountains &times; 10<sup>5</sup> positions = 10<sup>10</sup> checks, about 100 seconds at 10<sup>8</sup> steps a second.</p>
+  <p>It still earns marks on small hidden tests.</p>
 </section>
 
 <section class="part">
   <h3>The smart idea</h3>
+  <p><b>The key insight:</b> the brute force builds a whole mountain for every position. But each number fits only one mountain: the one whose start is that number minus the pattern. One subtraction tells us which.</p>
   <ol class="steps">
-    <li>For each position <code>i</code>: <code>dist = min(i, n - 1 - i)</code>.</li>
-    <li>The end value it votes for: <code>c = a[i] - dist</code>. With that <code>c</code>, <code>a[i]</code> can stay.</li>
-    <li>Count the votes in a hash map: <code>count[c] += 1</code>.</li>
-    <li><code>best = max(count.values())</code>: the most numbers we can keep.</li>
-    <li>Print <code>n - best</code>.</li>
+    <li>For each position <code>i</code>, work out <code>pattern = min(i, n &minus; 1 &minus; i)</code>. This formula makes the up-then-down pattern: <code>i</code> counts up from the left end, <code>n &minus; 1 &minus; i</code> counts up from the right end, and <code>min</code> takes the smaller.</li>
+    <li>Work out <code>start = numbers[i] &minus; pattern</code>. That is the start of the only mountain in which this number can stay.</li>
+    <li>Count the starts in a map. <code>count[start]</code> means: how many numbers fit the mountain with this start.</li>
+    <li>The most common start wins. <code>keep = max(count.values())</code> numbers can stay.</li>
+    <li>Print <code>n &minus; keep</code>: every other number must change.</li>
   </ol>
-  <p>Dry run on <code>1 2 3 4 5</code>:</p>
   <table class="mini">
-    <tr><th>i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
-    <tr><th>a[i]</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
-    <tr><th>dist</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
-    <tr><th>c = a[i] - dist</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>3</td><td>5</td></tr>
+    <tr><th>Position</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><th>Number</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Pattern</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th>Start = number &minus; pattern</th><td><b>1</b></td><td><b>1</b></td><td><b>1</b></td><td>3</td><td>5</td></tr>
   </table>
-  <p><code>count = {1: 3, 3: 1, 5: 1}</code>, so <code>best = 3</code> and the answer is 5 &minus; 3 = <b>2</b>.</p>
-  <div class="callout tip"><b>Why this works</b> Two numbers can both stay only if they vote for the same <code>c</code>. So the biggest group of equal votes is the most we can keep.</div>
+  <p><code>count = {1: 3, 3: 1, 5: 1}</code> means start 1 appears 3 times, and starts 3 and 5 once each. So <code>keep</code> = 3, and the answer is 5 &minus; 3 = <b>2</b>.</p>
+  <svg viewBox="0 0 560 170" width="100%" role="img" aria-label="The sample 1 2 3 4 5 above the mountain with start 1, which is 1 2 3 2 1. Positions 0, 1 and 2 match and can stay. Positions 3 and 4 must change: 4 becomes 2 and 5 becomes 1.">
+    <text class="d-muted" x="16" y="22" font-size="11">position</text>
+    <text class="d-muted" x="200" y="22" font-size="11" text-anchor="middle">0</text>
+    <text class="d-muted" x="276" y="22" font-size="11" text-anchor="middle">1</text>
+    <text class="d-muted" x="352" y="22" font-size="11" text-anchor="middle">2</text>
+    <text class="d-muted" x="428" y="22" font-size="11" text-anchor="middle">3</text>
+    <text class="d-muted" x="504" y="22" font-size="11" text-anchor="middle">4</text>
+    <text class="d-text" x="16" y="54" font-size="12">our numbers</text>
+    <rect class="d-ok" x="170" y="32" width="60" height="34" rx="3"/><text class="d-text" x="200" y="54" font-size="13" text-anchor="middle">1</text>
+    <rect class="d-ok" x="246" y="32" width="60" height="34" rx="3"/><text class="d-text" x="276" y="54" font-size="13" text-anchor="middle">2</text>
+    <rect class="d-ok" x="322" y="32" width="60" height="34" rx="3"/><text class="d-text" x="352" y="54" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-bad" x="398" y="32" width="60" height="34" rx="3"/><text class="d-text" x="428" y="54" font-size="13" text-anchor="middle">4</text>
+    <rect class="d-bad" x="474" y="32" width="60" height="34" rx="3"/><text class="d-text" x="504" y="54" font-size="13" text-anchor="middle">5</text>
+    <text class="d-text" x="16" y="96" font-size="12">mountain with</text>
+    <text class="d-text" x="16" y="111" font-size="12">start 1</text>
+    <rect class="d-box" x="170" y="80" width="60" height="34" rx="3"/><text class="d-text" x="200" y="102" font-size="13" text-anchor="middle">1</text>
+    <rect class="d-box" x="246" y="80" width="60" height="34" rx="3"/><text class="d-text" x="276" y="102" font-size="13" text-anchor="middle">2</text>
+    <rect class="d-box" x="322" y="80" width="60" height="34" rx="3"/><text class="d-text" x="352" y="102" font-size="13" text-anchor="middle">3</text>
+    <rect class="d-box" x="398" y="80" width="60" height="34" rx="3"/><text class="d-text" x="428" y="102" font-size="13" text-anchor="middle">2</text>
+    <rect class="d-box" x="474" y="80" width="60" height="34" rx="3"/><text class="d-text" x="504" y="102" font-size="13" text-anchor="middle">1</text>
+    <text class="d-text" x="276" y="138" font-size="12" text-anchor="middle">matches, can stay</text>
+    <text class="d-text" x="466" y="138" font-size="12" text-anchor="middle">must change</text>
+    <text class="d-muted" x="428" y="158" font-size="11" text-anchor="middle">4 → 2</text>
+    <text class="d-muted" x="504" y="158" font-size="11" text-anchor="middle">5 → 1</text>
+  </svg>
+  <p>A second example: <code>2 3 9 3 2</code>.</p>
+  <table class="mini">
+    <tr><th>Number</th><td>2</td><td>3</td><td>9</td><td>3</td><td>2</td></tr>
+    <tr><th>Pattern</th><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td></tr>
+    <tr><th>Start</th><td>2</td><td>2</td><td>7</td><td>2</td><td>2</td></tr>
+  </table>
+  <p>Start 2 appears 4 times, so <code>keep</code> = 4 and the answer is 5 &minus; 4 = 1. Only the 9 changes, to 2 + 2 = 4.</p>
+  <div class="callout tip"><b>Why the most common start wins</b> Two numbers can both stay only if they fit the same mountain, which means the same start. In the sample, 1, 2 and 3 all give start 1, so they stay together. The 4 and the 5 belong to other mountains.</div>
 </section>
 
 <section class="part">
@@ -83,28 +155,28 @@
 
 <section class="part">
   <h3>Other ways to solve it</h3>
-  <p><b>Way 2: sort the votes.</b> Put every vote <code>a[i] - dist</code> in a list <code>votes</code> and sort it. The longest run of equal values is <code>best</code>.</p>
+  <p><b>Way 2: sort the starts.</b> Put every start (number &minus; pattern) in a list <code>starts</code> and sort it. Equal starts now sit side by side, so the longest run of equal values is <code>keep</code>. No map is needed.</p>
   <p class="cx"><span>Time: O(n log n)</span><span>Space: O(n)</span></p>
   <table class="mini">
-    <tr><th>votes (sorted)</th><td>1</td><td>1</td><td>1</td><td>3</td><td>5</td></tr>
-    <tr><th>run</th><td>1</td><td>2</td><td>3</td><td>1</td><td>1</td></tr>
-    <tr><th>best</th><td>1</td><td>2</td><td>3</td><td>3</td><td>3</td></tr>
+    <tr><th><code>starts</code> (sorted)</th><td>1</td><td>1</td><td>1</td><td>3</td><td>5</td></tr>
+    <tr><th>Length of the current run</th><td>1</td><td>2</td><td>3</td><td>1</td><td>1</td></tr>
+    <tr><th><code>keep</code> (longest run so far)</th><td>1</td><td>2</td><td>3</td><td>3</td><td>3</td></tr>
   </table>
   <div data-alt="1"></div>
 </section>
 
 <section class="part">
   <h3>Questions you might have</h3>
-  <p><b>Why <code>min(i, n - 1 - i)</code>?</b> It is the number of steps to the nearer end. For n = 5 and i = 3, the right end is 1 step away, so <code>dist = 1</code>.</p>
-  <p><b>What does <code>count.merge(c, 1, Integer::sum)</code> do in Java?</b> It stores 1 for a new <code>c</code>, and otherwise adds 1.</p>
-  <p><b>Why are negative votes fine?</b> Changed values may be negative. For <code>1 1 1 2 3 2 1 1 1</code> the winner is <code>c = -1</code> with 5 votes, so the answer is 4.</p>
+  <p><b>How does <code>min(i, n &minus; 1 &minus; i)</code> give the pattern?</b> For n = 5 at position 3: <code>i</code> = 3 and <code>n &minus; 1 &minus; i</code> = 1. The smaller is 1, the pattern value at position 3.</p>
+  <p><b>What does <code>count.merge(start, 1, Integer::sum)</code> do in Java?</b> It stores 1 for a new start, and otherwise adds 1.</p>
+  <p><b>Can a start be negative?</b> Yes. For <code>1 1 1 2 3 2 1 1 1</code> (pattern 0 1 2 3 4 3 2 1 0), start &minus;1 appears 5 times: answer 9 &minus; 5 = 4.</p>
 </section>
 
 <section class="part">
   <h3>Traps to avoid</h3>
   <ul class="traps">
-    <li><b>Distance from the left end only.</b> The second half goes back down. Use <code>min(i, n - 1 - i)</code>.</li>
-    <li><b>Throwing away negative votes.</b> <code>c = -1</code> is a valid mountain.</li>
-    <li><b>Even length.</b> For n = 4 the shape is <code>c, c+1, c+1, c</code>. No special case is needed.</li>
+    <li>Counting up from the left end only: for n = 5 that gives 0 1 2 3 4, which never comes back down. Use <code>min(i, n &minus; 1 &minus; i)</code>.</li>
+    <li>Throwing away negative starts: start &minus;1 is a real mountain.</li>
+    <li>Worrying about even length: for n = 4 the pattern is 0 1 1 0. No special case is needed.</li>
   </ul>
 </section>
