@@ -128,7 +128,7 @@
         <p>Works offline after a one-time setup. Your files stay on your laptop.</p>
         <a class="btn ghost way-btn" href="#setup">Laptop setup (Way 2 on Set up)</a>
         <ol class="steps">
-          <li>Unzip the labs folder and open a terminal in it.</li>
+          <li><a href="https://study-playbooks.vercel.app/downloads/ai-labs.zip">Download the labs folder</a>, unzip it, and open a terminal in the <code>labs</code> folder.</li>
           <li>${needsModel ? 'Start Ollama, or set a free Groq or Gemini key (see the setup steps).' : 'This lab needs only Python.'}</li>
           <li>Run <code>${esc(laptopCmd)}</code> (on Windows, <code>python</code> instead of <code>python3</code>).</li>
         </ol>
