@@ -98,6 +98,7 @@
     $$('.lang-pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
     $$('.code').forEach(showCodeLang);
     $$('[data-tl]').forEach(x => { x.hidden = x.dataset.tl !== l; });
+    document.dispatchEvent(new CustomEvent('langchange'));
   }
   $$('.lang-pick button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
@@ -348,6 +349,146 @@
       if (vb[2] >= 460 && !svg.parentElement.classList.contains('svg-scroll')) { const w = document.createElement('div'); w.className = 'svg-scroll'; svg.replaceWith(w); w.appendChild(svg); }
     });
     $$('a[href^="http"]', root).forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  }
+
+
+  /* ---------------- in-page code editor: write, run on the examples, check all ---------------- */
+  // Code runs on the free public Judge0 CE server (Java 17, Python 3.13). Drafts stay in this browser.
+  const IDE_KEY = 'infy-ide-v1';
+  const JUDGE0 = 'https://ce.judge0.com/submissions?base64_encoded=true&wait=true&fields=stdout,stderr,compile_output,status,time,message';
+  const JUDGE_LANG = { java: 91, python: 109 };
+  function ideDrafts() { try { return JSON.parse(localStorage.getItem(IDE_KEY) || '{}'); } catch (e) { return {}; } }
+  function ideSave(id, lang, code) {
+    try { const all = ideDrafts(); all[id] = Object.assign({}, all[id], { [lang]: code }); localStorage.setItem(IDE_KEY, JSON.stringify(all)); } catch (e) { /* storage blocked */ }
+  }
+  const toB64 = s => { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin); };
+  const fromB64 = s => { if (!s) return ''; const bin = atob(s); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); };
+  const sameOutput = (a, b) => a.replace(/\s+$/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n') === b.replace(/\s+$/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n');
+  async function runCode(lang, code, stdin) {
+    let res;
+    try {
+      res = await fetch(JUDGE0, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language_id: JUDGE_LANG[lang], source_code: toB64(code), stdin: toB64(stdin), cpu_time_limit: 5 }) });
+    } catch (e) { throw new Error('Could not reach the code runner. It needs internet. You can still copy the code into a compiler app.'); }
+    if (res.status === 429) throw new Error('Too many runs in a short time. Wait a minute and try again.');
+    if (!res.ok) throw new Error('The code runner did not answer (error ' + res.status + '). Try again later, or copy the code into a compiler app.');
+    const j = await res.json();
+    return { id: j.status ? j.status.id : 0, status: j.status ? j.status.description : 'Unknown', stdout: fromB64(j.stdout), stderr: fromB64(j.stderr),
+      compile: fromB64(j.compile_output), message: fromB64(j.message), time: j.time };
+  }
+  function ideExamples(p, questionSection) {
+    const list = [];
+    $$('.sample', questionSection).forEach((s, k) => {
+      const pres = $$('pre', s);
+      if (pres.length === 2) list.push({ name: k === 0 ? 'Sample' : 'Example ' + (k + 1), input: pres[0].textContent.trim() + '\n', output: pres[1].textContent.trim() });
+    });
+    const seen = new Set(list.map(x => x.input.trim()));
+    (p.tests || []).forEach(([i, o]) => { if (!seen.has(i.trim())) { seen.add(i.trim()); list.push({ name: 'Hidden test ' + (list.length - $$('.sample', questionSection).length + 1), input: i.trim() + '\n', output: o.trim(), hidden: true }); } });
+    return list;
+  }
+  function mountIde(p, questionSection) {
+    const box = document.createElement('section');
+    box.className = 'part try-first';
+    const examples = ideExamples(p, questionSection);
+    const shown = examples.filter(x => !x.hidden);
+    box.innerHTML = `<h3>Try it yourself</h3>
+      <p>Write your solution here. The input is already read for you; write your logic in <code>solve()</code>. Run it on the examples, then press <b>Check all examples</b>.</p>
+      <div class="ide">
+        <div class="ide-bar"><span class="ide-lang"></span><span class="ide-tools"><button type="button" class="btn small ghost" data-act="copy">Copy</button><button type="button" class="btn small ghost" data-act="reset">Reset to starter</button></span></div>
+        <textarea class="ide-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your code"></textarea>
+        <div class="ide-input-head"><span>Input</span><span class="ide-pick">${shown.map((x, k) => `<button type="button" class="chip-btn" data-ex="${k}">${esc(x.name)}</button>`).join('')}</span></div>
+        <textarea class="ide-stdin" rows="3" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Input for your program"></textarea>
+        <div class="ide-row"><button type="button" class="btn small" data-act="run">Run</button><button type="button" class="btn small ghost" data-act="check">Check all examples</button><span class="ide-status" aria-live="polite"></span></div>
+        <div class="ide-out" hidden></div>
+        <p class="ide-note">Runs on the free Judge0 server, so it needs internet, and your code is sent there to run. Keep the Java class name <code>Main</code>. Your code is saved on this device.</p>
+      </div>`;
+    const code = $('.ide-code', box), stdin = $('.ide-stdin', box), out = $('.ide-out', box), status = $('.ide-status', box), langLabel = $('.ide-lang', box);
+    let lang = store.lang === 'java' ? 'java' : 'python';
+    const starter = l => (p.code.starter && p.code.starter[l]) || '';
+    function load() {
+      lang = store.lang === 'java' ? 'java' : 'python';
+      code.value = (ideDrafts()[p.id] || {})[lang] || starter(lang);
+      langLabel.textContent = lang === 'java' ? 'Java (Scanner)' : 'Python';
+    }
+    load();
+    if (shown[0]) stdin.value = shown[0].input;
+    document.addEventListener('langchange', () => { if (box.isConnected) load(); });
+    code.addEventListener('input', () => ideSave(p.id, lang, code.value));
+    code.addEventListener('keydown', e => {   // Tab inserts spaces; Enter keeps the indentation
+      const start = code.selectionStart, end = code.selectionEnd, v = code.value;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        code.value = v.slice(0, start) + '    ' + v.slice(end);
+        code.selectionStart = code.selectionEnd = start + 4;
+        ideSave(p.id, lang, code.value);
+      } else if (e.key === 'Enter') {
+        const lineStart = v.lastIndexOf('\n', start - 1) + 1;
+        const line = v.slice(lineStart, start);
+        let indent = (line.match(/^[ \t]*/) || [''])[0];
+        if (/[{:(\[]\s*$/.test(line)) indent += '    ';
+        e.preventDefault();
+        code.value = v.slice(0, start) + '\n' + indent + v.slice(end);
+        code.selectionStart = code.selectionEnd = start + 1 + indent.length;
+        ideSave(p.id, lang, code.value);
+      }
+    });
+    $$('[data-ex]', box).forEach(b => b.addEventListener('click', () => { stdin.value = shown[Number(b.dataset.ex)].input; }));
+    $('[data-act="reset"]', box).addEventListener('click', () => {
+      if (!confirm('Replace your code with the starter code? Your current code will be lost.')) return;
+      code.value = starter(lang); ideSave(p.id, lang, code.value);
+    });
+    $('[data-act="copy"]', box).addEventListener('click', ev => {
+      const btn = ev.currentTarget;
+      const done = ok => { btn.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+      try { navigator.clipboard.writeText(code.value).then(() => done(true), () => { code.select(); done(false); }); } catch (e) { code.select(); done(false); }
+    });
+    function problemText(r) {
+      if (r.id === 6) return { title: 'Your code does not compile', body: r.compile || r.message };
+      if (r.id === 5) return { title: 'Too slow: it ran past the time limit', body: 'Check for a loop that never ends, or a solution that is too slow for the input size.' };
+      if (r.id >= 7 && r.id <= 12) return { title: 'Your program crashed: ' + r.status, body: r.stderr || r.message };
+      if (r.id !== 3 && r.id !== 4) return { title: 'The runner said: ' + r.status, body: r.message || r.stderr };
+      return null;
+    }
+    const busy = on => { $$('[data-act="run"], [data-act="check"]', box).forEach(b => { b.disabled = on; }); };
+    $('[data-act="run"]', box).addEventListener('click', async () => {
+      busy(true); status.textContent = 'Running…'; out.hidden = true;
+      try {
+        const r = await runCode(lang, code.value, stdin.value);
+        const bad = problemText(r);
+        const match = shown.find(x => x.input.trim() === stdin.value.trim());
+        let verdict = '';
+        if (!bad && match) verdict = sameOutput(r.stdout, match.output)
+          ? `<p class="ide-pass">Matches the expected output of the ${esc(match.name.toLowerCase())}.</p>`
+          : `<p class="ide-fail">Expected <code>${esc(match.output)}</code> for the ${esc(match.name.toLowerCase())}.</p>`;
+        out.innerHTML = bad ? `<p class="ide-fail"><b>${esc(bad.title)}</b></p><pre>${esc(bad.body || '')}</pre>`
+          : `<p class="muted">Output${r.time ? ` (in ${esc(r.time)} s)` : ''}:</p><pre>${esc(r.stdout || '(nothing was printed)')}</pre>${r.stderr ? `<p class="muted">Error output:</p><pre>${esc(r.stderr)}</pre>` : ''}${verdict}`;
+        out.hidden = false; status.textContent = '';
+      } catch (e) { out.innerHTML = `<p class="ide-fail">${esc(e.message)}</p>`; out.hidden = false; status.textContent = ''; }
+      busy(false);
+    });
+    $('[data-act="check"]', box).addEventListener('click', async () => {
+      busy(true); out.hidden = false;
+      const rows = [];
+      let passed = 0, stop = '';
+      for (let k = 0; k < examples.length; k++) {
+        status.textContent = `Running ${k + 1} of ${examples.length}…`;
+        try {
+          const ex = examples[k];
+          const r = await runCode(lang, code.value, ex.input);
+          const bad = problemText(r);
+          if (bad && r.id === 6) { stop = `<p class="ide-fail"><b>${esc(bad.title)}</b></p><pre>${esc(bad.body || '')}</pre>`; break; }
+          const ok = !bad && sameOutput(r.stdout, ex.output);
+          if (ok) passed++;
+          rows.push(`<tr><td>${esc(ex.name)}</td><td><pre>${esc(ex.input.trim())}</pre></td><td><pre>${esc(ex.output)}</pre></td><td><pre>${esc(bad ? bad.title : (r.stdout.trim() || '(nothing)'))}</pre></td><td class="${ok ? 'ide-pass' : 'ide-fail'}">${ok ? 'Pass' : 'Fail'}</td></tr>`);
+        } catch (e) { stop = `<p class="ide-fail">${esc(e.message)}</p>`; break; }
+      }
+      status.textContent = '';
+      out.innerHTML = stop || `<p class="${passed === examples.length ? 'ide-pass' : 'ide-fail'}"><b>${passed} of ${examples.length} passed.</b>${passed === examples.length ? ' Your code is right on every example and hidden test we have. Compare it with the solution next.' : ' Look at the first failing row: run that input on paper.'}</p>
+        <div class="ide-table"><table class="mini"><tr><th>Test</th><th>Input</th><th>Expected</th><th>Your output</th><th></th></tr>${rows.join('')}</table></div>`;
+      busy(false);
+    });
+    box._code = () => code.value;
+    return box;
   }
 
   /* ---------------- views ---------------- */
@@ -695,21 +836,20 @@
     }
     if (parts[3]) parts[3].before(gate);
     // "Try it yourself": starter code (input format in a comment, input already read, empty solve())
+    let ideBox = null;
     if (p.code && p.code.starter) {
-      const tryBox = document.createElement('section');
-      tryBox.className = 'part try-first';
-      tryBox.innerHTML = '<h3>Try it yourself</h3><p>Copy this into any Java or Python compiler. The input is already read for you; write your logic in <code>solve()</code>. Test it on the sample, then check your idea with the AI or open the solution.</p>';
-      tryBox.appendChild(codeBlock(p.code.starter));
-      if (parts[3]) gate.before(tryBox); else body.appendChild(tryBox);
+      ideBox = mountIde(p, parts[0]);
+      if (parts[3]) gate.before(ideBox); else body.appendChild(ideBox);
     }
     if (window.AICOACH) {
       const testsText = (p.tests || []).map(([i, o], k) => `Test ${k + 1} input:\n${i.trim()}\nExpected output:\n${o.trim()}`).join('\n\n');
       const coachBox = AICOACH.panel({
         mode: 'coach', title: 'Check with AI', setupHref: '#ai-helper', codeCheck: true, draftKey: 'infy:' + id,
+        codeSource: () => (ideBox ? ideBox._code() : ''),
         texts: {
           coach: { intro: 'Describe your idea in plain words before you open the solution. The AI tells you if you are heading the right way, without giving the answer away. Needs internet and your free key.',
             placeholder: 'For example: I will count each number in a map, then for each x look for k - x. It should be O(n).', button: 'Am I on the right track?' },
-          code: { intro: 'Paste the code you wrote, for example in the starter above. The AI traces it on the sample and a few hidden tests, then points to bugs, overflow, edge cases and speed, without pasting the answer. Needs internet and your free key.',
+          code: { intro: 'Your code from the editor above is filled in (or paste any code). The AI traces it on the sample and a few hidden tests, then points to bugs, overflow, edge cases and speed, without pasting the answer. Needs internet and your free key.',
             placeholder: 'Paste your full Java or Python code here.', button: 'Check my code' }
         },
         context: () => ({ task: p.title + '\n\n' + partText(parts.slice(0, 3)), reference: (testsText ? 'Small tests:\n' + testsText + '\n\n' : '') + 'Reference code:\n' + codeFor(p.code) + '\n\nExplanation:\n' + partText(parts.slice(3)), extra: 'The student codes in ' + langName() + '.' })

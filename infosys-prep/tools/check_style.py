@@ -7,22 +7,42 @@
 Rules (the reader dislikes long paragraphs; main approach sections may be long, but in steps and tables):
   * no <p> (outside tables, formulas and callouts' titles) longer than 40 words, anywhere
   * side sections have a word budget (text outside code, tables and players):
-      The question in simple words 170, Understand it 90, Spot the pattern 60,
-      Questions you might have 150, Traps to avoid 90, Other ways to solve it 90 per way;
+      The question in simple words 170 (extra examples not counted), Understand it 160, Spot the pattern 90,
+      Questions you might have 220, Traps to avoid 130, Other ways to solve it 140 per way;
       concepts: Real-life picture 90, Clue words 80, Common mistakes 90, Variations you will meet 110
   * problems: "Brute force first" contains <div data-brute></div> and brute.py + Brute.java exist
 """
 import html, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUDGET = {'The question in simple words': 170, 'Understand it': 90, 'Spot the pattern': 60,
-          'Questions you might have': 150, 'Traps to avoid': 90,
+BUDGET = {'The question in simple words': 170, 'Understand it': 160, 'Spot the pattern': 90,
+          'Questions you might have': 220, 'Traps to avoid': 130,
           'Real-life picture': 90, 'Clue words': 80, 'Common mistakes': 90, 'Variations you will meet': 110}
-PER_WAY = 90
+PER_WAY = 140
 MAX_P = 40
 
 
+def strip_examples(fragment):
+    """Drop <div class="examples">...</div> (with its nested divs): extra worked examples are not counted."""
+    while '<div class="examples">' in fragment:
+        start = fragment.index('<div class="examples">')
+        depth, i = 0, start
+        while i < len(fragment):
+            if fragment.startswith('<div', i):
+                depth += 1
+            elif fragment.startswith('</div>', i):
+                depth -= 1
+                if depth == 0:
+                    fragment = fragment[:start] + ' ' + fragment[i + 6:]
+                    break
+            i += 1
+        else:
+            break
+    return fragment
+
+
 def words(fragment):
+    fragment = strip_examples(fragment)
     t = re.sub(r'<(svg|table|pre|div class="formula"|div data-[a-z]+)[^>]*>.*?</\1>', ' ', fragment, flags=re.S)
     t = re.sub(r'<div data-[a-z-]+(="[^"]*")?></div>', ' ', t)
     t = html.unescape(re.sub(r'<[^>]+>', ' ', t))

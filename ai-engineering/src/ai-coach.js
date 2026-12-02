@@ -193,6 +193,7 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
       ta.classList.toggle('code-in', code); ta.rows = code ? 10 : 4;
       ['spellcheck', 'autocapitalize', 'autocorrect'].forEach(a => { if (code) ta.setAttribute(a, a === 'spellcheck' ? 'false' : 'off'); else ta.removeAttribute(a); });
       ta.value = opts.draftKey ? loadDraft(opts.draftKey, m) : '';
+      if (m === 'code' && !ta.value.trim() && opts.codeSource) ta.value = opts.codeSource() || '';
       if (more) { more.textContent = MORE_LABEL[m] || MORE_LABEL.coach; more.hidden = true; }
       lastReply = ''; out.hidden = true; st.textContent = '';
     }
