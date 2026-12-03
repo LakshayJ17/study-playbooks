@@ -115,7 +115,7 @@
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
   function runLine(lab) {
-    return `<p class="run-line">Run it: <code>${esc(lab.run || (lab.lang === 'java' ? 'java ' : 'node ') + lab.file)}</code> &nbsp;·&nbsp; Needs: ${esc(lab.needs)}</p>`;
+    return `<p class="run-line">Run it: <code>${esc(lab.run || ({ java: 'java ', python: 'python3 ' }[lab.lang] || 'node ') + lab.file)}</code> &nbsp;·&nbsp; Needs: ${esc(lab.needs)}</p>`;
   }
   /* <pre data-snip="bash">...</pre> becomes a code block with a Copy button */
   function snipText(pre) { return pre.textContent.replace(/^\n+/, '').replace(/\s+$/, ''); }
@@ -568,19 +568,20 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
     return f;
   }
 
+  function labKind(lab) { return { java: 'Java', python: 'Python' }[lab.lang] || 'Node.js'; }
   function viewLabs() {
-    const kind = lab => (lab.lang === 'java' ? 'Java' : 'Node.js');
+    const kind = labKind;
     const row = lab => `<a class="prow lab" href="#lab-${lab.id}"><span class="num">${esc(lab.num)}</span>
       <span><span class="t">${esc(lab.title)}</span><br><span class="s">${esc(lab.shows)}</span></span>
       <span class="meta"><span class="pill topic">${kind(lab)}, free</span></span></a>`;
     return el(`<div class="page">
       <div class="head"><div class="eyebrow">Practise</div><h1>Hands-on labs</h1>
-        <p class="lead">${labs.length} small programs for a laptop, in Java or JavaScript (Node.js), with no libraries to install. Each prints its working step by step. Read the code, run it, then change one thing and run it again. Most practice needs no laptop at all: the lessons have code and SQL boxes you can run in the page.</p></div>
+        <p class="lead">${labs.length} small programs for a laptop, in Java, JavaScript (Node.js) or Python. Almost all need no libraries; the two backend framework labs say what to install once. Each prints its working step by step. Read the code, run it, then change one thing and run it again. Most practice needs no laptop at all: the lessons have code and SQL boxes you can run in the page.</p></div>
       <section class="part"><h3>How to run a lab</h3>
         <ol class="steps">
           <li>Install the free Java JDK and Node.js once (<a href="#setup">Set up</a> shows how).</li>
           <li>Open a terminal in the <code>labs</code> folder. On a Mac: right-click the folder in Finder, then <b>New Terminal at Folder</b>. On Windows: open the folder, click the address bar, type <code>cmd</code> and press Enter.</li>
-          <li>Type the command shown on the lab: <code>node 03_event_loop.js</code> for JavaScript, or <code>java 05_rest_api.java</code> for Java (Java runs a single file directly, no compile step needed).</li>
+          <li>Type the command shown on the lab: <code>node 03_event_loop.js</code> for JavaScript, or <code>java 05_rest_api.java</code> for Java (Java runs a single file directly, no compile step needed), or <code>python3 14_fastapi_notes.py</code> for Python.</li>
         </ol></section>
       <section class="part"><h3>All labs</h3><div class="plist">${labs.map(row).join('') || '<div class="empty">None yet.</div>'}</div></section>
     </div>`);
@@ -594,7 +595,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
       <div class="head"><div class="crumbs"><a href="#labs">Labs</a><span>/</span><span>Lab ${esc(lab.num)}</span></div>
         <h1>Lab ${esc(lab.num)}: ${esc(lab.title)}</h1>
         <p class="lead">${esc(lab.shows)}</p>
-        <div class="lesson-meta"><span>${lab.lang === 'java' ? 'Java' : 'Node.js'}, free</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
+        <div class="lesson-meta"><span>${labKind(lab)}, free</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
       <section class="part"><h3>Run it</h3>${runLine(lab)}</section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
@@ -609,7 +610,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
         mode: 'explain', title: 'Stuck on this code? Ask the AI', taskLimit: 9000, setupHref: '#ai-helper',
         intro: 'Ask about any line of this lab. Needs internet and your free key.',
         placeholder: 'For example: what does this line do?', button: 'Explain',
-        context: () => ({ task: 'Lab ' + lab.num + ': ' + lab.title + '\n' + lab.shows + '\n\n' + (lab.lang === 'java' ? 'Java' : 'JavaScript') + ' code:\n' + lab.code })
+        context: () => ({ task: 'Lab ' + lab.num + ': ' + lab.title + '\n' + lab.shows + '\n\n' + ({ java: 'Java', python: 'Python' }[lab.lang] || 'JavaScript') + ' code:\n' + lab.code })
       }));
     };
     return f;
@@ -840,7 +841,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
       </div>`);
     });
     html += chapter('labs', `<div class="page"><div class="head"><div class="eyebrow">Practise</div><h1>All labs</h1><p class="lead">Every lab at a glance. Most of the code is printed inside its lesson; the rest follows below. The same files are in the labs folder, ready to run.</p></div>
-      <table class="mini"><tr><th>Lab</th><th>What it shows</th><th>Needs</th></tr>${labs.map(lab => `<tr><td><a href="#lab-${lab.id}">${esc(lab.num)} ${esc(lab.title)}</a></td><td>${esc(lab.shows)}</td><td>${lab.lang === 'java' ? 'Java' : 'Node.js'}</td></tr>`).join('')}</table></div>`);
+      <table class="mini"><tr><th>Lab</th><th>What it shows</th><th>Needs</th></tr>${labs.map(lab => `<tr><td><a href="#lab-${lab.id}">${esc(lab.num)} ${esc(lab.title)}</a></td><td>${esc(lab.shows)}</td><td>${labKind(lab)}</td></tr>`).join('')}</table></div>`);
     labs.filter(lab => !embedded.has(lab.id)).forEach(lab => {
       html += `<section class="print-chapter" id="lab-${lab.id}"><div class="page"><div class="head"><div class="eyebrow">Lab ${esc(lab.num)}</div><h2>${esc(lab.title)}</h2><p>${esc(lab.shows)}</p></div><div data-lab="${esc(lab.id)}"></div></div></section>`;
     });

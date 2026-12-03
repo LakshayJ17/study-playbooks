@@ -1,0 +1,171 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>Serving</b> a model means running it as a server that apps can call. <b>Ollama</b> and <b>vLLM</b> both offer an OpenAI-compatible API, so the labs' code works with them by changing only <code>LLM_BASE_URL</code>.</p>
+  <div class="desi"><b>Hinglish mein</b> Model ko apne server pe chalao aur apps usse API se baat karein, isse serving kehte hain. Ollama aur vLLM dono OpenAI jaisa API dete hain, toh code wahi rehta hai, sirf LLM_BASE_URL badlo.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Ollama is like a home kitchen. One person cooks one plate at a time. It is easy to start and perfect for your family.</p>
+  <p>vLLM is like a restaurant kitchen during lunch rush. The chef cooks many orders together on one big stove. It needs more setup, but serves far more people per hour.</p>
+  <p>Both take orders the same way, from the same menu card: the OpenAI-style API.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p><b>Part 1: latency for one user.</b> Suppose a server shows the first token after 0.5 s, then writes 25 tokens per second. The answer is 200 tokens.</p>
+  <div class="formula">writing time = 200 tokens / 25 tokens per second = 8 s
+total wait   = 0.5 s (first token) + 8 s           = 8.5 s</div>
+  <p>With streaming, the user starts reading after 0.5 s, not 8.5 s.</p>
+  <p><b>Part 2: batching.</b> To write each token, the GPU must read all the weights from its memory. For a 7B fp16 model that is 14 GB per step.</p>
+  <p>Pretend one step takes 40 ms. While the batch is small, a step for 8 requests takes about the same time, because the weights are read once for all 8.</p>
+  <div class="formula">1 request at a time:   1 token per 40 ms = 25 tokens/s in all
+8 requests together:   8 tokens per 40 ms = 200 tokens/s in all</div>
+  <p>Each user still sees about 25 tokens per second. But the server now helps 8 people at once. This is why <b>batching</b>, running many requests together, matters for servers.</p>
+  <div class="desi"><b>Hinglish mein</b> GPU ko har token ke liye poore weights padhne padte hain. Agar 8 requests saath chalao, toh weights ek hi baar padhe jaate hain aur 8 tokens ban jaate hain. Isse batching kehte hain.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose a government hospital wants a notes summariser. Its network has no internet connection at all: it is <b>air-gapped</b>.</p>
+  <ol class="steps">
+    <li>On a laptop with internet, you download the model files, the Python wheels and the Docker images.</li>
+    <li>IT scans them and copies them onto an approved drive.</li>
+    <li>Inside, you load the images and start vLLM on the GPU server, plus Qdrant for search.</li>
+    <li>Your FastAPI service calls <code>http://vllm-server:8000/v1</code>. Nothing tries to reach the internet.</li>
+    <li>Logs go to the hospital's own log server, because they may hold patient details.</li>
+  </ol>
+  <p><b>The lesson.</b> In an air-gapped site, everything must be brought in beforehand. Plan the list before the first visit.</p>
+</section>
+
+<section class="part">
+  <h3>Ollama vs vLLM</h3>
+  <table class="mini">
+    <tr><th></th><th>Ollama</th><th>vLLM</th></tr>
+    <tr><td>Best for</td><td>Laptops, demos, one or a few users</td><td>GPU servers, many users at once</td></tr>
+    <tr><td>Hardware</td><td>CPU or GPU</td><td>Mainly GPUs</td></tr>
+    <tr><td>Model files</td><td>GGUF</td><td>Hugging Face weights, GPTQ, AWQ and more</td></tr>
+    <tr><td>Start it</td><td><code>ollama run qwen2.5:7b</code></td><td><code>vllm serve Qwen/Qwen2.5-1.5B-Instruct</code></td></tr>
+    <tr><td>LLM_BASE_URL</td><td><code>http://localhost:11434/v1</code></td><td><code>http://localhost:8000/v1</code></td></tr>
+    <tr><td>API key</td><td>Any word, for example <code>ollama</code></td><td>None, unless started with <code>--api-key</code></td></tr>
+  </table>
+  <p>vLLM's speed comes from <b>continuous batching</b>: new requests join the running batch at once, instead of waiting for it to finish. Its <b>PagedAttention</b> also packs the KV cache tightly in memory.</p>
+  <p><b>GPU or CPU?</b> A GPU has very fast memory, and token speed depends mostly on how fast weights are read. A CPU works for small models and light use. For many users, plan for a GPU.</p>
+</section>
+
+<section class="part">
+  <h3>Air-gapped deployment</h3>
+  <p><b>Air-gapped</b> means the network has no path to the internet. <b>On-prem</b> means on the company's own machines, maybe with some internet. Both need the same habits.</p>
+  <ol class="steps">
+    <li><b>Download beforehand.</b> Model weights, Python wheels and Docker images, on a connected machine.</li>
+    <li><b>Move them in</b> on an approved drive, after a security scan.</li>
+    <li><b>Keep an internal model registry</b>: one shared folder or server with approved models and their versions.</li>
+    <li><b>No outside calls.</b> No cloud LLM, no cloud embeddings, no telemetry. Set <code>HF_HUB_OFFLINE=1</code> so Hugging Face libraries only read the local cache.</li>
+    <li><b>Local vector DB</b>, such as Qdrant or pgvector, on the same network.</li>
+    <li><b>Logs stay inside</b>, on the company's own log server.</li>
+  </ol>
+  <p>The commands for moving Python packages and images:</p>
+  <pre data-snip="bash"># outside, with internet
+pip download -r requirements.txt -d wheels
+docker save -o ai-images.tar my-ai-service qdrant/qdrant
+# inside, no internet
+pip install --no-index --find-links wheels -r requirements.txt
+docker load -i ai-images.tar</pre>
+  <div class="desi"><b>Hinglish mein</b> Air-gapped site pe internet hai hi nahi. Toh model, Python packages aur Docker images pehle bahar download karo, drive pe andar le jao, aur wahan sab offline install karo.</div>
+</section>
+
+<section class="part">
+  <h3>Containerising an AI service</h3>
+  <p>Your app is a small FastAPI service. It takes a question, searches the vector DB and calls the model server. A Docker image makes it run the same everywhere. See the Full Stack <a href="https://study-playbooks.vercel.app/fullstack/#lesson-docker">Docker lesson</a> for the basics.</p>
+  <pre data-snip="bash" data-name="Dockerfile" data-name="Dockerfile">FROM python:3.12-slim
+WORKDIR /code
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app ./app
+CMD ["fastapi", "run", "app/main.py", "--port", "80"]</pre>
+  <p>Here <code>requirements.txt</code> lists <code>fastapi[standard]</code> and <code>openai</code>. The model server is not inside this image. Pass its address when you start the container:</p>
+  <pre data-snip="bash">docker build -t my-ai-service .
+docker run -p 8000:80 -e LLM_BASE_URL=http://vllm-server:8000/v1 -e LLM_API_KEY=local my-ai-service</pre>
+  <p>Keep the model weights out of the app image. They are many GB and change on their own schedule.</p>
+</section>
+
+<section class="part">
+  <h3>Vector databases compared</h3>
+  <p>RAG needs somewhere to keep and search embeddings (see <a href="#lesson-vector-search">Vector Databases and Fast Search</a>). All of these run on-prem.</p>
+  <table class="mini">
+    <tr><th>Name</th><th>What it is</th><th>Pick it when</th></tr>
+    <tr><td>FAISS</td><td>A library from Meta, not a server. Fast search inside your Python program.</td><td>You want speed and will handle saving, filters and updates yourself.</td></tr>
+    <tr><td>Chroma</td><td>An open-source vector database, very easy from Python.</td><td>Prototypes, small apps, learning.</td></tr>
+    <tr><td>Qdrant</td><td>An open-source vector database server with metadata filters.</td><td>A production service with filters; easy to run in Docker.</td></tr>
+    <tr><td>Weaviate</td><td>An open-source vector database that stores objects and their vectors together.</td><td>You want built-in hybrid search: keywords plus meaning.</td></tr>
+    <tr><td>Milvus</td><td>An open-source vector database built to scale across machines.</td><td>Very large collections, many millions of vectors.</td></tr>
+    <tr><td>pgvector</td><td>An extension that adds vectors to PostgreSQL.</td><td>You already use PostgreSQL and want one database.</td></tr>
+  </table>
+  <p><b>Run Qdrant locally with Docker</b> (from Qdrant's quickstart):</p>
+  <pre data-snip="bash">docker pull qdrant/qdrant
+docker run -p 6333:6333 -p 6334:6334 -v "$(pwd)/qdrant_storage:/qdrant/storage:z" qdrant/qdrant</pre>
+  <p>Its REST API is then at <code>localhost:6333</code> and a web dashboard at <code>localhost:6333/dashboard</code>. The <code>-v</code> part keeps the data on disk after the container stops.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: switch the labs to a local vLLM server.</b> Change three lines in <code>.env</code>, not the code.</p>
+  <pre data-snip="bash">LLM_BASE_URL=http://localhost:8000/v1
+LLM_API_KEY=local
+LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct</pre>
+  <p>Answer: every model lab now talks to vLLM. The model name must match what <code>vllm serve</code> loaded.</p>
+  <p><b>Example 2: how many users can a server help?</b> Each user needs about 20 tokens per second to read comfortably. The server gives 300 tokens per second in all with batching.</p>
+  <div class="formula">300 / 20 = 15 users writing at the same moment</div>
+  <p>Answer: about 15 at once. Most users are reading, not waiting, so the real user count can be higher.</p>
+  <p><b>Example 3 (interview style): "Design a RAG chatbot for a bank with no internet."</b></p>
+  <ol class="steps">
+    <li>Model: a quantized 7B on vLLM, on an internal GPU server.</li>
+    <li>Embeddings: a local embedding model; vectors in Qdrant or pgvector.</li>
+    <li>App: FastAPI in Docker, calling both over the internal network.</li>
+    <li>Everything comes from an internal registry; logs stay inside; evals run before each model change.</li>
+  </ol>
+  <p>Answer: the same RAG design, with every outside call replaced by an inside one.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 36 sends 3 requests to whatever <code>LLM_BASE_URL</code> points at, then prints the waiting time and tokens per second, and the time to the first streamed token.</p>
+  <div data-lab="36_serving_latency"></div>
+  <p>Run it against your free service, then Ollama or vLLM, and compare. For heavy load testing, use <code>vllm bench serve</code>.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Banks, hospitals, government</b>: on-prem or air-gapped assistants.</li>
+    <li><b>Cost control</b>: one GPU server instead of a per-token bill.</li>
+    <li><b>Local dev</b>: Ollama on a laptop, vLLM in production, same code.</li>
+    <li><b>Picking a model size</b>: see <a href="#lesson-slm-quantization">Small Models and Quantization</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Weights inside the app image.</b> Huge images, slow deploys.</li>
+    <li><b>One forgotten outside call.</b> A cloud embedding API breaks an air-gapped setup.</li>
+    <li><b>Testing with one user.</b> Real load needs batching numbers.</li>
+    <li><b>No data volume for Qdrant.</b> Data vanishes with the container.</li>
+    <li><b>Model name mismatch.</b> LLM_MODEL must match what the server loaded.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Same API, new address. Bring everything in before you go offline."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://docs.vllm.ai/en/latest/getting_started/quickstart/">Quickstart</a> (vLLM docs) - install, <code>vllm serve</code> and calling it with the openai client.</li>
+    <li><a href="https://docs.vllm.ai/en/latest/serving/openai_compatible_server/">OpenAI-Compatible Server</a> (vLLM docs) - the endpoints and server options.</li>
+    <li><a href="https://docs.ollama.com/api/openai-compatibility">OpenAI compatibility</a> (Ollama docs) - using the openai library with Ollama.</li>
+    <li><a href="https://fastapi.tiangolo.com/deployment/docker/">FastAPI in Containers</a> (FastAPI docs) - the full Dockerfile walk-through this lesson's file is based on.</li>
+    <li><a href="https://qdrant.tech/documentation/quickstart/">Local Quickstart</a> (Qdrant docs) - run Qdrant in Docker and add your first vectors.</li>
+    <li><a href="https://pip.pypa.io/en/stable/cli/pip_download/">pip download</a> (pip docs) - fetch wheels for offline installs.</li>
+    <li><a href="https://docs.docker.com/reference/cli/docker/image/save/">docker image save</a> (Docker docs) - move images without a registry.</li>
+    <li><a href="https://github.com/pgvector/pgvector">pgvector</a> (GitHub) - vector search inside PostgreSQL.</li>
+  </ul>
+</section>

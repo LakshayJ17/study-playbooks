@@ -1,0 +1,133 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Split one agent into roles: a <b>planner</b> writes the steps, a <b>researcher</b> picks tools to gather facts, and an <b>executor</b> does the work. One shared <b>state</b> object carries everything between them, inside a fixed step budget.</p>
+  <div class="desi"><b>Hinglish mein</b> Ek hi agent se sab kuch karwane ke bajaye kaam baant do. Planner steps likhta hai, researcher tools se facts laata hai, executor final kaam karta hai. Sab ek common state mein likhte aur padhte hain.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a college fest committee.</p>
+  <ul>
+    <li>The <b>head</b> writes the to-do list: "find a venue, check the budget, book it".</li>
+    <li>A <b>volunteer</b> phones halls and writes down prices.</li>
+    <li>The <b>treasurer</b> does the sums and books the hall.</li>
+    <li>Everyone uses one <b>shared notebook</b>: the state.</li>
+  </ul>
+  <p>Nobody keeps the whole phone call in the notebook, only the useful line. That is context trimming.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>The goal: "Plan a one-day trip from Mumbai to Pune tomorrow for 4 friends. Total budget Rs 3,000." The step budget is 6 model calls.</p>
+  <table class="mini">
+    <tr><th>Step</th><th>Who</th><th>What happens</th><th>Calls used</th></tr>
+    <tr><td>1</td><td>Planner</td><td>Writes the plan: research, then execute</td><td>1 of 6</td></tr>
+    <tr><td>2</td><td>Researcher</td><td>Decides to call <code>train_fare("Pune")</code>: Rs 120 per person each way</td><td>2 of 6</td></tr>
+    <tr><td>3</td><td>Researcher</td><td>Decides to call <code>weather("Pune")</code>: light rain after 5 pm</td><td>3 of 6</td></tr>
+    <tr><td>4</td><td>Researcher</td><td>Asks for no tool: research done</td><td>4 of 6</td></tr>
+    <tr><td>5</td><td>Executor</td><td>Writes the plan from the facts</td><td>5 of 6</td></tr>
+  </table>
+  <p>The executor's sum, which it must show:</p>
+  <div class="formula">train: 4 people x Rs 120 x 2 ways = Rs 960
+left:  Rs 3,000 - Rs 960          = Rs 2,040
+each:  Rs 2,040 / 4               = Rs 510 for food and autos</div>
+  <p>The facts take 63 + 43 = 106 characters. The lab's tiny context limit is 100. So the older fact is shortened to its first 3 words plus every number: "Train Mumbai-Pune: Rs 120 07:10 10:45." The fare survives.</p>
+  <div class="desi"><b>Hinglish mein</b> Har role ek kaam karta hai aur state mein likhta hai. 6 calls ka budget hai, 5 use hue. Context chhota karte waqt purana fact chhota kiya, par numbers rakhe, taaki Rs 120 wala fare kho na jaaye.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build a "compare three phones" assistant for a shopping app. It is one agent with 6 tools.</p>
+  <ol class="steps">
+    <li>On long questions it forgets one phone, or it loops on the same search 10 times.</li>
+    <li>You add a planner: it writes 4 steps, one per phone plus "compare".</li>
+    <li>The researcher handles one step at a time with only 2 search tools.</li>
+    <li>The executor gets only the trimmed facts, not every raw web page.</li>
+    <li>A budget of 12 calls stops loops, and the printed state shows where a run went wrong.</li>
+  </ol>
+  <p><b>The lesson.</b> Roles, a shared state and a budget make a long task easier to control and debug.</p>
+</section>
+
+<section class="part">
+  <h3>The loop inside each role</h3>
+  <p>The researcher is a normal tool agent. It repeats three moves, as in <a href="#lesson-agents">Agents and Workflows</a>:</p>
+  <ol class="steps">
+    <li><b>Decide.</b> Send the context and tools. The model replies with <code>tool_calls</code>, or with text when done.</li>
+    <li><b>Act.</b> Your code runs the chosen tool.</li>
+    <li><b>Observe.</b> Send the result back as a <code>"tool"</code> message, then decide again.</li>
+  </ol>
+  <p>The planner is one call in JSON mode: <code>{"steps": [{"role": "researcher", "task": "..."}]}</code>. Check it in Python. The lab drops unknown roles and adds an executor step if the plan forgot one.</p>
+  <p class="why">This split is often called <b>plan-and-execute</b>. A strong model can plan, while cheaper models run the steps.</p>
+</section>
+
+<section class="part">
+  <h3>State, context and memory</h3>
+  <table class="mini">
+    <tr><th>Thing</th><th>Where it lives</th><th>In Lab 33</th></tr>
+    <tr><td><b>State</b>, the run's working data</td><td>A dataclass or dict in your code</td><td>goal, plan, facts, steps_used, budget, answer</td></tr>
+    <tr><td><b>Context</b>, what one call sends</td><td>Built fresh from the state</td><td><code>context(state)</code>, trimmed to a limit</td></tr>
+    <tr><td><b>Long-term memory</b>, facts across sessions</td><td>A store: file, database or vector store</td><td>"Asha, vegetarian, prefers trains"</td></tr>
+  </table>
+  <p>The key habit: never send the whole history by default. Build each call's context from the state, keep the newest facts in full, and shorten or summarise the older ones.</p>
+  <p>Real apps summarise with a model call, keeping names, numbers and dates. See <a href="#lesson-agent-memory">Memory and State for Agents</a> for long-term stores.</p>
+  <div class="desi"><b>Hinglish mein</b> State aapke code ka notebook hai. Har call ke liye usi se chhota context banao. Jo baat agle din bhi yaad rakhni hai, woh long-term memory store mein jaati hai.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: will the budget last?</b> The planner writes 3 research steps and 1 execute step. Each research step uses 3 calls. Budget 10.</p>
+  <div class="formula">planner 1 + research 3 x 3 = 10 calls used
+executor needs 1 more       -&gt; 11 &gt; 10, stopped</div>
+  <p>Answer: the run stops before the answer. Raise the budget to 11, or tell the planner "at most 2 research steps".</p>
+  <p><b>Example 2: trimming facts.</b> Limit 100 characters. Facts of 60, 50 and 40 characters (150 in total). Keep the newest in full, shorten older ones to 20 each.</p>
+  <div class="formula">20 + 20 + 40 = 80 characters  (fits under 100)</div>
+  <p>Answer: 80 characters, and the newest fact is untouched.</p>
+  <p><b>Example 3 (interview style): "Single agent or planner and executor?"</b></p>
+  <ol class="steps">
+    <li>Short tasks with 2 or 3 tools: one agent loop is simpler and cheaper.</li>
+    <li>Long tasks with many steps: a planner keeps the goal in view and lets each step use a smaller context.</li>
+    <li>Watch the cost: more roles mean more calls. Re-plan only when a step fails.</li>
+  </ol>
+  <p>Answer: <b>start with one agent</b>; split when tasks get long or the agent loses track.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 33 runs the trip task. It prints the plan, the state after each step, and the trimmed context sent last.</p>
+  <div data-lab="33_planner_executor"></div>
+  <p>Frameworks such as LangGraph (see <a href="#lesson-langgraph">LangGraph</a>) or the OpenAI Agents SDK can hold this state and loop for you.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Research assistants:</b> plan questions, search, then write a report.</li>
+    <li><b>Coding agents:</b> plan the change, read files, then edit and test.</li>
+    <li><b>Travel or shopping helpers:</b> gather prices, then compare within a budget.</li>
+    <li><b>Data reports:</b> plan the queries, run them, then summarise.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Trusting the plan blindly.</b> Check its JSON and roles in Python.</li>
+    <li><b>No step budget.</b> One confused role can loop for ever.</li>
+    <li><b>Sending raw tool output everywhere.</b> Keep only the useful facts.</li>
+    <li><b>Trimming that drops numbers.</b> Keep names, numbers and dates.</li>
+    <li><b>State spread over globals.</b> Keep it in one object you can print.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Plan, gather, do; one notebook; count every call."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.langchain.com/blog/planning-agents">Plan-and-Execute Agents</a> (LangChain blog) - diagrams of plan-and-execute, ReWOO and LLMCompiler agents, and why planning can help speed, cost and quality.</li>
+    <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> (Anthropic) - "Architecture overview for Research": the diagram of a lead agent that plans, saves its plan to memory and starts subagents.</li>
+    <li><a href="https://lilianweng.github.io/posts/2023-06-23-agent/">LLM Powered Autonomous Agents</a> (Lilian Weng) - the overview figure of planning, memory and tool use, and "Component One: Planning".</li>
+    <li><a href="https://arxiv.org/abs/2305.04091">Plan-and-Solve Prompting</a> (Wang and others, 2023) - the abstract: first plan subtasks, then carry them out.</li>
+    <li><a href="https://arxiv.org/abs/2305.18323">ReWOO</a> (Xu and others, 2023) - the abstract: planning all tool calls up front to cut repeated prompts.</li>
+    <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> (Anthropic) - keeping context small: compaction, notes and sub-agents.</li>
+  </ul>
+</section>

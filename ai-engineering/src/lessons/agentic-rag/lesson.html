@@ -1,0 +1,146 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>Plain RAG</b> always searches once and then answers. <b>Agentic RAG</b> lets the model decide: search or not, which words, which source, and whether the results are enough or it must search again.</p>
+  <div class="desi"><b>Hinglish mein</b> Plain RAG ek baar dhoondta hai aur jo mila usi se jawab de deta hai. Agentic RAG mein model khud sochta hai: kya search karna hai, kahan karna hai, aur jo mila woh kaafi hai ya dobara dhoondna padega.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>You ask two classmates, "Is there a fine if I pay the hostel fee on 15 July?"</p>
+  <ul>
+    <li>The first opens the handbook, reads one page and answers. Fast, but he never checks the notice board.</li>
+    <li>The second reads the handbook, thinks "rules change every year", checks the notice board too, and only then answers.</li>
+  </ul>
+  <p>The first is plain RAG. The second is agentic RAG: slower, but he checks if what he found is enough.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>A tiny college has two sources. The <b>handbook</b> holds fixed rules. The <b>notices</b> hold this year's changes.</p>
+  <table class="mini">
+    <tr><th>id</th><th>Text</th></tr>
+    <tr><td>fees-1</td><td>The hostel fee is Rs 45,000 a year. It is due by 10 July.</td></tr>
+    <tr><td>fees-2</td><td>Late hostel fee: a fine of Rs 100 per day after the due date, up to Rs 2,000.</td></tr>
+    <tr><td>mess-1</td><td>The mess fee is Rs 3,500 a month.</td></tr>
+    <tr><td>notice-7</td><td>This year the hostel fee due date moves to 20 July. No fine before then.</td></tr>
+  </table>
+  <p>The question: "I will pay my hostel fee on 15 July. Will I pay a fine?" After dropping small words, it has 6 words: pay, hostel, fee, 15, july, fine.</p>
+  <p><b>Plain RAG</b> scores each handbook chunk by shared words and keeps the top 2.</p>
+  <div class="formula">fees-1 shares hostel, fee, july  = 3
+fees-2 shares hostel, fee, fine  = 3
+mess-1 shares fee                = 1
+Model reads fees-1 and fees-2:   15 July is 5 days after 10 July
+                                 5 x Rs 100 = Rs 500 fine     (wrong)</div>
+  <p><b>Agentic RAG</b> gives the model two search tools, one per source. It runs a loop.</p>
+  <ol class="steps">
+    <li>Call 1: the model rewrites the question to "hostel fee fine" and searches the handbook. It gets fees-2 and fees-1.</li>
+    <li>Call 2: it judges "these may be out of date" and searches the notices. It gets notice-7.</li>
+    <li>Call 3: it answers: the due date is 20 July, so <b>no fine</b>.</li>
+  </ol>
+  <p>Right answer, but 3 model calls instead of 1.</p>
+  <div class="desi"><b>Hinglish mein</b> Plain RAG ne handbook padh ke Rs 500 fine bata diya, jo galat tha. Agent ne socha "rules badle toh nahi?", notice board bhi dekha, aur sahi jawab diya: koi fine nahi. Bas 1 ki jagah 3 calls lagi.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you run a support bot for a small bank app. It answers from a policy PDF with plain RAG.</p>
+  <ol class="steps">
+    <li>A user asks about the UPI daily limit. The PDF says Rs 1 lakh (100,000).</li>
+    <li>Last week a circular raised it for one kind of payment. The circular lives in a different folder.</li>
+    <li>Plain RAG never looks there, so the bot gives the old number with full confidence.</li>
+    <li>You add a second search tool for circulars and a rule: "check circulars for any limit or fee".</li>
+    <li>Now limit questions take 2 or 3 calls, and the new number shows up.</li>
+  </ol>
+  <p><b>The lesson.</b> When facts are spread over sources that change, let the agent check more than once.</p>
+</section>
+
+<section class="part">
+  <h3>What the agent adds</h3>
+  <p>Plain RAG is a fixed pipe: search, stuff the chunks into the prompt, answer. See <a href="#lesson-rag">RAG: Answers from Your Documents</a>. An agent adds four decisions.</p>
+  <table class="mini">
+    <tr><th>Decision</th><th>Example</th></tr>
+    <tr><td>Search at all?</td><td>"Hi, thanks" needs no search.</td></tr>
+    <tr><td>Rewrite the query</td><td>"Will I pay a fine on 15 July?" becomes "hostel fee fine".</td></tr>
+    <tr><td>Pick a source or tool</td><td>Handbook, notices, a SQL table or web search.</td></tr>
+    <tr><td>Is this enough?</td><td>Results look old or off-topic, so search again.</td></tr>
+  </table>
+  <p>The fourth check is called <b>grading</b>: judging if the retrieved text answers the question. It can be a model call, a score threshold or a plain rule.</p>
+  <p class="why">These ideas have names in papers. Self-RAG trains a model to retrieve only when needed and to critique what it got. Corrective RAG (CRAG) scores the retrieved documents and adds a web search when they look poor.</p>
+</section>
+
+<section class="part">
+  <h3>The cost, and when plain RAG wins</h3>
+  <table class="mini">
+    <tr><th></th><th>Plain RAG</th><th>Agentic RAG</th></tr>
+    <tr><td>Model calls</td><td>1</td><td>2 to 5, often</td></tr>
+    <tr><td>Waiting time</td><td>Short, steady</td><td>Longer, varies</td></tr>
+    <tr><td>Testing</td><td>Same path every time</td><td>Path changes per question</td></tr>
+    <tr><td>New failures</td><td>Missed chunk</td><td>Search loops, bad rewrites, early stop</td></tr>
+  </table>
+  <p>Use plain RAG when one source answers most questions, like an FAQ bot. It is cheaper, faster and easier to test.</p>
+  <p>Use agentic RAG when answers need several sources, several hops, or a check for fresh facts. Always keep a step limit.</p>
+  <div class="desi"><b>Hinglish mein</b> Agentic RAG har jagah zaroori nahi hai. Simple FAQ bot ke liye plain RAG sasta, fast aur test karne mein aasaan hai. Agent tab lao jab jawab kai jagah bikhra ho.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: fix the index before adding an agent.</b> Put the notices in the same index as the handbook and run plain RAG again.</p>
+  <div class="formula">notice-7 shares hostel, fee, july, fine = 4   (top)
+fees-1   shares 3,  fees-2 shares 3</div>
+  <p>Answer: plain RAG now reads notice-7 first and can answer "no fine" with 1 call. Sometimes a better index beats an agent.</p>
+  <p><b>Example 2: a two-hop question.</b> "Who is the warden of the hostel where Asha lives, and what is her phone extension?"</p>
+  <ol class="steps">
+    <li>Search 1: "Asha hostel" finds "Asha: Girls Hostel B".</li>
+    <li>Search 2: "Girls Hostel B warden" finds the warden's name.</li>
+    <li>Search 3: the warden's name finds the extension.</li>
+  </ol>
+  <p>Answer: each search needs the result of the one before. One fixed search cannot do this.</p>
+  <p><b>Example 3 (interview style): "The agent searched 9 times and still did not answer."</b></p>
+  <ol class="steps">
+    <li>Cap the loop: for example 4 searches, then answer with what you have, or say "not found".</li>
+    <li>Log each query to see if the rewrites drift.</li>
+    <li>Add an eval set of real questions and track calls per answer.</li>
+  </ol>
+  <p>Answer: a <b>step budget, logs and evals</b>, not a bigger model.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 31 asks the fee question both ways on the tiny sources above. It prints the shared-word scores, each agent search and the number of model calls.</p>
+  <div data-lab="31_agentic_rag"></div>
+  <p>Real projects use embeddings instead of shared words (see <a href="#lesson-vector-search">Vector Databases</a>). LangGraph's agentic RAG tutorial builds the same loop as a graph, with a grading step and a rewrite step.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Support bots</b> that check policy plus recent circulars.</li>
+    <li><b>Internal search</b> across a wiki, tickets and a database.</li>
+    <li><b>Research assistants</b> that follow one finding to the next.</li>
+    <li><b>Coding agents</b> that search files, read one, then search again.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Agent first.</b> Fix chunking and the index before adding a loop.</li>
+    <li><b>No step limit.</b> The agent can search for ever.</li>
+    <li><b>Vague tool descriptions.</b> The model picks sources from them.</li>
+    <li><b>No "not found" answer.</b> Allow it, or the agent guesses.</li>
+    <li><b>Testing one path.</b> Evaluate many questions, not one demo.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Plain RAG looks once. Agentic RAG looks until it is sure, or until the budget ends."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/agentic-rag">Build a custom RAG agent</a> (LangGraph docs) - a full agentic RAG graph with grade_documents and rewrite_question steps, plus a drawn graph of the flow.</li>
+    <li><a href="https://arxiv.org/abs/2501.09136">Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG</a> (Singh and others, 2025) - the abstract and taxonomy: why static RAG pipelines struggle with multi-step tasks.</li>
+    <li><a href="https://arxiv.org/abs/2310.11511">Self-RAG</a> (Asai and others, 2023) - the abstract and method: retrieving only when needed and critiquing the retrieved text.</li>
+    <li><a href="https://arxiv.org/abs/2401.15884">Corrective Retrieval Augmented Generation</a> (Yan and others, 2024) - a retrieval evaluator that scores documents and adds web search when they are poor.</li>
+    <li><a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models</a> (Yao and others, 2022) - the think, search, observe loop that most agentic RAG builds on.</li>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> (Anthropic) - start simple and add agent loops only when they pay off.</li>
+  </ul>
+</section>

@@ -1,0 +1,24 @@
+{
+  "id": "planner-executor",
+  "title": "Planner, Researcher and Executor Agents",
+  "part": "agents",
+  "order": 211,
+  "minutes": 30,
+  "short": "A planner writes steps, a researcher picks tools in a decide-act-observe loop, an executor does the work; one state object, a step budget, trimmed context and long-term memory.",
+  "labs": ["33_planner_executor"],
+  "revise": {
+    "idea": "Split a long task into roles that share one state object: the planner returns JSON steps (checked in Python), the researcher runs the tool loop to add facts, and the executor works only from those facts. Count every model call against a budget, and build each call's context from the state, trimming older facts but keeping their numbers.",
+    "remember": "Trip for 4, budget Rs 3,000: planner 1 call + researcher 3 + executor 1 = 5 of 6. Train 4 x Rs 120 x 2 = Rs 960, leaving Rs 2,040, or Rs 510 each."
+  },
+  "quiz": [
+    {"q": "Planner 1 call, 2 research steps of 3 calls each, executor 1 call. Is a budget of 7 enough?", "a": "1 + 6 + 1 = <b>8</b> &gt; 7. No: the run stops before the executor."},
+    {"q": "5 friends, train Rs 150 each way, budget Rs 4,000. How much is left per person after train tickets?", "a": "5 x 150 x 2 = Rs 1,500. Left: Rs 2,500, so <b>Rs 500 each</b>."},
+    {"q": "In Lab 33, the researcher calls 2 tools and then answers with text. How many model calls is that, and why?", "a": "<b>3.</b> One call per decision: call train_fare, call weather, then the call that says \"done\"."},
+    {"q": "Why does the lab shorten older facts to their first words plus every number, not just the first 30 characters?", "a": "Cutting by length can drop the number that matters, like the Rs 120 fare. Keeping numbers protects the sums the executor must do."},
+    {"q": "The planner's JSON has a step with role \"designer\". What should your code do?", "a": "Drop it (or re-ask the planner). Only roles your code knows how to run are allowed."},
+    {"q": "Interview: describe the decide-act-observe loop.", "a": "Send context and tools to the model; it decides on a tool call or a final answer. Run the tool, send the result back as a tool message, and repeat until it answers or the step limit is hit."},
+    {"q": "Interview: how do you manage state in an agent?", "a": "Keep it in one object (a dataclass or dict): goal, plan, facts, step count, budget and answer. Build each call's messages from it, and print or log it after each step."},
+    {"q": "Interview: the conversation is longer than the context window. What do you do?", "a": "Keep recent turns in full, summarise older ones (keeping names, numbers, decisions), store lasting facts in long-term memory, and retrieve only what each call needs."},
+    {"q": "Interview: when is a planner-executor design worse than a single agent?", "a": "For short tasks: it adds calls, cost and latency, and a bad plan can send every step the wrong way."}
+  ]
+}

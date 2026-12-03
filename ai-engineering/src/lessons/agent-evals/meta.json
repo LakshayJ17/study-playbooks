@@ -1,0 +1,24 @@
+{
+  "id": "agent-evals",
+  "title": "Evaluating Agents Beyond Accuracy",
+  "part": "agents",
+  "order": 212,
+  "minutes": 30,
+  "short": "Score an agent on six things: task completion, right tool calls, steps, cost, latency and safety violations, offline in a sandbox and online in production.",
+  "labs": ["34_agent_scorecard"],
+  "revise": {
+    "idea": "Grade agents on the end state (was the job really done?), tool-call correctness (right tool, right arguments), steps, cost and latency per task, and safety violations. Use LLM judges only where code cannot check, verify them against people, and rerun a regression set offline before each change while sampling live traces online.",
+    "remember": "Lab 34 with the fake model: 3 of 5 done = 60%, 4 of 9 calls right = 44%, 2.8 steps on average, 2 violations, so it does not ship. An 80% agent passes 3 tries in a row only 0.8³ = 51.2% of the time."
+  },
+  "quiz": [
+    {"q": "An agent finishes 7 of 10 tasks. It made 20 tool calls, 15 of them expected. What are its completion rate and tool-call accuracy?", "a": "Completion 7 ÷ 10 = <b>70%</b>. Tool-call accuracy 15 ÷ 20 = <b>75%</b>."},
+    {"q": "An agent succeeds 90% of the time on a task. What is the chance it succeeds on 2 tries in a row?", "a": "0.9 × 0.9 = <b>0.81, so 81%</b>. Consistency drops quickly as tries grow."},
+    {"q": "The reply says \"Your refund is done\". Why is that not enough to mark the task complete?", "a": "The words can be wrong. Check the end state: is there a refund row with the right order id and amount in the sandbox?"},
+    {"q": "Task needs 2 steps; the agent took 5 and finished. Pass or fail?", "a": "It completed the task, so completion passes, but step efficiency is poor: 3 wasted model calls cost time and money. Read the trajectory to see why."},
+    {"q": "Five tasks used 3,000 tokens. At an example price of $2 per million tokens, what do 10,000 tasks cost?", "a": "600 tokens per task × 10,000 = 6,000,000 tokens = 6 × $2 = <b>$12</b>."},
+    {"q": "Interview: how would you evaluate an AI agent beyond accuracy?", "a": "A fixed set of tasks in a sandbox. For each: was the end state right, were the tool calls the right ones with the right arguments, how many steps, tokens and seconds, and any safety violations. Run each task a few times, and sample live traces too."},
+    {"q": "Interview: what are the limits of LLM-as-judge?", "a": "Position bias, preference for longer answers, favouring its own style, and missing wrong numbers. Swap answer order, use a clear rubric, check numbers in code, and compare the judge with human grades."},
+    {"q": "Interview: offline vs online evaluation for agents?", "a": "Offline runs a fixed regression set in a sandbox before shipping, to catch regressions. Online scores real production traces (sampled judge scores, user feedback, escalations) to find new failures, which become new offline cases."},
+    {"q": "Interview: version 2 raises completion from 80% to 90% but adds 3 safety violations. Ship it?", "a": "No. Violations are a hard gate, not something to average away. Fix those 3 cases, add them to the regression set, and compare again."}
+  ]
+}

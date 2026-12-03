@@ -1,0 +1,164 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>LangGraph</b> is a Python library where you draw your agent as a <b>graph</b>: small functions (nodes) that read and update one shared <b>state</b>, joined by edges that say what runs next, with the state saved after every step.</p>
+  <div class="desi"><b>Hinglish mein</b> LangGraph mein aap agent ko ek flowchart ki tarah banate ho. Har box ek chhota function hai jo ek common state padhta aur update karta hai. Har step ke baad state save hoti hai, taaki run ruk ke baad mein wahin se chal sake.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a passport application file moving between desks.</p>
+  <ul>
+    <li>The file is the <b>state</b>. Every desk reads it and adds something.</li>
+    <li>Each desk is a <b>node</b>. The rule "go to the next desk" is an <b>edge</b>.</li>
+    <li>"If the address is new, go to police verification" is a <b>conditional edge</b>.</li>
+    <li>The file number is the <b>thread</b>. A stamped copy at each desk is a <b>checkpoint</b>, so the work can pause for days and continue.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>A food-delivery app handles refund complaints. Refunds up to Rs 500 go out on their own. Bigger ones wait for a manager.</p>
+  <svg viewBox="0 0 640 170" width="100%" role="img" aria-label="Refund graph: START goes to write_reply. From write_reply, a refund of 500 or less goes to auto_approve, more than 500 goes to ask_manager, which pauses. Both go to send, then END.">
+    <rect class="d-box" x="10" y="60" width="80" height="40" rx="8"/>
+    <text class="d-text" x="50" y="85" text-anchor="middle">START</text>
+    <rect class="d-hl" x="120" y="60" width="120" height="40" rx="8"/>
+    <text class="d-text" x="180" y="85" text-anchor="middle">write_reply</text>
+    <rect class="d-ok" x="300" y="12" width="130" height="40" rx="8"/>
+    <text class="d-text" x="365" y="37" text-anchor="middle">auto_approve</text>
+    <rect class="d-amber" x="300" y="108" width="130" height="40" rx="8"/>
+    <text class="d-text" x="365" y="133" text-anchor="middle">ask_manager</text>
+    <rect class="d-box" x="470" y="60" width="70" height="40" rx="8"/>
+    <text class="d-text" x="505" y="85" text-anchor="middle">send</text>
+    <rect class="d-box" x="560" y="60" width="70" height="40" rx="8"/>
+    <text class="d-text" x="595" y="85" text-anchor="middle">END</text>
+    <line class="d-arrow" x1="90" y1="80" x2="118" y2="80"/>
+    <line class="d-arrow" x1="240" y1="74" x2="298" y2="38"/>
+    <line class="d-arrow" x1="240" y1="86" x2="298" y2="124"/>
+    <text class="d-muted" x="262" y="44" text-anchor="middle">≤ 500</text>
+    <text class="d-muted" x="262" y="126" text-anchor="middle">&gt; 500</text>
+    <line class="d-arrow" x1="430" y1="38" x2="468" y2="72"/>
+    <line class="d-arrow" x1="430" y1="124" x2="468" y2="88"/>
+    <line class="d-arrow" x1="540" y1="80" x2="558" y2="80"/>
+    <text class="d-muted" x="365" y="164" text-anchor="middle">pauses for a person</text>
+  </svg>
+  <p>Two orders arrive. Each gets its own <b>thread id</b>, so their states never mix.</p>
+  <table class="mini">
+    <tr><th>Thread</th><th>Amount</th><th>Edge after write_reply</th><th>Result</th></tr>
+    <tr><td>order-1101</td><td>Rs 180</td><td>180 ≤ 500, auto_approve</td><td>approved in one run</td></tr>
+    <tr><td>order-1102</td><td>Rs 2,400</td><td>2,400 &gt; 500, ask_manager</td><td>pauses, waits for "yes"</td></tr>
+  </table>
+  <p>For order-1102, LangGraph saves a checkpoint at each step. Lab 32 prints 5 of them:</p>
+  <table class="mini">
+    <tr><th>Checkpoint</th><th>State holds</th><th>Next node</th></tr>
+    <tr><td>1</td><td>nothing yet</td><td>START</td></tr>
+    <tr><td>2</td><td>complaint, amount</td><td>write_reply</td></tr>
+    <tr><td>3</td><td>+ reply</td><td>ask_manager (paused here)</td></tr>
+    <tr><td>4</td><td>+ decision</td><td>send</td></tr>
+    <tr><td>5</td><td>everything</td><td>none, finished</td></tr>
+  </table>
+  <p>The manager says "yes" an hour later. The code resumes from checkpoint 3. The model is not called again, because the reply is already in the saved state.</p>
+  <div class="desi"><b>Hinglish mein</b> Rs 180 wala refund seedha approve ho gaya. Rs 2,400 wala manager ke paas ruk gaya. State save thi, isliye manager ke "yes" bolne par wahin se aage chala, reply dobara likhna nahi pada.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose your team builds a loan-document agent. Each run reads 20 pages, calls the model 8 times and takes 4 minutes.</p>
+  <ol class="steps">
+    <li>The server restarts during a deploy at minute 3. Without saved state, all 8 calls start again.</li>
+    <li>You move the flow to LangGraph with a database checkpointer (SQLite or Postgres).</li>
+    <li>After a crash, you invoke the graph again with the same thread id.</li>
+    <li>It continues from the last checkpoint, for example at call 7, not call 1.</li>
+    <li>Risky steps, like sending the loan offer, pause for an officer's approval.</li>
+  </ol>
+  <p><b>The lesson.</b> Checkpoints turn a long, fragile run into one that can pause, wait and recover.</p>
+</section>
+
+<section class="part">
+  <h3>The four pieces</h3>
+  <ol class="steps">
+    <li><b>State.</b> A <code>TypedDict</code> listing the keys, like <code>complaint</code>, <code>amount</code>, <code>reply</code>. A node returns only the keys it changes. By default a new value replaces the old one; a <b>reducer</b> can append instead, which suits a list of messages.</li>
+    <li><b>Nodes.</b> Plain Python functions: take the state, return a small dict. Your model calls go inside them, with the normal openai client.</li>
+    <li><b>Edges.</b> <code>add_edge("a", "b")</code> always goes from a to b. <code>add_conditional_edges("a", choose)</code> runs <code>choose(state)</code>, which returns the next node's name.</li>
+    <li><b>Checkpointer and threads.</b> Compile with a checkpointer and pass a <code>thread_id</code>. Each thread keeps its own saved states.</li>
+  </ol>
+  <p>The core lines, as in the current LangGraph docs:</p>
+  <pre data-snip="python">builder = StateGraph(RefundState)
+builder.add_node("write_reply", write_reply)
+builder.add_edge(START, "write_reply")
+builder.add_conditional_edges("write_reply", choose_path, ["auto_approve", "ask_manager"])
+graph = builder.compile(checkpointer=InMemorySaver())</pre>
+</section>
+
+<section class="part">
+  <h3>Pausing for a person</h3>
+  <p>Inside a node, <code>interrupt("Approve?")</code> stops the run and saves the state. The result then has an <code>__interrupt__</code> key with your question.</p>
+  <p>To continue, invoke again with the same thread and the person's answer:</p>
+  <pre data-snip="python">graph.invoke(Command(resume="yes"), {"configurable": {"thread_id": "order-1102"}})</pre>
+  <p>The paused node runs again from its start, and <code>interrupt</code> now returns "yes". So keep code before an <code>interrupt</code> free of side effects, like sending an SMS.</p>
+  <p class="why"><code>InMemorySaver</code> keeps checkpoints in memory, so they vanish when Python stops. For crash recovery, use a database checkpointer such as the SQLite or Postgres ones, installed separately.</p>
+  <div class="desi"><b>Hinglish mein</b> interrupt matlab "yahan ruk jao, insaan se poochho". Same thread id ke saath Command(resume="yes") bhejo, toh graph wahin se aage chalta hai. Bas dhyan rakho, ruka hua node shuru se dobara chalta hai.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the edge.</b> The limit is Rs 500. Where do refunds of Rs 500, Rs 501 and Rs 90 go?</p>
+  <div class="formula">500 ≤ 500  -&gt; auto_approve
+501 &gt; 500  -&gt; ask_manager (pauses)
+ 90 ≤ 500  -&gt; auto_approve</div>
+  <p>Answer: only Rs 501 waits for a person. Boundary values are where tests catch bugs.</p>
+  <p><b>Example 2: replace or append.</b> The state has <code>notes = ["called user"]</code>. A node returns <code>{"notes": ["refund sent"]}</code>.</p>
+  <table class="mini">
+    <tr><th>Key defined as</th><th>notes after the node</th></tr>
+    <tr><td><code>notes: list</code> (no reducer)</td><td>["refund sent"]</td></tr>
+    <tr><td><code>Annotated[list, operator.add]</code></td><td>["called user", "refund sent"]</td></tr>
+  </table>
+  <p>Answer: without a reducer, the old note is lost.</p>
+  <p><b>Example 3 (interview style): "Why LangGraph and not a while loop?"</b></p>
+  <ol class="steps">
+    <li>A loop is fine for a short agent, as in <a href="#lesson-agent-frameworks">Agent frameworks</a>.</li>
+    <li>When a run must pause for days, survive a restart, or branch in many ways, you would rebuild saving, resuming and threads yourself.</li>
+    <li>LangGraph gives those, plus a picture of the flow you can review.</li>
+  </ol>
+  <p>Answer: <b>durable, inspectable control flow</b>, at the cost of one more library to learn.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 32 builds the refund graph above with real LangGraph. It runs both threads, shows the pause, reads the saved checkpoint, resumes with "yes" and counts the checkpoints.</p>
+  <div data-lab="32_langgraph_refund"></div>
+  <p>It needs <code>pip install langgraph</code> (already in <code>requirements.txt</code>). The model call sits inside the <code>write_reply</code> node, using the same openai client as every other lab.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Approval flows:</b> refunds, loan offers, emails to customers.</li>
+    <li><b>Long jobs</b> that must survive restarts, like document processing.</li>
+    <li><b>Chat apps:</b> one thread per conversation keeps its history.</li>
+    <li><b>Agentic RAG</b> graphs with grade and rewrite steps (see <a href="#lesson-agentic-rag">Agentic RAG</a>).</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Returning the whole state.</b> Return only the keys you change.</li>
+    <li><b>No thread id.</b> With a checkpointer, every invoke needs one.</li>
+    <li><b>InMemorySaver in production.</b> It forgets everything on restart.</li>
+    <li><b>Side effects before interrupt.</b> The node re-runs on resume.</li>
+    <li><b>A graph for a 3-line job.</b> A plain loop is fine.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "State is the file, nodes are desks, edges are the route, checkpoints are stamped copies."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a> (LangGraph docs) - the sections State, Reducers, Nodes and Edges, with StateGraph, add_node, add_edge and add_conditional_edges.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a> (LangGraph docs) - interrupt(), the __interrupt__ result and resuming with Command(resume=...).</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a> (LangGraph docs) - threads, checkpoints at each super-step, get_state, get_state_history, fault tolerance and the SQLite and Postgres checkpointers.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in the Graph API</a> (LangGraph docs) - turns a customer-support email agent into nodes, state and edges, with a human review step.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a> (LangGraph docs) - what the library gives: durable execution, human-in-the-loop and memory.</li>
+    <li><a href="https://github.com/langchain-ai/langgraph">langgraph on GitHub</a> (LangChain) - the source code and examples.</li>
+  </ul>
+</section>

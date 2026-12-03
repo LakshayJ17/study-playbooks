@@ -1,0 +1,25 @@
+{
+  "id": "langgraph",
+  "title": "LangGraph: State, Edges and Checkpoints",
+  "part": "agents",
+  "order": 210,
+  "minutes": 30,
+  "short": "Build an agent as a graph: nodes that update a shared state, normal and conditional edges, checkpoints per thread, and a pause for human approval that resumes later.",
+  "labs": ["32_langgraph_refund"],
+  "revise": {
+    "idea": "A LangGraph graph is nodes (functions that return state updates) joined by edges; a conditional edge calls a function on the state to pick the next node. Compiled with a checkpointer, it saves the state at every step per thread_id, so a run can pause with interrupt() for a person and resume with Command(resume=...), or continue after a crash.",
+    "remember": "Refund Rs 180 ≤ 500 goes to auto_approve; Rs 2,400 > 500 goes to ask_manager and pauses. Thread order-1102 has 5 checkpoints, and resuming does not call the model again."
+  },
+  "quiz": [
+    {"q": "The limit is Rs 500 and the edge function returns <code>auto_approve</code> when amount &lt;= 500. Where does a Rs 500 refund go?", "a": "<b>auto_approve</b>, because 500 &lt;= 500. Boundary values are worth a test."},
+    {"q": "State has <code>tags = [\"urgent\"]</code> with no reducer. A node returns <code>{\"tags\": [\"refund\"]}</code>. What is <code>tags</code> now? And with <code>operator.add</code>?", "a": "No reducer: <b>[\"refund\"]</b> (replaced). With operator.add: <b>[\"urgent\", \"refund\"]</b>."},
+    {"q": "A node does <code>send_sms()</code> and then <code>interrupt(\"Approve?\")</code>. The manager approves. How many SMS go out?", "a": "<b>Two.</b> On resume the node runs again from its start, so the SMS is sent again. Move it after the interrupt or into a later node."},
+    {"q": "Two complaints run with thread ids order-1 and order-2. Can order-2's resume change order-1's state?", "a": "No. Each thread_id keeps its own checkpoints, like two separate files."},
+    {"q": "Why does Lab 32 not call the model again when it resumes?", "a": "The reply was written by <code>write_reply</code> before the pause and saved in the checkpoint. Resuming continues at <code>ask_manager</code>."},
+    {"q": "Interview: what are nodes, edges and state in LangGraph?", "a": "State is a shared typed dict. Nodes are functions that read it and return updates. Edges decide what runs next: fixed with add_edge, or chosen by a function with add_conditional_edges."},
+    {"q": "Interview: what is a checkpoint and why does it matter?", "a": "A saved snapshot of the graph state at a step, stored per thread. It enables human-in-the-loop pauses, resuming after crashes, and looking back through history."},
+    {"q": "Interview: would you use InMemorySaver in production?", "a": "No. It loses checkpoints when the process stops. I would use a database checkpointer such as the Postgres one."},
+    {"q": "Interview: when is LangGraph overkill?", "a": "For a short agent that never pauses or branches much. A plain tool loop is simpler to read and debug."},
+    {"q": "Interview: how do you add human approval to a LangGraph agent?", "a": "Call <code>interrupt(...)</code> in the node before the risky action, compile with a checkpointer, then resume with <code>Command(resume=answer)</code> and the same thread_id."}
+  ]
+}

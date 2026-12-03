@@ -223,5 +223,105 @@
   "topic": "About your projects",
   "q": "If you had another month, what would you improve?",
   "a": "Show that you know the limits of your work and how you would measure progress. Name two or three concrete next steps tied to numbers: grow the eval set from 50 to 200 questions, add reranking because most misses had the right chunk just outside the top 3, and route simple questions to a cheaper model if accuracy holds. Vague answers like \"add more AI features\" suggest you have not looked closely. See <a href=\"#lesson-portfolio\">Portfolio projects</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: What does an agentic AI engineer interview usually cover?",
+  "a": "These questions are curated from publicly shared interview experiences, not a verified transcript of any company's interview. They often come in three rounds: agent architecture and frameworks, building and debugging agents, and system design. Practise each answer out loud in under a minute, with one example."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: Explain the architecture of an AI agent.",
+  "a": "An agent is a loop: the model reads the task and the tool list, then either asks for a tool or gives the final answer. My code runs the tool, sends the result back, and repeats until the answer or a step limit. Around the loop sit memory, guardrails, logging and evals. See <a href=\"#lesson-agents\">Agents and Workflows</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: What is the difference between traditional RAG and agentic RAG?",
+  "a": "Traditional RAG retrieves once with the user's question and answers from those chunks. Agentic RAG lets the model decide: rewrite the query, search again, pick a different source, or check if the chunks are good enough before answering. It handles harder questions but costs more calls and is harder to test. See <a href=\"#lesson-agentic-rag\">Agentic RAG</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: How would you design a multi-agent system?",
+  "a": "I start with one agent and split only when the jobs truly differ, for example research and writing. An orchestrator gives each specialist a clear task and merges the results. Each agent gets its own small tool list. I watch the extra tokens, because several agents can cost a few times more than one. See <a href=\"#lesson-multi-agent\">Multi-agent systems</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: In LangGraph, what are state, conditional edges and checkpoints?",
+  "a": "State is the shared data every node reads and updates, like the messages and a step count. A conditional edge is a function that looks at the state and picks the next node, for example go to tools if there are tool calls, else end. A checkpoint saves the state after each step, so a run can pause for approval or resume after a crash. See <a href=\"#lesson-langgraph\">LangGraph</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: What is function calling, and how does MCP relate to it?",
+  "a": "Function calling means the model returns a tool name and JSON arguments instead of text, and my code runs the function. MCP, the Model Context Protocol, is a standard way for a server to list its tools and run them, so any app can plug in the same tools without custom code. Function calling is how the model asks; MCP is how tools are shared. See <a href=\"#lesson-tool-use\">Tool Use</a> and <a href=\"#lesson-mcp\">MCP</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 1: How do you prevent an agent from taking unauthorised actions?",
+  "a": "Keep the rules in code, not in the prompt. Give the agent only named tools on an allow-list, with its own limited credentials, and check every call in a policy check. Risky actions like refunds go to a person for approval, with no answer meaning no, and every action goes into an audit log. See <a href=\"#lesson-agent-reliability\">Making Agents Reliable</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: How would you build a tool-calling agent from scratch?",
+  "a": "Define each tool with a name, a description and a JSON Schema for its parameters. Call the model with the messages and tools; while it returns tool_calls, run each one, append a tool message with the result, and call again. Stop at the final answer or a step limit, and validate arguments before running anything. Lab 14 and lab 18 do exactly this."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: Explain a planner, researcher and executor setup.",
+  "a": "The planner breaks the goal into a short list of steps. The researcher gathers facts for a step, for example by searching documents. The executor takes actions with tools and reports back, and the planner can revise the plan if something fails. It keeps each prompt focused, but adds calls and needs clear hand-offs. See <a href=\"#lesson-planner-executor\">Planner and Executor</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: How do you manage state, memory and the context window in an agent?",
+  "a": "State is the data for the current task, like messages and step count. Short-term memory is the conversation; when it grows past a token budget, I summarise old turns or keep only the last few. Long-term memory is saved facts, stored in a database and fetched when relevant. This keeps cost and latency down and stops important facts falling out of the window. See <a href=\"#lesson-agent-memory\">Agent memory</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: How do you handle retries, timeouts and recovery in an agent?",
+  "a": "Retry only temporary errors like timeouts, 429 and 5xx, with growing waits and a little randomness. Put a timeout on every model and tool call, and a step limit on the loop. Save a checkpoint after each step and make steps idempotent, so a crashed run can resume without doing anything twice. If all else fails, hand over to a person."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: How do you evaluate an agent beyond accuracy?",
+  "a": "I run a fixed set of tasks in a sandbox and check the end state, not just the reply. I also score tool-call correctness, steps, tokens, time and safety violations, and run each task a few times because agents vary. Online, I sample production traces with an LLM judge checked against human grades. See <a href=\"#lesson-agent-evals\">Evaluating Agents</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 2: An agent keeps calling the same tool in a loop. How do you debug it?",
+  "a": "I open the trace and read each step: what the tool returned and what the model asked next. Often the tool result is an unclear error, so the model retries the same thing. I fix the tool message to say what went wrong and what a good input looks like, keep a step limit, and add the case to the eval set."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: Design an autonomous incident-management system.",
+  "a": "Plain code groups duplicate alerts into incidents first. A triage agent reads logs and metrics and picks a named runbook, like restart a service. Risky steps wait for an on-call person's approval, and if nothing is fixed in a set time it pages a human. Every step is logged, and the agent drafts a postmortem for review. See <a href=\"#lesson-agent-system-design\">Agentic System Design</a>."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: Design policy-controlled agents with approvals and audit logs.",
+  "a": "Before every tool call, a policy engine in code checks the agent, the tool and the values, for example refunds up to ₹500 allowed. Calls above the limit go to an approval queue showing the exact action. Each agent has its own limited credentials, and every request, decision and approver is written to an append-only audit log."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: Design a multi-agent system for supply-chain planning.",
+  "a": "A demand agent reads a forecast from an ML model, an inventory agent reads stock levels, and a supplier agent reads prices and lead times. An orchestrator merges them into a purchase plan. Conflicts follow fixed rules: hard limits like storage and budget win, then the cheapest option, and big orders need a person's approval."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: How would you design a reliable long-running agent workflow?",
+  "a": "I save a checkpoint after every step and make each step idempotent, for example by sending a fixed key with a payment. Temporary errors are retried with backoff, and every call and wait has a timeout. A worker resumes unfinished runs from the last checkpoint. A durable-workflow engine like Temporal, or LangGraph checkpoints, provides much of this."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: How would you monitor cost, latency, failures and completion rates?",
+  "a": "Per task I record tokens, cost, time, steps, tool errors and whether it completed, and send them to dashboards. I watch completion rate, p95 latency, cost per day, escalations and policy violations. Alerts fire on clear changes, for example completion dropping or spend doubling, and any safety violation pages a person."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: When should traditional ML replace an LLM agent?",
+  "a": "When the task is fixed and narrow, there is lots of labelled data, latency or cost limits are strict, or you need exact numbers and explanations. Fraud scoring on every payment and demand forecasting are good examples. The two can work together: the ML model gives the number and the agent explains it or acts on it."
+ },
+ {
+  "topic": "Agentic AI Engineer",
+  "q": "Round 3: What autonomy level would you give a new agent, and how would you raise it?",
+  "a": "I would start low: the agent suggests and a person acts, or it acts only after approval. I measure completion and violations on evals and in production. When it is reliable for a type of action, I let it do that action alone within limits, and keep approval for anything risky or hard to undo."
  }
 ]

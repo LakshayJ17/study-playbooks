@@ -1,0 +1,305 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A real Express API is many small files, each with one job: <b>routes</b> say which URL goes where, <b>controllers</b> do the work, and <b>middleware</b> checks login, input and errors on the way.</p>
+  <p>This lesson builds on <a href="#lesson-node-express">Node.js and Express</a>. Read that first for npm, <code>req</code>, <code>res</code> and <code>next()</code>.</p>
+  <div class="desi"><b>Hinglish mein</b> Chhota demo ek file mein chal jaata hai. Asli project mein hum kaam baant dete hain: routes file batati hai kaunsa URL kahan jaayega, controller kaam karta hai, aur middleware beech mein login, input aur errors sambhalta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a busy restaurant. The counter takes the order and sends it to the right station. A cook makes the dish. Someone checks each plate before it leaves.</p>
+  <p>When anything goes wrong, one manager talks to the customer, always politely, in the same way.</p>
+  <p>The counter is the <b>router</b>. The cook is a <b>controller</b>. The checks are middleware. The manager is the error handler.</p>
+</section>
+
+<section class="part">
+  <h3>A small example: the project layout</h3>
+  <p>Here is a notes API split into files. The names are a common habit, not a rule of Express.</p>
+  <pre data-snip="bash">notes-api/
+  package.json
+  .env                      # secrets, never committed to Git
+  src/
+    server.js               # reads settings, calls app.listen
+    app.js                  # builds the app: middleware, routers, error handler
+    routes/notes.js         # URL + method -> controller function
+    controllers/notes.js    # the work for each route
+    middleware/validate.js  # checks the request body
+    middleware/auth.js      # checks the login token
+    middleware/errors.js    # turns every error into one JSON shape
+    store/notes.js          # reads and writes the data
+  test/notes.test.js</pre>
+  <p>Follow one request, <code>POST /api/notes</code> with <code>{"title": ""}</code>:</p>
+  <ol class="steps">
+    <li><code>app.js</code> runs <code>express.json()</code>, so <code>req.body</code> is now <code>{ title: "" }</code>.</li>
+    <li>The path starts with <code>/api/notes</code>, so Express hands it to the notes router.</li>
+    <li><code>routes/notes.js</code> says: for POST, run <code>validate</code>, then <code>createNote</code>.</li>
+    <li><code>validate</code> finds an empty title and throws an error with status 422.</li>
+    <li><code>middleware/errors.js</code> catches it and sends <code>422 {"error": "title is required"}</code>.</li>
+  </ol>
+  <p>The controller never ran. Each file did one small job.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You join a food-delivery startup. Its Express API has 40 routes, and each has its own <code>try/catch</code>.</p>
+  <ol class="steps">
+    <li>Some routes answer <code>{"error": ...}</code>, some <code>{"message": ...}</code>, some plain text.</li>
+    <li>The React app reads <code>error</code>, so users often see "undefined" on failures.</li>
+    <li>One route forgot its <code>try/catch</code>. A database timeout there sends a stack trace to the browser.</li>
+    <li>You add one <code>HttpError</code> class and one error middleware. Routes just <code>throw</code>.</li>
+    <li>All 40 routes now fail in the same shape, and internal details stay in the server log.</li>
+  </ol>
+  <p><b>The lesson.</b> Throw errors anywhere, but turn them into responses in exactly one place.</p>
+</section>
+
+<section class="part">
+  <h3>Routers and controllers</h3>
+  <p>An <b>express.Router</b> is a mini app with its own routes. You build it in one file, then mount it under a path in <code>app.js</code>.</p>
+  <pre data-snip="javascript" data-name="src/routes/notes.js">const express = require("express");
+const notes = require("../controllers/notes");
+const { validateNote } = require("../middleware/validate");
+const { requireLogin } = require("../middleware/auth");
+
+const router = express.Router();
+
+router.get("/", notes.listNotes);
+router.get("/:id", notes.getNote);
+router.post("/", requireLogin, validateNote, notes.createNote);
+router.delete("/:id", requireLogin, notes.deleteNote);
+
+module.exports = router;</pre>
+  <pre data-snip="javascript" data-name="src/controllers/notes.js">const store = require("../store/notes");
+const { HttpError } = require("../middleware/errors");
+
+async function getNote(req, res) {
+  const note = await store.findById(Number(req.params.id));
+  if (!note) throw new HttpError(404, `Note ${req.params.id} not found`);
+  res.json(note);
+}
+
+async function createNote(req, res) {
+  const note = await store.create({ title: req.body.title, ownerId: req.user.id });
+  res.status(201).json(note);
+}
+
+module.exports = { getNote, createNote /* , listNotes, deleteNote */ };</pre>
+  <pre data-snip="javascript" data-name="src/app.js">const express = require("express");
+const cors = require("cors");
+const notesRouter = require("./routes/notes");
+const { notFound, errorHandler } = require("./middleware/errors");
+
+const app = express();
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN }));
+app.use(express.json());
+app.use("/api/notes", notesRouter);    // the router sees "/" and "/:id"
+app.use(notFound);
+app.use(errorHandler);                 // always last
+
+module.exports = app;                  // server.js calls app.listen; tests do not</pre>
+  <p>Why keep <code>app.js</code> apart from <code>server.js</code>? Tests can load the app and start it on a free port, without the real settings.</p>
+</section>
+
+<section class="part">
+  <h3>JSON bodies and validation</h3>
+  <p><code>express.json()</code> reads a JSON body into <code>req.body</code>. It only acts when the request has the header <code>Content-Type: application/json</code>.</p>
+  <p>Then check the data yourself. Never trust it: a client can send anything. <b>Validation</b> means checking the shape and rules before doing any work.</p>
+  <p>Here is a small hand-written validator. Run it, then add your own bad note to the list.</p>
+  <textarea data-play="js" data-name="Try it: a hand-written validator">
+function validateNote(body) {
+  const problems = [];
+  if (typeof body?.title !== "string" || body.title.trim() === "") {
+    problems.push("title is required");
+  } else if (body.title.length > 60) {
+    problems.push("title must be at most 60 characters");
+  }
+  if (body?.priority !== undefined && ![1, 2, 3].includes(body.priority)) {
+    problems.push("priority must be 1, 2 or 3");
+  }
+  return problems;
+}
+
+const tries = [
+  { title: "Buy milk", priority: 2 },
+  { title: "   " },
+  { priority: 5 },
+  { title: "x".repeat(70) },
+  undefined,                      // no JSON body at all
+];
+
+for (const body of tries) {
+  const problems = validateNote(body);
+  const status = problems.length === 0 ? 201 : 422;
+  console.log(status, JSON.stringify(body)?.slice(0, 30), problems.join("; "));
+}
+  </textarea>
+  <p>As middleware, it throws a 422 error or calls <code>next()</code>:</p>
+  <pre data-snip="javascript" data-name="src/middleware/validate.js">function validateNote(req, res, next) {
+  const problems = checkNote(req.body);          // the function from the playground
+  if (problems.length &gt; 0) throw new HttpError(422, problems.join("; "));
+  next();
+}</pre>
+  <p>Hand-written checks get long as an app grows. Teams then use a schema library such as <a href="https://zod.dev/">Zod</a> or <a href="https://joi.dev/">Joi</a>. You describe the shape once and the library checks it, much like Pydantic in <a href="#lesson-fastapi">FastAPI</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Errors in one place</h3>
+  <p>First, an error that carries its HTTP status. Then the two last middlewares: one for unknown URLs, one for every error.</p>
+  <pre data-snip="javascript" data-name="src/middleware/errors.js">class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function notFound(req, res) {
+  res.status(404).json({ error: `No route for ${req.method} ${req.originalUrl}` });
+}
+
+function errorHandler(err, req, res, next) {          // four parameters
+  let status = err.status || 500;
+  let message = err.message;
+  if (err.type === "entity.parse.failed") message = "Body is not valid JSON";
+  if (status &gt;= 500) {
+    console.error(err);                               // full details stay in the server log
+    message = "Something went wrong";                 // the client never sees internals
+  }
+  res.status(status).json({ error: message });
+}
+
+module.exports = { HttpError, notFound, errorHandler };</pre>
+  <p>What about errors inside <code>async</code> functions? The Express 5 guide says a handler's rejected promise calls <code>next(err)</code> automatically. So <code>throw</code> works in <code>async</code> controllers.</p>
+  <p>In Express 4, you had to catch it yourself and call <code>next(err)</code>. Otherwise the request hung, or the process crashed. Check the version in <code>package.json</code> when you join a project.</p>
+  <div class="desi"><b>Hinglish mein</b> Har route mein alag try/catch mat likho. Controller mein bas <code>throw new HttpError(404, ...)</code> karo. Express 5 async errors ko bhi khud error handler tak le jaata hai, aur wahan ek hi jagah se same JSON shape mein jawab jaata hai.</div>
+</section>
+
+<section class="part">
+  <h3>Settings from .env</h3>
+  <p>Secrets and settings change between your laptop and the server. Keep them in <b>environment variables</b>, and on your laptop in a <code>.env</code> file that Git ignores.</p>
+  <pre data-snip="bash" data-name=".env">PORT=3000
+JWT_SECRET=change-me-to-a-long-random-string
+FRONTEND_ORIGIN=http://localhost:5173</pre>
+  <p>Recent Node can read this file itself: <code>node --env-file=.env src/server.js</code>. The Node docs mark this flag as no longer experimental from v24.10.0 and v22.21.0. On older Node, use the <code>dotenv</code> package.</p>
+  <pre data-snip="javascript" data-name="src/server.js">const app = require("./app");
+
+const port = Number(process.env.PORT) || 3000;      // env values are always strings
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing; add it to .env");
+  process.exit(1);                                    // fail at start, not on the first login
+}
+app.listen(port, () =&gt; console.log(`Listening on http://localhost:${port}`));</pre>
+  <p>For <b>CORS</b>, the <code>cors</code> package (<code>npm install cors</code>) adds the headers. Give it your real frontend origin, as in <code>app.js</code> above. See <a href="#lesson-security-deep">Security in Depth</a> for how CORS works.</p>
+</section>
+
+<section class="part">
+  <h3>The data store</h3>
+  <p>Controllers should not know which database you use. Put all reads and writes in one <b>store</b> file with <code>async</code> functions.</p>
+  <pre data-snip="javascript" data-name="src/store/notes.js">const notes = new Map();      // in memory: lost on restart
+let nextId = 1;
+
+async function create({ title, ownerId }) {
+  const note = { id: nextId++, title, ownerId };
+  notes.set(note.id, note);
+  return note;
+}
+
+async function findById(id) {
+  return notes.get(id) ?? null;
+}
+
+module.exports = { create, findById };</pre>
+  <p>Later, swap the inside for a real database. Common choices are PostgreSQL with the <code>pg</code> package, or an ORM such as Prisma. The controllers stay the same, because they only call <code>create</code> and <code>findById</code>.</p>
+  <div class="callout note"><b>A first look: node:sqlite</b> Node has a built-in SQLite module, <code>node:sqlite</code>. The current Node docs mark it as a release candidate, not yet stable. So this lesson and its lab use a <code>Map</code>.</div>
+</section>
+
+<section class="part">
+  <h3>Login, logging and tests</h3>
+  <p><b>Login.</b> <a href="#lesson-auth">Login and Security</a> builds a <code>requireLogin</code> middleware that checks a JWT. Put it in <code>middleware/auth.js</code>. Add it only to the routes that need it, as in the router above.</p>
+  <p>It sets <code>req.user</code>, so <code>createNote</code> can store <code>ownerId: req.user.id</code>.</p>
+  <p><b>Logging.</b> Log one line per request: method, path, status and time. The <a href="https://expressjs.com/en/resources/middleware/morgan.html">morgan</a> middleware does this with <code>app.use(morgan("dev"))</code>. Never log passwords or tokens.</p>
+  <p><b>Tests.</b> Node's built-in test runner, <code>node:test</code>, is stable. Start the app on port 0, which means any free port, and call it with <code>fetch</code>.</p>
+  <pre data-snip="javascript" data-name="test/notes.test.js">const test = require("node:test");
+const assert = require("node:assert");
+const app = require("../src/app");
+
+test("POST /api/notes with an empty title gives 422", async () =&gt; {
+  const server = app.listen(0);
+  const port = server.address().port;
+  try {
+    const response = await fetch(`http://localhost:${port}/api/notes`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + testToken },
+      body: JSON.stringify({ title: "" }),
+    });
+    assert.strictEqual(response.status, 422);
+    assert.deepStrictEqual(await response.json(), { error: "title is required" });
+  } finally {
+    server.close();
+  }
+});</pre>
+  <p>Run all tests with <code>node --test</code>. See <a href="#lesson-testing">Testing</a> for unit and integration tests.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: what does the error handler send?</b> Use <code>errors.js</code> above.</p>
+  <table class="mini">
+    <tr><th>What happened</th><th>Status</th><th>Body</th></tr>
+    <tr><td><code>throw new HttpError(404, "Note 9 not found")</code></td><td>404</td><td><code>{"error":"Note 9 not found"}</code></td></tr>
+    <tr><td>body was <code>{"title": broken</code></td><td>400</td><td><code>{"error":"Body is not valid JSON"}</code></td></tr>
+    <tr><td>a bug: <code>undefined.title</code> throws a TypeError</td><td>500</td><td><code>{"error":"Something went wrong"}</code></td></tr>
+    <tr><td><code>GET /api/nots</code>, a typo</td><td>404</td><td><code>{"error":"No route for GET /api/nots"}</code></td></tr>
+  </table>
+  <p>Answer: known errors keep their status and message. Bugs become 500 with a safe message, and the details go to the log.</p>
+  <p><b>Example 2: the wrong order in app.js.</b> A teammate writes <code>app.use(errorHandler)</code> above <code>app.use("/api/notes", notesRouter)</code>.</p>
+  <ol class="steps">
+    <li>A controller throws <code>HttpError(404, ...)</code>.</li>
+    <li>Express looks for an error handler <b>after</b> the router. There is none.</li>
+    <li>Express's built-in handler answers with an HTML error page, not your JSON.</li>
+  </ol>
+  <p>Answer: the React app cannot read the error. Register the error handler last.</p>
+  <p><b>Example 3 (interview): where should the 422 come from?</b> Compare two designs for <code>POST /api/notes</code>.</p>
+  <table class="mini">
+    <tr><th></th><th>Check inside the controller</th><th>Validation middleware</th></tr>
+    <tr><td>Reused by PUT</td><td>copy the code</td><td>add <code>validateNote</code> to the route</td></tr>
+    <tr><td>Tested alone</td><td>needs a request</td><td>a plain function test</td></tr>
+    <tr><td>Controller code</td><td>checks mixed with work</td><td>only the work</td></tr>
+  </table>
+  <p>Answer: middleware, so each rule lives in one place and every route can reuse it.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 15 builds the notes API from <a href="#lab-14_fastapi_notes">Lab 14</a>, but in Express. It has a router, a validator, a logger and one error handler.</p>
+  <p>To keep it one readable file, each block is marked with the file it would live in. Run <code>npm install</code> once in the labs folder, then run the lab.</p>
+  <table class="mini">
+    <tr><th>Job</th><th>Lab 14, FastAPI</th><th>Lab 15, Express</th></tr>
+    <tr><td>check the body</td><td>a Pydantic model</td><td><code>validateNote</code>, by hand</td></tr>
+    <tr><td>id in the path</td><td><code>note_id: int</code></td><td><code>Number(req.params.id)</code> and a check</td></tr>
+    <tr><td>send an error</td><td><code>raise HTTPException</code></td><td><code>throw new HttpError</code></td></tr>
+    <tr><td>call the API</td><td><code>TestClient</code></td><td><code>app.listen(0)</code> and <code>fetch</code></td></tr>
+  </table>
+  <div data-lab="15_express_notes"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"How do you structure an Express app?"</b> Routers per resource, thin controllers, a store layer, middleware for validation and auth, the error handler last.</li>
+    <li><b>"How do you handle errors?"</b> Throw an error with a status; one four-parameter middleware sends one JSON shape. Express 5 forwards async errors; Express 4 needs <code>next(err)</code>.</li>
+    <li><b>"How do you validate input?"</b> Middleware before the controller, often with Zod or Joi; 422 with clear messages.</li>
+    <li><b>"Where do secrets go?"</b> Environment variables, <code>.env</code> in development, never Git.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Fat controllers.</b> Validation, SQL and HTTP mixed in one function.</li>
+    <li><b>Error handler not last.</b> Errors fall through to Express's HTML page.</li>
+    <li><b>Leaking internals.</b> Sending <code>err.stack</code> or SQL errors to clients.</li>
+    <li><b>Trusting <code>req.body</code>.</b> Always validate; it may even be missing.</li>
+    <li><b>Committing .env.</b> Add it to <code>.gitignore</code>.</li>
+    <li><b>Listening inside app.js.</b> Tests then fight over the port.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Routes point, controllers work, middleware checks, and one handler speaks for every error."</div>
+</section>

@@ -1,0 +1,25 @@
+{
+  "id": "local-serving",
+  "title": "Serving Models On-Prem and Air-Gapped",
+  "part": "ship",
+  "order": 262,
+  "minutes": 30,
+  "short": "Run your own model server with Ollama or vLLM, plan an air-gapped deployment, put the AI service in Docker, and pick a vector database.",
+  "labs": ["36_serving_latency"],
+  "revise": {
+    "idea": "Ollama (laptops, CPU or GPU, GGUF) and vLLM (GPU servers, continuous batching) both expose an OpenAI-compatible API, so only LLM_BASE_URL changes. Batching reads the weights once for many requests. Air-gapped means everything (models, wheels, images) is brought in beforehand, no outside calls, logs stay inside.",
+    "remember": "Ollama http://localhost:11434/v1, vLLM http://localhost:8000/v1. 0.5 s first token + 200 tokens at 25 tokens/s = 8.5 s. One 40 ms step for 8 requests: 25 tokens/s alone becomes 200 tokens/s in all. Qdrant: docker run -p 6333:6333 qdrant/qdrant."
+  },
+  "quiz": [
+    {"q": "First token after 1 s, then 20 tokens per second. How long for a 300-token answer?", "a": "300 / 20 = 15 s of writing, plus 1 s = <b>16 s</b>. With streaming, the user starts reading after 1 s."},
+    {"q": "What do you change to move the labs from a free cloud service to a local vLLM server?", "a": "Only the settings: <code>LLM_BASE_URL=http://localhost:8000/v1</code>, any key (unless vLLM was started with <code>--api-key</code>) and <code>LLM_MODEL</code> set to the model vLLM loaded. The code stays the same."},
+    {"q": "One decode step takes 50 ms for 1 request or for a small batch of 10. What is the total speed in each case?", "a": "1 request: 1 token per 50 ms = <b>20 tokens/s</b>. Batch of 10: 10 tokens per 50 ms = <b>200 tokens/s</b> in all, about 20 per user."},
+    {"q": "Why does batching help on a GPU?", "a": "Writing each token needs all the weights read from memory. In a batch they are read once and used for every request, so the server does much more work per step."},
+    {"q": "Interview: Ollama or vLLM for 200 employees using an internal assistant?", "a": "<b>vLLM</b> on a GPU server: continuous batching serves many users at once. Ollama is great for laptops, demos and development. Both speak the OpenAI API, so the app code is the same."},
+    {"q": "Interview: what changes when you deploy a RAG app to an air-gapped network?", "a": "Download models, wheels and Docker images beforehand and bring them in; keep an internal model registry; replace every outside call (LLM, embeddings, telemetry) with a local one; use a local vector DB; keep logs inside."},
+    {"q": "How do you install Python packages on a machine with no internet?", "a": "Outside: <code>pip download -r requirements.txt -d wheels</code>. Inside: <code>pip install --no-index --find-links wheels -r requirements.txt</code>."},
+    {"q": "Interview: FAISS or Qdrant?", "a": "<b>FAISS</b> is a library inside your program: fast, but saving, filters and updates are your job. <b>Qdrant</b> is a server with metadata filters and an API, better for a shared production service."},
+    {"q": "Why keep model weights out of the app's Docker image?", "a": "They are many GB, so the image becomes huge and slow to build and ship, and models change on a different schedule from the app code. Serve the model separately and pass its address with an environment variable."},
+    {"q": "Your Qdrant container restarts and all vectors are gone. What did you forget?", "a": "A volume: <code>-v \"$(pwd)/qdrant_storage:/qdrant/storage:z\"</code> keeps the data on the host disk."}
+  ]
+}

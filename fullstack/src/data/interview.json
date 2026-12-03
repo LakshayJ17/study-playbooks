@@ -772,5 +772,41 @@
   "topic": "Leadership and behaviour",
   "q": "Describe the architecture of the system you work on now.",
   "a": "Interviewers use this question to judge depth, so prepare a clear five-minute version with a diagram you can draw. Start with what the system does and its scale in honest round numbers (users, requests per second, data size), then the main components and how a typical request flows through them, then the data stores and why each was chosen. Explain one or two decisions with their trade-offs, such as \"we put Kafka between orders and fulfilment so a fulfilment outage does not stop checkout, at the cost of eventual consistency\", and one thing you would change today. Be precise about your own part versus the team's. Expect follow-ups such as \"what fails first if traffic doubles?\" and \"how do you deploy and monitor it?\", and do not reveal confidential details."
+ },
+ {
+  "level": "fresher",
+  "topic": "Node.js and Python backends",
+  "q": "What is FastAPI, and why do teams pick it for Python APIs?",
+  "a": "A Python library for REST APIs built on type hints. From one function signature it converts path, query and body values, validates them with Pydantic (bad input gets 422 with the field's location), and builds an interactive docs page at <code>/docs</code>. It also supports <code>async def</code>. Flask is smaller and leaves validation to you; Django brings an admin panel and ORM for bigger apps."
+ },
+ {
+  "level": "fresher",
+  "topic": "Node.js and Python backends",
+  "q": "In FastAPI, what is the difference between a path parameter, a query parameter and a request body?",
+  "a": "In <code>@app.get(\"/shops/{shop_id}/items\")</code> with <code>def items(shop_id: int, max_price: int = 500)</code>, <code>shop_id</code> is a path parameter (named in the path) and <code>max_price</code> is an optional query parameter (<code>?max_price=200</code>). A parameter typed with a Pydantic model, such as <code>note: NoteIn</code>, is read from the JSON body. Types are converted, and wrong types get 422."
+ },
+ {
+  "level": "experienced",
+  "topic": "Node.js and Python backends",
+  "q": "FastAPI: when do you use async def and when def? What goes wrong if you mix them up?",
+  "a": "Use <code>async def</code> only when everything slow inside is awaited (an async HTTP client or database driver). Use plain <code>def</code> for blocking libraries such as <code>sqlite3</code> or <code>requests</code>: FastAPI runs those on a worker thread pool. A blocking call inside <code>async def</code> stalls the event loop, so every other request waits; for example three requests to a route with <code>time.sleep(2)</code> take about 6 seconds instead of 2."
+ },
+ {
+  "level": "fresher",
+  "topic": "Node.js and Python backends",
+  "q": "How would you structure an Express API beyond a single file?",
+  "a": "<code>app.js</code> builds the app and <code>server.js</code> calls <code>listen</code> (so tests can load the app). An <code>express.Router</code> per resource in <code>routes/</code> maps URLs to controller functions in <code>controllers/</code>. A store or repository layer hides the database. Middleware handles CORS, JSON parsing, validation, login and logging, and one error handler is registered last."
+ },
+ {
+  "level": "fresher",
+  "topic": "Node.js and Python backends",
+  "q": "How do you handle errors consistently in Express, including in async code?",
+  "a": "Throw an error that carries a status (for example a small <code>HttpError</code> class) from anywhere, and turn it into a response in one four-parameter middleware <code>(err, req, res, next)</code> registered last. It sends one JSON shape, keeps 500 details in the log, and shows a safe message. Express 5 forwards rejected promises from async handlers to it automatically; in Express 4 you must catch and call <code>next(err)</code>."
+ },
+ {
+  "level": "experienced",
+  "topic": "Node.js and Python backends",
+  "q": "How do you validate input and manage configuration in a production Express service?",
+  "a": "Validate every body, query and path value in middleware before the controller, with a schema library such as Zod or Joi, and answer 422 with field-level messages. Keep config and secrets in environment variables (a <code>.env</code> file only in development, loaded with <code>node --env-file</code> or <code>dotenv</code>), convert types (env values are strings) and fail at startup when a required one is missing."
  }
 ]

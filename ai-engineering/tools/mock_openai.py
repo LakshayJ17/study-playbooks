@@ -26,6 +26,7 @@ MODELS = {'openai/gpt-oss-120b', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free
 CANNED = {  # nice values for parameter names the labs use
     'expression': '23 * 17', 'city': 'Pune', 'student_id': 'S102', 'order_id': 'A-1001', 'days': 3,
     'amount': 1200, 'note': 'Revise lesson 8', 'subject': 'maths', 'name': 'Asha', 'people': 3,
+    'query': 'hostel fee fine',
 }
 REQUESTS = []          # every request (path, body), for tests to inspect
 _systems_seen = set()  # a long system prompt seen before counts as cached, like real prompt caching

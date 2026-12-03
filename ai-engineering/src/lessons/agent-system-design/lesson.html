@@ -1,0 +1,216 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">Designing an agent system means deciding, before any prompt, what it may do alone, what needs a person, how its state survives a crash, how every action is recorded, and how you will know it is working.</p>
+  <div class="desi"><b>Hinglish mein</b> Design interview mein seedha prompt ki baat mat karo. Pehle batao: agent khud kya kar sakta hai, kis kaam ke liye insaan ka OK chahiye, crash ke baad kaise resume hoga, aur har action ka record kahan hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a bank branch. A cashier can hand out ₹5,000 alone. Above a limit, the manager must sign.</p>
+  <p>Every entry goes in a register that nobody can erase. If the power goes, the day's work is not lost; the counter resumes from the last entry.</p>
+  <p>An agent system needs the same parts: limits, sign-offs, a permanent register and a way to resume.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>Suppose an on-call agent at a payments startup receives 200 alerts a day. Each <b>triage</b> (deciding what is wrong and how bad) takes 4 model calls of about 3,000 tokens.</p>
+  <div class="formula">naive:   200 alerts × 4 calls × 3,000 tokens = 2,400,000 tokens a day
+grouped: plain code first merges duplicate alerts into 40 incidents
+         40 × 4 × 3,000                       =   480,000 tokens a day
+example price $2 per million tokens:
+         naive $4.80 a day,  grouped $0.96 a day  (5 times less)</div>
+  <p>Latency per triage: 4 model calls × 2 s + 2 tool calls × 1 s = 10 s. That is fine, because a person needs minutes to open a laptop.</p>
+  <p>Notice the first design choice was not about the model. Cheap, plain code removed 80% of the work before any AI call.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> In an interview you hear: "Design an agent that fixes production incidents." You have 30 minutes.</p>
+  <ol class="steps">
+    <li>You ask: how many alerts a day, which systems, and what may the agent change? Answer: 200 alerts, read logs freely, restarts allowed.</li>
+    <li>You set autonomy: reading is automatic; restarting one service needs one person's OK; deleting data is never allowed.</li>
+    <li>You draw five boxes: alert, triage agent, runbook action, approval, postmortem, plus an audit log under all of them.</li>
+    <li>You add failure handling: checkpoint after each step, a 15-minute timeout, then page a person.</li>
+    <li>You end with metrics: completion rate, time to fix, cost per incident, violations.</li>
+  </ol>
+  <p><b>The lesson.</b> A fixed checklist turns a vague question into a calm, complete answer.</p>
+</section>
+
+<section class="part">
+  <h3>The answer framework</h3>
+  <p>Use the same ten points for any agent design question. Say each one in one or two lines; go deeper where the interviewer leans in.</p>
+  <table class="mini">
+    <tr><th>#</th><th>Point</th><th>Question to answer</th></tr>
+    <tr><td>1</td><td>Requirements</td><td>Who uses it, how many requests, how fast, what counts as done?</td></tr>
+    <tr><td>2</td><td>Autonomy level</td><td>Suggest only, act with approval, or act alone?</td></tr>
+    <tr><td>3</td><td>Tools and permissions</td><td>Which tools, read or write, with which account and limits?</td></tr>
+    <tr><td>4</td><td>State and memory</td><td>What is saved per task, and what across tasks?</td></tr>
+    <tr><td>5</td><td>Orchestration</td><td>A fixed workflow, one agent loop, or several agents?</td></tr>
+    <tr><td>6</td><td>Human approvals</td><td>Which actions wait for a person, and what if nobody answers?</td></tr>
+    <tr><td>7</td><td>Audit logs</td><td>Who did what, when, and why, stored so it cannot be edited</td></tr>
+    <tr><td>8</td><td>Failure recovery</td><td>Retries, timeouts, checkpoints, a safe fallback</td></tr>
+    <tr><td>9</td><td>Observability</td><td>Traces, metrics and alerts for the agent itself</td></tr>
+    <tr><td>10</td><td>Cost</td><td>Tokens per task × tasks per day, and limits per task</td></tr>
+  </table>
+  <p><b>Autonomy levels</b>, in plain words: level 1 suggests and a person acts; level 2 acts after a person approves; level 3 acts alone inside strict limits. Start low and raise it as evals prove safety.</p>
+  <div class="desi"><b>Hinglish mein</b> Yeh das points ek checklist hain. Har design sawaal mein inhe order mein bolo: requirements, autonomy, tools, state, orchestration, approval, audit log, recovery, monitoring, cost. Kuch bhi chhootega nahi.</div>
+</section>
+
+<section class="part">
+  <h3>Case 1: autonomous incident management</h3>
+  <svg viewBox="0 0 640 130" width="100%" role="img" aria-label="Incident flow: an alert goes to a triage agent, then a runbook action, then human approval for risky steps, then a postmortem draft. Every step is written to the audit log.">
+    <rect class="d-box" x="10" y="20" width="108" height="50" rx="8"/>
+    <text class="d-text" x="64" y="42" text-anchor="middle">Alert</text>
+    <text class="d-muted" x="64" y="60" text-anchor="middle">grouped first</text>
+    <rect class="d-hl" x="136" y="20" width="108" height="50" rx="8"/>
+    <text class="d-text" x="190" y="42" text-anchor="middle">Triage agent</text>
+    <text class="d-muted" x="190" y="60" text-anchor="middle">reads logs</text>
+    <rect class="d-box" x="262" y="20" width="108" height="50" rx="8"/>
+    <text class="d-text" x="316" y="42" text-anchor="middle">Runbook step</text>
+    <text class="d-muted" x="316" y="60" text-anchor="middle">restart, scale</text>
+    <rect class="d-amber" x="388" y="20" width="108" height="50" rx="8"/>
+    <text class="d-text" x="442" y="42" text-anchor="middle">Human OK</text>
+    <text class="d-muted" x="442" y="60" text-anchor="middle">risky steps</text>
+    <rect class="d-ok" x="514" y="20" width="116" height="50" rx="8"/>
+    <text class="d-text" x="572" y="42" text-anchor="middle">Postmortem</text>
+    <text class="d-muted" x="572" y="60" text-anchor="middle">draft to review</text>
+    <line class="d-arrow" x1="118" y1="45" x2="134" y2="45"/>
+    <line class="d-arrow" x1="244" y1="45" x2="260" y2="45"/>
+    <line class="d-arrow" x1="370" y1="45" x2="386" y2="45"/>
+    <line class="d-arrow" x1="496" y1="45" x2="512" y2="45"/>
+    <line class="d-line" x1="10" y1="95" x2="630" y2="95"/>
+    <text class="d-muted" x="320" y="115" text-anchor="middle">audit log: every step, input, decision and approver, append-only</text>
+  </svg>
+  <table class="mini">
+    <tr><th>Point</th><th>Choice</th></tr>
+    <tr><td>Autonomy</td><td>read logs and metrics alone; restart or scale only after approval; never delete</td></tr>
+    <tr><td>Tools</td><td><code>search_logs</code>, <code>get_metrics</code>, <code>run_runbook(name)</code> from a fixed list</td></tr>
+    <tr><td>State</td><td>one incident record: alerts, findings, actions, status</td></tr>
+    <tr><td>Failure</td><td>no fix in 15 minutes, or the agent is unsure: page the on-call person</td></tr>
+    <tr><td>Output</td><td>a <b>postmortem</b> draft (what happened, why, what to change), reviewed by people</td></tr>
+  </table>
+  <p>The agent never writes free-form shell commands. It only picks a named runbook, so every possible action was reviewed in advance.</p>
+</section>
+
+<section class="part">
+  <h3>Case 2: policy-controlled agents</h3>
+  <p>Here the goal is control: many agents, one set of rules, and proof of what each did.</p>
+  <table class="mini">
+    <tr><th>Part</th><th>Job</th><th>Example</th></tr>
+    <tr><td><b>Policy engine</b></td><td>code that answers "may this agent do this?" before every tool call</td><td>refunds up to ₹500 allowed; above that, approval</td></tr>
+    <tr><td><b>Allow-list</b></td><td>tools each agent may use</td><td>support agent: <code>get_order</code>, <code>refund</code>; never <code>delete_customer</code></td></tr>
+    <tr><td><b>Approval queue</b></td><td>actions waiting for a person</td><td>shows exact tool, values and reason; no answer in 1 hour means no</td></tr>
+    <tr><td><b>Immutable audit log</b></td><td>a record that can only be added to</td><td>agent id, user, tool, arguments, policy result, approver, time</td></tr>
+    <tr><td><b>Scoped credentials</b></td><td>each agent gets its own limited key</td><td>read-only database user for a reporting agent</td></tr>
+  </table>
+  <p>The policy runs in your code, outside the model. A prompt injection can change what the model asks for, but not what the policy allows.</p>
+</section>
+
+<section class="part">
+  <h3>Case 3: multi-agent supply-chain planning</h3>
+  <p>A grocery chain plans next week's stock. Three specialist agents report to an <b>orchestrator</b>, the agent that splits work and merges answers.</p>
+  <table class="mini">
+    <tr><th>Agent</th><th>Input</th><th>Output</th></tr>
+    <tr><td>Demand agent</td><td>a forecast from an ML model, festival calendar</td><td>"Diwali week: rice demand 1,200 bags"</td></tr>
+    <tr><td>Inventory agent</td><td>stock levels per warehouse</td><td>"Have 700 bags; shelf life 6 months"</td></tr>
+    <tr><td>Supplier agent</td><td>supplier prices and lead times</td><td>"Supplier A: 500 bags in 4 days"</td></tr>
+    <tr><td>Orchestrator</td><td>all three reports</td><td>a purchase plan for a person to approve</td></tr>
+  </table>
+  <p><b>Conflicts.</b> Demand wants 1,200 bags, but storage holds only 1,000. Decide the rule in advance: hard limits (storage, budget) win, then the orchestrator picks the cheapest plan, and a person approves orders above a set amount.</p>
+  <p>Note that the demand number comes from a forecasting model, not an LLM guess. Agents coordinate; numbers come from tools.</p>
+</section>
+
+<section class="part">
+  <h3>Case 4: reliable long-running workflows</h3>
+  <p>Some tasks take hours or days: onboarding a seller, waiting for a supplier reply. The process will crash at some point. Design so it can resume.</p>
+  <ul>
+    <li><b>Checkpoint</b>: save the state after every step, so a restart continues from step 4, not step 1.</li>
+    <li><b>Idempotent step</b>: running it twice has the same effect as once. Send a fixed key with a payment so a retry does not pay twice.</li>
+    <li><b>Retries with backoff</b> for temporary errors; <b>timeouts</b> on every call and every wait.</li>
+    <li><b>Resume</b>: a worker picks up unfinished workflows from the saved state.</li>
+  </ul>
+  <p><b>Durable-workflow engines</b> do this for you. Temporal, for example, describes itself as a "Durable Execution Platform" that keeps code running to completion even when the machine fails. LangGraph has checkpoints for agent graphs.</p>
+  <div class="desi"><b>Hinglish mein</b> Lamba kaam beech mein toot sakta hai. Har step ke baad state save karo, aur har step aisa banao ki do baar chale toh bhi nuksaan na ho. Phir crash ke baad wahin se resume karo.</div>
+</section>
+
+<section class="part">
+  <h3>Monitor cost, latency, failures and completion</h3>
+  <table class="mini">
+    <tr><th>Metric</th><th>Per</th><th>Example alert</th></tr>
+    <tr><td>Completion rate</td><td>hour, task type</td><td>falls below 85% for 30 minutes</td></tr>
+    <tr><td>Failure and escalation rate</td><td>tool, error type</td><td>tool errors above 5%</td></tr>
+    <tr><td>Latency (p50, p95)</td><td>task</td><td>p95 above 30 s</td></tr>
+    <tr><td>Cost (tokens × price)</td><td>task, day</td><td>daily spend above 2 times the usual</td></tr>
+    <tr><td>Steps per task</td><td>task</td><td>average rises sharply: loops</td></tr>
+    <tr><td>Policy blocks and violations</td><td>agent</td><td>any violation pages a person</td></tr>
+  </table>
+  <p><b>p95</b> means 95% of tasks were faster than this. It shows the slow tail that an average hides. Threshold values here are examples; set yours from normal traffic.</p>
+</section>
+
+<section class="part">
+  <h3>When traditional ML should replace an agent</h3>
+  <p>An LLM agent is good at messy language and changing tasks. A classic <b>ML model</b> (trained on your own labelled data) is often better when:</p>
+  <table class="mini">
+    <tr><th>Signal</th><th>Example</th></tr>
+    <tr><td>The task is fixed and narrow</td><td>"fraud or not" for each UPI payment</td></tr>
+    <tr><td>You have lots of labelled history</td><td>years of past sales per store</td></tr>
+    <tr><td>Strict latency or cost</td><td>a score in milliseconds for every payment</td></tr>
+    <tr><td>You need exact numbers</td><td>demand forecasting: 1,180 bags, with an error range</td></tr>
+    <tr><td>You must explain each decision</td><td>which features raised a loan risk score</td></tr>
+  </table>
+  <p>Good designs often mix them: the ML model gives the number, and the agent explains it, asks follow-up questions or files the ticket.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: pick the autonomy level.</b></p>
+  <table class="mini">
+    <tr><th>Action</th><th>Level</th></tr>
+    <tr><td>Read last hour's error logs</td><td>act alone</td></tr>
+    <tr><td>Restart one service</td><td>act with approval</td></tr>
+    <tr><td>Refund ₹200 on a late order</td><td>act alone, under the ₹500 policy limit</td></tr>
+    <tr><td>Delete a customer's data</td><td>never; a person does it</td></tr>
+  </table>
+  <p><b>Example 2: a resume after a crash.</b> A 6-step seller onboarding crashes during step 4. Checkpoints were saved after steps 1 to 3.</p>
+  <div class="formula">without checkpoints: rerun steps 1-6 = 6 steps, and step 2 (bank payout setup) may run twice
+with checkpoints:    rerun steps 4-6 = 3 steps; step 4 is idempotent, so a half-done try is safe</div>
+  <p>Answer: half the work, and no double payout setup.</p>
+  <p><b>Example 3 (interview style): agent or ML?</b> "Score every card payment for fraud in under 50 ms."</p>
+  <p>Answer: a trained ML model. The task is narrow, labelled data exists, and 50 ms leaves no time for an LLM call. An agent can help analysts review the flagged cases later.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Design interviews</b> for agentic AI roles; see the <a href="#interview">interview questions</a>.</li>
+    <li><b>Guardrails</b> from <a href="#lesson-agent-reliability">Making Agents Reliable</a>.</li>
+    <li><b>Several agents</b>: <a href="#lesson-multi-agent">multi-agent</a> and <a href="#lesson-planner-executor">planner and executor</a>.</li>
+    <li><b>Checkpoints</b> in <a href="#lesson-langgraph">LangGraph</a>; metrics in <a href="#lesson-agent-evals">agent evals</a>.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Starting with the prompt.</b> Start with requirements and autonomy.</li>
+    <li><b>Rules only in the prompt.</b> Put policy in code.</li>
+    <li><b>Free-form actions.</b> Offer named, reviewed tools.</li>
+    <li><b>No resume plan.</b> Checkpoint and make steps idempotent.</li>
+    <li><b>An agent for everything.</b> Narrow number tasks suit ML.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Ask, limit, approve, record, resume, measure."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> (Anthropic Engineering) - when a fixed workflow beats an agent; see the diagram of the orchestrator-workers pattern.</li>
+    <li><a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/">LLM06 Excessive Agency</a> (OWASP) - too many tools, permissions or autonomy, and how to limit each.</li>
+    <li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a> (Temporal docs) - durable execution: workflows that resume after a crash.</li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a> (LangGraph docs) - pausing an agent graph for human approval and resuming it.</li>
+    <li><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-apis/">Making retries safe with idempotent APIs</a> (AWS Builders' Library) - how a request key stops double actions on retry.</li>
+    <li><a href="https://sre.google/sre-book/monitoring-distributed-systems/">Monitoring Distributed Systems</a> (Google SRE book) - the section "The Four Golden Signals": latency, traffic, errors, saturation.</li>
+    <li><a href="https://sre.google/sre-book/postmortem-culture/">Postmortem Culture</a> (Google SRE book) - what a blameless postmortem contains.</li>
+    <li><a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Rules of Machine Learning</a> (Google) - the "Before Machine Learning" section, on when simpler methods are enough.</li>
+  </ul>
+</section>

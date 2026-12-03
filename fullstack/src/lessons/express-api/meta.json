@@ -1,0 +1,51 @@
+{
+  "id": "express-api",
+  "title": "Express in Depth: a Real API",
+  "part": "backend",
+  "order": 186,
+  "minutes": 50,
+  "short": "Grow an Express app into a real API: routers and controllers, validation middleware, one central error handler (with async errors), .env settings, CORS, a store layer, JWT login, logging and tests with node:test.",
+  "labs": ["15_express_notes"],
+  "revise": {
+    "idea": "Split the app by job: routers map URLs, controllers do the work, a store hides the database, and middleware handles validation, login and errors. Errors are thrown anywhere and turned into one JSON shape by one handler registered last.",
+    "remember": "app.js builds the app and exports it; server.js calls listen. Order: cors, express.json, routers, notFound, errorHandler. Express 5 sends async errors to the handler; Express 4 needs next(err)."
+  },
+  "quiz": [
+    {
+      "q": "<code>app.use(\"/api/notes\", notesRouter)</code>. Inside the router, which path matches <code>GET /api/notes/7</code>?",
+      "a": "<code>router.get(\"/:id\", ...)</code>. The mount path <code>/api/notes</code> is removed before the router sees the URL, and <code>req.params.id</code> is the string <code>\"7\"</code>."
+    },
+    {
+      "q": "A controller does <code>throw new HttpError(404, \"Note 9 not found\")</code> inside an <code>async</code> function, in Express 5. What reaches the client?",
+      "a": "404 with <code>{\"error\": \"Note 9 not found\"}</code>. Express 5 turns the rejected promise into <code>next(err)</code>, and the central error handler sends it."
+    },
+    {
+      "q": "The same code runs in Express 4. What can happen?",
+      "a": "Express 4 does not catch rejected promises. The request can hang, and an unhandled rejection can crash the process. You must catch the error and call <code>next(err)</code>."
+    },
+    {
+      "q": "A bug throws a TypeError inside a route. What should the client see, and where do the details go?",
+      "a": "500 with a safe message such as <code>{\"error\": \"Something went wrong\"}</code>. The stack trace goes to the server log, never to the client."
+    },
+    {
+      "q": "Why put <code>app.listen</code> in <code>server.js</code> and not in <code>app.js</code>?",
+      "a": "Tests can then load the app and start it on a free port (<code>app.listen(0)</code>) or with a test client, without the real port and settings."
+    },
+    {
+      "q": "Interview: how do you structure a medium-sized Express API?",
+      "a": "Routers per resource, thin controllers, a store or repository layer for the database, middleware for validation, login and logging, and one error handler registered last."
+    },
+    {
+      "q": "Interview: how do you validate request bodies in Express?",
+      "a": "Express does not validate by itself. Use a middleware before the controller: hand-written checks, or a schema library such as Zod or Joi. Answer 422 with clear messages."
+    },
+    {
+      "q": "Interview: where do you keep secrets such as the JWT secret, and how does the app read them?",
+      "a": "In environment variables, read with <code>process.env</code>. On a laptop, a <code>.env</code> file loaded by <code>node --env-file=.env</code> or the <code>dotenv</code> package, listed in <code>.gitignore</code>. Check required ones at startup."
+    },
+    {
+      "q": "<code>process.env.PORT</code> is <code>\"3000\"</code>. What is <code>process.env.PORT + 1</code>?",
+      "a": "<code>\"30001\"</code>: environment values are always strings. Convert first: <code>Number(process.env.PORT) + 1</code> is <code>3001</code>."
+    }
+  ]
+}

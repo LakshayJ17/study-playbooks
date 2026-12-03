@@ -20,8 +20,8 @@ HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.
 PARTS = ['start', 'frontend', 'backend', 'data', 'ship', 'firstlook', 'senior']
 PAGES = {'home', 'roadmap', 'setup', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper'}
 LESSON_KEYS = ('id', 'title', 'part', 'order', 'minutes', 'short', 'labs', 'revise', 'quiz')
-LAB_RE = re.compile(r'\d\d_[a-z0-9_]+\.(js|java)$')
-LAB_LANG = {'js': 'javascript', 'java': 'java'}
+LAB_RE = re.compile(r'\d\d_[a-z0-9_]+\.(js|java|py)$')
+LAB_LANG = {'js': 'javascript', 'java': 'java', 'py': 'python'}
 warnings = []
 
 
@@ -80,7 +80,11 @@ def load_labs():
         if not m0:
             continue
         code = read(os.path.join(LABS, fn))
-        m = LAB_HEAD.match(code)
+        head = code
+        if fn.endswith('.py'):   # a Python lab starts with "# Lab NN · Title" and more "#" lines; read them like a /* */ header
+            hm = re.match(r'((?:#.*\n)+)', code)
+            head = '/* ' + re.sub(r'^# ?', '', hm.group(1), flags=re.M) + '*/' if hm else code
+        m = LAB_HEAD.match(head)
         stem = fn.rsplit('.', 1)[0]
         if not m:
             warnings.append(f'labs/{fn}: header comment must start with /* Lab NN · Title')
@@ -252,7 +256,7 @@ def main():
         if os.path.isdir(dl):
             shutil.rmtree(dl)
         if os.path.isdir(LABS):
-            shutil.copytree(LABS, dl, ignore=shutil.ignore_patterns('tests', '__pycache__', '*.class', '.DS_Store'))
+            shutil.copytree(LABS, dl, ignore=shutil.ignore_patterns('tests', '__pycache__', 'node_modules', '*.class', '.DS_Store'))
         shutil.copyfile(os.path.join(ROOT, 'docs', 'README.md'), os.path.join(DELIVER, 'README.md'))
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import readme_pdf

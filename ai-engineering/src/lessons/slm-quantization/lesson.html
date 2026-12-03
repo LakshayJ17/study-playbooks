@@ -1,0 +1,172 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">A <b>small language model (SLM)</b> is a model small enough to run on your own laptop or server. <b>Quantization</b> stores its weights in fewer bits, so it needs less memory and often runs faster, at a small cost in accuracy.</p>
+  <div class="desi"><b>Hinglish mein</b> SLM matlab chhota model jo apne laptop ya company ke server pe chal jaaye. Quantization mein har weight ko kam bits mein store karte hain, toh memory kam lagti hai, bas accuracy thodi gir sakti hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a photo on your phone. You send it on WhatsApp and the app sends a smaller, compressed copy.</p>
+  <ul>
+    <li>Faces and colours still look right.</li>
+    <li>Zoom in and you see small blurry patches.</li>
+  </ul>
+  <p>Quantization is the same deal for a model. The copy is much smaller and nearly as good. You test if the lost detail matters for your task.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p><b>Part 1: how much memory?</b> A model is mostly <b>weights</b>, the numbers it learned in training. A "7B" model has about 7 billion of them.</p>
+  <div class="formula">memory for weights = number of weights x bytes per weight
+
+fp16 (16-bit) = 2 bytes,   int8 = 1 byte,   int4 = half a byte
+
+7B at fp16:  7,000,000,000 x 2   = 14 GB
+7B at int8:  7,000,000,000 x 1   =  7 GB
+7B at int4:  7,000,000,000 x 0.5 =  3.5 GB</div>
+  <table class="mini">
+    <tr><th>Model</th><th>fp16</th><th>int8</th><th>int4</th></tr>
+    <tr><td>1B</td><td>2 GB</td><td>1 GB</td><td>0.5 GB</td></tr>
+    <tr><td>3B</td><td>6 GB</td><td>3 GB</td><td>1.5 GB</td></tr>
+    <tr><td>7B</td><td>14 GB</td><td>7 GB</td><td>3.5 GB</td></tr>
+    <tr><td>70B</td><td>140 GB</td><td>70 GB</td><td>35 GB</td></tr>
+  </table>
+  <p>This is the weights only. The running model also needs room for the <b>KV cache</b> (its memory of the conversation so far) and the software itself. So a 7B int4 model will not fit in exactly 3.5 GB.</p>
+  <p><b>Part 2: quantize 5 weights to int8 by hand.</b> int8 stores whole numbers from -127 to 127. We pick a <b>scale</b>, the size of one step.</p>
+  <ol class="steps">
+    <li>Weights: 0.42, -1.30, 0.07, 0.95, -0.58. The biggest size is 1.30.</li>
+    <li>Scale = 1.30 / 127 = 0.010236. So code 127 means 1.30.</li>
+    <li>Divide each weight by the scale and round. These whole numbers are the <b>codes</b> we store.</li>
+    <li>To use a weight, <b>de-quantize</b>: code x scale.</li>
+  </ol>
+  <div class="formula">weight   / scale    = exact    -> code   -> code x scale   error
+ 0.42    / 0.010236 =   41.03  ->   41   ->  0.4197        0.0003
+-1.30    / 0.010236 = -127.00  -> -127   -> -1.3000        0.0000
+ 0.07    / 0.010236 =    6.84  ->    7   ->  0.0717        0.0017
+ 0.95    / 0.010236 =   92.81  ->   93   ->  0.9520        0.0020
+-0.58    / 0.010236 =  -56.66  ->  -57   -> -0.5835        0.0035</div>
+  <p>The biggest error is 0.0035. Now try <b>int4</b>, which has only -7 to 7. The scale becomes 1.30 / 7 = 0.185714 and the codes are 2, -7, 0, 5, -3.</p>
+  <p>Back, they give 0.3714, -1.3, 0.0, 0.9286, -0.5571. The weight 0.07 became 0, an error of 0.07. That is 20 times the int8 error.</p>
+  <div class="desi"><b>Hinglish mein</b> Scale ek step ka size hai. Weight ko scale se divide karo, round karo, code store karo. Wapas chahiye toh code ko scale se multiply karo. int4 mein steps kam hain, isliye error zyada aata hai.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a bank. A team wants a chatbot over internal policy PDFs. Data must not leave the bank's own servers.</p>
+  <ol class="steps">
+    <li>A cloud API is not allowed, so you need a model on-prem.</li>
+    <li>The spare server has one GPU with 16 GB of memory.</li>
+    <li>A 7B model at fp16 needs 14 GB for weights alone, which leaves too little room.</li>
+    <li>You try an int4 copy: 3.5 GB for weights, plenty of room left.</li>
+    <li>You run your 50-question eval set on both. You keep int4 only if its score is close enough.</li>
+  </ol>
+  <p><b>The lesson.</b> Memory maths picks the candidates. Your own eval set makes the final choice.</p>
+</section>
+
+<section class="part">
+  <h3>Why companies use small models</h3>
+  <table class="mini">
+    <tr><th>Reason</th><th>What it means</th></tr>
+    <tr><td>Cost</td><td>No per-token bill. One GPU server can serve many users.</td></tr>
+    <tr><td>Privacy</td><td>Customer data stays on the company's machines.</td></tr>
+    <tr><td>On-prem and air-gapped</td><td>Some banks, hospitals and government offices run with no internet at all.</td></tr>
+    <tr><td>Latency</td><td><b>Latency</b>, the waiting time, is lower with a smaller model close to the user.</td></tr>
+  </table>
+  <p>There is no fixed cut-off for "small". People usually mean a few billion weights or fewer. Examples are the small sizes of Qwen, Llama, Gemma and Phi.</p>
+  <p>The trade: a small model knows less and reasons less well. It works best on a narrow task, often with RAG or <a href="#lesson-fine-tuning">fine-tuning</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Quantization formats in plain words</h3>
+  <p>Real tools do not use one scale for the whole model. They split weights into small <b>groups</b>, each with its own scale. One large weight then cannot spoil the precision of all the others.</p>
+  <table class="mini">
+    <tr><th>Name</th><th>What it is</th><th>Runs on</th></tr>
+    <tr><td>int8, int4</td><td>The number of bits per weight: 8 or 4.</td><td>Any tool</td></tr>
+    <tr><td>GGUF</td><td>A single-file model format from the llama.cpp project. Names like Q4_K_M or Q8_0 say the bit size and method.</td><td>llama.cpp and Ollama, CPU or GPU</td></tr>
+    <tr><td>GPTQ</td><td>A method that quantizes after training, layer by layer, using a little sample data to limit the error.</td><td>GPU servers (Transformers, vLLM)</td></tr>
+    <tr><td>AWQ</td><td>Activation-aware: it finds the few weights that matter most and protects them while going to 4 bits.</td><td>GPU servers (Transformers, vLLM)</td></tr>
+  </table>
+  <p><b>The trade-off.</b> Fewer bits means less memory and often faster answers, because the hardware moves fewer bytes. It also means bigger rounding errors, like our int4 example. 8-bit is usually close to the original; 4-bit needs testing.</p>
+  <div class="desi"><b>Hinglish mein</b> Laptop ya CPU pe chalana hai toh GGUF file aur Ollama. GPU server pe vLLM ke saath GPTQ ya AWQ. Jo bhi chuno, apne eval set pe accuracy zaroor check karo.</div>
+</section>
+
+<section class="part">
+  <h3>How to benchmark a model</h3>
+  <p>A <b>benchmark</b> is a fair, repeatable measurement. Measure four things, on the same machine and the same prompts.</p>
+  <table class="mini">
+    <tr><th>Measure</th><th>Meaning</th></tr>
+    <tr><td>Time to first token (TTFT)</td><td>How long the user waits before text starts to appear.</td></tr>
+    <tr><td>Tokens per second</td><td>How fast the answer is written after that.</td></tr>
+    <tr><td>Memory</td><td>GPU or RAM used while running, not just the file size.</td></tr>
+    <tr><td>Task accuracy</td><td>Score on a small eval set of your own real questions.</td></tr>
+  </table>
+  <p>Tools that do this for you:</p>
+  <ul>
+    <li><b>Ollama's API</b> returns <code>eval_count</code> (output tokens) and <code>eval_duration</code> (nanoseconds) with each answer.</li>
+    <li><b>vLLM</b> has <code>vllm bench serve</code>, which fires many requests at a running server and reports speed.</li>
+    <li><b>lm-evaluation-harness</b> runs standard test sets, so you can compare a model before and after quantization.</li>
+  </ul>
+  <p>Warm up first: the first request also loads the model, so do not count it.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: will a 3B model fit on an 8 GB laptop?</b></p>
+  <div class="formula">fp16: 3,000,000,000 x 2   = 6 GB   (too tight with the OS and KV cache)
+int4: 3,000,000,000 x 0.5 = 1.5 GB (comfortable)</div>
+  <p>Answer: use the int4 copy, then check accuracy on your tasks.</p>
+  <p><b>Example 2: read Ollama's timing.</b> A reply reports <code>eval_count</code> = 120 and <code>eval_duration</code> = 4,000,000,000.</p>
+  <div class="formula">4,000,000,000 nanoseconds = 4 seconds
+120 tokens / 4 seconds = 30 tokens per second</div>
+  <p>Answer: 30 tokens per second. A 300-token answer would take about 10 seconds, plus the time to the first token.</p>
+  <p><b>Example 3 (interview style): "int4 is 2 times faster but drops accuracy from 90% to 84%. Ship it?"</b></p>
+  <ol class="steps">
+    <li>Look at which questions broke. Are they the important ones?</li>
+    <li>Try int8 or a different 4-bit method (AWQ vs GPTQ vs another GGUF type).</li>
+    <li>Ask the product owner how much accuracy loss is acceptable.</li>
+  </ol>
+  <p>Answer: it depends on the task. The numbers start the talk; they do not end it.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>Lab 35 quantizes the 5 weights above, prints the memory table and times two fake models on a 5-question eval set. The faster fake model gets one answer wrong.</p>
+  <div data-lab="35_quantize_and_benchmark"></div>
+  <p>Real projects do not quantize by hand. They download a ready GGUF, GPTQ or AWQ copy, or use llama.cpp's <code>llama-quantize</code> tool.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>On-prem chatbots</b> for banks and hospitals, served as in <a href="#lesson-local-serving">Serving Models On-Prem</a>.</li>
+    <li><b>Choosing hardware</b>: memory maths before buying a GPU.</li>
+    <li><b>After fine-tuning</b>: quantize the result, then re-run the evals (<a href="#lesson-evals">Evals</a>).</li>
+    <li><b>Cost cuts</b>: a small model for simple, high-volume jobs.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Only weights in the maths.</b> The KV cache and runtime need memory too.</li>
+    <li><b>Speed without accuracy.</b> Always benchmark both.</li>
+    <li><b>Counting the first request.</b> It includes model loading.</li>
+    <li><b>Public scores only.</b> Your own eval set matters most.</li>
+    <li><b>Wrong format for the tool.</b> GGUF for Ollama; GPTQ or AWQ for vLLM on GPUs.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Billions x bytes = GB. Then prove the smaller copy still answers right."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://huggingface.co/docs/transformers/main/en/quantization/overview">Quantization overview</a> (Hugging Face Transformers docs) - the main methods side by side and how to choose.</li>
+    <li><a href="https://huggingface.co/docs/hub/en/gguf">GGUF</a> (Hugging Face Hub docs) - what the format is and a table of its quantization types.</li>
+    <li><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md">llama-quantize</a> (llama.cpp) - how to make a Q4_K_M or Q8_0 GGUF file yourself.</li>
+    <li><a href="https://arxiv.org/abs/2210.17323">GPTQ</a> (Frantar and others, 2022) - the abstract: 3 and 4-bit quantization after training, one layer at a time.</li>
+    <li><a href="https://arxiv.org/abs/2306.00978">AWQ</a> (Lin and others, 2023) - the abstract: protecting the few weights that matter most.</li>
+    <li><a href="https://docs.ollama.com/api/usage">Usage metrics</a> (Ollama docs) - eval_count, eval_duration and the other timing fields.</li>
+    <li><a href="https://docs.vllm.ai/en/latest/benchmarking/cli/">Benchmark CLI</a> (vLLM docs) - <code>vllm bench serve</code> for measuring a running server.</li>
+    <li><a href="https://github.com/EleutherAI/lm-evaluation-harness">lm-evaluation-harness</a> (EleutherAI) - run standard test sets on any model with <code>lm_eval</code>.</li>
+  </ul>
+</section>

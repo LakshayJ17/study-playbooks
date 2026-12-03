@@ -123,6 +123,10 @@ Run it:  node NN_short_name.js        (or: java NN_short_name.java)
 Needs:   Node.js 18 or newer (free)   (or: Java 17 or newer, the free JDK)
 */
 ```
+Exception for framework labs: `NN_name.py` (Python, header as `# Lab NN · Title` then `#` lines
+with the same fields) may use the packages in `labs/requirements.txt`, and a `.js` lab may
+`require('express')` from `labs/package.json`. `tools/test_labs.py` skips them (clearly reported)
+when those packages are not installed; `--python` picks a venv.
 Under 190 lines, beginner-readable, deterministic (seeded randomness), prints its working step by
 step, and always finishes by itself (a server lab starts the server, calls it from the same
 program, prints results and closes). Write `labs/tests/NN_short_name.expect` (4 to 10 lines that
@@ -159,6 +163,8 @@ python3 tools/test_labs.py <lab ids>
 | 160 | spring-boot | backend | Spring Boot: Building a REST API | 05_layered_api.java |
 | 170 | node-express | backend | Node.js and Express | — |
 | 180 | auth | backend | Login and Security: Sessions, JWT and OAuth | 06_jwt.js |
+| 185 | fastapi | backend | Python Backend with FastAPI | 14_fastapi_notes.py |
+| 186 | express-api | backend | Express in Depth: a Real API | 15_express_notes.js |
 | 190 | testing | backend | Testing: Unit, Integration and End-to-End | 07_unit_tests.js |
 | 200 | sql-basics | data | SQL Basics: SELECT, WHERE and JOIN | — |
 | 210 | sql-advanced | data | SQL: GROUP BY, Subqueries and Window Functions | — |

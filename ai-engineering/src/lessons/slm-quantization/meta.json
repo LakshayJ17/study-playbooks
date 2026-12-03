@@ -1,0 +1,24 @@
+{
+  "id": "slm-quantization",
+  "title": "Small Models, Quantization and Benchmarks",
+  "part": "ship",
+  "order": 255,
+  "minutes": 30,
+  "short": "Why companies run small models on their own machines, how to work out the memory a model needs, how quantization shrinks it, and how to benchmark speed and accuracy.",
+  "labs": ["35_quantize_and_benchmark"],
+  "revise": {
+    "idea": "Memory for weights = number of weights x bytes per weight (fp16 2, int8 1, int4 0.5), plus room for the KV cache. Quantization stores each weight as a small whole-number code times a scale. Fewer bits saves memory and time but adds rounding error, so benchmark speed (TTFT, tokens per second), memory and accuracy on your own eval set.",
+    "remember": "7B model: 14 GB at fp16, 7 GB at int8, 3.5 GB at int4. Weights 0.42, -1.30, 0.07, 0.95, -0.58: int8 scale 1.30 / 127 = 0.010236, codes 41, -127, 7, 93, -57, biggest error 0.0035; int4 biggest error 0.07."
+  },
+  "quiz": [
+    {"q": "How much memory do the weights of a 3B model need at fp16, int8 and int4?", "a": "3 billion x 2 bytes = <b>6 GB</b>, x 1 byte = <b>3 GB</b>, x 0.5 byte = <b>1.5 GB</b>. The running model needs more for the KV cache and runtime."},
+    {"q": "int8 quantization: the biggest weight is 2.54. What is the scale, and what code does the weight 1.00 get?", "a": "Scale = 2.54 / 127 = <b>0.02</b>. Code = 1.00 / 0.02 = <b>50</b>. De-quantized it is 50 x 0.02 = 1.00 again."},
+    {"q": "Why does int4 give bigger errors than int8?", "a": "int4 has only 15 steps (-7 to 7) instead of 255, so each step is wider and rounding moves a weight further. In Lab 35 the biggest error grows from 0.0035 to 0.07."},
+    {"q": "Ollama reports eval_count = 200 and eval_duration = 5,000,000,000. What is the speed?", "a": "5,000,000,000 ns = 5 s, so 200 / 5 = <b>40 tokens per second</b>."},
+    {"q": "Which quantized format would you pick for Ollama on a laptop, and which for vLLM on a GPU server?", "a": "<b>GGUF</b> for Ollama and llama.cpp. <b>GPTQ or AWQ</b> for vLLM on GPUs (vLLM can also load some GGUF files, but GPTQ and AWQ are the usual GPU choice)."},
+    {"q": "Interview: why would a company use a small model instead of a big cloud model?", "a": "Cost (no per-token bill), privacy (data stays inside), on-prem or air-gapped rules, and lower latency. The trade is less knowledge, so it suits narrow tasks, often with RAG or fine-tuning."},
+    {"q": "Interview: what would you measure to compare an fp16 and an int4 copy of a model?", "a": "Time to first token, tokens per second, memory used while running, and accuracy on our own eval set, on the same machine and prompts, after a warm-up request."},
+    {"q": "Interview: the int4 model is 2 times faster but accuracy drops from 90% to 84%. What do you do?", "a": "Check which questions broke and how much they matter, try int8 or another 4-bit method, and agree an acceptable loss with the product owner. Ship only if the drop is acceptable for the task."},
+    {"q": "Why should you skip the first request when benchmarking?", "a": "It often includes loading the model into memory, so its time is much longer than normal requests and would spoil the average."}
+  ]
+}

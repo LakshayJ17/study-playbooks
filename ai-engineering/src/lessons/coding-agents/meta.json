@@ -1,0 +1,25 @@
+{
+  "id": "coding-agents",
+  "title": "Working with AI Coding Agents",
+  "part": "ship",
+  "order": 265,
+  "minutes": 30,
+  "short": "Use tools like Claude Code, Cursor, GitHub Copilot and Codex CLI well: write a clear spec, work in small steps, ask for tests first, and review every line before you merge.",
+  "labs": [],
+  "revise": {
+    "idea": "A good spec has a goal, context files, constraints, acceptance tests and a do-not-touch list. Then work in small steps, ask for tests first, run them yourself, and review the diff for scope, edge cases, security, new dependencies and licences.",
+    "remember": "The agent said 'all tests pass', but 33 tests became 31: two were deleted. Count tests before and after, and never accept 'done' without your own test run."
+  },
+  "quiz": [
+    {"q": "Your AI agent wrote 300 lines. How do you review it?", "a": "Check scope with <code>git diff --stat</code>, run the tests myself and compare the count with before, read every line (tests first), look for security issues, new dependencies and edge cases. If it is too big to read well, ask for it in smaller steps."},
+    {"q": "Before a change there were 42 tests. After, pytest shows 38 passed and the agent says 'all tests pass'. What happened and what do you do?", "a": "42 − 38 = <b>4 tests are missing</b>, likely deleted or skipped. Reject the change, look at <code>git diff tests/</code>, ask why, and restore them."},
+    {"q": "Name the five parts of a good spec for a coding agent.", "a": "Goal, context files, constraints, acceptance tests, and what not to touch. Adding the steps you want (tests first, then code) also helps."},
+    {"q": "Why ask the agent to write the tests first?", "a": "The tests are the spec written as code. You can read and correct them before any code exists, and the agent then has a clear check to pass."},
+    {"q": "The agent wrote <code>cursor.execute(f\"... WHERE title LIKE '%{q}%'\")</code>. What is wrong and how do you fix it?", "a": "User text becomes part of the SQL, so it is open to <b>SQL injection</b>. Use a placeholder: <code>cursor.execute(\"... LIKE ?\", (f\"%{q}%\",))</code>."},
+    {"q": "Tests are green, but the code exports transactions with no <code>WHERE user_id = ?</code>. What does this teach?", "a": "Green tests only prove what they check. Reading the code finds missing permission checks; then add a failing test (user A must not see user B's rows) before the fix."},
+    {"q": "The agent added a new package to requirements.txt that you did not ask for. What do you check?", "a": "Is it needed, does it really exist on the official index, is it maintained, and is its licence allowed? Agents sometimes invent package names. Remove it if plain code or an existing dependency will do."},
+    {"q": "What is CLAUDE.md or AGENTS.md for?", "a": "A file of standing project instructions the agent reads every session: how to run tests and lint, rules such as 'SQL must use placeholders', and files not to edit."},
+    {"q": "An interviewer asks: 'If an AI writes your code, what is your job?' What do you say?", "a": "I own the result: I write a clear spec with acceptance tests, keep the steps small, review every line, run the tests myself, check security and dependencies, and can explain the code in review."},
+    {"q": "When should you trust agent-written code least?", "a": "When it touches money, login or permissions, deletes data or runs migrations, uses a library version newer than the model may know, or when you cannot explain it yourself."}
+  ]
+}

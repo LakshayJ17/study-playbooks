@@ -1,0 +1,25 @@
+{
+  "id": "agent-system-design",
+  "title": "Agentic System Design",
+  "part": "agents",
+  "order": 213,
+  "minutes": 35,
+  "short": "A ten-point answer framework for agent design interviews, applied to incident management, policy-controlled agents, multi-agent supply-chain planning and long-running workflows, plus monitoring and when to use plain ML.",
+  "labs": [],
+  "revise": {
+    "idea": "Answer any agent design question in ten points: requirements, autonomy level, tools and permissions, state and memory, orchestration, human approvals, audit logs, failure recovery, observability and cost. Keep policy in code, actions as named tools, state in checkpoints with idempotent steps, and use classic ML for narrow, number-heavy, fast tasks.",
+    "remember": "200 alerts × 4 calls × 3,000 tokens = 2.4 million tokens a day; grouping into 40 incidents first cuts it to 480,000 (5 times less). A 6-step job that crashes in step 4 reruns only steps 4 to 6 with checkpoints."
+  },
+  "quiz": [
+    {"q": "An agent gets 500 tasks a day, each with 3 model calls of 2,000 tokens. At an example price of $2 per million tokens, what is the daily cost?", "a": "500 × 3 × 2,000 = 3,000,000 tokens = 3 × $2 = <b>$6 a day</b>."},
+    {"q": "Plain code merges 300 alerts into 60 incidents before the agent sees them. By how much does the AI cost fall?", "a": "From 300 to 60 triages: <b>5 times less</b> (an 80% cut), with no model change."},
+    {"q": "Why must a payment step in a long workflow be idempotent?", "a": "After a crash or timeout the step may run again. Idempotent means a second run has no extra effect, so the customer is not paid or charged twice."},
+    {"q": "What is the difference between an allow-list and a policy engine?", "a": "An allow-list says which tools an agent may use at all. A policy engine also checks the values and context of each call, for example refunds up to ₹500 alone, above that only with approval."},
+    {"q": "Latencies of 20 tasks: 18 under 5 s, 2 at 40 s. Why watch p95 and not just the average?", "a": "p95 is the time 95% of tasks beat; here it falls in the slow tail, which the average hides. Those slow tasks are the ones users complain about."},
+    {"q": "Interview: walk me through how you would design an agentic system.", "a": "Requirements first, then autonomy level, tools and permissions, state and memory, orchestration, human approvals, audit logs, failure recovery, observability and cost. I keep risky actions behind approval and policy in code."},
+    {"q": "Interview: how do you stop an agent from taking unauthorised actions?", "a": "Give it only named tools on an allow-list, with its own limited credentials. Check every call in a policy engine in code, send risky ones to an approval queue that defaults to no, and write everything to an append-only audit log."},
+    {"q": "Interview: how would you design an autonomous incident-management agent?", "a": "Group alerts with plain code, let a triage agent read logs and metrics, have it pick a named runbook, require a person's approval for risky steps, page a human on timeout, log every step, and draft a postmortem for review."},
+    {"q": "Interview: how do you make a long-running agent workflow reliable?", "a": "Checkpoint state after each step, make steps idempotent, retry temporary errors with backoff, put timeouts on everything, and let a worker resume unfinished runs. A durable-workflow engine like Temporal or LangGraph checkpoints helps."},
+    {"q": "Interview: when should traditional ML replace an LLM agent?", "a": "When the task is fixed and narrow, labelled data is plentiful, latency or cost limits are strict, or you need exact numbers and explanations, as in fraud scoring or demand forecasting. The agent can still explain or act on the model's output."}
+  ]
+}

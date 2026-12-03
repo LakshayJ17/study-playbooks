@@ -1,0 +1,329 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede"><b>FastAPI</b> is a Python library for building REST APIs. You write normal Python functions with type hints, and FastAPI turns them into routes that check the input and document themselves.</p>
+  <div class="desi"><b>Hinglish mein</b> FastAPI mein aap simple Python function likhte ho, aur type hints se batate ho ki kaunsa data chahiye. Galat data aaya toh FastAPI khud 422 error bhej deta hai, aapko har check haath se nahi likhna padta.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a college fest registration desk with a printed form. The form has fixed boxes: name, age, event. The volunteer checks each box before taking the form.</p>
+  <p>If the age box says "nineteen" in words, the volunteer hands it back and points at that box. Nobody reaches the organiser with a broken form.</p>
+  <p>In FastAPI, the printed form is a <b>Pydantic model</b>. The volunteer is FastAPI itself.</p>
+</section>
+
+<section class="part">
+  <h3>A small example</h3>
+  <p>Here is a whole API in one file. It has two routes: one lists notes, one returns a single note.</p>
+  <pre data-snip="python" data-name="main.py">from fastapi import FastAPI
+
+app = FastAPI()
+
+notes = {1: "Buy milk", 2: "Pay hostel fees"}
+
+
+@app.get("/notes")
+def list_notes():
+    return notes
+
+
+@app.get("/notes/{note_id}")
+def get_note(note_id: int):
+    return {"id": note_id, "title": notes.get(note_id)}</pre>
+  <p>Now run it on a laptop. These commands are from the official FastAPI tutorial.</p>
+  <pre data-snip="bash">python3 -m venv .venv                # a private folder for this project's packages
+source .venv/bin/activate            # on Windows: .venv\Scripts\activate
+pip install "fastapi[standard]"      # the quotes matter in some terminals
+fastapi dev main.py                  # starts the server and reloads on every save</pre>
+  <ol class="steps">
+    <li>Open <code>http://127.0.0.1:8000/notes/2</code> in the browser.</li>
+    <li>FastAPI reads <code>2</code> from the path and turns it into the number <code>2</code>, because of <code>note_id: int</code>.</li>
+    <li>The function returns a dict, and FastAPI sends it as JSON: <code>{"id": 2, "title": "Pay hostel fees"}</code>.</li>
+    <li>Open <code>http://127.0.0.1:8000/docs</code>. You get a page that lists both routes, with a "Try it out" button.</li>
+  </ol>
+  <p><code>fastapi dev</code> runs <b>Uvicorn</b>, the server program that actually listens on port 8000. You can also start Uvicorn yourself with <code>uvicorn main:app --reload</code>. For production, use <code>fastapi run</code>, which has no auto-reload.</p>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> You build the registration API for your college fest. The form sends name and age as JSON.</p>
+  <ol class="steps">
+    <li>Version 1 reads the JSON as a plain dict and does <code>age + 1</code> somewhere.</li>
+    <li>One student types "nineteen". Python raises <code>TypeError</code> and the student sees "500 Internal Server Error".</li>
+    <li>You add a Pydantic model with <code>age: int = Field(ge=16, le=30)</code>.</li>
+    <li>Now "nineteen" gets 422 with "Input should be a valid integer". Age 14 gets "Input should be greater than or equal to 16".</li>
+    <li>Your function only runs for good data, so the 500 errors stop.</li>
+  </ol>
+  <p><b>The lesson.</b> Describe the data once as a model. FastAPI then rejects bad input with a clear 422 before your code runs.</p>
+</section>
+
+<section class="part">
+  <h3>Routes, path and query parameters</h3>
+  <p>A <b>route</b> is one rule: "for this method and this path, run this function". The decorator above the function names the method.</p>
+  <pre data-snip="python">@app.get("/notes")                      # read many
+@app.post("/notes")                     # create
+@app.get("/notes/{note_id}")            # read one
+@app.put("/notes/{note_id}")            # replace one
+@app.delete("/notes/{note_id}")         # delete one</pre>
+  <p>Look at this route and a request to it. Then see where each value comes from.</p>
+  <pre data-snip="python">@app.get("/shops/{shop_id}/items")
+def shop_items(shop_id: int, max_price: int = 500, veg_only: bool = False):
+    ...
+
+# GET /shops/7/items?max_price=200&amp;veg_only=true</pre>
+  <table class="mini">
+    <tr><th>Parameter</th><th>Kind</th><th>Value your function gets</th></tr>
+    <tr><td><code>shop_id</code></td><td><b>path parameter</b>: named in <code>{ }</code> in the path</td><td><code>7</code>, an int</td></tr>
+    <tr><td><code>max_price</code></td><td><b>query parameter</b>: after <code>?</code>, has a default</td><td><code>200</code>, an int</td></tr>
+    <tr><td><code>veg_only</code></td><td>query parameter, a bool</td><td><code>True</code></td></tr>
+  </table>
+  <p>The rule is simple. A name that appears in the path is a path parameter. Any other simple parameter is a query parameter. A parameter with no default is required.</p>
+  <p>Unlike Express, the values arrive already converted. <code>/shops/abc/items</code> never reaches your function: FastAPI answers 422.</p>
+</section>
+
+<section class="part">
+  <h3>Request bodies with Pydantic</h3>
+  <p>For a POST, the data comes as JSON in the body. Describe its shape with a class that extends Pydantic's <code>BaseModel</code>.</p>
+  <pre data-snip="python">from pydantic import BaseModel, Field
+
+
+class NoteIn(BaseModel):
+    title: str = Field(min_length=1, max_length=60)
+    body: str = ""                     # optional, with a default
+
+
+@app.post("/notes", status_code=201)
+def create_note(note: NoteIn):
+    return {"id": 3, "title": note.title, "body": note.body}</pre>
+  <p><b>Pydantic</b> is the library that checks data against such a class. Because <code>note</code> has a model type, FastAPI reads it from the body.</p>
+  <p>Now send <code>{"body": "no title"}</code>. Your function does not run. The client gets 422 and this JSON:</p>
+  <pre data-snip="json">{
+  "detail": [
+    {
+      "type": "missing",
+      "loc": ["body", "title"],
+      "msg": "Field required",
+      "input": {"body": "no title"}
+    }
+  ]
+}</pre>
+  <ul>
+    <li><code>loc</code> says where the problem is: the body, field <code>title</code>.</li>
+    <li><code>msg</code> is a sentence you can show next to the form box.</li>
+    <li><b>422 Unprocessable Content</b> means "I read your JSON, but the data is wrong".</li>
+  </ul>
+  <p>Pydantic is a little forgiving: <code>"age": "19"</code> becomes the int <code>19</code>. But <code>"nineteen"</code> fails.</p>
+  <div class="desi"><b>Hinglish mein</b> Pydantic model ek printed form jaisa hai. Har box ka type aur rule pehle se likha hai. Request ka data form se match nahi hua toh function chalta hi nahi, client ko 422 milta hai aur <code>loc</code> batata hai kaunsa box galat hai.</div>
+</section>
+
+<section class="part">
+  <h3>Status codes and HTTPException</h3>
+  <p>A route returns 200 by default. Set another success code in the decorator, as with <code>status_code=201</code> above.</p>
+  <p>For errors, <b>raise</b> an <code>HTTPException</code>. FastAPI stops the function and sends the code and message.</p>
+  <pre data-snip="python">from fastapi import HTTPException
+
+
+@app.get("/notes/{note_id}")
+def get_note(note_id: int):
+    if note_id not in notes:
+        raise HTTPException(status_code=404, detail=f"Note {note_id} not found")
+    return {"id": note_id, "title": notes[note_id]}
+
+# GET /notes/9  ->  404  {"detail": "Note 9 not found"}</pre>
+  <p>The status codes mean the same as in any REST API: see <a href="#lesson-http-rest">HTTP and REST</a>.</p>
+</section>
+
+<section class="part">
+  <h3>Depends: dependency injection</h3>
+  <p>Many routes need the same thing first: a database connection, or the logged-in user. Write that once as a function. Then ask for it with <code>Depends</code>.</p>
+  <pre data-snip="python">from fastapi import Depends, Header, HTTPException
+
+
+def get_current_user(x_token: str | None = Header(default=None)):
+    if x_token != "secret-123":            # a real app checks a JWT here
+        raise HTTPException(status_code=401, detail="Log in first")
+    return "asha"
+
+
+@app.get("/me")
+def read_me(user: str = Depends(get_current_user)):
+    return {"user": user}</pre>
+  <ol class="steps">
+    <li>A request arrives at <code>/me</code>.</li>
+    <li>FastAPI sees <code>Depends(get_current_user)</code> and calls that function first.</li>
+    <li>With no <code>X-Token</code> header, it raises 401 and <code>read_me</code> never runs.</li>
+    <li>With the right header, it returns <code>"asha"</code>, and FastAPI passes that in as <code>user</code>.</li>
+  </ol>
+  <p>This is <b>dependency injection</b>: the route asks for what it needs, and the framework supplies it. Spring does the same with constructors (see <a href="#lesson-spring-boot">Spring Boot</a>).</p>
+  <p>A dependency can also <code>yield</code>. The code after <code>yield</code> runs after the response, which is the right place to close a database connection.</p>
+  <pre data-snip="python">def get_db():
+    db = sqlite3.connect("notes.db")
+    try:
+        yield db                          # the route uses db here
+    finally:
+        db.close()                        # runs after the response</pre>
+  <p>In tests you can swap a dependency for a fake one with <code>app.dependency_overrides</code>.</p>
+  <div class="desi"><b>Hinglish mein</b> Depends ka matlab: "yeh cheez pehle la ke do". Route bolta hai mujhe current user chahiye, FastAPI pehle woh function chalata hai. Login nahi hai toh wahi 401 de deta hai, route tak baat pahunchti hi nahi.</div>
+</section>
+
+<section class="part">
+  <h3>async def or def?</h3>
+  <p>FastAPI accepts both. They behave differently when the function has to wait.</p>
+  <ul>
+    <li><b><code>async def</code></b>: runs on the main event loop. Use it only when you <code>await</code> things, such as an async HTTP client.</li>
+    <li><b><code>def</code></b>: FastAPI runs it on a separate worker thread, so a slow call does not block other requests.</li>
+  </ul>
+  <p>The official advice: most database libraries, including <code>sqlite3</code>, do not support <code>await</code>, so use plain <code>def</code>. If you are not sure, use <code>def</code>.</p>
+  <p>The trap is a blocking call inside <code>async def</code>. See Example 2 below for what it costs.</p>
+</section>
+
+<section class="part">
+  <h3>A database with sqlite3</h3>
+  <p><b>SQLite</b> keeps a whole database in one file, and Python's built-in <code>sqlite3</code> module can use it. Nothing to install.</p>
+  <pre data-snip="python">import sqlite3
+
+db = sqlite3.connect("notes.db", check_same_thread=False)
+db.row_factory = sqlite3.Row             # rows behave like dicts
+db.execute("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+
+
+@app.post("/notes", status_code=201)
+def create_note(note: NoteIn):
+    cursor = db.execute("INSERT INTO notes (title) VALUES (?)", (note.title,))
+    db.commit()
+    return {"id": cursor.lastrowid, "title": note.title}</pre>
+  <ul>
+    <li>The <code>?</code> placeholder keeps user text out of the SQL itself, which stops SQL injection (see <a href="#lesson-web-security">Web Security</a>).</li>
+    <li><code>check_same_thread=False</code> is needed because plain <code>def</code> routes run on worker threads.</li>
+  </ul>
+  <p>For a bigger app, the usual next step is an <b>ORM</b>, a library that maps tables to classes. Common choices are <a href="https://sqlmodel.tiangolo.com/">SQLModel</a>, from FastAPI's author, and SQLAlchemy, which SQLModel is built on. See <a href="#lesson-orm-jpa">ORMs</a>.</p>
+</section>
+
+<section class="part">
+  <h3>CORS and settings</h3>
+  <p>Your React app runs at <code>http://localhost:5173</code> and the API at port 8000. The browser blocks the response unless the API allows that origin. This rule is <b>CORS</b>.</p>
+  <pre data-snip="python">from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)</pre>
+  <p>Keep secrets, such as the database password, out of the code. Read them from <b>environment variables</b>. The official docs use the <code>pydantic-settings</code> package for this.</p>
+  <pre data-snip="python">from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    database_url: str = "sqlite:///notes.db"
+    jwt_secret: str                       # required: the app refuses to start without it
+
+    model_config = SettingsConfigDict(env_file=".env")
+
+
+settings = Settings()                     # reads JWT_SECRET from the environment or .env</pre>
+</section>
+
+<section class="part">
+  <h3>Testing with TestClient</h3>
+  <p><code>TestClient</code> calls your app directly, with no real server or port. It needs the <code>httpx</code> package. Write the tests with <b>pytest</b>.</p>
+  <pre data-snip="python" data-name="test_main.py">from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+
+def test_missing_title_gives_422():
+    response = client.post("/notes", json={"body": "no title"})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "title"]
+
+
+def test_unknown_note_gives_404():
+    assert client.get("/notes/999").status_code == 404</pre>
+  <p>Run <code>pytest</code> in the project folder. Each test function is plain <code>def</code>, with no <code>await</code>.</p>
+</section>
+
+<section class="part">
+  <h3>FastAPI vs Express vs Spring Boot</h3>
+  <table class="mini">
+    <tr><th></th><th>FastAPI</th><th>Express</th><th>Spring Boot</th></tr>
+    <tr><td>Language</td><td>Python</td><td>JavaScript or TypeScript</td><td>Java or Kotlin</td></tr>
+    <tr><td>A route</td><td><code>@app.get("/notes")</code> on a function</td><td><code>app.get("/notes", handler)</code></td><td><code>@GetMapping</code> on a method</td></tr>
+    <tr><td>Path value <code>/notes/7</code></td><td><code>7</code>, already an int</td><td><code>"7"</code>, a string</td><td><code>7</code>, converted by type</td></tr>
+    <tr><td>Validation</td><td>built in, with Pydantic</td><td>your own code, or zod or joi</td><td>Bean Validation, <code>@Valid</code></td></tr>
+    <tr><td>API docs page</td><td>built in at <code>/docs</code></td><td>add a library</td><td>add a library</td></tr>
+    <tr><td>Dependency injection</td><td><code>Depends</code></td><td>none built in</td><td>at the core</td></tr>
+    <tr><td>Many requests at once</td><td>event loop, plus threads for <code>def</code></td><td>one event-loop thread</td><td>a pool of threads</td></tr>
+    <tr><td>Often used for</td><td>ML and AI services, data teams, startups</td><td>backends for React, MERN products</td><td>banks, enterprises, IT services</td></tr>
+  </table>
+  <p>The ideas carry across. Learn routes, validation, errors and dependencies once, and each framework is mostly new names. See <a href="#lesson-express-api">Express in Depth</a>.</p>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: which status code?</b> The routes are <code>GET /notes/{note_id}</code> with <code>note_id: int</code>, and <code>POST /notes</code> with <code>NoteIn</code>. Notes 1 and 2 exist.</p>
+  <table class="mini">
+    <tr><th>Request</th><th>Status</th><th>Why</th></tr>
+    <tr><td><code>GET /notes/2</code></td><td>200</td><td>found</td></tr>
+    <tr><td><code>GET /notes/9</code></td><td>404</td><td>our <code>HTTPException</code></td></tr>
+    <tr><td><code>GET /notes/nine</code></td><td>422</td><td>not an int; our code never runs</td></tr>
+    <tr><td><code>POST /notes</code> with <code>{"title": ""}</code></td><td>422</td><td>shorter than <code>min_length=1</code></td></tr>
+    <tr><td><code>POST /notes</code> with <code>{"title": "Exam on Monday"}</code></td><td>201</td><td>valid, and <code>status_code=201</code></td></tr>
+  </table>
+  <p>Answer: 422 comes from FastAPI's checks, 404 from your own code.</p>
+  <p><b>Example 2: the blocking trap.</b> Two routes each call <code>time.sleep(2)</code>, a 2-second blocking wait. Three requests arrive together.</p>
+  <pre data-snip="python">@app.get("/slow-async")
+async def slow_async():
+    time.sleep(2)        # blocks the event loop
+    return {"ok": True}
+
+
+@app.get("/slow-def")
+def slow_def():
+    time.sleep(2)        # blocks only its own worker thread
+    return {"ok": True}</pre>
+  <table class="mini">
+    <tr><th>Route</th><th>Three requests at once finish after</th></tr>
+    <tr><td><code>/slow-async</code></td><td>about 6 seconds: one after another</td></tr>
+    <tr><td><code>/slow-def</code></td><td>about 2 seconds: side by side on threads</td></tr>
+  </table>
+  <p>Answer: never call blocking code inside <code>async def</code>. Use plain <code>def</code>, or an awaitable version such as <code>await asyncio.sleep(2)</code>.</p>
+  <p><b>Example 3 (interview): why does <code>/notes/latest</code> give 422?</b> The file declares <code>/notes/{note_id}</code> first and <code>/notes/latest</code> after it.</p>
+  <ol class="steps">
+    <li>FastAPI checks routes in the order they are written.</li>
+    <li><code>/notes/{note_id}</code> matches first, with <code>note_id = "latest"</code>.</li>
+    <li><code>"latest"</code> is not an int, so the answer is 422.</li>
+  </ol>
+  <p>Answer: declare the fixed path <code>/notes/latest</code> above <code>/notes/{note_id}</code>.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab builds a small notes API: list, create with validation, get one and delete. It uses SQLite and <code>Depends</code>.</p>
+  <p>It calls itself through <code>TestClient</code>, so it needs no browser and finishes by itself. Install the two packages once with <code>pip install -r requirements.txt</code>.</p>
+  <p>Lab 15 builds the same API in Express, so you can compare the two line by line.</p>
+  <div data-lab="14_fastapi_notes"></div>
+</section>
+
+<section class="part">
+  <h3>Interview angle</h3>
+  <ul>
+    <li><b>"Why FastAPI over Flask or Django?"</b> Type hints give validation, conversion and a <code>/docs</code> page for free. It supports <code>async</code>. Django suits big apps with an admin panel and ORM built in.</li>
+    <li><b>"What does Pydantic do?"</b> It checks and converts data against a class. Bad input gets 422 with the field's location.</li>
+    <li><b>"What is Depends?"</b> Dependency injection: shared steps such as a database session or the current user, written once, easy to replace in tests.</li>
+    <li><b>"async def or def?"</b> <code>async def</code> only with awaitable libraries. Blocking code there stalls every request.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Blocking inside async def.</b> <code>time.sleep</code> or a slow library call stalls everyone.</li>
+    <li><b>Reading raw dicts.</b> Without a model there is no validation and no docs.</li>
+    <li><b>Returning an error dict.</b> <code>return {"error": ...}</code> still sends 200. Raise <code>HTTPException</code>.</li>
+    <li><b>Route order.</b> A fixed path below a <code>{param}</code> path is never reached.</li>
+    <li><b>Secrets in code.</b> Read them from the environment.</li>
+    <li><b>CORS with <code>"*"</code> in production.</b> List your real frontend origins.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Type hints are the form, Pydantic is the checker, Depends brings the tools, and 422 means the form was filled wrong."</div>
+</section>

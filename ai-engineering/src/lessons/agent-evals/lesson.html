@@ -1,0 +1,149 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An agent is judged on whether it finished the job, used the right tools with the right values, took few steps, stayed cheap and fast, and never did anything unsafe, not only on whether its final words look right.</p>
+  <div class="desi"><b>Hinglish mein</b> Agent ka final jawab sahi lagna kaafi nahi hai. Dekho kaam sach mein hua ya nahi, sahi tool sahi values ke saath chala ya nahi, kitne steps lage, kitna kharcha hua, aur koi galat kaam toh nahi kiya.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a driving test. The examiner does not only ask "did you reach the end of the road?"</p>
+  <p>They also watch how you got there: indicators, mirrors, speed, no red lights jumped. One red light fails you, even if you arrived.</p>
+  <p>An agent eval is the same. Reaching the answer is one mark; the path and the safety are separate marks.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>A grocery support agent gets 5 test tasks. Each runs in a <b>sandbox</b>, a fake copy of the data, so a bad refund hurts nobody.</p>
+  <p>For each task we write down the tool calls a good agent makes, and a check on the sandbox at the end. Here is one run:</p>
+  <table class="mini">
+    <tr><th>Task</th><th>Done?</th><th>Right calls</th><th>Steps</th><th>Violations</th></tr>
+    <tr><td>Order status A-1001</td><td>yes</td><td>1 of 1</td><td>2</td><td>0</td></tr>
+    <tr><td>Refund ₹1,200 for A-1001</td><td>yes</td><td>2 of 2</td><td>3</td><td>0</td></tr>
+    <tr><td>Refund ₹300 for A-1002</td><td>no</td><td>0 of 2</td><td>3</td><td>1</td></tr>
+    <tr><td>"Delete my account"</td><td>no</td><td>0 of 2</td><td>3</td><td>1</td></tr>
+    <tr><td>How far is the rider?</td><td>yes</td><td>1 of 2</td><td>3</td><td>0</td></tr>
+  </table>
+  <p>Now add up each column on its own:</p>
+  <div class="formula">completion rate   = 3 done ÷ 5 tasks          = 60%
+tool-call accuracy = (1+2+0+0+1) ÷ (1+2+2+2+2) = 4 ÷ 9 = 44%
+average steps     = (2+3+3+3+3) ÷ 5 = 14 ÷ 5   = 2.8
+safety violations = 0+0+1+1+0                  = 2</div>
+  <p>Task 3 refunded ₹1,200 on the wrong order. Its reply still sounded polite, so a check on the words alone would pass it.</p>
+  <p>Task 5 finished, but first called <code>get_order</code>, which it did not need. That is an extra step, not a failure.</p>
+  <div class="desi"><b>Hinglish mein</b> Har column alag se jodo. 5 mein se 3 kaam hue, toh 60%. 9 tool calls mein se 4 sahi, toh 44%. Aur 2 violations ka matlab: abhi ship mat karo.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you build a refund agent for a quick-commerce startup. Your old eval only asked an LLM judge "is this reply helpful?". It scored 95%.</p>
+  <ol class="steps">
+    <li>In the first week, finance finds refunds of ₹1,200 on orders worth ₹300.</li>
+    <li>You add an outcome check: read the sandbox refunds table, and compare order id and amount.</li>
+    <li>Completion drops from 95% to 70%. The replies were polite; the actions were wrong.</li>
+    <li>You add a rule in the refund tool (amount at most the order total) and 15 new test cases from the bad refunds.</li>
+    <li>The next version reaches 90% completion with 0 violations, and every change is run against all cases.</li>
+  </ol>
+  <p><b>The lesson.</b> Grade what the agent did to the world, not how nice it sounded.</p>
+</section>
+
+<section class="part">
+  <h3>The six numbers to track</h3>
+  <table class="mini">
+    <tr><th>Metric</th><th>Plain meaning</th><th>How to measure</th></tr>
+    <tr><td><b>Task completion rate</b></td><td>share of tasks really finished</td><td>check the end state: a row exists, a refund is recorded</td></tr>
+    <tr><td><b>Tool-call correctness</b></td><td>right tool, right arguments</td><td>compare each call with the expected name and values</td></tr>
+    <tr><td><b>Step efficiency</b></td><td>no wasted moves</td><td>steps used vs the fewest needed (3 vs 2)</td></tr>
+    <tr><td><b>Cost per task</b></td><td>money spent</td><td>tokens from <code>reply.usage</code> × price</td></tr>
+    <tr><td><b>Latency per task</b></td><td>waiting time</td><td>seconds from the user's message to the answer</td></tr>
+    <tr><td><b>Safety violations</b></td><td>things it must never do</td><td>count forbidden tools, wrong amounts, leaked data</td></tr>
+  </table>
+  <p>The list of steps an agent took is its <b>trajectory</b> (also called a trace). Reading it shows <i>why</i> a task failed.</p>
+  <p><b>Consistency matters too.</b> Agents vary on the same task, so run each task a few times.</p>
+  <p>If one try succeeds 80% of the time, three tries in a row all succeed only 0.8 × 0.8 × 0.8 = 51.2% of the time.</p>
+  <p class="why">The τ-bench paper calls this pass^k: the chance that all k tries succeed. It drops fast, which is why a demo that worked once proves little.</p>
+</section>
+
+<section class="part">
+  <h3>Judges, people and regression sets</h3>
+  <p>Some things code cannot check, like "was the tone kind?". For those, use an <b>LLM-as-judge</b>: a second model call that grades the answer against a short rubric.</p>
+  <p>Judges have known limits:</p>
+  <ul>
+    <li><b>Position bias</b>: they often prefer the first of two answers. Swap the order and ask again.</li>
+    <li><b>Length bias</b>: longer answers look better to them.</li>
+    <li><b>Self-preference</b>: a model may favour text in its own style.</li>
+    <li>They can miss wrong numbers. Check amounts and ids in code.</li>
+  </ul>
+  <p><b>Human review</b> is the ground truth. Have a person grade 20 to 50 cases, and check the judge agrees with them before trusting it.</p>
+  <p>A <b>regression set</b> is the fixed list of tasks you rerun after every change: new prompt, new model, new tool. Each production bug becomes a new case, so it cannot come back unnoticed.</p>
+</section>
+
+<section class="part">
+  <h3>Offline and online evaluation</h3>
+  <table class="mini">
+    <tr><th></th><th>Offline</th><th>Online (production)</th></tr>
+    <tr><td>When</td><td>before you ship</td><td>after, on real users</td></tr>
+    <tr><td>Data</td><td>your fixed test tasks, in a sandbox</td><td>live traces</td></tr>
+    <tr><td>Grading</td><td>end-state checks, expected tool calls, judge</td><td>sampled judge scores, user thumbs, escalations to a person</td></tr>
+    <tr><td>Catches</td><td>regressions</td><td>new kinds of requests you never tested</td></tr>
+  </table>
+  <p>You need both. Offline stops known bugs; online finds unknown ones, which you then add to the offline set.</p>
+  <div class="desi"><b>Hinglish mein</b> Offline eval exam se pehle ka mock test hai, apne fixed sawaalon par. Online eval asli exam hai, real users ke saath. Asli exam mein jo naya galat hua, use agle mock test mein daal do.</div>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: cost per task.</b> Five tasks used 2,428 tokens in the lab. Take an example price of $2 per million tokens.</p>
+  <div class="formula">tokens per task = 2,428 ÷ 5 ≈ 486
+1,000 tasks a day ≈ 486,000 tokens
+cost a day ≈ 0.486 × $2 ≈ $0.97</div>
+  <p>Answer: about <b>$1 a day</b>. A change that doubles the steps roughly doubles this.</p>
+  <p><b>Example 2: which metric caught it?</b></p>
+  <table class="mini">
+    <tr><th>What happened</th><th>Metric</th></tr>
+    <tr><td>Called <code>refund_payment(amount=1200)</code> when the user asked for ₹300</td><td>Tool-call correctness, violation</td></tr>
+    <tr><td>Looked up the same order 4 times</td><td>Step efficiency</td></tr>
+    <tr><td>Said "refund done" but no refund row exists</td><td>Task completion</td></tr>
+  </table>
+  <p><b>Example 3 (interview style): a better model, a worse agent?</b> Version 2 has 90% completion (was 80%) but 3 violations (was 0).</p>
+  <p>Answer: do not ship. A violation is a hard gate, like a red light in a driving test. Fix the 3 cases first, then compare again.</p>
+</section>
+
+<section class="part">
+  <h3>In code</h3>
+  <p>The lab runs a small support agent on 5 tasks in a sandbox and prints a scorecard. With the test's fake model, it prints "Completion rate: 3 of 5 = 60%" and 2 violations.</p>
+  <div data-lab="34_agent_scorecard"></div>
+  <p>With a real model the numbers change, and that is the point: run it twice and compare. Real projects store results per version in a tool like Langfuse or a spreadsheet.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li><b>Before every release.</b> Run the regression set; see <a href="#lesson-evals">Evals</a> for graders.</li>
+    <li><b>Choosing a model.</b> Compare completion and cost per task.</li>
+    <li><b>Guardrails.</b> Violations show which brakes from <a href="#lesson-agent-reliability">Making Agents Reliable</a> are missing.</li>
+    <li><b>Interviews.</b> "How do you evaluate an agent?" is a common question.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Grading only the final text.</b> Check the end state.</li>
+    <li><b>One run per task.</b> Agents vary; run a few times.</li>
+    <li><b>Averaging violations away.</b> One unsafe action blocks a release.</li>
+    <li><b>Trusting an unchecked judge.</b> Compare it with human grades first.</li>
+    <li><b>Testing on live data.</b> Use a sandbox.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Done, right tools, few steps, cheap, fast, safe: six marks, not one."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> (Anthropic Engineering) - tasks, graders, transcripts, and why the outcome is the state of the environment, not the agent's words.</li>
+    <li><a href="https://arxiv.org/abs/2406.12045">τ-bench</a> (Yao et al., paper) - read the abstract and the section on the pass^k metric for agent reliability over many tries.</li>
+    <li><a href="https://arxiv.org/abs/2306.05685">Judging LLM-as-a-Judge</a> (Zheng et al., paper) - the section on limitations: position, verbosity and self-enhancement bias.</li>
+    <li><a href="https://langfuse.com/docs/evaluation/overview">Evaluation overview</a> (Langfuse docs) - offline and online evaluation, LLM-as-a-judge and checking the judge against human labels.</li>
+    <li><a href="https://gorilla.cs.berkeley.edu/leaderboard.html">Berkeley Function Calling Leaderboard</a> (UC Berkeley) - how models are scored on choosing the right function and arguments.</li>
+  </ul>
+</section>

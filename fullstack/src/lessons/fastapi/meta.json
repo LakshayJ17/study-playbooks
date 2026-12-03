@@ -1,0 +1,51 @@
+{
+  "id": "fastapi",
+  "title": "Python Backend with FastAPI",
+  "part": "backend",
+  "order": 185,
+  "minutes": 50,
+  "short": "Build a REST API in Python: routes with typed path and query parameters, Pydantic models that reject bad input with 422, HTTPException, Depends, SQLite, CORS, settings and tests with TestClient.",
+  "labs": ["14_fastapi_notes"],
+  "revise": {
+    "idea": "Type hints describe what each route needs. FastAPI converts and checks path, query and body values (Pydantic models) before your function runs, answers 422 for bad input, and builds a docs page at /docs.",
+    "remember": "Run with fastapi dev main.py. Errors: raise HTTPException(status_code=404, detail=...). Shared steps: Depends. Blocking libraries such as sqlite3 go in plain def routes, not async def."
+  },
+  "quiz": [
+    {
+      "q": "The route is <code>@app.get(\"/notes/{note_id}\")</code> with <code>note_id: int</code>. What do <code>GET /notes/7</code> and <code>GET /notes/seven</code> give?",
+      "a": "<code>/notes/7</code> runs the function with the int <code>7</code>. <code>/notes/seven</code> gets <b>422</b> from FastAPI, and the function never runs."
+    },
+    {
+      "q": "In <code>def search(q: str, limit: int = 10)</code> on <code>@app.get(\"/search\")</code>, which parameters are required? What does <code>GET /search</code> return?",
+      "a": "Both are query parameters, but only <code>q</code> is required, because it has no default. <code>GET /search</code> gets 422 with <code>loc</code> <code>[\"query\", \"q\"]</code> and \"Field required\"."
+    },
+    {
+      "q": "A client sends <code>{\"title\": \"Exam\", \"age\": \"19\"}</code> to a model with <code>age: int</code>. Is it accepted?",
+      "a": "Yes. Pydantic converts the string <code>\"19\"</code> to the int <code>19</code>. <code>\"nineteen\"</code> would fail with 422."
+    },
+    {
+      "q": "A route does <code>return {\"error\": \"not found\"}</code> when a note is missing. What status code does the client get, and what is the fix?",
+      "a": "<b>200</b>, which tells the client everything went fine. Raise <code>HTTPException(status_code=404, detail=\"Note not found\")</code> instead."
+    },
+    {
+      "q": "Interview: what is Pydantic and why does FastAPI use it?",
+      "a": "A library that checks and converts data against a class with type hints. FastAPI uses it to validate request bodies, return a clear 422 with the field's location, and describe the API in the <code>/docs</code> page."
+    },
+    {
+      "q": "Interview: what is <code>Depends</code> in FastAPI? Give two uses.",
+      "a": "Dependency injection: a function FastAPI runs before the route, passing in its result. Uses: a database session (with <code>yield</code> to close it after the response) and the current user from a token. Tests can replace it with <code>app.dependency_overrides</code>."
+    },
+    {
+      "q": "Interview: when do you write <code>async def</code> and when plain <code>def</code>?",
+      "a": "<code>async def</code> only when you <code>await</code> async libraries. For blocking libraries such as <code>sqlite3</code>, use <code>def</code>: FastAPI runs it on a worker thread. Blocking code inside <code>async def</code> stalls every request."
+    },
+    {
+      "q": "Three requests hit an <code>async def</code> route that calls <code>time.sleep(2)</code>. About how long until the last one finishes? With plain <code>def</code>?",
+      "a": "About 6 seconds, because the event loop is blocked and they run one after another. With <code>def</code>, about 2 seconds, because each runs on its own worker thread."
+    },
+    {
+      "q": "Interview: how do you test a FastAPI app without starting a server?",
+      "a": "With <code>TestClient(app)</code> from <code>fastapi.testclient</code> (it needs <code>httpx</code>), inside pytest functions: <code>client.get(\"/notes/1\")</code>, then assert on <code>status_code</code> and <code>json()</code>."
+    }
+  ]
+}

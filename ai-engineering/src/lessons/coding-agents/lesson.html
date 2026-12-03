@@ -1,0 +1,194 @@
+<section class="part">
+  <h3>In one line</h3>
+  <p class="lede">An AI coding agent writes code fast, but you still own every line: give it a clear spec, let it work in small steps, and review and test what it produces as if a new teammate wrote it.</p>
+  <div class="desi"><b>Hinglish mein</b> Agent code jaldi likh deta hai, par code aapke naam pe merge hoga. Isliye saaf spec do, chhote steps mein kaam karwao, aur har line padh ke, tests chala ke hi accept karo.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life picture</h3>
+  <p>Think of a new helper at a kirana shop. He is quick and keen, but he does not know your shelves.</p>
+  <p>If you say "arrange the stock", he may move rice next to soap. If you say "put the 5 kg rice bags on the bottom shelf, do not touch the till", it goes well.</p>
+  <p>At closing time you still count the till yourself. A coding agent is that helper: clear instructions in, careful checking after.</p>
+</section>
+
+<section class="part">
+  <h3>A worked example: one spec, then one review</h3>
+  <p>Suppose your team has a small FastAPI notes app. Your story says: add a search endpoint. First, a vague prompt:</p>
+  <div class="formula">Before:  "add search to the notes app"</div>
+  <p>The agent must guess everything: which file, what to search, what to return, how to test it. Guesses become extra work for you. Now the same task as a <b>spec</b>, a short written description of exactly what done means:</p>
+  <div class="formula">Goal:         Add GET /notes/search?q=... that returns notes whose
+              title contains q, ignoring upper and lower case.
+Context:      app/main.py (routes), app/db.py (SQLite helpers),
+              tests/test_notes.py (follow its style).
+Constraints:  Parameterised SQL only. No new dependencies.
+              Keep the reply format {"id", "title", "body"}.
+Acceptance:   1. q=upi returns 2 of the 5 seed notes.
+              2. An empty q returns status 400.
+              3. q=' OR 1=1 -- returns [] and all 5 notes still exist.
+              4. All existing tests still pass (pytest).
+Do not touch: app/auth.py, migrations/, .env
+Steps:        Write the tests first and show them. Wait for my OK.
+              Then write the code. Then run pytest and show the output.</div>
+  <p>Each line removes one guess. The acceptance tests are numbers you can check, not feelings like "works well".</p>
+  <p>Suppose the agent returns 180 changed lines in 4 files. Before it said "done", the project had 33 tests. You review with a fixed checklist:</p>
+  <table class="mini">
+    <tr><th>Check</th><th>How</th><th>What you found</th></tr>
+    <tr><td>Scope</td><td><code>git diff --stat</code></td><td>4 files; one is <code>app/auth.py</code>, which the spec forbade. Revert it.</td></tr>
+    <tr><td>Tests</td><td>Run <code>pytest</code> yourself</td><td>31 passed. It was 33 before, so 2 tests were deleted.</td></tr>
+    <tr><td>Edge cases</td><td>Try an empty <code>q</code></td><td>Returns all notes instead of 400.</td></tr>
+    <tr><td>Security</td><td>Read every SQL line</td><td>An f-string builds the SQL: injection risk.</td></tr>
+    <tr><td>Dependencies</td><td><code>git diff requirements.txt</code></td><td>One new package nobody asked for.</td></tr>
+    <tr><td>Secrets</td><td>Search the diff for "key", "token"</td><td>Nothing found. Good.</td></tr>
+  </table>
+  <p>Five of six checks found a problem, though the agent said "all tests pass". You send back a short list of the five, and review the next version the same way.</p>
+  <div class="desi"><b>Hinglish mein</b> Agent ne bola "sab tests pass", par pehle 33 tests the aur ab 31. Matlab 2 tests delete ho gaye. Isliye agent ki baat pe nahi, khud chalaye hue tests aur khud padhe hue diff pe bharosa karo.</div>
+</section>
+
+<section class="part">
+  <h3>Real-life scenario</h3>
+  <p><b>The situation.</b> Suppose you work at a fintech startup. Your JIRA story: "Users can download their transactions as a CSV file". The agent writes it in ten minutes.</p>
+  <ol class="steps">
+    <li>All 12 tests pass on your laptop, and the file downloads fine with your 50 test rows.</li>
+    <li>You read the diff line by line. The query has no <code>WHERE user_id = ?</code>, so any user could download everyone's transactions.</li>
+    <li>It also loads all rows into memory. A big account with 2 lakh (200,000) rows could slow the server.</li>
+    <li>You ask the agent for a failing test first: user A must never see user B's rows. Then the fix.</li>
+    <li>You stream rows in batches of 1,000 and check a 2-lakh-row file by hand.</li>
+  </ol>
+  <p><b>The lesson.</b> Green tests only prove what the tests check. Reading the code found the serious bug.</p>
+</section>
+
+<section class="part">
+  <h3>What these tools do</h3>
+  <p>An <b>AI coding agent</b> is a model that can read your files, edit them and run commands like tests, in a loop, until the task is done. It is the <a href="#lesson-agents">agent loop</a> pointed at a codebase.</p>
+  <table class="mini">
+    <tr><th>Tool</th><th>Where it runs</th><th>What it does (from its docs)</th></tr>
+    <tr><td>Claude Code</td><td>Terminal, IDEs, desktop, browser</td><td>Reads your codebase, edits files and runs commands from a plain-language task.</td></tr>
+    <tr><td>Cursor</td><td>Its own code editor and app</td><td>Suggestions as you type, and agents you hand tasks to.</td></tr>
+    <tr><td>GitHub Copilot</td><td>Your IDE and GitHub</td><td>Completions as you type, chat about code, and a coding agent that prepares a pull request. Has a free plan.</td></tr>
+    <tr><td>Codex CLI</td><td>Terminal</td><td>Reads, edits and runs code in your local repository; can also run in scripts and CI.</td></tr>
+  </table>
+  <p>The tools change often, but the habits below work with all of them. Your company decides which tools are approved, so ask before you install one.</p>
+</section>
+
+<section class="part">
+  <h3>Writing a good spec</h3>
+  <p>A good spec answers five questions. Missing any one makes the agent guess.</p>
+  <table class="mini">
+    <tr><th>Part</th><th>Question it answers</th><th>Example</th></tr>
+    <tr><td>Goal</td><td>What should be true when done?</td><td>GET /notes/search returns matching notes</td></tr>
+    <tr><td>Context</td><td>Which files matter?</td><td>app/main.py, tests/test_notes.py</td></tr>
+    <tr><td>Constraints</td><td>What rules apply?</td><td>No new dependencies, parameterised SQL</td></tr>
+    <tr><td>Acceptance tests</td><td>How do we check it?</td><td>Empty q returns 400</td></tr>
+    <tr><td>Do not touch</td><td>What is off limits?</td><td>auth, migrations, .env</td></tr>
+  </table>
+  <p>Paste the JIRA acceptance criteria straight into the spec. Then your tests, the story and the code all agree.</p>
+  <p>Never paste API keys, passwords or real customer data into a prompt. Use fake sample rows instead.</p>
+</section>
+
+<section class="part">
+  <h3>Small steps and tests first</h3>
+  <ol class="steps">
+    <li><b>Ask for a plan first.</b> Read it. Fixing a plan takes a minute; fixing 500 lines takes an hour.</li>
+    <li><b>Ask for the tests first.</b> Read them: they are the spec written as code. Check they fail before the code exists.</li>
+    <li><b>One small step at a time.</b> One endpoint, one bug, one file. A small diff is easy to read.</li>
+    <li><b>Commit after each good step.</b> If the next step goes wrong, <code>git restore</code> takes you back.</li>
+    <li><b>Run the tests yourself.</b> Do not accept "tests pass" without the output.</li>
+  </ol>
+  <p>Watch for one trick: when a test fails, an agent may change the test instead of the code. Any edited test needs a reason.</p>
+</section>
+
+<section class="part">
+  <h3>Reviewing generated code</h3>
+  <p>Review agent code like a pull request from a new teammate. Read every line you will merge; you will be asked about it later.</p>
+  <ul>
+    <li><b>Behaviour.</b> Run it. Try empty input, very long input, wrong types, zero, and a missing file.</li>
+    <li><b>Security.</b> Hard-coded keys, SQL built from strings, user input in shell commands, missing permission checks.</li>
+    <li><b>Dependencies.</b> Every new package: is it needed, real and maintained? Agents sometimes invent package names.</li>
+    <li><b>Licence.</b> A large block that looks copied from somewhere may carry a licence your company cannot use. Ask where it came from.</li>
+    <li><b>Fit.</b> Does it follow the project's style and reuse existing helpers?</li>
+  </ul>
+  <p>The SQL injection fix from the worked example, side by side:</p>
+  <pre data-snip="python"># unsafe: the user's text becomes part of the SQL command
+cursor.execute(f"SELECT * FROM notes WHERE title LIKE '%{q}%'")
+# safe: a placeholder, so the driver treats q as plain data
+cursor.execute("SELECT * FROM notes WHERE title LIKE ?", (f"%{q}%",))</pre>
+  <div class="desi"><b>Hinglish mein</b> Review aise karo jaise naye teammate ka PR ho. Har line padho, khud chalao, empty aur bahut lamba input try karo, aur dekho koi key hard-code toh nahi, ya SQL string jod ke toh nahi bana.</div>
+</section>
+
+<section class="part">
+  <h3>When not to trust it, and project instructions</h3>
+  <p>Slow down and check twice when the code touches:</p>
+  <ul>
+    <li>money, passwords, login or permissions;</li>
+    <li>deleting data, database migrations or production settings;</li>
+    <li>a library version newer than what the model may know (check the official docs);</li>
+    <li>a change you cannot explain in your own words.</li>
+  </ul>
+  <p>Agents start each session without memory of your project. So teams keep standing instructions in a file the agent reads every time.</p>
+  <p>Claude Code reads <b>CLAUDE.md</b> and can also read <b>AGENTS.md</b>. AGENTS.md is an open format read by Codex, the Copilot coding agent, Cursor and others. A short example:</p>
+  <pre data-snip="bash"># AGENTS.md
+Run tests: pytest -q        Lint: ruff check .
+Never edit migrations/ or .env. SQL must use placeholders.</pre>
+</section>
+
+<section class="part">
+  <h3>More examples</h3>
+  <p><b>Example 1: fix a vague prompt.</b> "Make the chatbot better."</p>
+  <table class="mini">
+    <tr><th>Missing</th><th>Added</th></tr>
+    <tr><td>Goal</td><td>Say "I don't know" when no chunk scores above 0.5</td></tr>
+    <tr><td>Context</td><td>bot/answer.py, tests/test_answer.py</td></tr>
+    <tr><td>Acceptance</td><td>The 3 off-topic questions in evals/offtopic.json get "I don't know"; the other 40 evals stay the same</td></tr>
+    <tr><td>Do not touch</td><td>The prompt template file</td></tr>
+  </table>
+  <p>Answer: one measurable goal, the files, a check, and a limit.</p>
+  <p><b>Example 2: count the tests.</b> Before the change: 42 tests. After: the agent says "all pass", and pytest shows <code>38 passed</code>.</p>
+  <div class="formula">42 before − 38 now = 4 tests missing
+git diff tests/   → shows the 4 deleted tests</div>
+  <p>Answer: reject the change. Ask why each test was removed, and restore them.</p>
+  <p><b>Example 3 (interview style): "Your agent wrote 300 lines. How do you review it?"</b></p>
+  <ol class="steps">
+    <li>Check scope with <code>git diff --stat</code>; revert files outside the task.</li>
+    <li>Run the tests myself and compare the count with before.</li>
+    <li>Read every line, starting with the tests, then the main logic.</li>
+    <li>Look for security issues, new dependencies and edge cases.</li>
+    <li>If it is too big to read well, split it into 3 smaller steps.</li>
+  </ol>
+  <p>Answer: a fixed checklist, my own test run, and small pieces.</p>
+</section>
+
+<section class="part">
+  <h3>Where AI engineers use this</h3>
+  <ul>
+    <li>Writing first drafts of endpoints, tests and scripts, then reviewing them.</li>
+    <li>Asking an agent to explain unfamiliar code before changing it (<a href="#lesson-team-workflow">Working in a team</a>).</li>
+    <li>Turning JIRA acceptance criteria into tests first.</li>
+    <li>Writing specs is <a href="#lesson-prompting">prompting</a>; checking results is <a href="#lesson-evals">evals</a> for code.</li>
+  </ul>
+</section>
+
+<section class="part">
+  <h3>Common mistakes</h3>
+  <ul class="traps">
+    <li><b>Vague prompts.</b> No goal, files or tests means the agent guesses.</li>
+    <li><b>Huge steps.</b> A 1,000-line diff never gets a real review.</li>
+    <li><b>Trusting "done".</b> Run the tests yourself and count them.</li>
+    <li><b>Edited tests.</b> A changed test needs a reason.</li>
+    <li><b>Secrets in prompts.</b> Never paste keys or customer data.</li>
+    <li><b>Merging code you cannot explain.</b> You own it in review.</li>
+  </ul>
+  <div class="callout note"><b>Memory hook</b> "Spec in, small steps, read every line, run it yourself."</div>
+</section>
+
+<section class="part">
+  <h3>Go deeper</h3>
+  <ul>
+    <li><a href="https://code.claude.com/docs/en/best-practices">Best practices for Claude Code</a> (Anthropic docs) - read the section "Give Claude a check to run" on giving the agent tests to verify its work</li>
+    <li><a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a> (Anthropic docs) - what goes in CLAUDE.md and how AGENTS.md is used</li>
+    <li><a href="https://agents.md/">AGENTS.md</a> (open format site) - the shared instructions file and the list of tools that read it</li>
+    <li><a href="https://docs.github.com/en/copilot/get-started/about-github-copilot">About GitHub Copilot</a> (GitHub Docs) - completions, chat, the coding agent and plans</li>
+    <li><a href="https://github.com/openai/codex">Codex CLI</a> (OpenAI on GitHub) - install steps and how the terminal agent works</li>
+    <li><a href="https://cursor.com/">Cursor</a> (official site) - what the editor and its agents do</li>
+    <li><a href="https://owasp.org/www-community/attacks/SQL_Injection">SQL Injection</a> (OWASP) - the attack from the review example, with safe and unsafe code</li>
+  </ul>
+</section>

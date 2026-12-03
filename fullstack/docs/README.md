@@ -6,7 +6,7 @@ Full-stack development from the very basics to the deep topics asked of experien
 
 - **Full Stack Playbook.html** is the whole course in one file. It has lessons for two tracks, code and SQL boxes you can edit and run, step-by-step players, quizzes, roadmaps, a glossary and interview questions. Your progress is saved in the browser.
 - **Full Stack Playbook.pdf** is the same content as a book, for reading or printing.
-- **labs** holds small Java and Node.js programs for laptop days.
+- **labs** holds small Java, Node.js and Python programs for laptop days. Labs 14 (FastAPI) and 15 (Express) need packages: run `pip install -r requirements.txt` and `npm install` once in the labs folder.
 - **README.md** and **README.pdf** are this guide.
 
 ## Two tracks
