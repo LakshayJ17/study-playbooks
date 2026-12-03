@@ -16,7 +16,7 @@ HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.
 LANG_NAMES = {'python': 'Python', 'java': 'Java'}
 TOPICS = {'complexity', 'hashing', 'prefix-sum', 'two-pointers', 'sliding-window', 'binary-search', 'sorting-greedy',
           'stack', 'recursion', 'dp', 'graphs', 'bits', 'math', 'linked-list', 'basics'}
-PAGES = {'home', 'exam', 'method', 'patterns', 'problems', 'revisit', 'plan', 'mock', 'exam-day', 'sources', 'cheatsheet', 'revision', 'ai-helper'}
+PAGES = {'home', 'exam', 'method', 'patterns', 'problems', 'revisit', 'plan', 'mock', 'exam-day', 'sources', 'cheatsheet', 'revision', 'ai-helper', 'notes'}
 warnings = []
 
 
@@ -186,6 +186,7 @@ def main():
     out = out.replace('/*__DATA__*/', data, 1)
     cheats = read(os.path.join(SRC, 'cheatsheet.js'))  # Python & Java snippets, tested by tools/test_cheatsheet.py
     coach = read(os.path.join(SRC, 'ai-coach.js'))  # shared with ai-engineering/src/ai-coach.js
+    coach += '\n' + read(os.path.join(SRC, 'notes.js'))  # My notes box, shared by all three playbooks
     out = out.replace('/*__APP__*/', safe_script(cheats + '\n' + coach + '\n' + app), 1)
 
     os.makedirs(DIST, exist_ok=True)

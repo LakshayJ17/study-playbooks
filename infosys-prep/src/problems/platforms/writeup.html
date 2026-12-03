@@ -92,10 +92,22 @@
   <p>The simplest plan is what the "Why 3?" table did by hand: stop the clock and count the trains.</p>
   <p>The station only gets busier when a train arrives. So the busiest moment is always the minute some train arrives, and we only need to check those minutes.</p>
   <ol class="steps">
-    <li>Take one train, call it train <code>i</code>, and stop the clock at its arrival time, <code>arrivals[i]</code>.</li>
-    <li>Go through every train <code>j</code>. Train <code>j</code> is in the station then if it has already arrived (<code>arrivals[j] &le; arrivals[i]</code>) and has not yet left (<code>arrivals[i] &le; departures[j]</code>). Count those trains.</li>
-    <li>Do this for every train and keep the biggest count. That is the answer.</li>
+    <li>Pick one train. In the code it is train <code>i</code>. Stop the clock at the minute it arrives, <code>arrivals[i]</code>.</li>
+    <li>Now ask every train, one by one (in the code, train <code>j</code>): "Are you in the station at this minute?"</li>
+    <li>A train says yes only if two things are both true. It has already come: <code>arrivals[j] &le; arrivals[i]</code>. And it has not gone yet: <code>arrivals[i] &le; departures[j]</code>.</li>
+    <li>Count the yes answers. Do this for every train's arrival minute and keep the biggest count. That is the answer.</li>
   </ol>
+  <p>Here is step 2 and 3 for one moment: the clock stopped at <b>11:00</b>, when the 4th train arrives. Each train is asked the two questions:</p>
+  <table class="mini">
+    <tr><th>Train</th><th>Comes</th><th>Goes</th><th>Already come by 11:00?</th><th>Not gone yet at 11:00?</th><th>In the station?</th></tr>
+    <tr><td>1st</td><td>9:00</td><td>9:10</td><td>yes</td><td>no, it left at 9:10</td><td>no</td></tr>
+    <tr><td>2nd</td><td>9:40</td><td>12:00</td><td>yes</td><td>yes</td><td><b>yes</b></td></tr>
+    <tr><td>3rd</td><td>9:50</td><td>11:20</td><td>yes</td><td>yes</td><td><b>yes</b></td></tr>
+    <tr><td>4th</td><td>11:00</td><td>11:30</td><td>yes (it is this train)</td><td>yes</td><td><b>yes</b></td></tr>
+    <tr><td>5th</td><td>15:00</td><td>19:00</td><td>no, it comes at 15:00</td><td>&ndash;</td><td>no</td></tr>
+    <tr><td>6th</td><td>18:00</td><td>20:00</td><td>no</td><td>&ndash;</td><td>no</td></tr>
+  </table>
+  <p>Three yes answers, so 3 trains are in at 11:00. The table below does the same for every arrival minute:</p>
   <table class="mini">
     <tr><th>Clock stopped when this train arrives</th><th>Trains in the station then</th><th>Count</th></tr>
     <tr><td>the 1st train, at 9:00</td><td>the 1st train</td><td>1</td></tr>
@@ -106,6 +118,7 @@
     <tr><td>the 6th train, at 18:00</td><td>the 5th and the 6th</td><td>2</td></tr>
   </table>
   <p>The biggest count is 3.</p>
+  <div class="desi"><b>Hinglish mein</b>Ek train aayi, ghadi roko. Baaki har train se pucho: "tum aa chuki ho, aur abhi gayi nahi?" Jitni haan bolein, utne platform us minute chahiye. Sabse bada number = answer.</div>
   <div data-brute></div>
   <p class="cx"><span>Time: O(n<sup>2</sup>)</span><span>Space: O(1)</span></p>
   <p>Too slow for a big station. With 1 lakh trains, each of the 1 lakh arrival moments checks all 1 lakh trains: 10<sup>10</sup> checks.</p>
@@ -116,7 +129,10 @@
   <h3>The smart idea</h3>
   <p>The brute force counts all the trains again at every arrival. The smart idea is to keep one running count and change it only when something happens. Here is how you can discover it on the sample.</p>
 
-  <p><b>Step 1. Write down every event of the day in clock order.</b> An event is a train arriving or a train leaving. The sample has 12 events. Keep a count of the trains in the station:</p>
+  <p>Remember what we are looking for: the <b>most trains in the station at one moment</b>. That number is the answer.</p>
+  <p><b>Step 1. Put a guard at the station gate with a counter.</b> When a train comes in, the guard presses +1. When a train goes out, the guard presses &minus;1.</p>
+  <p>So the counter always shows how many trains are in right now.</p>
+  <p>Write down every event of the day in clock order. An event is a train coming in or a train going out. The sample has 12 events:</p>
   <table class="mini">
     <tr><th>Clock</th><th>Event</th><th>Trains in the station after it</th></tr>
     <tr><td>9:00</td><td>a train arrives</td><td>1</td></tr>
@@ -132,11 +148,17 @@
     <tr><td>19:00</td><td>a train leaves</td><td>1</td></tr>
     <tr><td>20:00</td><td>a train leaves</td><td>0</td></tr>
   </table>
-  <p>The highest the count ever reaches is 3, and that is the answer.</p>
+  <p>The counter goes up to 3 at 11:00 and never higher. So the answer is 3. That is the whole solution: the rest is only how the code builds this table.</p>
 
-  <p><b>Step 2. Notice what the Event column does not say.</b> It never says <b>which</b> train. The count goes up by 1 on any arrival and down by 1 on any departure. Knowing "some train leaves at 11:20" is enough.</p>
+  <p><b>Step 2. Notice what the Event column does not say.</b> It never says <b>which</b> train.</p>
+  <p>The guard does not care. The counter goes up by 1 on any arrival and down by 1 on any departure. Knowing "some train leaves at 11:20" is enough.</p>
 
-  <p><b>Step 3. The rule.</b> So we can sort all the arrival times into one list and all the departure times into another list, and forget which train each time belongs to.</p>
+  <p><b>Step 3. The rule.</b> So we can sort all the arrival times into one list and all the departure times into another list, and forget which train each time belongs to:</p>
+  <table class="mini">
+    <tr><th>arrivals, sorted</th><td>900</td><td>940</td><td>950</td><td>1100</td><td>1500</td><td>1800</td></tr>
+    <tr><th>departures, sorted</th><td>910</td><td>1120</td><td>1130</td><td>1200</td><td>1900</td><td>2000</td></tr>
+  </table>
+  <p>Now 1120 sits 2nd in departures, though it belongs to the 3rd train. That is fine: at 11:20 one platform becomes free, whichever train leaves.</p>
   <p>Two markers walk the lists: <code>i</code> points at the next arrival we have not handled yet, and <code>j</code> at the next departure we have not handled yet. The next event of the day is the earlier of the two:</p>
   <div class="formula">next event = an arrival if arrivals[i] &le; departures[j], otherwise a departure</div>
   <p>It is "&le;", not "&lt;", because of the tie rule. When an arrival and a departure share a minute, the leaving train still holds its platform, so we count the arrival first.</p>
@@ -163,6 +185,7 @@
     <tr><td>1800</td><td>1900</td><td>a train arrives (the last arrival)</td><td>2</td><td>3</td></tr>
   </table>
   <p>Every train has arrived, so we stop. The answer is <code>best</code> = 3, the same as the brute force.</p>
+  <div class="desi"><b>Hinglish mein</b>Gate pe guard: train aayi toh +1, gayi toh &minus;1. Counter jitna sabse upar gaya, utne platform chahiye. Code bas dono sorted lists ko ghadi ke order mein padhta hai: jo time pehle, woh event pehle.</div>
   <div class="callout note"><b>Why stop once every train has arrived?</b> After the last arrival, only departures are left. In the sample those are 1900 and 2000. They can only lower the count, so <code>best</code> cannot grow any more.</div>
 </section>
 

@@ -73,6 +73,7 @@
       <div class="nav-group"><h4>Practise</h4>
         <a href="#problems">Problem bank <span class="count">${problems.length}</span></a>
         <a href="#revisit">Revisit list <span class="count">${revisitCount()}</span></a>
+        <a href="#notes">My notes <span class="count">${NOTES.count('infy:')}</span></a>
         <a href="#mock">Mock test</a><a href="#ai-helper">AI helper (free)</a></div>
       <div class="nav-group"><h4>Exam day</h4>
         <a href="#revision">Quick revision</a><a href="#exam-day">Exam-day playbook</a><a href="#cheatsheet">Python &amp; Java cheat sheet</a><a href="#sources">Sources</a></div>`;
@@ -805,6 +806,7 @@
       <div class="jump" id="jump"></div>
       <div class="p-body">${problemHtml(p)}</div>
       ${p.practice && p.practice.length ? `<section class="part"><h3>More practice like this</h3><ul>${p.practice.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join('')}</ul></section>` : ''}
+      ${NOTES.box('infy:' + id, p.title, 'problem-' + id)}
       <div class="p-end"><span class="p-end-t">Done with this question?</span>
         <button class="btn small js-solved ${store.solved[id] ? '' : 'ghost'}" type="button" aria-pressed="${store.solved[id] ? 'true' : 'false'}">${store.solved[id] ? 'Solved' : 'Mark as solved'}</button>
         <button class="btn small js-revisit ${isRevisit(id) ? 'rv-on' : 'ghost'}" type="button" aria-pressed="${isRevisit(id) ? 'true' : 'false'}">${isRevisit(id) ? 'In revisit list' : 'Revisit later'}</button></div>
@@ -908,6 +910,7 @@
       ${inShortConcept(c)}
       <div class="c-body" style="display:flex;flex-direction:column;gap:28px">${c.html}</div>
       ${related.length ? `<section class="part"><h3>Practise it here</h3><div class="plist">${related.map(problemRow).join('')}</div></section>` : ''}
+      ${NOTES.box('infy:concept-' + c.id, c.title, 'concept-' + c.id)}
       ${planNav || `<nav class="pager" aria-label="Other concepts">
         ${prev ? `<a href="#concept-${prev.id}"><small>Previous concept</small><span>${esc(prev.title)}</span></a>` : '<span></span>'}
         ${next ? `<a class="next" href="#concept-${next.id}"><small>Next concept</small><span>${esc(next.title)}</span></a>` : ''}
@@ -1249,7 +1252,8 @@
   /* ---------------- router ---------------- */
   const ROUTES = {
     home: viewHome, exam: viewStatic('exam'), method: viewStatic('method'), patterns: viewPatterns,
-    problems: viewBank, revisit: viewRevisit, plan: viewPlan, mock: viewMock, 'exam-day': viewExamDay, sources: viewStatic('sources'),
+    problems: viewBank, revisit: viewRevisit,
+    notes: () => { const f = el(NOTES.pageHtml('infy:', 'My notes')); f._after = () => NOTES.wirePage(main, 'infy:'); return f; }, plan: viewPlan, mock: viewMock, 'exam-day': viewExamDay, sources: viewStatic('sources'),
     cheatsheet: () => viewCheatsheet(), revision: () => viewRevision(),
     'ai-helper': () => { const f = el(AICOACH.settingsHtml()); f._after = () => AICOACH.wireSettings(main); return f; }
   };

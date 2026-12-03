@@ -66,7 +66,7 @@
         <a href="#labs">Hands-on labs <span class="count">${labs.length}</span></a>
         <a href="#interview">Interview questions <span class="count">${(D.interview || []).length}</span></a></div>
       <div class="nav-group"><h4>Revise</h4>
-        <a href="#revision">Quick revision</a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>`;
+        <a href="#revision">Quick revision</a><a href="#notes">My notes <span class="count">${NOTES.count('fs:')}</span></a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>`;
     markActive();
   }
   function markActive() {
@@ -503,6 +503,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
       ${l.revise ? `<div class="in-short"><div class="is-row"><span class="is-k">Idea</span><span>${l.revise.idea}</span></div><div class="is-row"><span class="is-k">Remember</span><span>${l.revise.remember}</span></div></div>` : ''}
       ${l.html}
       ${lessonEnd(l, myLabs)}
+      ${NOTES.box('fs:' + l.id, l.title, 'lesson-' + l.id)}
       <div class="done-bar"><button class="btn ${store.done[l.id] ? 'is-done' : ''}" type="button" id="doneBtn">${store.done[l.id] ? 'Done. Click to undo' : 'Mark this lesson as done'}</button></div>
       <nav class="pager" aria-label="Lessons">
         ${prev ? `<a href="#lesson-${prev.id}"><small>Previous</small>${esc(prev.title)}</a>` : '<span></span>'}
@@ -599,6 +600,7 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
       <section class="part"><h3>Run it</h3>${runLine(lab)}</section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
+      ${NOTES.box('fs:lab-' + lab.id, lab.title, 'lab-' + lab.id)}
       <nav class="pager" aria-label="Labs">
         ${prev ? `<a href="#lab-${prev.id}"><small>Previous lab</small>${esc(prev.title)}</a>` : '<span></span>'}
         ${next ? `<a class="next" href="#lab-${next.id}"><small>Next lab</small>${esc(next.title)}</a>` : ''}
@@ -744,7 +746,8 @@ window.onerror=function(m){send('error',[String(m)]);};window.onunhandledrejecti
   /* ---------------- router ---------------- */
   const ROUTES = {
     home: viewHome, roadmap: viewRoadmap, setup: viewStatic('setup'), labs: viewLabs, glossary: () => viewGlossary(),
-    revision: () => viewRevision(), interview: () => viewInterview(), sources: viewStatic('sources'),
+    revision: () => viewRevision(), interview: () => viewInterview(),
+    notes: () => { const f = el(NOTES.pageHtml('fs:', 'My notes')); f._after = () => NOTES.wirePage(main, 'fs:'); return f; }, sources: viewStatic('sources'),
     'ai-helper': () => { const f = el(AICOACH.settingsHtml()); f._after = () => AICOACH.wireSettings(main); return f; }
   };
   function route() {

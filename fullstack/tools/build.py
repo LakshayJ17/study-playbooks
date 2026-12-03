@@ -18,7 +18,7 @@ DELIVER = os.path.join(os.path.dirname(ROOT), 'Full Stack Playbook')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>'
 PARTS = ['start', 'frontend', 'backend', 'data', 'ship', 'firstlook', 'senior']
-PAGES = {'home', 'roadmap', 'setup', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper'}
+PAGES = {'home', 'roadmap', 'setup', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper', 'notes'}
 LESSON_KEYS = ('id', 'title', 'part', 'order', 'minutes', 'short', 'labs', 'revise', 'quiz')
 LAB_RE = re.compile(r'\d\d_[a-z0-9_]+\.(js|java|py)$')
 LAB_LANG = {'js': 'javascript', 'java': 'java', 'py': 'python'}
@@ -236,6 +236,7 @@ def main():
     out = out.replace('/*__SQLJS__*/', sqljs + '\nwindow.SQL_WASM_B64 = "' + wasm_b64 + '";', 1)
     out = out.replace('/*__DATA__*/', payload, 1)
     coach = read(os.path.join(SRC, 'ai-coach.js'))  # shared with ai-engineering/src/ai-coach.js
+    coach += '\n' + read(os.path.join(SRC, 'notes.js'))  # My notes box, shared by all three playbooks
     out = out.replace('/*__APP__*/', safe_script(coach + '\n' + app), 1)
 
     os.makedirs(DIST, exist_ok=True)

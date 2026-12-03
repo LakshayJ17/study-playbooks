@@ -18,7 +18,7 @@ DELIVER = os.path.join(os.path.dirname(ROOT), 'AI Engineering Playbook')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 HLJS_TAG = '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>'
 PARTS = ['start', 'maths', 'llms', 'build', 'agents', 'ship']
-PAGES = {'home', 'roadmap', 'setup', 'python', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper'}
+PAGES = {'home', 'roadmap', 'setup', 'python', 'labs', 'glossary', 'revision', 'interview', 'sources', 'ai-helper', 'notes'}
 LESSON_KEYS = ('id', 'title', 'part', 'order', 'minutes', 'short', 'labs', 'revise', 'quiz')
 warnings = []
 
@@ -211,6 +211,7 @@ def main():
     out = out.replace('/*__TRACERS__*/', safe_script('\n'.join(tracers)), 1)
     out = out.replace('/*__DATA__*/', payload, 1)
     coach = read(os.path.join(SRC, 'ai-coach.js'))  # shared with infosys-prep/src/ai-coach.js
+    coach += '\n' + read(os.path.join(SRC, 'notes.js'))  # My notes box, shared by all three playbooks
     out = out.replace('/*__APP__*/', safe_script(coach + '\n' + app), 1)
 
     os.makedirs(DIST, exist_ok=True)
