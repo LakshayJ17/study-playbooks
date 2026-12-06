@@ -77,8 +77,6 @@ def main():
             print(f'[SKIP] {stem}: {py_api} cannot import openai (use --python with a venv that has it)')
             skips += 1
             continue
-        if api and 'from llm import' in code:
-            errs.append('imports llm.py; each lab must create its own OpenAI client')
         before = len(mock_openai.REQUESTS)
         out, e, _ = run(py_api if api else sys.executable, fn, [], mock_env, stdin)
         errs += e

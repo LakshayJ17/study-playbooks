@@ -23,7 +23,7 @@ import json, math, re, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = 'mock-key'
-KEYS = {KEY, 'ollama'}   # Ollama accepts any key; llm.py sends "ollama"
+KEYS = {KEY, 'ollama'}   # Ollama accepts any key; the labs tell Ollama users to send "ollama"
 MODELS = {'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen2.5:7b-instruct-q8_0', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free', 'qwen2.5:7b', 'mock-rate-limited'}
 CANNED = {  # nice values for parameter names the labs use
     'expression': '23 * 17', 'city': 'Pune', 'student_id': 'S102', 'order_id': 'A-1001', 'days': 3,
