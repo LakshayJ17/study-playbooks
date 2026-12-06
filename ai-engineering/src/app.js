@@ -7,7 +7,7 @@
 
   /* ---------------- per-viewer storage (convenience only) ---------------- */
   const KEY = 'ai-eng-playbook-v1';
-  let store = { done: {}, plan: {}, revTest: false, intTest: true };
+  let store = { done: {}, plan: {}, revTest: false, intTest: true, revisit: {} };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') store = Object.assign(store, s); } catch (e) { /* storage blocked */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
 
@@ -62,7 +62,7 @@
         <a href="#labs">Hands-on labs <span class="count">${labs.length}</span></a>
         <a href="#interview">Interview questions <span class="count">${(D.interview || []).length}</span></a></div>
       <div class="nav-group"><h4>Revise</h4>
-        <a href="#revision">Quick revision</a><a href="#notes">My notes <span class="count">${NOTES.count('ai:')}</span></a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>`;
+        <a href="#revision">Quick revision</a><a href="#revisit">Revisit list <span class="count">${revisitCount()}</span></a><a href="#notes">My notes <span class="count">${NOTES.count('ai:')}</span></a><a href="#glossary">Glossary</a><a href="#sources">Further reading</a></div>`;
     markActive();
   }
   function markActive() {
@@ -387,6 +387,52 @@
     });
   }
   const readMins = html => Math.max(1, Math.round(String(html).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 180));
+
+  /* ---------------- revisit list: lessons and labs to look at again ---------------- */
+  // keys are page hashes: "lesson-<id>" or "lab-<id>"
+  const rvTitle = k => k.startsWith('lesson-') ? (L[k.slice(7)] || {}).title : k.startsWith('lab-') && LAB[k.slice(4)] ? 'Lab ' + LAB[k.slice(4)].num + ': ' + LAB[k.slice(4)].title : '';
+  const isRevisit = k => !!(store.revisit || {})[k];
+  const revisitCount = () => Object.keys(store.revisit || {}).filter(rvTitle).length;
+  const rvLabel = k => isRevisit(k) ? 'In revisit list' : 'Revisit later';
+  function actionRow(k, doneHtml) {
+    return `<div class="pg-actions">${doneHtml || ''}
+      <button class="btn small js-revisit ${isRevisit(k) ? 'rv-on' : 'ghost'}" type="button" aria-pressed="${isRevisit(k)}">${rvLabel(k)}</button>
+      <a class="btn small ghost" href="#" data-jump-notes>My notes</a></div>`;
+  }
+  function wireActions(k) {
+    $$('.js-revisit', main).forEach(b => b.addEventListener('click', () => {
+      if (!store.revisit) store.revisit = {};
+      if (store.revisit[k]) delete store.revisit[k]; else store.revisit[k] = { t: Date.now() };
+      save();
+      $$('.js-revisit', main).forEach(x => { x.classList.toggle('rv-on', isRevisit(k)); x.classList.toggle('ghost', !isRevisit(k)); x.setAttribute('aria-pressed', isRevisit(k)); x.textContent = rvLabel(k); });
+      renderRail();
+    }));
+    $$('[data-jump-notes]', main).forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      const box = $('.my-notes', main); if (!box) return;
+      const d = $('details', box); if (d) d.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ta = $('.mn-in', box); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 400);
+    }));
+  }
+  function agoText(t) {
+    const days = Math.floor((Date.now() - t) / 86400000);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+  }
+  function viewRevisit() {
+    const keys = Object.keys(store.revisit || {}).filter(rvTitle).sort((a, b) => store.revisit[b].t - store.revisit[a].t);
+    const noteOf = k => { try { const n = (JSON.parse(localStorage.getItem('study-notes-v1') || '{}')['ai:' + (k.startsWith('lesson-') ? k.slice(7) : k)] || {}).text || ''; return n.split('\n')[0].slice(0, 120); } catch (e) { return ''; } };
+    const f = el(`<div class="page">
+      <div class="head"><div class="eyebrow">Revise</div><h1>Revisit list</h1>
+        <p class="lead">Lessons and labs you marked to look at again, newest first. Read the "In short" box, try the "Check yourself" questions, then remove it from the list.</p></div>
+      ${keys.length ? `<div class="plist">${keys.map(k => `<div class="prow rv-row"><span class="num"></span>
+        <span><a class="t" href="#${esc(k)}">${esc(rvTitle(k))}</a><span class="s rv-when">Added ${agoText(store.revisit[k].t)}${noteOf(k) ? ' · My note: ' + esc(noteOf(k)) : ''}</span></span>
+        <span class="meta"><button class="btn small ghost" type="button" data-rm="${esc(k)}">Remove</button></span></div>`).join('')}</div>`
+      : '<p class="muted">Nothing here yet. On any lesson or lab, press <b>Revisit later</b> to add it.</p>'}
+    </div>`);
+    f._after = () => $$('[data-rm]', main).forEach(b => b.addEventListener('click', () => { delete store.revisit[b.dataset.rm]; save(); renderRail(); route(); }));
+    return f;
+  }
   function viewLesson(id) {
     const l = L[id];
     if (!l) return notFound();
@@ -399,12 +445,14 @@
         <h1>${esc(l.title)}</h1>
         <p class="lead">${esc(l.short || '')}</p>
         <div class="lesson-meta"><span>About ${esc(l.minutes)} minutes (${readMins(l.html)} min of reading)</span>${myLabs.length ? `<span>${myLabs.length} lab${myLabs.length > 1 ? 's' : ''}</span>` : ''}${store.done[l.id] ? '<span>Done</span>' : ''}</div>
+        ${actionRow('lesson-' + l.id)}
       </div>
       ${l.revise ? `<div class="in-short"><div class="is-row"><span class="is-k">Idea</span><span>${l.revise.idea}</span></div><div class="is-row"><span class="is-k">Remember</span><span>${l.revise.remember}</span></div></div>` : ''}
       ${l.html}
       ${lessonEnd(l, myLabs)}
       ${NOTES.box('ai:' + l.id, l.title, 'lesson-' + l.id)}
-      <div class="done-bar"><button class="btn ${store.done[l.id] ? 'is-done' : ''}" type="button" id="doneBtn">${store.done[l.id] ? 'Done. Click to undo' : 'Mark this lesson as done'}</button></div>
+      <div class="done-bar"><button class="btn ${store.done[l.id] ? 'is-done' : ''}" type="button" id="doneBtn">${store.done[l.id] ? 'Done. Click to undo' : 'Mark this lesson as done'}</button>
+        <button class="btn js-revisit ${isRevisit('lesson-' + l.id) ? 'rv-on' : 'ghost'}" type="button" aria-pressed="${isRevisit('lesson-' + l.id)}">${rvLabel('lesson-' + l.id)}</button></div>
       <nav class="pager" aria-label="Lessons">
         ${prev ? `<a href="#lesson-${prev.id}"><small>Previous</small>${esc(prev.title)}</a>` : '<span></span>'}
         ${next ? `<a class="next" href="#lesson-${next.id}"><small>Next</small>${esc(next.title)}</a>` : `<a class="next" href="#labs"><small>Next</small>All labs</a>`}
@@ -413,6 +461,7 @@
     f._after = () => {
       wireQa(main);
       foldSides(main);
+      wireActions('lesson-' + l.id);
       if (window.AICOACH) {
         AICOACH.wireChecks(main, { topic: 'Lesson: ' + l.title, setupHref: '#ai-helper' });
         $('.done-bar', main).before(AICOACH.panel({
@@ -485,7 +534,8 @@
       <div class="head"><div class="crumbs"><a href="#labs">Labs</a><span>/</span><span>Lab ${esc(lab.num)}</span></div>
         <h1>Lab ${esc(lab.num)}: ${esc(lab.title)}</h1>
         <p class="lead">${esc(lab.shows)}</p>
-        <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Free AI model (a free key or Ollama)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div></div>
+        <div class="lesson-meta"><span>${lab.offline ? 'Python only, free' : 'Free AI model (a free key or Ollama)'}</span>${lab.lessons.map(x => L[x] ? `<span>From the lesson <a href="#lesson-${x}">${esc(L[x].title)}</a></span>` : '').join('')}</div>
+        ${actionRow('lab-' + lab.id)}</div>
       <section class="part"><h3>Run it: choose one way</h3>${runWays(lab)}<p class="muted">Needs: ${esc(lab.needs)}</p></section>
       <section class="part"><h3>The code</h3><div data-lab="${esc(lab.id)}"></div></section>
       <div id="labCoach"></div>
@@ -495,6 +545,7 @@
         ${next ? `<a class="next" href="#lab-${next.id}"><small>Next lab</small>${esc(next.title)}</a>` : ''}
       </nav></div>`);
     f._after = () => {
+      wireActions('lab-' + lab.id);
       const slot = $('#labCoach', main);
       if (!slot || !window.AICOACH) return;
       slot.replaceWith(AICOACH.panel({
@@ -628,6 +679,7 @@
   const ROUTES = {
     home: viewHome, roadmap: viewRoadmap, setup: viewStatic('setup'), python: viewStatic('python'), labs: viewLabs, glossary: () => viewGlossary(),
     revision: () => viewRevision(), interview: () => viewInterview(),
+    revisit: viewRevisit,
     notes: () => { const f = el(NOTES.pageHtml('ai:', 'My notes')); f._after = () => NOTES.wirePage(main, 'ai:'); return f; }, sources: viewStatic('sources'),
     'ai-helper': () => { const f = el(AICOACH.settingsHtml()); f._after = () => AICOACH.wireSettings(main); return f; }
   };

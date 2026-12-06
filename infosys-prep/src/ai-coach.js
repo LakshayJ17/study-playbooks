@@ -332,5 +332,69 @@ You may quote short pieces of the given code. If the student writes in Hindi or 
     fill();
   }
 
+
+  /* ---------- floating "Ask AI" button: the page's AI boxes open in a panel from anywhere ---------- */
+  (function floater() {
+    if (typeof document === 'undefined') return;
+    const css = `.ai-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 60; height: 46px; padding: 0 18px; border-radius: 23px; border: 1px solid var(--teal); background: var(--teal); color: var(--teal-ink); font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.ai-fab[hidden], .ai-drawer[hidden] { display: none; }
+.ai-drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 85vh; display: flex; flex-direction: column; background: var(--bg); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.18); }
+.ai-dr-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.ai-dr-head .seg { flex: 1 1 auto; }
+.ai-dr-title { font-weight: 600; }
+.ai-dr-body { overflow-y: auto; padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.ai-dr-body .coach { margin: 0; }
+@media (min-width: 900px) { .ai-drawer { left: auto; right: 16px; bottom: 16px; width: 460px; max-height: calc(100vh - 32px); border: 1px solid var(--line); border-radius: 14px; } }
+body.has-ai-fab main { padding-bottom: 72px; }
+body.print .ai-fab, body.print .ai-drawer { display: none !important; }`;
+    let fab, drawer, bodyEl, headEl, panels = [], current = null, holder = null;
+    function restore() {
+      if (current && holder && holder.parentNode) holder.replaceWith(current);
+      current = null; holder = null;
+    }
+    function close() { restore(); if (drawer) drawer.hidden = true; if (fab && panels.length) fab.hidden = false; }
+    function show(k) {
+      restore();
+      const box = panels[k]; if (!box) return;
+      holder = document.createComment('ai panel');
+      box.before(holder); bodyEl.appendChild(box); current = box;
+      headEl.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.k) === k)));
+      drawer.hidden = false; fab.hidden = true;
+      const ta = box.querySelector('textarea'); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 50);
+    }
+    function refresh() {
+      close();
+      const main = document.getElementById('main');
+      panels = main ? Array.from(main.querySelectorAll('.coach')).filter(x => x.querySelector('textarea')) : [];
+      fab.hidden = !panels.length;
+      document.body.classList.toggle('has-ai-fab', !!panels.length);
+      const name = b => { const h = b.querySelector('h3'); return h ? h.textContent.trim().replace(/^Stuck[^?]*\?\s*/, '').replace(/^Ask the AI.*/, 'Ask the AI') : 'Ask AI'; };
+      headEl.innerHTML = (panels.length > 1
+        ? `<div class="seg" role="group" aria-label="Which AI helper">${panels.map((b, k) => `<button type="button" data-k="${k}" aria-pressed="false">${esc(name(b))}</button>`).join('')}</div>`
+        : `<span class="ai-dr-title">${panels[0] ? esc(name(panels[0])) : ''}</span>`) + '<button type="button" class="btn small ghost ai-dr-close">Close</button>';
+      headEl.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.k))));
+      headEl.querySelector('.ai-dr-close').addEventListener('click', close);
+    }
+    function init() {
+      const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+      fab = document.createElement('button');
+      fab.type = 'button'; fab.className = 'ai-fab'; fab.hidden = true; fab.textContent = 'Ask AI';
+      fab.setAttribute('aria-label', 'Open the AI helper for this page');
+      drawer = document.createElement('div');
+      drawer.className = 'ai-drawer'; drawer.hidden = true;
+      drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-label', 'AI helper');
+      drawer.innerHTML = '<div class="ai-dr-head"></div><div class="ai-dr-body"></div>';
+      headEl = drawer.firstChild; bodyEl = drawer.lastChild;
+      document.body.append(fab, drawer);
+      fab.addEventListener('click', () => show(0));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden) close(); });
+      const main = document.getElementById('main');
+      let t = null;
+      if (main) new MutationObserver(() => { clearTimeout(t); t = setTimeout(refresh, 60); }).observe(main, { childList: true });
+      setTimeout(refresh, 300);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+
   root.AICOACH = { panel, wireChecks, settingsHtml, wireSettings, ready, status, md, call, PROVIDERS };
 })(typeof window !== 'undefined' ? window : globalThis);
