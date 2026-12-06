@@ -1,0 +1,294 @@
+[
+ {
+  "id": "dbms-vs-rdbms",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is the difference between DBMS and RDBMS?",
+  "short": "A DBMS is any software that stores and manages data. An RDBMS is a kind of DBMS that keeps data in tables of rows and columns, links the tables with keys, and is queried with SQL.",
+  "a": "<p>Think of DBMS as the general idea and RDBMS as one popular kind of it, the way a car is one kind of vehicle.</p><table class=\"mini\"><tr><th></th><th>DBMS (general)</th><th>RDBMS</th></tr><tr><td>How data is kept</td><td>any shape: files, documents, key-value pairs</td><td>tables of rows and columns</td></tr><tr><td>Links between data</td><td>not required</td><td>tables linked by primary and foreign keys</td></tr><tr><td>Language</td><td>depends on the product</td><td>SQL</td></tr><tr><td>Rules on data</td><td>depends on the product</td><td>constraints like PRIMARY KEY, UNIQUE, FOREIGN KEY</td></tr><tr><td>Examples</td><td>MongoDB (documents), Redis (key-value)</td><td>MySQL, PostgreSQL, Oracle</td></tr></table><p>Example: in a college RDBMS, the <code>students</code> table has a <code>dept_id</code> column that points to a row in the <code>departments</code> table. That link between tables is what \"relational\" means.</p><p>Many placement books say it as: a DBMS keeps data in files without relations, an RDBMS keeps it in related tables. It is the same point.</p>",
+  "follow": [
+   [
+    "Is every RDBMS a DBMS?",
+    "Yes. RDBMS is one type of DBMS."
+   ],
+   [
+    "What does \"relational\" mean?",
+    "Data sits in tables (also called relations), and tables are linked through matching key columns."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-keys",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "Explain primary key, foreign key, candidate key and super key.",
+  "short": "A super key is any set of columns that identifies a row uniquely. A candidate key is a smallest such set. The primary key is the candidate key we choose. A foreign key points to another table's primary key.",
+  "a": "<p>Take this students table. Roll number and email are different for every student. Name is not: two students are called Asha.</p><table class=\"mini\"><tr><th>roll</th><th>email</th><th>name</th><th>dept_id</th></tr><tr><td>101</td><td>asha@college.in</td><td>Asha</td><td>1</td></tr><tr><td>102</td><td>ravi@college.in</td><td>Ravi</td><td>2</td></tr><tr><td>103</td><td>asha.k@college.in</td><td>Asha</td><td>1</td></tr></table><table class=\"mini\"><tr><th>Key</th><th>Plain meaning</th><th>In this table</th></tr><tr><td>Super key</td><td>any set of columns whose values never repeat</td><td>{roll}, {email}, {roll, name}, {email, dept_id} and more</td></tr><tr><td>Candidate key</td><td>a super key with no extra column: remove any column and it stops being unique</td><td>{roll} and {email}</td></tr><tr><td>Primary key</td><td>the one candidate key we pick; it can never be NULL (empty)</td><td>roll</td></tr><tr><td>Alternate key</td><td>the candidate keys we did not pick</td><td>email</td></tr><tr><td>Foreign key</td><td>a column whose value must exist as a primary key in another table</td><td>dept_id, pointing to departments(dept_id)</td></tr></table><p>Here {roll, name} means \"the roll and name columns taken together\".</p><pre data-l=\"sql\">CREATE TABLE students (\n  roll INT PRIMARY KEY,\n  email VARCHAR(40) UNIQUE NOT NULL,\n  name VARCHAR(30),\n  dept_id INT,\n  FOREIGN KEY (dept_id) REFERENCES departments(dept_id)\n);</pre><p>Inserting a student with <code>dept_id = 9</code> now fails if there is no department 9. That is the foreign key protecting the data.</p><p>SQLite checks foreign keys only after <code>PRAGMA foreign_keys = ON;</code>. MySQL (InnoDB) checks them by default.</p>",
+  "follow": [
+   [
+    "Can a table have two primary keys?",
+    "No. It has one primary key, but that key can be made of two columns together (a composite key)."
+   ],
+   [
+    "Primary key vs unique key?",
+    "Both block duplicates. A table has only one primary key and it cannot be NULL; it can have many unique keys, which may allow NULL."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-normalisation",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is normalisation? Explain 1NF, 2NF, 3NF and BCNF.",
+  "short": "Normalisation means splitting a big table into smaller linked tables so each fact is stored only once. This removes repeated data and the update mistakes it causes. 1NF, 2NF, 3NF and BCNF are the steps, each stricter than the last.",
+  "a": "<p>Start with one results table. One student takes many courses, so a row is identified by roll and course together. That pair is the key.</p><table class=\"mini\"><tr><th>roll</th><th>name</th><th>dept</th><th>hod</th><th>course</th><th>marks</th></tr><tr><td>101</td><td>Asha</td><td>CSE</td><td>Dr. Rao</td><td>DBMS</td><td>85</td></tr><tr><td>101</td><td>Asha</td><td>CSE</td><td>Dr. Rao</td><td>OS</td><td>78</td></tr><tr><td>102</td><td>Ravi</td><td>ECE</td><td>Dr. Iyer</td><td>DBMS</td><td>69</td></tr></table><p>Problem: Asha's name and her HOD (head of department) repeat in every row. If the CSE HOD changes, we must update many rows, and missing one leaves wrong data.</p><p>\"B depends on A\" means: if you know A, you know B. Knowing roll 101 tells you the name is Asha.</p><table class=\"mini\"><tr><th>Form</th><th>Rule in plain words</th><th>What we do here</th></tr><tr><td>1NF</td><td>one value per cell, no lists like \"DBMS, OS\"</td><td>already true: one course per row</td></tr><tr><td>2NF</td><td>1NF, and every column depends on the whole key, not just part of it</td><td>name and dept depend only on roll, so move them to a students table</td></tr><tr><td>3NF</td><td>2NF, and no column depends on another non-key column</td><td>hod depends on dept, not on roll, so move it to a departments table</td></tr><tr><td>BCNF</td><td>stricter 3NF: any column that decides another column must be a key</td><td>already true here (see the follow-up for a case where it is not)</td></tr></table><p>The new tables. Each fact is now stored once:</p><table class=\"mini\"><tr><th>students</th><th>departments</th><th>results</th></tr><tr><td>101, Asha, CSE</td><td>CSE, Dr. Rao</td><td>101, DBMS, 85</td></tr><tr><td>102, Ravi, ECE</td><td>ECE, Dr. Iyer</td><td>101, OS, 78</td></tr><tr><td></td><td></td><td>102, DBMS, 69</td></tr></table><p>Changing the CSE HOD now means updating one row in departments.</p>",
+  "follow": [
+   [
+    "Give a BCNF example.",
+    "In (student, subject, teacher) where each teacher teaches only one subject, teacher decides subject but teacher is not a key; split it into (teacher, subject) and (student, teacher)."
+   ],
+   [
+    "Is more normalisation always better?",
+    "No. More tables mean more joins, so reporting systems sometimes keep some repeated data on purpose (denormalisation) for faster reads."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-acid",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What are the ACID properties? Explain with an example.",
+  "short": "ACID is four promises a database keeps for every transaction: Atomicity, Consistency, Isolation and Durability. Together they make sure a money transfer never loses or creates money, even if something fails halfway.",
+  "a": "<p>A transaction is a group of SQL steps that must succeed or fail together. Example: Asha sends ₹500 to Ravi.</p><pre data-l=\"sql\">BEGIN;\nUPDATE accounts SET balance = balance - 500 WHERE id = 1;  -- Asha\nUPDATE accounts SET balance = balance + 500 WHERE id = 2;  -- Ravi\nCOMMIT;</pre><table class=\"mini\"><tr><th>holder</th><th>balance before</th><th>balance after</th></tr><tr><td>Asha</td><td>2000</td><td>1500</td></tr><tr><td>Ravi</td><td>1000</td><td>1500</td></tr><tr><td>Total</td><td>3000</td><td>3000</td></tr></table><table class=\"mini\"><tr><th>Property</th><th>Promise</th><th>In this transfer</th></tr><tr><td>Atomicity</td><td>all steps happen, or none</td><td>if the server crashes after the first UPDATE, it is undone, so Asha does not lose ₹500</td></tr><tr><td>Consistency</td><td>the data rules hold before and after</td><td>the total stays ₹3000; a rule like \"balance never below 0\" is never broken</td></tr><tr><td>Isolation</td><td>transactions running together do not see each other's half-done work</td><td>another query never sees Asha already debited while Ravi is not yet credited</td></tr><tr><td>Durability</td><td>after COMMIT, the change survives a crash or power cut</td><td>the database writes the change to its log on disk before saying \"done\"</td></tr></table><p><code>ROLLBACK;</code> instead of <code>COMMIT;</code> cancels both updates. MySQL also accepts <code>START TRANSACTION;</code> in place of <code>BEGIN;</code>.</p>",
+  "follow": [
+   [
+    "What does ROLLBACK do?",
+    "It cancels every change made since BEGIN, as if the transaction never ran."
+   ],
+   [
+    "Which part of the database gives durability?",
+    "The transaction log (write-ahead log): changes are written there first, so they can be redone after a crash."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-joins",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What are the types of JOIN? Explain with an example.",
+  "short": "A JOIN combines rows of two tables using a matching column. INNER JOIN keeps only matching rows, LEFT JOIN keeps all rows of the left table, RIGHT JOIN all rows of the right table, and FULL JOIN keeps everything.",
+  "a": "<p>Two tiny tables. Meena has no department yet, and nobody works in Sales yet.</p><table class=\"mini\"><tr><th>staff: name</th><th>dept_id</th></tr><tr><td>Asha</td><td>10</td></tr><tr><td>Ravi</td><td>20</td></tr><tr><td>Meena</td><td>NULL</td></tr></table><table class=\"mini\"><tr><th>departments: dept_id</th><th>dept_name</th></tr><tr><td>10</td><td>IT</td></tr><tr><td>20</td><td>HR</td></tr><tr><td>30</td><td>Sales</td></tr></table><pre data-l=\"sql\">SELECT staff.name, departments.dept_name\nFROM staff\nLEFT JOIN departments ON staff.dept_id = departments.dept_id;</pre><p>Swap the word LEFT for the other join types to get these results. NULL means \"no match found\".</p><table class=\"mini\"><tr><th>JOIN type</th><th>Rows you get</th><th>Count</th></tr><tr><td>INNER</td><td>Asha-IT, Ravi-HR</td><td>2</td></tr><tr><td>LEFT</td><td>Asha-IT, Ravi-HR, Meena-NULL</td><td>3</td></tr><tr><td>RIGHT</td><td>Asha-IT, Ravi-HR, NULL-Sales</td><td>3</td></tr><tr><td>FULL OUTER</td><td>all four rows above</td><td>4</td></tr><tr><td>CROSS</td><td>every staff row paired with every department row</td><td>3 × 3 = 9</td></tr></table><p>MySQL has no FULL OUTER JOIN. Write the LEFT JOIN query, then <code>UNION</code>, then the same query with RIGHT JOIN. SQLite (3.39 and newer) supports all of these.</p>",
+  "follow": [
+   [
+    "What is a self join?",
+    "A table joined with itself, for example matching each employee row with their manager's row in the same employees table."
+   ],
+   [
+    "How do you find staff with no department?",
+    "LEFT JOIN departments, then add WHERE departments.dept_id IS NULL. Here it returns Meena."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-second-highest-salary",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "Write a query to find the second highest salary.",
+  "short": "I find the highest salary that is less than the maximum salary, using a subquery. Another way is to sort the distinct salaries from high to low and skip the first one with LIMIT 1 OFFSET 1.",
+  "a": "<p>The employees table:</p><table class=\"mini\"><tr><th>id</th><th>name</th><th>dept</th><th>salary</th></tr><tr><td>1</td><td>Asha</td><td>IT</td><td>50000</td></tr><tr><td>2</td><td>Ravi</td><td>HR</td><td>40000</td></tr><tr><td>3</td><td>Meena</td><td>IT</td><td>70000</td></tr><tr><td>4</td><td>Karan</td><td>Sales</td><td>70000</td></tr><tr><td>5</td><td>Divya</td><td>HR</td><td>45000</td></tr></table><p>The highest salary is 70000, and two people earn it. So the second highest is 50000.</p><p><b>Way 1: subquery.</b></p><pre data-l=\"sql\">SELECT MAX(salary) AS second_highest\nFROM employees\nWHERE salary &lt; (SELECT MAX(salary) FROM employees);</pre><p>The inner query gives 70000. The outer query keeps only salaries below 70000 (50000, 40000, 45000) and takes the largest: 50000.</p><p><b>Way 2: sort and skip.</b></p><pre data-l=\"sql\">SELECT DISTINCT salary\nFROM employees\nORDER BY salary DESC\nLIMIT 1 OFFSET 1;</pre><p>DISTINCT removes the repeated 70000, giving 70000, 50000, 45000, 40000. OFFSET 1 skips the first row, and LIMIT 1 takes the next one: 50000.</p><p>Edge case: if everyone earns the same, way 1 returns NULL and way 2 returns no row. Both queries run the same in SQLite and MySQL.</p>",
+  "follow": [
+   [
+    "Why is DISTINCT needed in way 2?",
+    "Two people earn 70000, so without DISTINCT the second row is 70000 again."
+   ],
+   [
+    "What about SQL Server, which has no LIMIT?",
+    "Use ORDER BY salary DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY."
+   ]
+  ],
+  "link": "problem-second-largest"
+ },
+ {
+  "id": "dbms-nth-highest-salary",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "How do you find the Nth highest salary?",
+  "short": "I use DENSE_RANK to number the salaries from highest to lowest, giving equal salaries the same number, and then pick the rows whose number is N. A simpler way is LIMIT 1 OFFSET N minus 1 on distinct salaries.",
+  "a": "<p>Same employees table. Distinct salaries from high to low are 70000, 50000, 45000, 40000. Take N = 3, so the answer should be 45000.</p><p><b>Way 1: DENSE_RANK.</b></p><pre data-l=\"sql\">SELECT DISTINCT salary\nFROM (SELECT salary,\n             DENSE_RANK() OVER (ORDER BY salary DESC) AS salary_rank\n      FROM employees) AS ranked\nWHERE salary_rank = 3;</pre><p>The inner query adds a salary_rank column. The outer query keeps rank 3.</p><table class=\"mini\"><tr><th>name</th><th>salary</th><th>salary_rank</th></tr><tr><td>Meena</td><td>70000</td><td>1</td></tr><tr><td>Karan</td><td>70000</td><td>1</td></tr><tr><td>Asha</td><td>50000</td><td>2</td></tr><tr><td>Divya</td><td>45000</td><td>3</td></tr><tr><td>Ravi</td><td>40000</td><td>4</td></tr></table><p>DENSE_RANK gives equal salaries the same rank and never skips a number. That is why 50000 is rank 2, not 3.</p><p><b>Way 2: skip N − 1 rows.</b> For N = 3, skip 2:</p><pre data-l=\"sql\">SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 2;</pre><p>DENSE_RANK needs MySQL 8.0 or newer; SQLite has it since version 3.25.</p>",
+  "follow": [
+   [
+    "RANK vs DENSE_RANK?",
+    "For 70000, 70000, 50000: RANK gives 1, 1, 3 (it skips 2); DENSE_RANK gives 1, 1, 2."
+   ],
+   [
+    "Nth highest in each department?",
+    "Write OVER (PARTITION BY dept ORDER BY salary DESC), so the ranking restarts for every department."
+   ]
+  ],
+  "link": "problem-kth-largest"
+ },
+ {
+  "id": "dbms-delete-truncate-drop",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is the difference between DELETE, TRUNCATE and DROP?",
+  "short": "DELETE removes the rows you choose and can be rolled back. TRUNCATE quickly removes all rows but keeps the empty table. DROP removes the whole table: its data and its structure.",
+  "a": "<table class=\"mini\"><tr><th></th><th>DELETE</th><th>TRUNCATE</th><th>DROP</th></tr><tr><td>Removes</td><td>rows you pick with WHERE, or all rows</td><td>all rows</td><td>all rows and the table itself</td></tr><tr><td>WHERE allowed?</td><td>yes</td><td>no</td><td>no</td></tr><tr><td>Table still there?</td><td>yes</td><td>yes, empty</td><td>no</td></tr><tr><td>ROLLBACK possible?</td><td>yes, inside a transaction</td><td>no in MySQL and Oracle</td><td>no in MySQL and Oracle</td></tr><tr><td>Speed on a big table</td><td>slower: removes and logs row by row</td><td>fast: frees the data in one go</td><td>fast</td></tr><tr><td>Auto-increment id</td><td>keeps counting from where it was</td><td>starts again from 1 (MySQL)</td><td>gone with the table</td></tr><tr><td>Command type</td><td>DML</td><td>DDL</td><td>DDL</td></tr></table><p>DML (data manipulation) commands change rows: INSERT, UPDATE, DELETE. DDL (data definition) commands change structure: CREATE, ALTER, DROP, TRUNCATE.</p><pre data-l=\"sql\">DELETE FROM marks WHERE score &lt; 70;  -- removes only low scores\nTRUNCATE TABLE marks;                -- removes every row, table stays\nDROP TABLE marks;                    -- the table is gone</pre><p>In MySQL, DDL commits at once, so a ROLLBACK after TRUNCATE or DROP does nothing. PostgreSQL can roll them back inside a transaction.</p><p>SQLite has no TRUNCATE. There, <code>DELETE FROM marks;</code> without WHERE does the same job quickly.</p>",
+  "follow": [
+   [
+    "Does TRUNCATE fire DELETE triggers?",
+    "No. In MySQL, triggers fire on DELETE but not on TRUNCATE."
+   ],
+   [
+    "Which one would you use to clear a log table every night?",
+    "TRUNCATE, because it is fast and we never need to undo it."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-where-vs-having",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is the difference between WHERE and HAVING?",
+  "short": "WHERE filters single rows before grouping. HAVING filters whole groups after GROUP BY, so it can use totals like COUNT or AVG. WHERE cannot use those totals because they do not exist yet when it runs.",
+  "a": "<p>GROUP BY puts rows with the same value into one group, so we can count or average each group. Using the employees table from the salary questions:</p><pre data-l=\"sql\">SELECT dept, COUNT(*) AS staff\nFROM employees\nWHERE salary &gt; 40000\nGROUP BY dept\nHAVING COUNT(*) &gt;= 2;</pre><ol><li><b>WHERE</b> runs first, row by row. Ravi earns 40000, which is not above 40000, so his row is removed. Asha, Meena, Karan and Divya remain.</li><li><b>GROUP BY dept</b> makes groups: IT has Asha and Meena, HR has Divya, Sales has Karan.</li><li><b>HAVING</b> keeps only groups with at least 2 people. Only IT passes.</li></ol><table class=\"mini\"><tr><th>dept</th><th>staff</th></tr><tr><td>IT</td><td>2</td></tr></table><p>The order a query runs in: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.</p><p>Writing <code>WHERE COUNT(*) &gt;= 2</code> is an error in both SQLite and MySQL, because counts are made only after grouping.</p>",
+  "follow": [
+   [
+    "Can HAVING be used without GROUP BY?",
+    "Yes. Then the whole table is one group, but this is rare."
+   ],
+   [
+    "Which is better for filtering a plain column?",
+    "WHERE, because it removes rows before the grouping work starts."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-index",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is an index? When can an index hurt?",
+  "short": "An index is a sorted lookup structure on a column, like the index at the back of a book. It lets the database jump straight to matching rows, but it slows down inserts and updates and uses extra space.",
+  "a": "<p>Without an index, <code>WHERE customer_id = 42</code> reads every row. This is called a full table scan. With an index, the database jumps to the matching rows, much like binary search on a sorted list.</p><p>Most databases store an index as a B-tree: a balanced, sorted tree that holds many keys in each node, so a lookup takes only a few steps.</p><pre data-l=\"sql\">CREATE INDEX idx_orders_customer ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 42;</pre><table class=\"mini\"><tr><th>On a 100,000-row orders table (SQLite)</th><th>Plan</th></tr><tr><td>Before the index</td><td>SCAN orders (reads every row)</td></tr><tr><td>After the index</td><td>SEARCH orders USING INDEX idx_orders_customer</td></tr></table><p>In MySQL, write <code>EXPLAIN</code> instead; a full scan shows as type ALL or \"Table scan\".</p><p><b>When an index hurts or does not help:</b></p><ul><li>Every INSERT, UPDATE and DELETE must also update the index, so writes get slower.</li><li>It uses extra disk space and memory.</li><li>Small tables: reading every row is already fast.</li><li>Columns with very few different values gain little.</li><li>Wrapping the column in a function, like <code>WHERE YEAR(created_on) = 2024</code>, or a leading wildcard, like <code>LIKE '%kumar'</code>, stops the database from jumping through the index.</li></ul>",
+  "follow": [
+   [
+    "Clustered vs non-clustered index?",
+    "A clustered index decides the order in which rows are stored (one per table, usually the primary key); a non-clustered index is a separate sorted list that points to the rows."
+   ],
+   [
+    "Does a primary key get an index?",
+    "Yes. Databases create one automatically for the primary key and for UNIQUE columns."
+   ]
+  ],
+  "link": "concept-binary-search"
+ },
+ {
+  "id": "dbms-isolation-levels",
+  "topic": "DBMS and SQL",
+  "level": "sp",
+  "q": "What is a transaction? Explain isolation levels.",
+  "short": "A transaction is a group of SQL steps that succeed or fail together. Isolation levels decide how much a running transaction can see of other transactions' unfinished or new changes. Stricter levels are safer but slower.",
+  "a": "<p>Three problems can happen when transactions run at the same time:</p><ul><li><b>Dirty read</b>: you read a change that is not committed yet. Example: you see Ravi's balance as 1500, then that transfer is rolled back and it is 1000 again.</li><li><b>Non-repeatable read</b>: you read the same row twice and get different values, because another transaction committed an update in between.</li><li><b>Phantom read</b>: you run the same query twice and new rows appear, because another transaction inserted them in between.</li></ul><table class=\"mini\"><tr><th>Level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom read</th></tr><tr><td>READ UNCOMMITTED</td><td>possible</td><td>possible</td><td>possible</td></tr><tr><td>READ COMMITTED</td><td>prevented</td><td>possible</td><td>possible</td></tr><tr><td>REPEATABLE READ</td><td>prevented</td><td>prevented</td><td>possible</td></tr><tr><td>SERIALIZABLE</td><td>prevented</td><td>prevented</td><td>prevented</td></tr></table><p>Higher levels make transactions wait for each other more. The default is REPEATABLE READ in MySQL (InnoDB) and READ COMMITTED in PostgreSQL, Oracle and SQL Server.</p><p>Changing the level for the next transaction in MySQL (SQLite has no such command):</p><pre data-l=\"sql\">SET TRANSACTION ISOLATION LEVEL READ COMMITTED;</pre>",
+  "follow": [
+   [
+    "Does MySQL's REPEATABLE READ allow phantom reads?",
+    "Mostly no. Plain reads see a fixed snapshot, and locking reads use next-key locks, so InnoDB blocks most phantoms."
+   ],
+   [
+    "What is a deadlock in a database?",
+    "Two transactions each wait for a row the other has locked; the database detects this and rolls one of them back."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-sql-vs-nosql",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is the difference between SQL and NoSQL databases?",
+  "short": "SQL databases keep data in tables with a fixed structure and strong transactions. NoSQL databases keep data in flexible forms like documents or key-value pairs and are built to spread across many servers. The choice depends on the data.",
+  "a": "<table class=\"mini\"><tr><th></th><th>SQL (relational)</th><th>NoSQL</th></tr><tr><td>Data shape</td><td>tables with fixed columns</td><td>documents (JSON-like), key-value, wide-column or graph</td></tr><tr><td>Structure (schema)</td><td>decided before inserting data</td><td>flexible: records can have different fields</td></tr><tr><td>Joins</td><td>yes</td><td>usually avoided; related data is stored together</td></tr><tr><td>Transactions</td><td>full ACID</td><td>varies by product</td></tr><tr><td>Scaling</td><td>mostly a bigger server, plus copies for reading</td><td>designed to spread data over many servers</td></tr><tr><td>Examples</td><td>MySQL, PostgreSQL, Oracle</td><td>MongoDB, Redis, Cassandra, Neo4j</td></tr></table><p>Example: bank accounts need strict transactions, so a SQL database fits. A shopping site's product list, where a phone has \"ram\" and a shirt has \"size\", fits documents:</p><pre data-l=\"plaintext\">{ \"name\": \"Android phone\", \"price\": 12999, \"ram\": \"6 GB\" }\n{ \"name\": \"Cotton shirt\",  \"price\": 799,   \"size\": \"M\" }</pre><p>NoSQL means \"not only SQL\". Many real apps use both kinds together.</p>",
+  "follow": [
+   [
+    "Vertical vs horizontal scaling?",
+    "Vertical means a bigger machine. Horizontal means more machines sharing the load."
+   ],
+   [
+    "When would you pick NoSQL?",
+    "When the data shape changes often, or the data is huge and mostly looked up by a key, like sessions, logs or a product catalogue."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-views",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is a view?",
+  "short": "A view is a saved SELECT query that behaves like a virtual table. It stores the query, not the data, so it always shows current data. Views simplify long queries and hide columns users should not see.",
+  "a": "<pre data-l=\"sql\">CREATE VIEW it_staff AS\nSELECT name, salary FROM employees WHERE dept = 'IT';\n\nSELECT * FROM it_staff;</pre><table class=\"mini\"><tr><th>name</th><th>salary</th></tr><tr><td>Asha</td><td>50000</td></tr><tr><td>Meena</td><td>70000</td></tr></table><p>Now raise Asha's salary to 52000 in the employees table. Running <code>SELECT * FROM it_staff;</code> again shows 52000, because the view runs its query each time.</p><ul><li><b>Simplify</b>: hide a long JOIN behind one short name.</li><li><b>Security</b>: let a user read only the view, so they never see other columns or rows.</li><li><b>Stable shape</b>: the base tables can change while the view keeps the same columns.</li></ul><p>The same SQL works in SQLite and MySQL.</p>",
+  "follow": [
+   [
+    "Can you UPDATE through a view?",
+    "In MySQL, yes for a simple view on one table without GROUP BY, DISTINCT or totals. In SQLite, views are read-only unless you add an INSTEAD OF trigger."
+   ],
+   [
+    "What is a materialized view?",
+    "A view whose result is stored and refreshed from time to time, so reads are fast but can be slightly old. PostgreSQL and Oracle have it; MySQL does not."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-procedure-vs-function",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is the difference between a stored procedure and a function?",
+  "short": "Both are named blocks of SQL saved in the database. A function returns one value and can be used inside a SELECT. A procedure is run on its own with CALL and does work, like updating many rows.",
+  "a": "<table class=\"mini\"><tr><th></th><th>Function</th><th>Stored procedure</th></tr><tr><td>Returns</td><td>exactly one value</td><td>nothing, or values through OUT parameters</td></tr><tr><td>How you run it</td><td>inside a query: <code>SELECT yearly_pay(salary) ...</code></td><td>on its own: <code>CALL give_raise('HR', 1000);</code></td></tr><tr><td>Changing data</td><td>meant only to compute; some databases forbid changes</td><td>INSERT, UPDATE, DELETE and transactions allowed</td></tr><tr><td>Good for</td><td>a calculation used in many queries</td><td>a multi-step job, like month-end processing</td></tr></table><p>MySQL example (SQLite has no stored procedures or SQL functions):</p><pre data-l=\"sql\">CREATE FUNCTION yearly_pay(monthly INT) RETURNS INT DETERMINISTIC\nRETURN monthly * 12;\n\nDELIMITER //\nCREATE PROCEDURE give_raise(IN dept_name VARCHAR(10), IN amount INT)\nBEGIN\n  UPDATE employees SET salary = salary + amount WHERE dept = dept_name;\nEND //\nDELIMITER ;</pre><ul><li><code>SELECT name, yearly_pay(salary) FROM employees WHERE dept = 'HR';</code> gives Ravi 480000 and Divya 540000.</li><li><code>CALL give_raise('HR', 1000);</code> changes Ravi to 41000 and Divya to 46000.</li><li>DETERMINISTIC means the same input always gives the same output.</li><li><code>DELIMITER //</code> tells the mysql client that a statement now ends at //, so the semicolon inside BEGIN ... END does not end it early.</li></ul>",
+  "follow": [
+   [
+    "Why use stored procedures at all?",
+    "One call runs many statements inside the database, so there are fewer network round trips, and the logic is shared and permission-controlled."
+   ],
+   [
+    "What are IN and OUT parameters?",
+    "IN passes a value into the procedure; OUT lets the procedure send a value back to the caller."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-triggers",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "What is a trigger?",
+  "short": "A trigger is SQL that the database runs automatically when a row is inserted, updated or deleted in a table. A common use is keeping an audit log of changes, for example recording every salary change.",
+  "a": "<pre data-l=\"sql\">CREATE TABLE salary_log (emp_id INT, old_salary INT, new_salary INT);\n\nCREATE TRIGGER log_salary_change\nAFTER UPDATE ON employees\nFOR EACH ROW\nBEGIN\n  INSERT INTO salary_log VALUES (OLD.id, OLD.salary, NEW.salary);\nEND;\n\nUPDATE employees SET salary = 55000 WHERE id = 1;\nSELECT * FROM salary_log;</pre><table class=\"mini\"><tr><th>emp_id</th><th>old_salary</th><th>new_salary</th></tr><tr><td>1</td><td>50000</td><td>55000</td></tr></table><ul><li><b>OLD</b> is the row before the change; <b>NEW</b> is the row after it.</li><li><b>AFTER UPDATE</b> runs after the update is done. A <b>BEFORE</b> trigger runs first and can check or reject values.</li><li><b>FOR EACH ROW</b> means it runs once for every changed row.</li></ul><p>Uses: audit logs, keeping a total column up to date, blocking bad data. Do not hide important business logic in triggers; other developers may not notice it.</p><p>MySQL: in the mysql client, either drop BEGIN and END (one statement only) or change the DELIMITER first.</p>",
+  "follow": [
+   [
+    "Can a trigger stop an insert?",
+    "Yes. A BEFORE trigger can raise an error (SIGNAL in MySQL, RAISE in SQLite) to reject the row."
+   ],
+   [
+    "Trigger vs stored procedure?",
+    "You call a procedure yourself; a trigger runs by itself when its event happens."
+   ]
+  ]
+ },
+ {
+  "id": "dbms-find-duplicates",
+  "topic": "DBMS and SQL",
+  "level": "both",
+  "q": "How do you find duplicate rows in a table?",
+  "short": "Group by the column that should be unique and keep groups with more than one row, using HAVING COUNT(*) > 1. To remove the extras, keep the smallest id in each group and delete the rest.",
+  "a": "<table class=\"mini\"><tr><th>id</th><th>email</th></tr><tr><td>1</td><td>asha@mail.com</td></tr><tr><td>2</td><td>ravi@mail.com</td></tr><tr><td>3</td><td>asha@mail.com</td></tr><tr><td>4</td><td>meena@mail.com</td></tr><tr><td>5</td><td>asha@mail.com</td></tr><tr><td>6</td><td>ravi@mail.com</td></tr></table><p><b>Find them:</b></p><pre data-l=\"sql\">SELECT email, COUNT(*) AS copies\nFROM users\nGROUP BY email\nHAVING COUNT(*) &gt; 1;</pre><table class=\"mini\"><tr><th>email</th><th>copies</th></tr><tr><td>asha@mail.com</td><td>3</td></tr><tr><td>ravi@mail.com</td><td>2</td></tr></table><p><b>Delete the extras, keeping the first copy:</b></p><pre data-l=\"sql\">DELETE FROM users\nWHERE id NOT IN (SELECT keep_id\n                 FROM (SELECT MIN(id) AS keep_id FROM users GROUP BY email) AS keepers);</pre><p>MIN(id) picks the first id in each email group: 1, 2 and 4. Every other id (3, 5, 6) is deleted, leaving rows 1, 2 and 4.</p><p>The extra inner SELECT named keepers is needed for MySQL, which refuses to read from and delete from the same table directly (error 1093). SQLite accepts both forms.</p>",
+  "follow": [
+   [
+    "Duplicates across several columns?",
+    "Group by all of them: GROUP BY name, email, phone HAVING COUNT(*) > 1."
+   ],
+   [
+    "How do you stop duplicates in future?",
+    "Add a UNIQUE constraint on the email column."
+   ]
+  ],
+  "link": "concept-hashing"
+ }
+]
