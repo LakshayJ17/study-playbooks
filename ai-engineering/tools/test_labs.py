@@ -25,7 +25,10 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import mock_openai  # noqa: E402
 
 DEFAULT_MODEL = 'openai/gpt-oss-120b'   # the model each lab uses when LLM_MODEL is not set
-CLEAN = ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL')
+DEFAULT_EMBED = 'gemini-embedding-001'   # the embedding model labs 16 and 31 use when EMBED_MODEL is not set
+SMALL_MODEL = 'openai/gpt-oss-20b'        # COMPARE_MODEL: the second model lab 35 times
+CLEAN = ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL',
+         'EMBED_BASE_URL', 'EMBED_API_KEY', 'EMBED_MODEL', 'COMPARE_MODEL')
 
 
 def run(py, fn, args, env, stdin):
@@ -52,7 +55,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if k not in CLEAN}
     env.update(PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')
     # All three are set, so a .env file in labs/ (read by load_dotenv) cannot change what the test uses
-    mock_env = dict(env, LLM_BASE_URL=base, LLM_API_KEY=mock_openai.KEY, LLM_MODEL=DEFAULT_MODEL)
+    mock_env = dict(env, LLM_BASE_URL=base, LLM_API_KEY=mock_openai.KEY, LLM_MODEL=DEFAULT_MODEL,
+                    EMBED_BASE_URL=base, EMBED_API_KEY=mock_openai.KEY)
     files = sorted(f for f in os.listdir(LABS) if re.fullmatch(r'\d\d_[a-z0-9_]+\.py', f))
     fails = skips = count = 0
     for fn in files:
@@ -92,8 +96,11 @@ def main():
         reqs = mock_openai.REQUESTS[before:]
         if (api or has_model_flag) and not reqs:
             errs.append('made no request to the AI service')
-        if any(q['body'].get('model') != DEFAULT_MODEL for q in reqs):
+        chat = [q for q in reqs if q['path'].endswith('/chat/completions')]
+        if any(q['body'].get('model') not in (DEFAULT_MODEL, SMALL_MODEL) for q in chat):
             errs.append(f'did not use the default model {DEFAULT_MODEL}')
+        if any(q['body'].get('model') != DEFAULT_EMBED for q in reqs if q['path'].endswith('/embeddings')):
+            errs.append(f'did not use the default embedding model {DEFAULT_EMBED}')
         if errs:
             fails += 1
             print(f'[FAIL] {stem}\n  ' + '\n  '.join(errs[:10]))

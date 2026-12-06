@@ -14,6 +14,8 @@ Replies (deterministic):
   * usage: about 1 token per 4 characters; a system prompt over 4,000 characters seen before is
     reported as usage.prompt_tokens_details.cached_tokens. finish_reason: stop or tool_calls.
   * stream: true -> server-sent events, one chunk per word, then [DONE].
+  * POST /v1/embeddings -> one 256-number vector per input text: each word (lower case, common
+    words skipped) adds 1 at a fixed spot, so texts that share words point the same way.
 It rejects what real services reject: a wrong key (401), an unknown model (404), a tool message
 that answers no tool call (400). The model "mock-rate-limited" always gets 429.
 """
@@ -22,12 +24,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = 'mock-key'
 KEYS = {KEY, 'ollama'}   # Ollama accepts any key; llm.py sends "ollama"
-MODELS = {'openai/gpt-oss-120b', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free', 'qwen2.5:7b', 'mock-rate-limited'}
+MODELS = {'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen2.5:7b-instruct-q8_0', 'gemini-3.8-flash', 'google/gemma-4-31b-it:free', 'qwen2.5:7b', 'mock-rate-limited'}
 CANNED = {  # nice values for parameter names the labs use
     'expression': '23 * 17', 'city': 'Pune', 'student_id': 'S102', 'order_id': 'A-1001', 'days': 3,
     'amount': 1200, 'note': 'Revise lesson 8', 'subject': 'maths', 'name': 'Asha', 'people': 3,
     'query': 'hostel fee fine',
 }
+EMBED_MODELS = {'gemini-embedding-001', 'nomic-embed-text', 'text-embedding-3-small'}
 REQUESTS = []          # every request (path, body), for tests to inspect
 _systems_seen = set()  # a long system prompt seen before counts as cached, like real prompt caching
 _lock = threading.Lock()
@@ -133,6 +136,30 @@ def reply(body):
             'usage': usage}
 
 
+STOP = set("a an the is are was were be of to in on at for and or by it this i my me will do does what how much "
+           "can if there with from as".split())
+
+
+def embed(text):
+    vector = [0.0] * 256
+    for word in re.findall(r'[a-z0-9]+', text.lower()):
+        if word not in STOP:
+            vector[sum(map(ord, word)) * 31 % 256] += 1.0
+    return vector
+
+
+def embeddings(body):
+    if body.get('model') not in EMBED_MODELS:
+        return 404, {'error': {'message': f'The model `{body.get("model")}` does not exist or is not an embedding model.', 'code': 404}}
+    texts = body.get('input')
+    texts = [texts] if isinstance(texts, str) else texts
+    if not texts or not all(isinstance(t, str) and t for t in texts):
+        return 400, {'error': {'message': 'input: give one text or a list of texts', 'code': 400}}
+    return 200, {'object': 'list', 'model': body['model'],
+                 'data': [{'object': 'embedding', 'index': i, 'embedding': embed(t)} for i, t in enumerate(texts)],
+                 'usage': {'prompt_tokens': sum(toks(t) for t in texts), 'total_tokens': sum(toks(t) for t in texts)}}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -160,10 +187,12 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         with _lock:
             REQUESTS.append({'path': path, 'body': body})
-        if path != '/v1/chat/completions':
+        if path not in ('/v1/chat/completions', '/v1/embeddings'):
             return self._error(404, f'unknown path {path}')
         if self.headers.get('authorization', '').removeprefix('Bearer ') not in KEYS:
             return self._error(401, 'Invalid API Key')
+        if path == '/v1/embeddings':
+            return self._send(*embeddings(body))
         err = check(body)
         if err:
             return self._error(*err)

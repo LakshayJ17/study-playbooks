@@ -1,7 +1,22 @@
 # Lab 35 · Quantize by hand, then benchmark
-# What: Turns 5 weights into int8 and int4 by hand (scale, round, de-quantize, error), prints the memory table for 1B to 70B models, and times two fake models on a tiny eval set.
+# What: Turns 5 weights into int8 and int4 by hand (scale, round, de-quantize, error), prints the memory table for 1B to 70B models, then times two real models on a tiny eval set.
+# Compare: Groq: a big and a small model (the defaults). Ollama: LLM_MODEL=qwen2.5:7b (int4) and COMPARE_MODEL=qwen2.5:7b-instruct-q8_0 (int8).
 # Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-slm-quantization
+import os
+import sys
 import time
+
+from dotenv import load_dotenv
+from openai import APIError, OpenAI
+
+load_dotenv()   # reads LLM_BASE_URL, LLM_API_KEY, LLM_MODEL and COMPARE_MODEL from a .env file, if there is one
+
+# A free AI service. The Set up page lists the three values for Groq, Gemini, OpenRouter and Ollama.
+API_KEY = os.environ.get("LLM_API_KEY", "")
+if not API_KEY:
+    sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
+client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=API_KEY)
+MODELS = [os.environ.get("LLM_MODEL", "openai/gpt-oss-120b"), os.environ.get("COMPARE_MODEL", "openai/gpt-oss-20b")]
 
 
 def quantize(weights, levels):
@@ -34,35 +49,35 @@ print()
 
 EVAL_SET = [("Capital of India?", "New Delhi"), ("5 x 12?", "60"), ("Opposite of hot?", "cold"),
             ("Colour of a ripe banana?", "yellow"), ("Days in a leap year?", "366")]
-ANSWERS = {
-    "fp16 model": {question: answer for question, answer in EVAL_SET},
-    "int4 model": {question: answer for question, answer in EVAL_SET} | {"Days in a leap year?": "365"},
-}
-SPEED = {"fp16 model": 0.004, "int4 model": 0.002}   # pretend seconds per token
 
 
-def fake_model(model, question):
-    time.sleep(0.02)   # pretend: reading the prompt, before the first token
-    for word in (ANSWERS[model][question] + " is my answer to your question").split():
-        time.sleep(SPEED[model])
-        yield word
+def timed_answer(model, question):
+    """Streams one answer; returns (seconds to the first piece of text, seconds in all, the text, pieces)."""
+    asked = time.perf_counter()
+    first, pieces = None, []
+    try:
+        stream = client.chat.completions.create(model=model, stream=True, messages=[
+            {"role": "system", "content": "Answer in one to three words."}, {"role": "user", "content": question}])
+        for chunk in stream:
+            piece = chunk.choices[0].delta.content if chunk.choices else None
+            if piece:
+                first = first or time.perf_counter() - asked
+                pieces.append(piece)
+    except APIError as error:
+        sys.exit(f"AI service problem with {model}: {error.message} (see the Set up page)")
+    return first or 0.0, time.perf_counter() - asked, "".join(pieces), len(pieces)
 
 
 print("Part 3: a mini benchmark on", len(EVAL_SET), "questions")
-for model in ANSWERS:
-    first_token_times, tokens, correct = [], 0, 0
-    start = time.perf_counter()
+for model in MODELS:
+    first_times, pieces, correct, seconds = [], 0, 0, 0.0
     for question, expected in EVAL_SET:
-        asked = time.perf_counter()
-        words = []
-        for word in fake_model(model, question):
-            if not words:
-                first_token_times.append(time.perf_counter() - asked)
-            words.append(word)
-        tokens += len(words)
-        correct += " ".join(words).startswith(expected)
-    seconds = time.perf_counter() - start
-    print(f"  {model}: {tokens} tokens in {seconds:.2f} s = about {tokens / seconds:.0f} tokens/s,"
-          f" first token after about {sum(first_token_times) / len(first_token_times) * 1000:.0f} ms")
+        first, total, text, count = timed_answer(model, question)
+        first_times.append(first)
+        pieces += count
+        seconds += total
+        correct += expected.lower() in text.lower()
+    print(f"  {model}: {pieces} pieces of text in {seconds:.2f} s,"
+          f" first text after about {sum(first_times) / len(first_times) * 1000:.0f} ms on average")
     print(f"    accuracy: {correct}/{len(EVAL_SET)} = {correct / len(EVAL_SET):.0%}")
-print("Faster is only good if accuracy stays high enough for your task.")
+print("Faster is only good if accuracy stays high enough for your task. Run it twice: network times vary.")

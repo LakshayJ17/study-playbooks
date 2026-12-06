@@ -1,16 +1,17 @@
 # Lab 31 · Plain RAG versus agentic RAG
 # What: Asks one hostel-fee question twice: plain RAG searches once and answers, an agent picks its own searches across two sources until it has enough.
 # Run: python3 31_agentic_rag.py "your question"   (with no question it uses a sample one)
+# Needs: an embedding key, EMBED_API_KEY (a free Gemini key works; see the Set up page).
 # Stuck? Setup: https://study-playbooks.vercel.app/ai/#setup · Lesson: https://study-playbooks.vercel.app/ai/#lesson-agentic-rag
 import json
+import math
 import os
-import re
 import sys
 
 from dotenv import load_dotenv
 from openai import APIError, OpenAI
 
-load_dotenv()   # reads LLM_BASE_URL, LLM_API_KEY and LLM_MODEL from a .env file, if there is one
+load_dotenv()   # reads the LLM_ and EMBED_ settings from a .env file, if there is one
 
 # A free AI service. The Set up page lists the three values for Groq, Gemini, OpenRouter and Ollama.
 API_KEY = os.environ.get("LLM_API_KEY", "")
@@ -18,6 +19,14 @@ if not API_KEY:
     sys.exit("Set LLM_API_KEY to your free key (for Ollama, the word ollama). See the Set up page.")
 client = OpenAI(base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"), api_key=API_KEY)
 MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
+
+# A service for embeddings. Groq has none, so the default is Gemini's free embedding model.
+EMBED_API_KEY = os.environ.get("EMBED_API_KEY", "")
+if not EMBED_API_KEY:
+    sys.exit("Set EMBED_API_KEY to a free Gemini key (Groq has no embedding models). See the Set up page.")
+embedder = OpenAI(base_url=os.environ.get("EMBED_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+                  api_key=EMBED_API_KEY)
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "gemini-embedding-001")
 
 HANDBOOK = {
     "fees-1": "The hostel fee is Rs 45,000 a year. It is due by 10 July.",
@@ -28,17 +37,28 @@ NOTICES = {
     "notice-7": "Notice 7, 1 July: this year the hostel fee due date moves to 20 July. No fine before then.",
     "notice-8": "Notice 8, 3 July: the library stays open till 11 pm during exams.",
 }
-STOP = set("a an the is are was were of to in on at for and or by it this i my me will do does what how much".split())
 calls = 0
 
 
-def words(text):
-    return {word for word in re.findall(r"[a-z0-9]+", text.lower()) if word not in STOP}
+def embed(texts):
+    try:
+        return [item.embedding for item in embedder.embeddings.create(model=EMBED_MODEL, input=texts).data]
+    except APIError as error:
+        sys.exit(f"Embedding service problem: {error.message} (see the Set up page)")
+
+
+def cosine(a, b):
+    return sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+
+# each document is embedded once, up front; a search embeds only the query
+VECTORS = dict(zip([*HANDBOOK, *NOTICES], embed([*HANDBOOK.values(), *NOTICES.values()])))
 
 
 def search(source, query, top_k=2):
-    scored = sorted(((len(words(query) & words(text)), doc_id, text) for doc_id, text in source.items()), reverse=True)
-    return [(score, doc_id, text) for score, doc_id, text in scored[:top_k] if score > 0]
+    query_vector = embed([query])[0]
+    scored = sorted(((cosine(query_vector, VECTORS[doc_id]), doc_id, text) for doc_id, text in source.items()), reverse=True)
+    return scored[:top_k]
 
 
 def ask(messages, tools=None):
@@ -56,7 +76,7 @@ print("Question:", question)
 print("\n--- Plain RAG: search the handbook once, then answer ---")
 found = search(HANDBOOK, question)
 for score, doc_id, text in found:
-    print(f"  {doc_id} shares {score} words")
+    print(f"  {doc_id} score {score:.3f}")
 context = "\n".join(f"[{doc_id}] {text}" for _, doc_id, text in found)
 reply = ask([{"role": "system", "content": "Answer only from the sources given."},
              {"role": "user", "content": f"{context}\n\nQuestion: {question}"}])

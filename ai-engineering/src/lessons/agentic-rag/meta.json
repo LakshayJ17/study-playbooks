@@ -5,20 +5,49 @@
   "order": 209,
   "minutes": 25,
   "short": "Plain RAG searches once and answers; an agent decides whether to search, rewrites the query, picks a source and searches again until it has enough.",
-  "labs": ["31_agentic_rag"],
+  "labs": [
+    "31_agentic_rag"
+  ],
   "revise": {
     "idea": "Plain RAG is a fixed pipe: search once, answer. Agentic RAG puts retrieval in a tool loop: the model decides whether to search, what words to use, which source, and whether the results are enough. It is more accurate on multi-source or multi-hop questions, but costs more calls and is harder to test.",
     "remember": "Fee due 10 July, paid 15 July: plain RAG says 5 x Rs 100 = Rs 500 fine from the handbook. The agent also checks the notices (due date moved to 20 July) and says no fine, in 3 calls instead of 1."
   },
   "quiz": [
-    {"q": "A question shares 3 words with chunk A, 3 with chunk B and 4 with chunk C. Plain RAG keeps the top 2. Which chunks does the model see?", "a": "C (4) and one of A or B (3), depending on how ties are broken. Ties are why a fixed top-k can silently drop a useful chunk."},
-    {"q": "Due date 10 July, fine Rs 100 per day up to Rs 2,000. What is the fine for paying on 2 August?", "a": "23 days late x Rs 100 = Rs 2,300, capped at <b>Rs 2,000</b>."},
-    {"q": "Name the four decisions an agent adds to plain RAG.", "a": "Whether to search, how to <b>rewrite the query</b>, which <b>source or tool</b> to use, and whether the results are <b>enough</b> (grading)."},
-    {"q": "Why can agentic RAG cost more than 3 times a plain RAG call when it makes 3 calls?", "a": "Each later call re-sends the earlier messages and tool results, so the input grows with every step."},
-    {"q": "In Lab 31, why does adding the notices to the same index fix plain RAG too?", "a": "notice-7 shares 4 words with the question (hostel, fee, july, fine), more than the handbook chunks, so a single search finds it."},
-    {"q": "Interview: what is the difference between traditional RAG and agentic RAG?", "a": "Traditional RAG always retrieves once with the user's text and answers. Agentic RAG makes retrieval a tool: the model plans queries, chooses sources, grades the results and retrieves again if needed."},
-    {"q": "Interview: when would you not use agentic RAG?", "a": "When one source answers most questions, such as an FAQ bot. Plain RAG is cheaper, faster, predictable and easier to evaluate. I would fix chunking and the index first."},
-    {"q": "Interview: what new failure modes does agentic RAG bring?", "a": "Search loops, query rewrites that drift from the question, picking the wrong source, stopping too early, and higher latency and cost. I add a step limit, logs per query and an eval set."},
-    {"q": "Interview: how does the agent decide the retrieved text is enough?", "a": "A <b>grading</b> step: a model call that judges relevance, a similarity-score threshold, or a rule like \"always check notices for fees\". If it fails, rewrite and search again."}
+    {
+      "q": "A question shares 3 words with chunk A, 3 with chunk B and 4 with chunk C. Plain RAG keeps the top 2. Which chunks does the model see?",
+      "a": "C (4) and one of A or B (3), depending on how ties are broken. Ties are why a fixed top-k can silently drop a useful chunk."
+    },
+    {
+      "q": "Due date 10 July, fine Rs 100 per day up to Rs 2,000. What is the fine for paying on 2 August?",
+      "a": "23 days late x Rs 100 = Rs 2,300, capped at <b>Rs 2,000</b>."
+    },
+    {
+      "q": "Name the four decisions an agent adds to plain RAG.",
+      "a": "Whether to search, how to <b>rewrite the query</b>, which <b>source or tool</b> to use, and whether the results are <b>enough</b> (grading)."
+    },
+    {
+      "q": "Why can agentic RAG cost more than 3 times a plain RAG call when it makes 3 calls?",
+      "a": "Each later call re-sends the earlier messages and tool results, so the input grows with every step."
+    },
+    {
+      "q": "In Lab 31, why does adding the notices to the same index fix plain RAG too?",
+      "a": "Because notice-7 is about exactly this question (the hostel fee, July, the fine), so it is closer to the question than the handbook chunks: it shares 4 words in the hand count, and its embedding scores higher too. One search over the joined index finds it."
+    },
+    {
+      "q": "Interview: what is the difference between traditional RAG and agentic RAG?",
+      "a": "Traditional RAG always retrieves once with the user's text and answers. Agentic RAG makes retrieval a tool: the model plans queries, chooses sources, grades the results and retrieves again if needed."
+    },
+    {
+      "q": "Interview: when would you not use agentic RAG?",
+      "a": "When one source answers most questions, such as an FAQ bot. Plain RAG is cheaper, faster, predictable and easier to evaluate. I would fix chunking and the index first."
+    },
+    {
+      "q": "Interview: what new failure modes does agentic RAG bring?",
+      "a": "Search loops, query rewrites that drift from the question, picking the wrong source, stopping too early, and higher latency and cost. I add a step limit, logs per query and an eval set."
+    },
+    {
+      "q": "Interview: how does the agent decide the retrieved text is enough?",
+      "a": "A <b>grading</b> step: a model call that judges relevance, a similarity-score threshold, or a rule like \"always check notices for fees\". If it fails, rewrite and search again."
+    }
   ]
 }

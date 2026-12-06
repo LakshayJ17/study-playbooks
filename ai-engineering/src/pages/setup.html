@@ -64,10 +64,11 @@ source .venv/bin/activate</pre>
   </section>
 
   <section class="part">
-    <h3>Laptop step 3: install the two libraries (free)</h3>
+    <h3>Laptop step 3: install the libraries (free)</h3>
     <p>With the virtual environment active:</p>
     <pre data-snip="bash">python -m pip install -r requirements.txt</pre>
-    <p>This installs two free libraries. <code>openai</code> is the standard Python library for chat models. Many free services accept it, not only OpenAI. <code>python-dotenv</code> reads your settings from a <code>.env</code> file.</p>
+    <p>This installs free libraries. <code>openai</code> is the standard Python library for chat models and embeddings. Many free services accept it, not only OpenAI. <code>python-dotenv</code> reads your settings from a <code>.env</code> file.</p>
+    <p><code>mcp</code> is the official library for MCP servers and clients (Lab 24), and <code>langgraph</code> is for Lab 32.</p>
   </section>
 
   <section class="part" id="setup-services">
@@ -83,6 +84,14 @@ source .venv/bin/activate</pre>
       <tr><td><b>OpenAI (paid)</b></td><td><code>https://api.openai.com/v1</code></td><td>paid key from <a href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</a></td><td><code>gpt-5.4-mini</code></td></tr>
     </table>
     <div class="callout note"><b>Want to use OpenAI itself? (optional, paid)</b> The labs already use OpenAI's standard library, so OpenAI works by changing the three settings to the last row. It costs money per token: add a small amount of credit, set a monthly spending limit in your OpenAI account first, and check prices on <a href="https://developers.openai.com/api/docs/pricing">OpenAI's pricing page</a>. For the labs, <code>gpt-5.4-mini</code> is a good, cheaper choice; OpenAI's model list is at <a href="https://developers.openai.com/api/docs/models">developers.openai.com/api/docs/models</a>.</div>
+    <p><b>Embeddings, only for labs 16 and 31.</b> These labs also turn text into embeddings with <code>client.embeddings.create</code>. Groq has no embedding models, so they read three more settings:</p>
+    <table class="mini">
+      <tr><th>Service</th><th>EMBED_BASE_URL</th><th>EMBED_API_KEY</th><th>EMBED_MODEL</th></tr>
+      <tr><td>Google Gemini (the default)</td><td><code>https://generativelanguage.googleapis.com/v1beta/openai/</code></td><td>free key from <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a></td><td><code>gemini-embedding-001</code></td></tr>
+      <tr><td>Ollama (on your laptop)</td><td><code>http://localhost:11434/v1</code></td><td>the word <code>ollama</code></td><td><code>nomic-embed-text</code> (first run <code>ollama pull nomic-embed-text</code>)</td></tr>
+      <tr><td><b>OpenAI (paid)</b></td><td><code>https://api.openai.com/v1</code></td><td>your OpenAI key</td><td><code>text-embedding-3-small</code></td></tr>
+    </table>
+    <p>With Groq for chat, get a free Gemini key too and paste it as <code>EMBED_API_KEY</code>. With Gemini for chat, use the same key in both places.</p>
     <div class="callout note"><b>Check the limits yourself</b> Free limits and free models change often. On OpenRouter, only models whose name ends in <code>:free</code> cost nothing. If a lab says the limit is used up, wait a minute, or switch to another service.</div>
   </section>
 
@@ -91,7 +100,8 @@ source .venv/bin/activate</pre>
     <ol class="steps">
       <li>In the <code>labs</code> folder, copy <code>.env.example</code> to a new file named <code>.env</code>:<pre data-snip="bash" data-name="Mac">cp .env.example .env</pre><pre data-snip="bash" data-name="Windows">copy .env.example .env</pre></li>
       <li>Open <code>.env</code> in VS Code or Notepad. Paste your key after <code>LLM_API_KEY=</code>. For another service, change the other two lines from the table.</li>
-      <li>Save it. Every model lab calls <code>load_dotenv()</code>, which reads these three lines.</li>
+      <li>For labs 16 and 31, also paste a free Gemini key after <code>EMBED_API_KEY=</code> (see the embeddings table above).</li>
+      <li>Save it. Every model lab calls <code>load_dotenv()</code>, which reads these lines.</li>
     </ol>
     <p><code>.env</code> is listed in the <code>.gitignore</code> file of the labs folder. So Git never uploads it to GitHub.</p>
     <p>Files starting with a dot are hidden on a Mac. In Finder, press <b>Command + Shift + .</b> to see them.</p>

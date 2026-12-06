@@ -92,7 +92,7 @@ def load_labs():
         elif not shows.endswith('.'):
             shows += '.'
         offline = not re.search(r'^from openai import', code, re.M)   # a model lab imports openai at the top
-        needs = NEEDS[offline]
+        needs = NEEDS[offline].rstrip('.') + ('. Also: ' + field('Needs') if field('Needs') else '')   # an extra '# Needs:' line in the header
         lines = code.count('\n') + 1
         if lines > 170:
             warnings.append(f'labs/{fn}: {lines} lines; keep labs under 170 so a beginner can read them')

@@ -1,6 +1,8 @@
-client -> server: {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
-"text": "Student S102 owes Rs 12,500."}], "isError": false}}
-server -> client: {"jsonrpc": "2.0", "id": 3, "error": {"code": -32602, "message": "Unknown tool"}}
-# the model's tool calls go through the same client
-"method": "tools/call", "params": {"name": "get_exam_date", "arguments": {"subject": "maths"}}}
+# the official mcp library: tools/list from the decorated functions, tools/call, an unknown tool comes back as an error
+tools/list -> get_fee_due: Fee still due for one student, in rupees.
+tools/list -> get_exam_date: Date of the exam for one subject (maths or physics).
+tools/call get_fee_due({"student_id": "S102"}) -> Student S102 owes Rs 12,500.
+tools/call delete_all_marks({}) -> ERROR Unknown tool: delete_all_marks
+# the model's tool calls go through the same MCP client
+tools/call get_exam_date({"subject": "maths"}) -> The exam is on 14 March, 10 am.
 Answer: (mock final answer) The tool said: The exam is on 14 March, 10 am.

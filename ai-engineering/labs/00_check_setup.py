@@ -18,11 +18,13 @@ print("Setup check")
 version = sys.version_info[:2]
 line(version >= (3, 10), f"Python {version[0]}.{version[1]}", "Install Python 3.10 or newer (Set up page).")
 line(sys.prefix != sys.base_prefix, "virtual environment", "Make and turn on a virtual environment (Set up page).")
-has_libraries = all(importlib.util.find_spec(name) for name in ("openai", "dotenv"))
-line(has_libraries, "lab libraries (openai, python-dotenv)", "Run: python -m pip install -r requirements.txt")
+has_libraries = all(importlib.util.find_spec(name) for name in ("openai", "dotenv", "mcp"))
+line(has_libraries, "lab libraries (openai, python-dotenv, mcp)", "Run: python -m pip install -r requirements.txt")
 if has_libraries:
     from dotenv import load_dotenv
     load_dotenv()
 has_settings = bool(os.environ.get("LLM_BASE_URL") and os.environ.get("LLM_API_KEY"))
 line(has_settings, "AI settings (LLM_BASE_URL and LLM_API_KEY)", "For model labs: copy .env.example to .env and paste your free key.")
+line(bool(os.environ.get("EMBED_API_KEY")), "embedding key (EMBED_API_KEY, only for labs 16 and 31)",
+     "For labs 16 and 31: add a free Gemini key as EMBED_API_KEY in .env (Set up page).")
 print("Next:", todo[0] if todo else "all set. Try: python3 01_vectors.py, then python3 10_first_call.py")
