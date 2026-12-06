@@ -234,6 +234,13 @@ ratio: 3,072 ÷ 96 = 32 times smaller</div>
   <p>The lab first repeats the tiny example by hand, then builds a small IVF index with k-means on 4,000 random vectors and measures cost and recall against brute force.</p>
   <div data-lab="17_vector_index"></div>
   <p>Real projects do not write k-means by hand. In FAISS it is <code>faiss.IndexIVFFlat</code> with <code>index.nprobe = 10</code>, or <code>faiss.IndexHNSWFlat</code>. Databases expose the same knobs; the lab's recall check is how you set them.</p>
+  <p>Lab 37 puts Lab 16's RAG bot on a real vector database, <b>Qdrant</b>. It makes a collection, upserts each chunk with its file name, searches by meaning, then searches again inside one file with a <b>filter</b>.</p>
+  <p>Qdrant runs inside Python here (<code>QdrantClient(":memory:")</code>): no server, no key. The same code works on Qdrant Cloud's free plan with a URL and key.</p>
+  <div data-lab="37_qdrant_rag"></div>
+  <p>With <b>pgvector</b>, the same search is one SQL query. <code>&lt;=&gt;</code> is cosine distance, so smaller means closer:</p>
+  <pre data-snip="sql">SELECT file, text FROM chunks
+ORDER BY embedding &lt;=&gt; '[0.021, -0.113, ...]'
+LIMIT 3;</pre>
 </section>
 
 <section class="part">

@@ -1,13 +1,7 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede"><b>Attention</b> lets every token look at the other tokens and mix in what matters, so a word's vector changes with its context. A <b>transformer</b>, the design behind today's LLMs, stacks attention many times.</p>
-  <div class="desi"><b>Hinglish mein</b> Har token baaki tokens ko dekhta hai aur jo kaam ke hain unki information apne andar mila leta hai. Isliye ek hi word ka vector context ke hisaab se badal jaata hai. Transformer mein yahi attention baar baar lagta hai.</div>
-</section>
-
-<section class="part">
-  <h3>Real-life picture</h3>
-  <p>"Bank" means different things in "the river bank" and "the bank gave me a loan". The neighbours decide: "river" pulls it to water, "loan" to money.</p>
-  <p><a href="#lesson-embeddings">Embeddings</a> give "bank" one fixed vector. With attention, "bank" asks every token "do you matter to me?" and blends in the best matches.</p>
+  <h3>Real-life scenario</h3>
+  <p>Your friend texts "Reached the bank". If the message before was "Going fishing near the river", you picture water. If it was "Need a home loan", you picture money.</p>
+  <p>The neighbours decide the meaning. <a href="#lesson-embeddings">Embeddings</a> give "bank" one fixed vector. <b>Attention</b> lets "bank" look at the other tokens and mix in the ones that matter.</p>
   <svg viewBox="0 0 560 230" width="100%" role="img" aria-label="The token bank looks at three tokens: the, river and bank. It gives weight 0.045 to the, 0.768 to river and 0.187 to itself, so river matters most.">
     <rect class="d-amber" x="220" y="20" width="120" height="40" rx="6"/>
     <text class="d-text" x="280" y="45" text-anchor="middle">bank asks</text>
@@ -25,29 +19,33 @@
     <text class="d-text" x="450" y="175" text-anchor="middle">bank</text>
     <text class="d-muted" x="140" y="215">most of the weight goes to "river", so bank leans towards water</text>
   </svg>
-  <p>In a library, your <b>query</b> is what you want. Each book has a <b>key</b> (its spine label) and a <b>value</b> (what is inside). You take most from books whose labels match.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>Three tokens, "the river bank", each with a key and a value of 2 numbers. We update "bank", so we use its query.</p>
-  <p>The two value numbers stand for two made-up meanings, [water, money]. "bank" alone is [1, 1]: it could be either.</p>
+  <p>Each token gets three small vectors, learned in training:</p>
+  <ul>
+    <li><b>query</b>: what this token is looking for,</li>
+    <li><b>key</b>: what it offers to be matched on,</li>
+    <li><b>value</b>: the information it passes on.</li>
+  </ul>
+  <p>Take "the river bank" with 2 numbers per vector. The value numbers mean [water, money]; "bank" alone is [1, 1], either meaning.</p>
   <table class="mini">
-    <tr><th>Token</th><th>Key k</th><th>Value v [water, money]</th></tr>
+    <tr><th>Token</th><th>Key</th><th>Value [water, money]</th></tr>
     <tr><td>the</td><td>[0, 1]</td><td>[0, 0]</td></tr>
     <tr><td>river</td><td>[2, 1]</td><td>[1, 0]</td></tr>
     <tr><td>bank</td><td>[1, 1]</td><td>[1, 1]</td></tr>
   </table>
-  <p>The query of "bank" is <code>q = [2, 1]</code>.</p>
-  <p><b>Step 1: score every token</b> with the dot product q · k. A big score means "this key matches what I want".</p>
+  <p>We update "bank". Its query is <code>[2, 1]</code>.</p>
+  <p><b>Step 1: score every token</b> with the dot product query · key. Bigger means a better match.</p>
   <div class="formula">the   : 2×0 + 1×1 = 1
 river : 2×2 + 1×1 = 5
 bank  : 2×1 + 1×1 = 3</div>
-  <p><b>Step 2: scale.</b> Divide by √d. Here d = 2, the count of numbers per vector (its <b>dimension</b>). √2 ≈ 1.414.</p>
+  <p><b>Step 2: scale.</b> Divide by √d, where d = 2 is the count of numbers per vector. √2 ≈ 1.414.</p>
   <div class="formula">1 ÷ 1.414 = 0.707     5 ÷ 1.414 = 3.536     3 ÷ 1.414 = 2.121</div>
-  <p><b>Step 3: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns the scaled scores into weights that add up to 1.</p>
+  <p><b>Step 3: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns them into weights that add up to 1.</p>
   <div class="formula">e^0.707 = 2.028     e^3.536 = 34.313     e^2.121 = 8.342
-sum = 2.028 + 34.313 + 8.342 = 44.684
+sum = 44.684
 
 weight on the   = 2.028  ÷ 44.684 = 0.045
 weight on river = 34.313 ÷ 44.684 = 0.768
@@ -58,124 +56,77 @@ weight on bank  = 8.342  ÷ 44.684 = 0.187</div>
 0.187 × [1, 1] = [0.187, 0.187]
 output         = [0.955, 0.187]</div>
   <p>"bank" went in as [1, 1] and came out as <b>[0.955, 0.187]</b>: mostly water.</p>
-  <p>Swap "river" for "savings": same key, value [0, 1]. The weights stay the same, and the output becomes <b>[0.187, 0.955]</b>: mostly money. Same word, new neighbours, new vector.</p>
+  <p>Swap "river" for "savings" (same key, value [0, 1]). The weights stay the same and the output becomes <b>[0.187, 0.955]</b>: mostly money.</p>
   <div class="desi"><b>Hinglish mein</b> Query aur key ka dot product batata hai kaun kitna match karta hai. Softmax se weights bante hain, phir values ko un weights se mila do. "river" ko 0.768 weight mila, isliye bank ka matlab paani ki taraf jhuk gaya.</div>
-  <p class="why">The lab keeps every digit; this page rounds to 3 decimals. So a calculator may differ in the last place: e<sup>3.5355</sup> = 34.313, but e<sup>3.536</sup> = 34.329. The weights match to 3 decimals.</p>
-</section>
-
-<section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you build the support chat for a food-delivery app. Every request resends the whole conversation so far.</p>
-  <ol class="steps">
-    <li>Turn 1: a 2,000-token prompt, so 2,000² = 4 million query-key pairs in each attention.</li>
-    <li>Turn 20: 8,000 tokens, so 64 million pairs. The text grew 4 times; attention work grew 16 times.</li>
-    <li>Input cost per turn, at $4 per million tokens, also grew, from $0.008 to $0.032. Replies feel slower.</li>
-    <li>You send only the last 5 turns plus a 300-token summary. Prompts stay near 3,000 tokens: 9 million pairs.</li>
-  </ol>
-  <p><b>The lesson.</b> A long prompt costs more than its length suggests. Send what the model needs.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player runs the four steps for one query token. Set the token number to <code>2</code> to see the causal mask hide "bank", or river's key to <code>0 1</code>.</p>
+  <p>Run the four steps; set the token number to <code>2</code> to see the causal mask.</p>
   <div data-tracer="attention"></div>
 </section>
 
 <section class="part">
   <h3>The causal mask</h3>
-  <p>An LLM writes one token at a time, left to right. While on token 2, token 3 does not exist yet. So each token may look only at itself and earlier tokens. This is the <b>causal mask</b>.</p>
+  <p>An LLM writes left to right, so each token may look only at itself and earlier tokens. This rule is the <b>causal mask</b>.</p>
   <table class="mini">
     <tr><th>token looks at →</th><th>the</th><th>river</th><th>bank</th></tr>
     <tr><td>the</td><td>yes</td><td>hidden</td><td>hidden</td></tr>
     <tr><td>river</td><td>yes</td><td>yes</td><td>hidden</td></tr>
     <tr><td>bank</td><td>yes</td><td>yes</td><td>yes</td></tr>
   </table>
-  <p>A hidden score is set to minus infinity before softmax. e<sup>−∞</sup> = 0, so its weight is exactly 0.</p>
-  <p>In training, the mask also stops cheating: the model must predict each next token without peeking.</p>
+  <p>A hidden score is set to minus infinity before softmax, so its weight is exactly 0. In training, this stops the model peeking at the word it must predict.</p>
 </section>
 
 <section class="part">
-  <h3>From attention to a transformer</h3>
-  <p>A <b>transformer block</b> is multi-head attention plus a small feed-forward network, with residual connections and normalisation. Models stack many blocks, and the last vector becomes next-token probabilities.</p>
-  <p><a href="#lesson-transformer">The Transformer, part by part</a> walks one token through every piece.</p>
-</section>
-
-<section class="part">
-  <h3>Why transformers won, and what they cost</h3>
-  <p>Before transformers, language models were mostly <b>RNNs</b> (recurrent neural networks):</p>
-  <ul>
-    <li>An RNN reads one token at a time, passing a small memory along.</li>
-    <li>Token 5 waits for token 4, so training is slow, and far-back information fades.</li>
-    <li>A transformer handles all tokens at once. That suits GPUs and lets models train on far more text.</li>
-  </ul>
-  <p>The price: attention compares every token with every token. n tokens means n × n pairs.</p>
+  <h3>Why transformers won, and the cost</h3>
+  <p>Older models (<b>RNNs</b>) read one token at a time, so training was slow. Attention handles all tokens at once, which suits GPUs. A <a href="#lesson-transformer">transformer</a> stacks many attention blocks.</p>
+  <p>The price: every token is compared with every token. n tokens means n × n pairs.</p>
   <table class="mini">
     <tr><th>Tokens n</th><th>Query-key pairs n²</th></tr>
-    <tr><td>3</td><td>9</td></tr>
     <tr><td>1,000</td><td>1,000,000 (10 lakh)</td></tr>
     <tr><td>10,000</td><td>100,000,000</td></tr>
-    <tr><td>100,000</td><td>10,000,000,000</td></tr>
   </table>
-  <p>Double the length, four times the pairs. Engineering tricks make long contexts practical, but a long prompt still costs more time and money.</p>
+  <p>Double the prompt, four times the work. A chat that resends the whole conversation gets slower and costlier each turn.</p>
+  <div class="desi"><b>Hinglish mein</b> Attention mein har token har doosre token se milaya jaata hai. Prompt do guna lamba, toh kaam chaar guna. Isliye lambi chat mein poori history mat bhejo, sirf zaroori hissa bhejo.</div>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: two tokens.</b> Query [1, 0]. Keys [1, 0] and [0, 1]. Find the weights.</p>
-  <div class="formula">scores:  1×1 + 0×0 = 1      1×0 + 0×1 = 0
-scaled:  1 ÷ 1.414 = 0.707  0
-e^x:     2.028              1        sum = 3.028
-weights: 0.670              0.330</div>
-  <p>Answer: 0.670 and 0.330. The matching key gets about two thirds.</p>
-  <p><b>Example 2: the mask in action.</b> Same "the river bank" numbers, but the query [2, 1] now sits on token 2, "river". "bank" is hidden.</p>
-  <div class="formula">scores:  the 1, river 5           (bank hidden)
-scaled:  0.707, 3.536
-e^x:     2.028, 34.313             sum = 36.341
-weights: the 0.056, river 0.944
-output:  0.056 × [0, 0] + 0.944 × [1, 0] = [0.944, 0]</div>
-  <p>Answer: [0.944, 0]. With "bank" hidden, its money part cannot leak in.</p>
-  <p><b>Example 3: count the work.</b> Interview-style. A 500-token prompt, a model with 8 heads and 12 blocks. How many query-key scores?</p>
-  <div class="formula">per head:   500 × 500 = 250,000
-all heads and blocks: 250,000 × 8 × 12 = 24,000,000</div>
-  <p>Answer: 2.4 crore (24 million) scores, for a short prompt.</p>
+  <p><b>Example 1: two tokens.</b> Query [1, 0]; keys [1, 0] and [0, 1]. Scores 1 and 0, scaled 0.707 and 0.</p>
+  <p>e^x gives 2.028 and 1, sum 3.028. Answer: weights 0.670 and 0.330; the matching key gets two thirds.</p>
+  <p><b>Example 2: the mask.</b> Query [2, 1] now sits on "river", so "bank" is hidden. Scores: the 1, river 5.</p>
+  <p>Weights: the 0.056, river 0.944. Answer: output [0.944, 0]; bank's money part cannot leak in.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab prints all four steps for "bank", the "savings" version, the causal mask table and the n² table.</p>
+  <p>The lab prints all four steps for "bank", the "savings" version and the n² table.</p>
   <div data-lab="08_attention"></div>
-  <p>Real models do this for every token, head and block at once on a GPU. In PyTorch it is one function, <code>torch.nn.functional.scaled_dot_product_attention</code>. Hugging Face <code>transformers</code> has complete models.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Context matters.</b> Put a clear question next to the documents it refers to. See <a href="#lesson-prompting">Prompt engineering</a>.</li>
-    <li><b>Long prompts cost more.</b> Send what the model needs, not everything. See <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Prompt caching.</b> When many requests share the same long start, the API can reuse that work, saving time and money. See <a href="#lesson-production">Shipping to production</a>.</li>
+    <li><b>Long prompts cost more.</b> Send what the model needs. See <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Context matters.</b> Put the question next to the documents it refers to. See <a href="#lesson-prompting">Prompt engineering</a>.</li>
+    <li><b>Prompt caching.</b> Requests sharing a long start can reuse that work. See <a href="#lesson-production">Shipping to production</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Not scaling.</b> Without ÷ √d, big dot products push nearly all weight onto one token.</li>
-    <li><b>Masking the wrong side.</b> A token sees earlier tokens, never later ones. Above the diagonal is hidden.</li>
+    <li><b>Not scaling.</b> Without ÷ √d, big scores push nearly all weight onto one token.</li>
     <li><b>Mixing up keys and values.</b> Keys decide <i>how much</i>; values are <i>what</i> is taken.</li>
-    <li><b>Weights as the full story.</b> They show where one head looked, not why the model answered.</li>
-    <li><b>Length is free.</b> Work grows with n²: twice the prompt, four times the attention.</li>
+    <li><b>Masking the wrong side.</b> A token sees earlier tokens, never later ones.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Query asks, keys answer, softmax shares out the attention, values get blended."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a> (Jay Alammar) - see the self-attention figures that build query, key and value vectors step by step</li>
-    <li><a href="https://www.3blue1brown.com/lessons/attention">Attention in transformers, step-by-step</a> (3Blue1Brown) - an animated walk through queries, keys and the attention grid</li>
-    <li><a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> (Georgia Tech Polo Club) - run a small GPT in your browser and click into its attention</li>
-    <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (arXiv paper) - section 3.2, &quot;Attention&quot;, with Figure 2 for scaled dot-product and multi-head attention</li>
-    <li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">Let&#x27;s build GPT: from scratch, in code</a> (Andrej Karpathy, YouTube) - write self-attention in PyTorch line by line</li>
-    <li><a href="https://nlp.seas.harvard.edu/annotated-transformer/">The Annotated Transformer</a> (Harvard NLP) - the original paper with working code placed under each part</li>
+    <li><a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a> (Jay Alammar) - query, key and value drawn step by step</li>
+    <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (arXiv paper) - section 3.2, &quot;Attention&quot;</li>
   </ul>
 </section>

@@ -1,28 +1,14 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede"><b>Machine learning</b> means giving a program many examples with the right answers. It finds the pattern itself and answers new examples. You then check it on examples it did not learn from.</p>
+  <h3>Real-life scenario</h3>
+  <p>At the sabzi mandi, a child learns nimbu (lemon) from santra (orange) without a rule book. The parent points: "lemon", "orange", "lemon". After enough examples, the child gets a new fruit right.</p>
+  <p>Nobody wrote a rule. The child picked up the pattern from examples. <b>Machine learning</b> works the same way: give a program examples with right answers, and it learns to answer new ones.</p>
   <div class="desi"><b>Hinglish mein</b> Rules khud likhne ki jagah hum program ko bahut saare examples dete hain, sahi answer ke saath. Program pattern khud pakadta hai. Phir naye examples pe test karte hain, jo usne kabhi dekhe hi nahi.</div>
 </section>
 
 <section class="part">
-  <h3>Real-life picture</h3>
-  <p>A child learns lemons from oranges without a rule book. A parent points: "lemon", "orange", "lemon". After enough examples, the child gets a new fruit right.</p>
-  <p>Nobody wrote "smaller than 6 cm and sour means lemon". The child picked up the pattern from examples. Machine learning works the same way.</p>
-</section>
-
-<section class="part">
   <h3>With real numbers</h3>
-  <p>First, the words you will see everywhere:</p>
-  <table class="mini">
-    <tr><th>Word</th><th>Plain meaning</th><th>Fruit example</th></tr>
-    <tr><td><b>feature</b></td><td>something you measure about each example</td><td>size, sweetness</td></tr>
-    <tr><td><b>label</b></td><td>the right answer for that example</td><td>lemon or orange</td></tr>
-    <tr><td><b>supervised learning</b></td><td>learning from examples that have labels</td><td>the parent pointing</td></tr>
-    <tr><td><b>classification</b></td><td>predict a category</td><td>lemon or orange; spam or not</td></tr>
-    <tr><td><b>regression</b></td><td>predict a number</td><td>marks from hours (<a href="#lesson-gradient-descent">last lesson</a>)</td></tr>
-    <tr><td><b>unsupervised learning</b></td><td>no labels; find structure alone, often <b>clustering</b> (grouping similar items)</td><td>grouping support tickets by topic</td></tr>
-  </table>
-  <p>Here are 8 fruits we know, each with two features: size (cm across) and sweetness (1 to 10).</p>
+  <p>Words first. A <b>feature</b> is something you measure (size, sweetness). The <b>label</b> is the right answer (lemon or orange). Learning from labelled examples is <b>supervised learning</b>.</p>
+  <p>Here are 8 fruits we know: size (cm across) and sweetness (1 to 10).</p>
   <table class="mini">
     <tr><th>Fruit</th><th>Size</th><th>Sweetness</th><th>Label</th></tr>
     <tr><td>1</td><td>4</td><td>1</td><td>lemon</td></tr>
@@ -34,17 +20,16 @@
     <tr><td>7</td><td>8</td><td>7</td><td>orange</td></tr>
     <tr><td>8</td><td>9</td><td>7</td><td>orange</td></tr>
   </table>
-  <p>A new fruit arrives: size 6, sweetness 5. Lemon or orange? We use <b>k-nearest neighbours</b> (k-NN): find the k closest known fruits and let them vote. We take k = 3.</p>
-  <p><b>Step 1: measure the distance to every known fruit.</b> Straight-line distance, from <a href="#lesson-vectors">the vectors lesson</a>: subtract, square, add, square root.</p>
-  <div class="formula">to fruit 5 (7, 5) orange:  (6−7)² + (5−5)² = 1 + 0 = 1    √1  = 1.000
-to fruit 6 (7, 6) orange:  (6−7)² + (5−6)² = 1 + 1 = 2    √2  = 1.414
-to fruit 4 (6, 3) lemon:   (6−6)² + (5−3)² = 0 + 4 = 4    √4  = 2.000
-to fruit 3 (5, 3) lemon:   (6−5)² + (5−3)² = 1 + 4 = 5    √5  = 2.236
-to fruit 7 (8, 7) orange:  (6−8)² + (5−7)² = 4 + 4 = 8    √8  = 2.828
-to fruit 2 (5, 2) lemon:   (6−5)² + (5−2)² = 1 + 9 = 10   √10 = 3.162
-to fruit 8 (9, 7) orange:  (6−9)² + (5−7)² = 9 + 4 = 13   √13 = 3.606
-to fruit 1 (4, 1) lemon:   (6−4)² + (5−1)² = 4 + 16 = 20  √20 = 4.472</div>
-  <p><b>Step 2: take the 3 nearest and count.</b> Orange (1.000), orange (1.414), lemon (2.000). The vote is orange 2, lemon 1, so the new fruit is <b>orange</b>.</p>
+  <p>A new fruit arrives: size 6, sweetness 5. We use <b>k-nearest neighbours</b> (k-NN): find the k closest known fruits and let them vote. We take k = 3.</p>
+  <ol class="steps">
+    <li><b>Measure the distance to every known fruit.</b> Subtract, square, add, square root (as in <a href="#lesson-vectors">the vectors lesson</a>).</li>
+    <li><b>Take the 3 nearest and count the votes.</b></li>
+  </ol>
+  <div class="formula">fruit 5 (7, 5) orange:  (6−7)² + (5−5)² = 1 + 0 = 1   √1 = 1.000
+fruit 6 (7, 6) orange:  (6−7)² + (5−6)² = 1 + 1 = 2   √2 = 1.414
+fruit 4 (6, 3) lemon:   (6−6)² + (5−3)² = 0 + 4 = 4   √4 = 2.000
+the other five are farther (2.236 and up)</div>
+  <p>The vote is orange 2, lemon 1, so the new fruit is <b>orange</b>. With two labels, pick an odd k so the vote cannot tie.</p>
   <svg viewBox="0 0 640 370" width="100%" role="img" aria-label="A scatter plot of size against sweetness. Four lemons sit at the lower left, four oranges at the upper right. The new fruit at size 6, sweetness 5 has lines to its three nearest neighbours: two oranges at distances 1.0 and 1.414 and one lemon at distance 2.0.">
     <line class="d-line" x1="60" y1="330" x2="340" y2="330"/>
     <line class="d-line" x1="60" y1="330" x2="60" y2="20"/>
@@ -85,123 +70,72 @@ to fruit 1 (4, 1) lemon:   (6−4)² + (5−1)² = 4 + 16 = 20  √20 = 4.472</d
     <text class="d-text" x="390" y="240">Vote: orange 2, lemon 1</text>
     <text class="d-text" x="390" y="262">→ the new fruit is an orange</text>
   </svg>
-  <p>That is the whole algorithm. k = 1: the nearest fruit alone decides (orange). k = 5: orange 3, lemon 2. With two labels, pick an odd k so the vote cannot tie.</p>
-</section>
-
-<section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you build a bank's support chatbot. A classifier flags "card stolen, block now" chats so an agent replies first.</p>
-  <ol class="steps">
-    <li>Test set: 1,000 past chats. 50 are really urgent.</li>
-    <li>The model flags 60. 45 are truly urgent (TP), 15 are not (FP). It misses 5 (FN).</li>
-    <li>Precision = 45 ÷ 60 = 75%. Recall = 45 ÷ 50 = 90%. Accuracy = 980 ÷ 1,000 = 98%.</li>
-    <li>A missed stolen card costs a lot. A false alarm costs an agent one minute. So recall matters most here.</li>
-    <li>A lazy "never urgent" model scores 95% accuracy, but 0% recall.</li>
-  </ol>
-  <p><b>The lesson.</b> Pick the metric by the cost of each mistake, not by accuracy alone.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player works out each distance, sorts them and counts the votes. Try the new fruit <code>5 4</code>, or k = <code>4</code> to see a tie broken.</p>
+  <p>Try the new fruit <code>5 4</code>, or k = <code>4</code> to see a tie broken.</p>
   <div data-tracer="ml-basics"></div>
 </section>
 
 <section class="part">
   <h3>Train, test and overfitting</h3>
-  <p>A model is only useful on examples it has <b>not</b> seen. So split your labelled data into two piles before training:</p>
-  <ol class="steps">
-    <li>The <b>training set</b>: the model learns from it.</li>
-    <li>The <b>test set</b>: locked away, used once at the end to measure the model.</li>
-    <li>An 80 / 20 split is a common start.</li>
-  </ol>
+  <p>Before training, split your labelled data. The <b>training set</b> (about 80%) is for learning. The <b>test set</b> (about 20%) stays locked away and is used once, at the end.</p>
   <p>A student who memorises last year's paper scores 100% on it, then struggles with new questions. A model that does this is <b>overfitting</b>: great on training data, poor on new data.</p>
-  <p>The opposite is <b>underfitting</b>: too simple to catch the pattern even on training data.</p>
-  <p>k-NN with k = 1 shows overfitting clearly. Each training fruit's nearest neighbour is itself (distance 0), so it scores 100% on training data. That score means nothing. Only the test set counts.</p>
-  <div class="desi"><b>Hinglish mein</b> Pichhle saal ka paper ratt liya to usme 100% aayega, par naye paper mein atak jaoge. Model ke saath bhi yahi hai. Isliye test set alag rakhte hain, jo model ne kabhi nahi dekha. Asli score wahi hai.</div>
-  <div class="callout tip"><b>Rule of thumb</b> If the training score is much better than the test score, the model is overfitting. Use more data, a simpler model, or (for k-NN) a bigger k.</div>
+  <p>So a score on training data means little. Only the test score counts.</p>
 </section>
 
 <section class="part">
   <h3>Measuring a classifier</h3>
-  <p>A spam filter is tested on 100 new emails. 12 really are spam. Each prediction falls into one of four boxes, called the <b>confusion matrix</b>:</p>
+  <p>A <b>classifier</b> predicts a category. A spam filter is tested on 100 new emails; 12 really are spam. Each prediction falls into one of four boxes:</p>
   <table class="mini">
     <tr><th></th><th>Predicted spam</th><th>Predicted normal</th></tr>
-    <tr><th>Really spam (12)</th><td><b>TP = 8</b> true positive: caught</td><td><b>FN = 4</b> false negative: missed</td></tr>
-    <tr><th>Really normal (88)</th><td><b>FP = 2</b> false positive: a good email sent to spam</td><td><b>TN = 86</b> true negative: left alone</td></tr>
+    <tr><th>Really spam (12)</th><td><b>TP = 8</b> caught</td><td><b>FN = 4</b> missed</td></tr>
+    <tr><th>Really normal (88)</th><td><b>FP = 2</b> good email sent to spam</td><td><b>TN = 86</b> left alone</td></tr>
   </table>
-  <div class="formula">accuracy  = (TP + TN) ÷ all    = (8 + 86) ÷ 100 = 94%
-precision = TP ÷ (TP + FP)     = 8 ÷ 10         = 80%    "when it says spam, how often is it right?"
-recall    = TP ÷ (TP + FN)     = 8 ÷ 12         = 66.7%  "of all the spam, how much did it catch?"
-F1        = 2 × P × R ÷ (P + R) = 2 × 0.8 × 0.667 ÷ 1.467 = 72.7%</div>
-  <p><b>F1</b> joins precision and recall into one number. It is high only when both are high.</p>
-  <p><b>The imbalance trap.</b> A lazy filter says "normal" for every email: TP 0, FP 0, FN 12, TN 88.</p>
   <ul>
-    <li>Accuracy = 88 ÷ 100 = <b>88%</b>. Sounds fine.</li>
-    <li>Recall = <b>0%</b>. It never catches a single spam email.</li>
+    <li><b>Accuracy</b> = all correct ÷ all = (8 + 86) ÷ 100 = <b>94%</b>.</li>
+    <li><b>Precision</b>: when it says spam, how often is it right? 8 ÷ (8 + 2) = <b>80%</b>.</li>
+    <li><b>Recall</b>: of all the spam, how much did it catch? 8 ÷ (8 + 4) = <b>66.7%</b>.</li>
   </ul>
-  <p>When one class is rare, accuracy hides failure. Look at precision and recall.</p>
-  <div class="desi"><b>Hinglish mein</b> Precision: model ne jab "spam" bola, kitni baar sahi tha? Recall: saare spam mein se kitne pakde? Spam filter mein asli email kho jaana bura hai, to precision zaroori. Bimaari ke test mein marij chhoot jaana bura hai, to recall zaroori.</div>
-  <p class="why">Which matters more depends on the cost of each mistake. Spam filter: losing a real email (FP) hurts, so precision. Disease screening: missing a sick person (FN) is worse, so recall.</p>
+  <p><b>The trap.</b> A lazy filter says "normal" for every email. Accuracy = 88 ÷ 100 = 88%, which sounds fine. But recall = 0%: it never catches spam. When one class is rare, check precision and recall.</p>
+  <div class="desi"><b>Hinglish mein</b> Precision: model ne jab "spam" bola, kitni baar sahi tha? Recall: saare spam mein se kitne pakde? Asli email kho jaana bura ho to precision zaroori. Bimaari ya fraud chhoot jaana bura ho to recall zaroori.</div>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: classification or regression?</b></p>
-  <table class="mini">
-    <tr><th>Question the model answers</th><th>Type</th></tr>
-    <tr><td>Will this UPI payment fail? (yes / no)</td><td>classification</td></tr>
-    <tr><td>How many minutes will this delivery take?</td><td>regression</td></tr>
-    <tr><td>Which team should get this support ticket?</td><td>classification</td></tr>
-    <tr><td>What is the rent for this 2BHK flat?</td><td>regression</td></tr>
-  </table>
-  <p>Answer: a category means classification; a number means regression.</p>
-  <p><b>Example 2: another new fruit.</b> Classify (5, 4) with k = 3, using the same 8 fruits.</p>
-  <div class="formula">to (5, 3) lemon:   0 + 1 = 1    √1 = 1.000
-to (6, 3) lemon:   1 + 1 = 2    √2 = 1.414
-to (5, 2) lemon:   0 + 4 = 4    √4 = 2.000
-next is (7, 5) orange at √5 = 2.236, not in the top 3</div>
-  <p>Answer: lemon 3, orange 0, so <b>lemon</b>.</p>
-  <p><b>Example 3: which model is better?</b> Interview-style. Model A: precision 90%, recall 50%. Model B: precision 70%, recall 70%. Compare F1.</p>
-  <div class="formula">A: 2 × 0.9 × 0.5 ÷ (0.9 + 0.5) = 0.9 ÷ 1.4  = 0.643
-B: 2 × 0.7 × 0.7 ÷ (0.7 + 0.7) = 0.98 ÷ 1.4 = 0.700</div>
-  <p>Answer: B has the higher F1. A is precise but misses half the cases.</p>
+  <p><b>Example 1: a bank chatbot.</b> It flags 60 chats as "card stolen"; 45 really are, and it misses 5. Precision = 45 ÷ 60 = 75%. Recall = 45 ÷ 50 = 90%.</p>
+  <p>A missed stolen card costs far more than a false alarm, so recall matters most here.</p>
+  <p><b>Example 2: classification or regression?</b> "Will this UPI payment fail?" predicts a category: <b>classification</b>. "How many minutes will this delivery take?" predicts a number: <b>regression</b>.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab classifies the new fruit with k = 1, 3 and 5, then counts the confusion matrix from 100 labels and prints every metric, including the lazy filter.</p>
+  <p>The lab classifies the new fruit, then counts the four boxes from 100 labels and prints every metric.</p>
   <div data-lab="04_knn_and_metrics"></div>
-  <p>Real projects use scikit-learn: <code>train_test_split</code> makes the two piles, <code>KNeighborsClassifier</code> is k-NN, and <code>classification_report</code> prints precision, recall and F1.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Evals for LLM apps.</b> An LLM that routes tickets or flags unsafe messages is measured like the spam filter: test set, confusion matrix, precision, recall. See <a href="#lesson-evals">Evals</a>.</li>
-    <li><b>Nearest neighbours.</b> Finding documents closest to a question in RAG is the same search, with longer vectors. See <a href="#lesson-rag">RAG</a> and <a href="#lesson-vector-search">Vector databases</a>.</li>
-    <li><b>Train and test for prompts.</b> Tuning a prompt on the same 20 examples can overfit. Keep separate examples for the final check.</li>
+    <li><b>Evals for LLM apps.</b> An LLM that routes tickets is measured like the spam filter: test set, precision, recall. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Nearest neighbours.</b> Finding the documents closest to a question in RAG is the same search. See <a href="#lesson-rag">RAG</a>.</li>
+    <li><b>Prompts overfit too.</b> Tuning a prompt on the same 20 examples can overfit. Keep separate examples for the final check.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Testing on training data.</b> The score looks great and means nothing. Keep the test set apart from the start.</li>
-    <li><b>Trusting accuracy on rare classes.</b> "Always normal" scored 88% and caught nothing. Report precision and recall.</li>
+    <li><b>Testing on training data.</b> The score looks great and means nothing.</li>
+    <li><b>Trusting accuracy on rare classes.</b> "Always normal" scored 88% and caught nothing.</li>
     <li><b>Features on different scales.</b> Size in grams (100 to 200) next to sweetness (1 to 10) lets grams decide every distance. Rescale first.</li>
-    <li><b>Leaking test data.</b> Copies of test examples in the training set make the test easy. Remove them before you split.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Learn on one pile, test on another. Count the four boxes before you trust accuracy."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://developers.google.com/machine-learning/crash-course">Machine Learning Crash Course</a> (Google) - a free course; start with the classification and overfitting modules</li>
-    <li><a href="https://developers.google.com/machine-learning/crash-course/classification">Classification</a> (Google Machine Learning Crash Course) - confusion matrix, precision and recall, with interactive examples</li>
-    <li><a href="https://developers.google.com/machine-learning/crash-course/overfitting">Datasets, generalization, and overfitting</a> (Google Machine Learning Crash Course) - why you test on data the model never saw</li>
-    <li><a href="https://scikit-learn.org/stable/getting_started.html">Getting Started</a> (scikit-learn docs) - train and test a real classifier in Python in a few lines</li>
-    <li><a href="https://scikit-learn.org/stable/modules/model_evaluation.html">Metrics and scoring</a> (scikit-learn docs) - the reference for precision, recall, F1 and the confusion matrix</li>
+    <li><a href="https://developers.google.com/machine-learning/crash-course/classification">Classification</a> (Google Machine Learning Crash Course) - precision and recall, with interactive examples</li>
   </ul>
 </section>

@@ -1,18 +1,12 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede">A model gives every possible answer a raw score. <b>Softmax</b> turns those scores into probabilities: raise e to each score, add the results, and divide each one by the total.</p>
-  <div class="desi"><b>Hinglish mein</b> Model har option ko ek score deta hai. Softmax un scores ko probability bana deta hai: har score ka e-power lo, sab jodo, phir har ek ko total se divide karo. Sab milke hamesha 1 banta hai.</div>
-</section>
-
-<section class="part">
-  <h3>Real-life picture</h3>
-  <p>Three friends share one pizza. Each gives a hunger score. You want a fair rule:</p>
+  <h3>Real-life scenario</h3>
+  <p>Asha, Ravi and Meera share one pizza. Their hunger scores are 2, 1 and 0.1. You want a fair rule:</p>
   <ul>
     <li>everyone gets some pizza,</li>
     <li>the hungriest gets the biggest slice,</li>
     <li>the slices add up to exactly one pizza.</li>
   </ul>
-  <p>Softmax is that rule, for any scores, even negative ones. Hunger scores 2, 1 and 0.1 give:</p>
+  <p><b>Softmax</b> is that rule. It works for any scores, even negative ones. Here is the split it gives:</p>
   <svg viewBox="0 0 640 185" width="100%" role="img" aria-label="One bar for the whole pizza, split into three slices: Asha 65.9 percent for score 2, Ravi 24.2 percent for score 1, Meera 9.9 percent for score 0.1.">
     <text class="d-text" x="20" y="28">One whole pizza</text>
     <rect class="d-hl" x="20" y="45" width="395" height="50" rx="4"/>
@@ -30,67 +24,44 @@
     <text class="d-muted" x="20" y="172">The slices always make one whole: 0.659 + 0.242 + 0.099 = 1.</text>
   </svg>
   <p>A language model does the same with words: one score per word, then "how likely is each word to come next".</p>
+  <div class="desi"><b>Hinglish mein</b> Model har option ko ek score deta hai. Softmax un scores ko probability bana deta hai: har score ka e-power lo, sab jodo, phir har ek ko total se divide karo. Sab milke hamesha 1 banta hai.</div>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>A model has read <i>"The cat sat on the"</i>. It scores three possible next words. A raw score is called a <b>logit</b>: any number, positive or negative, not adding up to anything.</p>
-  <table class="mini">
-    <tr><th>Word</th><th>Score (logit)</th></tr>
-    <tr><td>mat</td><td>2.0</td></tr>
-    <tr><td>sofa</td><td>1.0</td></tr>
-    <tr><td>moon</td><td>0.1</td></tr>
-  </table>
-  <p><b>Step 1: raise e to each score.</b> The number e is about 2.718. Use the <code>e<sup>x</sup></code> key on a calculator.</p>
-  <div class="formula">e^2.0 = 7.389
-e^1.0 = 2.718
-e^0.1 = 1.105</div>
-  <p><b>Step 2: add them up.</b></p>
-  <div class="formula">sum = 7.389 + 2.718 + 1.105 ≈ 11.213</div>
-  <p>The rounded numbers add to 11.212. The computer adds the full values (11.21251), which round to 11.213. Small rounding gaps like this are normal.</p>
-  <p><b>Step 3: divide each one by the sum.</b></p>
-  <div class="formula">mat   7.389 ÷ 11.213 = 0.659
-sofa  2.718 ÷ 11.213 = 0.242
-moon  1.105 ÷ 11.213 = 0.099
-                total = 1.000</div>
-  <p>So "mat" comes next with probability 0.659 (about 66%), "sofa" 24%, "moon" 10%. The general rule:</p>
-  <div class="formula">probability of choice i = e^(x_i) ÷ (e^(x_1) + e^(x_2) + ... + e^(x_n))</div>
-</section>
-
-<section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you build the ticket router for a UPI app's support chatbot. A small classifier scores three teams: refund, failed recharge, KYC.</p>
+  <p>A model has read <i>"The cat sat on the"</i>. It gives three next words a raw score, called a <b>logit</b>: mat 2.0, sofa 1.0, moon 0.1.</p>
   <ol class="steps">
-    <li>Rule: if the top probability is 0.7 or more, route automatically. Otherwise a human reads it.</li>
-    <li>"Money cut, recharge not done" scores [2.5, 2.0, 0.5]. Softmax gives 0.574, 0.348, 0.078.</li>
-    <li>0.574 is below 0.7, so the ticket goes to a human. Good: it really is unclear.</li>
-    <li>"Please refund my double payment" scores [4.0, 1.0, 0.5]. Softmax gives 0.926, 0.046, 0.028.</li>
-    <li>0.926 passes, so it goes straight to the refund team.</li>
+    <li><b>Raise e to each score.</b> e is about 2.718 (the <code>e<sup>x</sup></code> calculator key). e^2.0 = 7.389, e^1.0 = 2.718, e^0.1 = 1.105.</li>
+    <li><b>Add them up.</b> 7.389 + 2.718 + 1.105 ≈ 11.213.</li>
+    <li><b>Divide each by the sum.</b></li>
   </ol>
-  <p><b>The lesson.</b> Softmax probabilities let you decide when to trust the model and when to ask a person.</p>
+  <table class="mini">
+    <tr><th>Word</th><th>Score</th><th>e^score</th><th>÷ 11.213</th></tr>
+    <tr><td>mat</td><td>2.0</td><td>7.389</td><td><b>0.659</b></td></tr>
+    <tr><td>sofa</td><td>1.0</td><td>2.718</td><td>0.242</td></tr>
+    <tr><td>moon</td><td>0.1</td><td>1.105</td><td>0.099</td></tr>
+  </table>
+  <p>So "mat" comes next with probability 0.659 (about 66%). The three add to 1.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player runs softmax step by step and draws the probabilities as bars. Keep <code>2.0 1.0 0.1</code> and set the temperature to <code>0.5</code>, then <code>2</code>.</p>
+  <p>Keep <code>2.0 1.0 0.1</code> and set the temperature to <code>0.5</code>, then <code>2</code>.</p>
   <div data-tracer="softmax"></div>
 </section>
 
 <section class="part">
   <h3>Why e to the power</h3>
-  <p>Why not divide each score by the total of the scores? Try <code>[2, -1]</code>: the total is 1, so you get 2 and -1, which is 200% and minus 100%. Nonsense. Raising e to each score fixes three things:</p>
-  <ol class="steps">
-    <li><b>Always positive.</b> e to any power is above 0. A score of -1 becomes e^-1 = 0.368: small, but a valid share.</li>
-    <li><b>Keeps the order.</b> A bigger score always gives a bigger e^x, so the top score gets the top probability.</li>
-    <li><b>Widens the gaps.</b> Each extra 1 in the score multiplies the share by 2.718. "mat" scored 1 more than "sofa", so it gets 7.389 ÷ 2.718 = 2.718 times as much.</li>
-  </ol>
-  <p>Also, only the <b>gaps</b> between scores matter. Adding 10 to every score multiplies every e^x by e^10, and that cancels in the division. So <code>[12, 11, 10.1]</code> gives the same probabilities as <code>[2, 1, 0.1]</code>.</p>
-  <div class="desi"><b>Hinglish mein</b> Seedha divide karne se negative score pe ulta-seedha jawab aata hai. e-power lene se sab positive ho jaata hai, order wahi rehta hai, aur 1 ka extra score share ko 2.718 guna kar deta hai. Sirf scores ke beech ka gap matter karta hai.</div>
+  <p>Why not divide each score by the total? Try <code>[2, -1]</code>: the total is 1, so you get 200% and minus 100%. Nonsense.</p>
+  <p>e to any power is above 0, so every choice gets a valid share. A bigger score always gives a bigger share, so the order stays.</p>
+  <p>Only the <b>gaps</b> between scores matter. <code>[12, 11, 10.1]</code> gives the same probabilities as <code>[2, 1, 0.1]</code>.</p>
+  <p><b>Safe softmax.</b> e^1000 is too big for a computer. So code first subtracts the largest score: <code>[1000, 999, 998.1]</code> becomes <code>[0, -1, -1.9]</code>.</p>
+  <p>Now e^x = 1.000, 0.368, 0.150, sum 1.517, giving 0.659, 0.242, 0.099 again. Libraries do this for you.</p>
 </section>
 
 <section class="part">
   <h3>Temperature</h3>
-  <p><b>Temperature</b> (T) is a number you divide every score by before softmax. It controls how sure the model sounds:</p>
+  <p><b>Temperature</b> (T) is a number you divide every score by before softmax. It controls how sure the model sounds.</p>
   <table class="mini">
     <tr><th>T</th><th>Scores ÷ T</th><th>e^x</th><th>Sum</th><th>mat</th><th>sofa</th><th>moon</th></tr>
     <tr><td>0.5</td><td>4, 2, 0.2</td><td>54.598, 7.389, 1.221</td><td>63.209</td><td>0.864</td><td>0.117</td><td>0.019</td></tr>
@@ -98,73 +69,44 @@ moon  1.105 ÷ 11.213 = 0.099
     <tr><td>2</td><td>1, 0.5, 0.05</td><td>2.718, 1.649, 1.051</td><td>5.418</td><td>0.502</td><td>0.304</td><td>0.194</td></tr>
   </table>
   <ul>
-    <li><b>Low T</b> (below 1) stretches the gaps. The top word takes almost everything: "mat" goes from 0.659 to 0.864.</li>
-    <li><b>High T</b> (above 1) shrinks the gaps. Choices become more equal, and the writing more varied.</li>
-    <li>As T gets close to 0, the model always picks the top word.</li>
+    <li><b>Low T</b> (below 1) stretches the gaps: the top word takes almost everything.</li>
+    <li><b>High T</b> (above 1) shrinks the gaps: choices become more equal, the writing more varied.</li>
   </ul>
-  <p class="why">You will meet temperature again in <a href="#lesson-generation">How an LLM writes</a>. The chat API in the labs takes a <code>temperature</code> setting; current Claude models do not. Either way, the idea explains why one prompt can give different answers.</p>
-</section>
-
-<section class="part">
-  <h3>Safe softmax: subtract the largest score</h3>
-  <p>Computers store numbers with a size limit. In Python, <code>math.exp(1000)</code> raises an <code>OverflowError</code>. Other tools quietly give infinity, then "not a number".</p>
-  <p>The fix: only gaps matter, so <b>subtract the largest score from every score</b> first. For <code>[1000, 999, 998.1]</code>:</p>
-  <div class="formula">subtract 1000:  [0, -1, -1.9]
-e^x:            [1.000, 0.368, 0.150]     sum = 1.517
-probabilities:  mat 0.659   sofa 0.242   moon 0.099</div>
-  <p>The largest power is now e^0 = 1, so nothing overflows. The answer matches <code>[2, 1, 0.1]</code>, because the gaps are the same. Library softmax does this for you.</p>
+  <p class="why">More in <a href="#lesson-generation">How an LLM writes</a>.</p>
 </section>
 
 <section class="part">
   <h3>Measuring a wrong guess: cross-entropy</h3>
-  <p>Training needs one number for how bad a guess was. The usual one is <b>cross-entropy loss</b>: take the probability given to the right answer, and take minus its natural log.</p>
-  <div class="formula">loss = -ln(probability given to the right answer)
-
-right answer "mat":   loss = -ln(0.659) ≈ 0.417</div>
+  <p>Training needs one number for how bad a guess was. <b>Cross-entropy loss</b> takes the probability given to the right answer, then minus its natural log.</p>
   <table class="mini">
-    <tr><th>Situation</th><th>Probability of the right answer</th><th>Loss</th></tr>
+    <tr><th>Situation</th><th>Probability of the right answer</th><th>Loss = −ln(p)</th></tr>
     <tr><td>certain and right</td><td>1.0</td><td>0</td></tr>
     <tr><td>our model, answer "mat"</td><td>0.659</td><td>0.417</td></tr>
-    <tr><td>our model, answer "moon"</td><td>0.0986</td><td>2.317</td></tr>
     <tr><td>confident and wrong</td><td>0.01</td><td>4.605</td></tr>
   </table>
-  <p>The loss is 0 when the model is certain and right. It grows fast as the right answer gets less probability. Confidently wrong costs the most.</p>
-  <p>Training changes the model so this loss gets smaller on average. <a href="#lesson-gradient-descent">How a model learns</a> shows how.</p>
+  <p>Confidently wrong costs the most. Training makes this loss smaller; see <a href="#lesson-gradient-descent">How a model learns</a>.</p>
   <div class="desi"><b>Hinglish mein</b> Loss sirf sahi answer ki probability dekhta hai. Model ne sahi answer ko zyada probability di to loss chhota, kam di to loss bada. Confident hoke galat hona sabse mehenga padta hai.</div>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: two choices.</b> Softmax of scores <code>[1, 0]</code>.</p>
-  <div class="formula">e^1 = 2.718,  e^0 = 1,  sum = 3.718
-first  2.718 ÷ 3.718 = 0.731
-second 1     ÷ 3.718 = 0.269</div>
-  <p>Answer: 0.731 and 0.269. A gap of 1 always gives this split.</p>
-  <p><b>Example 2: temperature and gaps.</b> Scores <code>[3, 1]</code> at T = 2.</p>
-  <div class="formula">scores ÷ 2 = [1.5, 0.5]      gap = 1
-e^x = 4.482, 1.649,  sum = 6.130
-first 4.482 ÷ 6.130 = 0.731</div>
-  <p>Answer: 0.731, the same as Example 1, because the gap is 1 again. At T = 1 it was 0.881.</p>
-  <p><b>Example 3: reading a loss.</b> Interview-style. The loss on one example fell from 1.386 to 0.693. What happened?</p>
-  <div class="formula">-ln(0.25) = 1.386
--ln(0.5)  = 0.693</div>
-  <p>Answer: the right answer's probability doubled, from 0.25 to 0.5. Doubling always lowers the loss by ln 2 = 0.693.</p>
+  <p><b>Example 1: a UPI support chatbot.</b> It scores refund, failed recharge and KYC. Rule: route automatically only if the top probability is 0.7 or more.</p>
+  <p>"Please refund my double payment" scores [4.0, 1.0, 0.5] and gets 0.926: auto-route. "Money cut, recharge not done" gets only 0.574: a human reads it.</p>
+  <p><b>Example 2: two choices.</b> Scores <code>[1, 0]</code>: e^1 = 2.718, e^0 = 1, sum 3.718. First choice 2.718 ÷ 3.718 = <b>0.731</b>, second 0.269.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
   <p>The lab works the example above, then tries three temperatures, the overflow problem and the loss.</p>
   <div data-lab="02_softmax"></div>
-  <p>Real projects call a library: <code>torch.softmax(scores, dim=-1)</code> or <code>scipy.special.softmax(scores)</code>. Both subtract the largest score for you. PyTorch's <code>torch.nn.functional.cross_entropy</code> takes raw scores and does the softmax inside.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
     <li><b>Picking the next token.</b> An LLM's last step is a softmax over its whole vocabulary. See <a href="#lesson-generation">How an LLM writes</a>.</li>
-    <li><b>Classifiers.</b> "Billing, delivery or refund?" One score per class, and softmax gives confidences that add to 1.</li>
     <li><b>Attention weights.</b> Each word scores every other word, and softmax turns the scores into weights. See <a href="#lesson-attention">Attention</a>.</li>
-    <li><b>Training.</b> Cross-entropy is the standard loss for LLMs. See <a href="#lesson-training-llms">How LLMs are trained</a>.</li>
+    <li><b>Training.</b> Cross-entropy is the standard loss for LLMs and classifiers.</li>
   </ul>
 </section>
 
@@ -174,17 +116,12 @@ first 4.482 ÷ 6.130 = 0.731</div>
     <li><b>Not subtracting the max.</b> Hand-written softmax works on small numbers, then overflows on real scores.</li>
     <li><b>Softmax twice.</b> PyTorch's <code>cross_entropy</code> wants raw scores. Giving it probabilities quietly spoils training.</li>
     <li><b>Probability is not truth.</b> 0.9 means "fairly sure", not "right 90% of the time". Check with <a href="#lesson-evals">evals</a>.</li>
-    <li><b>Temperature 0 in your own code.</b> Dividing by 0 crashes. Treat it as a special case: pick the top score.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Power up, add up, divide. Bigger score, bigger slice, and the slices make one whole."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://d2l.ai/chapter_linear-classification/softmax-regression.html">Softmax Regression</a> (Dive into Deep Learning, section 3.1) - the softmax formula, why it uses exp, and its link to cross-entropy loss</li>
-    <li><a href="https://www.3blue1brown.com/lessons/gpt">Transformers, the tech behind LLMs</a> (3Blue1Brown) - see the part on softmax and temperature, drawn as bars that sharpen and flatten</li>
-    <li><a href="https://www.deeplearningbook.org/contents/mlp.html">Deep Learning, chapter 6</a> (Goodfellow, Bengio and Courville) - section 6.2.2.3, &quot;Softmax Units for Multinoulli Output Distributions&quot;, for the full maths</li>
-    <li><a href="https://huggingface.co/docs/transformers/generation_strategies">Generation strategies</a> (Hugging Face docs) - where temperature and softmax show up when a real model picks words</li>
+    <li><a href="https://www.3blue1brown.com/lessons/gpt">Transformers, the tech behind LLMs</a> (3Blue1Brown) - softmax and temperature drawn as bars</li>
   </ul>
 </section>

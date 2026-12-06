@@ -114,6 +114,17 @@ turns    = 5 tool turns + 1 final = 6</div>
   <p>Lab 25 is one agent with no framework: a tool registry built from functions, a step budget, a hook that blocks a paid tool, a session and a trace.</p>
   <p>It prints each step, the trace and the session size. The table above names the framework feature for each part.</p>
   <div data-lab="25_plain_agent_loop"></div>
+  <p>Lab 38 is the other side: the RAG bot from Labs 16 and 37, built with <b>LangChain</b>. Each hand-written step becomes a LangChain part:</p>
+  <table class="mini">
+    <tr><th>Step</th><th>By hand (Labs 16, 37)</th><th>LangChain (Lab 38)</th></tr>
+    <tr><td>Cut into chunks</td><td>a loop over words</td><td><code>RecursiveCharacterTextSplitter</code></td></tr>
+    <tr><td>Embed</td><td><code>client.embeddings.create</code></td><td><code>OpenAIEmbeddings</code></td></tr>
+    <tr><td>Store and search</td><td>Qdrant <code>upsert</code>, <code>query_points</code></td><td><code>QdrantVectorStore</code>, <code>as_retriever()</code></td></tr>
+    <tr><td>Prompt and call</td><td>an f-string, <code>chat.completions.create</code></td><td><code>ChatPromptTemplate</code>, <code>ChatOpenAI</code></td></tr>
+    <tr><td>Join the steps</td><td>plain Python, line by line</td><td>a chain: <code>prompt | llm | StrOutputParser()</code></td></tr>
+  </table>
+  <p>Less code to write, but more hidden. When an answer is wrong, you still debug the same steps: the chunks, the scores, the prompt.</p>
+  <div data-lab="38_langchain_rag"></div>
   <p>To try a framework after this, follow its quickstart from the links below. Each is free to install. Most can point at the same free service in your <code>.env</code> file; the Claude Agent SDK needs a paid Claude key.</p>
 </section>
 

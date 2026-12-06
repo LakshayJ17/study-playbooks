@@ -25,6 +25,6 @@ if has_libraries:
     load_dotenv()
 has_settings = bool(os.environ.get("LLM_BASE_URL") and os.environ.get("LLM_API_KEY"))
 line(has_settings, "AI settings (LLM_BASE_URL and LLM_API_KEY)", "For model labs: copy .env.example to .env and paste your free key.")
-line(bool(os.environ.get("EMBED_API_KEY")), "embedding key (EMBED_API_KEY, only for labs 16 and 31)",
-     "For labs 16 and 31: add a free Gemini key as EMBED_API_KEY in .env (Set up page).")
+line(bool(os.environ.get("EMBED_API_KEY")), "embedding key (EMBED_API_KEY, only for labs 16, 31, 37 and 38)",
+     "For labs 16, 31, 37 and 38: add a free Gemini key as EMBED_API_KEY in .env (Set up page).")
 print("Next:", todo[0] if todo else "all set. Try: python3 01_vectors.py, then python3 10_first_call.py")

@@ -1,14 +1,60 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede">A language model never sees letters or words. A <b>tokenizer</b> cuts text into pieces called <b>tokens</b>, and swaps each piece for a number, its <b>token id</b>. The model only reads and writes these numbers.</p>
-  <div class="desi"><b>Hinglish mein</b> Model ko letters ya words dikhte hi nahi. Tokenizer text ko chhote pieces mein kaatta hai, jinhe token kehte hain, aur har piece ko ek number de deta hai. Model sirf numbers padhta aur likhta hai.</div>
+  <h3>Real-life scenario</h3>
+  <p>On results day, 2 lakh (200,000) students ask a state exam help bot how to download their marksheet. The AI company bills the bot per <b>token</b>, not per word.</p>
+  <p>A token is a small piece of text. You read "unbreakable" as "un", "break", "able". A <b>tokenizer</b> cuts text the same way and swaps each piece for a number, its <b>token id</b>.</p>
+  <ol class="steps">
+    <li>Each question sends a 3,000-token prompt: 2 lakh × 3,000 = 600 million tokens.</li>
+    <li>At $4 per million input tokens, that is $2,400 for the day.</li>
+    <li>Trim the prompt to the 600 tokens that matter: $480.</li>
+  </ol>
+  <p>Tokens sent with every request get multiplied by your traffic. Trim the prompt first.</p>
 </section>
 
 <section class="part">
-  <h3>Real-life picture</h3>
-  <p>Meet a new long word like "unbreakable" and you do not read it letter by letter. You see pieces you know: "un", "break", "able".</p>
-  <p>A tokenizer does the same. It keeps a fixed list of pieces, the <b>vocabulary</b>, each with a number. Common words are one piece; rare words are a few pieces.</p>
-  <svg viewBox="0 0 600 170" width="100%" role="img" aria-label="The text 'lower newer' is cut into three tokens, lower, new and er, which become the token ids 13, 15 and 12.">
+  <h3>With real numbers</h3>
+  <p>The fixed list of pieces is the <b>vocabulary</b>. The usual way to build it is <b>byte-pair encoding</b> (<b>BPE</b>):</p>
+  <ol class="steps">
+    <li>Start from single characters.</li>
+    <li>Find the pair of neighbouring pieces that appears most often.</li>
+    <li>Glue it into one new piece. Repeat.</li>
+  </ol>
+  <p>We train it on a tiny <b>corpus</b> (the text it learns from) of 10 words, 43 characters in all.</p>
+  <table class="mini">
+    <tr><th>Word</th><th>Times it appears</th><th>Split into characters</th></tr>
+    <tr><td>low</td><td>4</td><td><code>l o w</code></td></tr>
+    <tr><td>lower</td><td>2</td><td><code>l o w e r</code></td></tr>
+    <tr><td>lowest</td><td>1</td><td><code>l o w e s t</code></td></tr>
+    <tr><td>newer</td><td>2</td><td><code>n e w e r</code></td></tr>
+    <tr><td>wider</td><td>1</td><td><code>w i d e r</code></td></tr>
+  </table>
+  <p><b>Step 1: count the pairs.</b> A word that appears 4 times adds 4 to each of its pairs.</p>
+  <div class="formula">l + o : low 4 + lower 2 + lowest 1           = 7
+o + w : low 4 + lower 2 + lowest 1           = 7
+w + e : lower 2 + lowest 1 + newer 2         = 5
+e + r : lower 2 + newer 2 + wider 1          = 5</div>
+  <p><b>Step 2: merge the winner.</b> Two pairs tie at 7; our rule takes the one seen first, <b>l + o</b>. Every "l o" becomes "lo", and the corpus drops from 43 to 36 tokens.</p>
+  <p><b>Step 3: repeat.</b> Six rounds give:</p>
+  <table class="mini">
+    <tr><th>Merge</th><th>Pair</th><th>Count</th><th>New token</th><th>Corpus after it</th></tr>
+    <tr><td>1</td><td>l + o</td><td>7</td><td>lo</td><td>36 tokens</td></tr>
+    <tr><td>2</td><td>lo + w</td><td>7</td><td>low</td><td>29 tokens</td></tr>
+    <tr><td>3</td><td>e + r</td><td>5</td><td>er</td><td>24 tokens</td></tr>
+    <tr><td>4</td><td>low + er</td><td>2</td><td>lower</td><td>22 tokens</td></tr>
+    <tr><td>5</td><td>n + e</td><td>2</td><td>ne</td><td>20 tokens</td></tr>
+    <tr><td>6</td><td>ne + w</td><td>2</td><td>new</td><td>18 tokens</td></tr>
+  </table>
+  <p><b>Step 4: number the pieces.</b> The 10 single characters, sorted, then the 6 new tokens:</p>
+  <div class="formula">0:d  1:e  2:i  3:l  4:n  5:o  6:r  7:s  8:t  9:w
+10:lo  11:low  12:er  13:lower  14:ne  15:new</div>
+  <p><b>Step 5: tokenize a new word.</b> "slower" was never in the corpus. Split it into characters and replay the merges in the order learned:</p>
+  <div class="formula">s l o w e r
+s lo w e r        merge 1  (l + o)
+s low e r         merge 2  (lo + w)
+s low er          merge 3  (e + r)
+s lower           merge 4  (low + er)
+-> tokens [s, lower] -> ids [7, 13]</div>
+  <p>Likewise "newest" becomes <code>new | e | s | t</code>, ids [15, 1, 7, 8]. Unseen words still work.</p>
+  <svg viewBox="0 0 600 120" width="100%" role="img" aria-label="The text 'lower newer' is cut into three tokens, lower, new and er, which become the token ids 13, 15 and 12.">
     <text class="d-muted" x="20" y="28">1. text</text>
     <text class="d-muted" x="205" y="28">2. tokens</text>
     <text class="d-muted" x="440" y="28">3. token ids</text>
@@ -30,146 +76,55 @@
     <text class="d-text" x="514" y="77" text-anchor="middle">15</text>
     <rect class="d-box" x="544" y="50" width="44" height="44" rx="6"/>
     <text class="d-text" x="566" y="77" text-anchor="middle">12</text>
-    <text class="d-muted" x="205" y="130">Common words stay whole; "newer" is split into two pieces.</text>
-    <text class="d-muted" x="205" y="150">The model sees only the numbers on the right.</text>
   </svg>
-  <p>These ids come from the tiny tokenizer we build below. Real ones have far bigger vocabularies.</p>
-</section>
-
-<section class="part">
-  <h3>With real numbers</h3>
-  <p>The usual way to build the vocabulary is <b>byte-pair encoding</b> (<b>BPE</b>):</p>
-  <ol class="steps">
-    <li>Start from single characters.</li>
-    <li>Find the pair of neighbouring pieces that appears most often.</li>
-    <li>Glue it into one new piece. Repeat.</li>
-  </ol>
-  <p>We train it on a tiny <b>corpus</b> (the text it learns from) of 10 words.</p>
-  <table class="mini">
-    <tr><th>Word</th><th>Times it appears</th><th>Split into characters</th></tr>
-    <tr><td>low</td><td>4</td><td><code>l o w</code></td></tr>
-    <tr><td>lower</td><td>2</td><td><code>l o w e r</code></td></tr>
-    <tr><td>lowest</td><td>1</td><td><code>l o w e s t</code></td></tr>
-    <tr><td>newer</td><td>2</td><td><code>n e w e r</code></td></tr>
-    <tr><td>wider</td><td>1</td><td><code>w i d e r</code></td></tr>
-  </table>
-  <p>Counting every letter: 3×4 + 5×2 + 6 + 5×2 + 5 = <b>43 characters</b>, so 43 tokens as characters.</p>
-  <p><b>Merge 1: count the pairs.</b> A word that appears 4 times adds 4 to each of its pairs.</p>
-  <div class="formula">l + o : low 4 + lower 2 + lowest 1           = 7
-o + w : low 4 + lower 2 + lowest 1           = 7
-w + e : lower 2 + lowest 1 + newer 2         = 5
-e + r : lower 2 + newer 2 + wider 1          = 5</div>
-  <p>Two pairs tie at 7. Our fixed rule takes the one seen first in the text: <b>l + o</b>. Every "l o" becomes one token "lo", and the corpus drops by 7 to 36 tokens.</p>
-  <p><b>Repeat.</b> Count again with the new pieces, merge the winner. Six rounds give:</p>
-  <table class="mini">
-    <tr><th>Merge</th><th>Pair</th><th>Count</th><th>New token</th><th>Corpus after it</th></tr>
-    <tr><td>1</td><td>l + o</td><td>7</td><td>lo</td><td>36 tokens</td></tr>
-    <tr><td>2</td><td>lo + w</td><td>7</td><td>low</td><td>29 tokens</td></tr>
-    <tr><td>3</td><td>e + r</td><td>5</td><td>er</td><td>24 tokens</td></tr>
-    <tr><td>4</td><td>low + er</td><td>2</td><td>lower</td><td>22 tokens</td></tr>
-    <tr><td>5</td><td>n + e</td><td>2</td><td>ne</td><td>20 tokens</td></tr>
-    <tr><td>6</td><td>ne + w</td><td>2</td><td>new</td><td>18 tokens</td></tr>
-  </table>
-  <p>The corpus now reads <code>low ×4</code>, <code>lower ×2</code>, <code>low e s t</code>, <code>new er ×2</code>, <code>w i d er</code>: <b>18 tokens</b> instead of 43.</p>
-  <p><b>The vocabulary and the ids.</b> The 10 single characters, sorted, plus the 6 new tokens, numbered from 0:</p>
-  <div class="formula">0:d  1:e  2:i  3:l  4:n  5:o  6:r  7:s  8:t  9:w
-10:lo  11:low  12:er  13:lower  14:ne  15:new</div>
-  <p><b>Tokenizing a new word.</b> "slower" was never in the corpus. Split it into characters, then replay the merges in the order learned:</p>
-  <div class="formula">s l o w e r
-s lo w e r        merge 1  (l + o)
-s low e r         merge 2  (lo + w)
-s low er          merge 3  (e + r)
-s lower           merge 4  (low + er)
--> tokens [s, lower] -> ids [7, 13]</div>
-  <p>Likewise "newest" becomes <code>new | e | s | t</code>, ids [15, 1, 7, 8]. Unseen words still work, built from known pieces.</p>
   <div class="desi"><b>Hinglish mein</b> BPE ka rule simple hai: sabse zyada baar saath aane wala pair dhoondo, use jod ke ek naya token banao, phir se gino. Jo word kabhi dekha nahi, woh bhi jaane-pehchaane pieces se ban jaata hai, jaise "slower" = s + lower.</div>
 </section>
 
 <section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you run the help bot for a state exam results site. On results day, 2 lakh (200,000) students ask how to download their marksheet.</p>
-  <ol class="steps">
-    <li>Every question carries a 3,000-token prompt (rules + the full FAQ). Each answer is about 150 tokens.</li>
-    <li>Input on a big model at $4 per million: 600 million tokens × $4 = $2,400.</li>
-    <li>Output at $20 per million: 30 million tokens × $20 = $600. The day costs $3,000.</li>
-    <li>You cut the prompt to the 600 tokens that matter. Input falls to $480.</li>
-    <li>$480 + $600 = $1,080 for the day, if tests show the answers are still right.</li>
-  </ol>
-  <p><b>The lesson.</b> Tokens sent with every request get multiplied by your traffic. Trim the prompt first.</p>
-</section>
-
-<section class="part">
   <h3>See it move</h3>
-  <p>The player counts pairs and merges them round by round, then tokenizes a new word. Try 10 merges, or the word <code>lowest</code> or <code>wide</code>.</p>
+  <p>Watch the pairs being counted and merged; try 10 merges or the word <code>wide</code>.</p>
   <div data-tracer="tokens"></div>
 </section>
 
 <section class="part">
-  <h3>The trade-off: characters, words or pieces</h3>
-  <p>Count "lower newer wider" three ways:</p>
+  <h3>Why pieces, not characters or words</h3>
   <table class="mini">
-    <tr><th>Split into</th><th>Tokens for "lower newer wider"</th><th>Vocabulary needed</th><th>Problem</th></tr>
-    <tr><td>characters</td><td>15</td><td>tiny (a few dozen letters)</td><td>sequences get very long</td></tr>
-    <tr><td>whole words</td><td>3</td><td>every word in the language</td><td>huge list, and unknown words cannot be written</td></tr>
-    <tr><td>BPE pieces</td><td>7 (lower, new, er, w, i, d, er)</td><td>a fixed size you choose</td><td>the middle path</td></tr>
+    <tr><th>Split into</th><th>Tokens for "lower newer wider"</th><th>Problem</th></tr>
+    <tr><td>characters</td><td>15</td><td>sequences get very long, so more work for the model</td></tr>
+    <tr><td>whole words</td><td>3</td><td>needs every word in the language; unknown words fail</td></tr>
+    <tr><td>BPE pieces</td><td>7 (lower, new, er, w, i, d, er)</td><td>the middle path, with a fixed-size vocabulary</td></tr>
   </table>
-  <ul>
-    <li>Long sequences cost the model more work (see <a href="#lesson-attention">Attention</a>).</li>
-    <li>A word list needs every name, typo and new word, and still fails on the next one.</li>
-    <li>BPE keeps sequences fairly short with a fixed-size vocabulary.</li>
-  </ul>
-  <p>Real vocabularies have tens of thousands of tokens or more; GPT-2's had 50,257. Most start from the 256 possible <b>bytes</b> (<b>byte-level BPE</b>), so Hindi, emoji and code all work.</p>
-  <p>Spaces are usually part of a token, so " the" with its space is often one token.</p>
-  <div class="callout tip"><b>Rule of thumb for English</b> A token is roughly 4 characters, or three quarters of a word. 100 tokens ≈ 75 words; a 1,500-word essay ≈ 2,000 tokens. Only a rough guide.</div>
-  <p>Hindi often needs more tokens than its English translation. Tokenizers learn mostly from English text, and each Devanagari letter takes 3 bytes in UTF-8. Measure your own text.</p>
-  <p><b>Special tokens</b> are markers, not text: "start of text", "end of text", "new message". GPT-2 used <code>&lt;|endoftext|&gt;</code>. When a model writes the end token, it stops. APIs add these for you.</p>
+  <p>Real vocabularies hold tens of thousands of tokens. Most start from the 256 possible bytes, so Hindi, emoji and code all work.</p>
+  <div class="callout tip"><b>Rule of thumb for English</b> 1 token ≈ 4 characters ≈ three quarters of a word. A 1,500-word essay ≈ 2,000 tokens.</div>
+  <p>Hindi often needs more tokens than the same English sentence. Tokenizers learn mostly from English, so Hindi words get split into smaller pieces.</p>
 </section>
 
 <section class="part">
   <h3>Why engineers count tokens</h3>
-  <p>Everything about an LLM is measured in tokens:</p>
   <ul>
-    <li><b>The context window</b>: how many tokens one request can hold (instructions, documents, chat so far, and the answer). The default model in the labs (gpt-oss-120b) takes about 131,000; some hosted models take 1 million.</li>
-    <li><b>The price</b>: per million tokens, input and output priced apart. For example, $4 in and $20 out. A 4,000-token prompt costs 4,000 × $4 ÷ 1,000,000 = $0.016.</li>
-    <li><b>Speed</b>: the answer is written one token at a time, so longer answers take longer (<a href="#lesson-generation">How an LLM writes</a>).</li>
+    <li><b>Context window</b>: the most tokens one request can hold, including the answer.</li>
+    <li><b>Price</b>: per million tokens, input and output priced apart. A 4,000-token prompt at $4 per million costs $0.016.</li>
+    <li><b>Speed</b>: the answer is written one token at a time (<a href="#lesson-generation">How an LLM writes</a>).</li>
   </ul>
-  <div class="desi"><b>Hinglish mein</b> LLM mein sab kuch tokens mein naapa jaata hai: kitna text ek request mein aayega, bill kitna banega, aur jawab kitni der mein aayega. Words ginne se kaam nahi chalega, tokens gino.</div>
-  <p>Each model family has its own tokenizer, so counts differ between models. After a call, the reply reports the exact count in <code>reply.usage.prompt_tokens</code> (see <a href="#lesson-first-call">Your first API call</a>).</p>
-  <p>To count before you send, use the model's tokenizer. For GPT models, including gpt-oss, that is OpenAI's <code>tiktoken</code> (<code>pip install tiktoken</code>):</p>
+  <p>Each model family has its own tokenizer. For GPT models, count with <code>tiktoken</code>:</p>
   <pre data-snip="python">import tiktoken
 encoding = tiktoken.get_encoding("o200k_base")
 print(len(encoding.encode("How many tokens is this sentence?")))</pre>
-  <p>Other model families give a slightly different count. Claude's own API has a separate <code>count_tokens</code> call.</p>
+  <div class="desi"><b>Hinglish mein</b> LLM mein sab kuch tokens mein naapa jaata hai: kitna text ek request mein aayega, bill kitna banega, aur jawab kitni der mein aayega. Words ginne se kaam nahi chalega, tokens gino.</div>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: quick estimates.</b> Use the English rule of thumb.</p>
-  <table class="mini">
-    <tr><th>Text</th><th>Working</th><th>About</th></tr>
-    <tr><td>a 600-word blog post</td><td>600 ÷ 0.75</td><td>800 tokens</td></tr>
-    <tr><td>a 2,000-character email</td><td>2,000 ÷ 4</td><td>500 tokens</td></tr>
-  </table>
-  <p>Answer: about 800 and 500 tokens. Count with the real tokenizer when it matters.</p>
-  <p><b>Example 2: one BPE merge.</b> Corpus: <code>hug ×3, pug ×2</code> (15 characters). Which pair merges first?</p>
-  <div class="formula">h + u : hug 3          = 3
-u + g : hug 3 + pug 2  = 5
-p + u : pug 2          = 2
-→ merge u + g into "ug":  h ug ×3, p ug ×2 = 10 tokens</div>
-  <p>Answer: <b>u + g</b>, with count 5. The corpus drops from 15 to 10 tokens.</p>
-  <p><b>Example 3: paste or pick?</b> Interview-style. A user asks 10 questions about a 100,000-token document. Compare input cost at $4 per million input tokens.</p>
-  <div class="formula">paste the whole document each time:
-  10 × 100,000 = 1,000,000 tokens → $4.00
-send only 2,000 tokens of matching parts:
-  10 × 2,000   =    20,000 tokens → $0.08</div>
-  <p>Answer: picking the right parts is 50 times cheaper. This is why RAG exists.</p>
+  <p><b>Example 1: one BPE merge.</b> Corpus: <code>hug ×3, pug ×2</code> (15 characters). Pairs: h+u = 3, u+g = 3 + 2 = 5, p+u = 2.</p>
+  <p>Answer: merge <b>u + g</b> into "ug". The corpus drops from 15 to 10 tokens.</p>
+  <p><b>Example 2: paste or pick?</b> A user asks 10 questions about a 100,000-token document, at $4 per million input tokens.</p>
+  <p>Pasting it each time: 1,000,000 tokens, $4.00. Sending only 2,000 matching tokens: 20,000 tokens, $0.08. Picking is 50 times cheaper; this is why RAG exists.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab learns the six merges above, prints the pair counts each round, and tokenizes "slower" and "newest".</p>
+  <p>The lab learns the six merges above and tokenizes "slower" and "newest".</p>
   <div data-lab="06_bpe_tokenizer"></div>
-  <p>You never train a tokenizer for an API model. Open models ship their own (load it with Hugging Face <code>tokenizers</code> or <code>transformers</code>). For GPT models, use <code>tiktoken</code>.</p>
 </section>
 
 <section class="part">
@@ -177,31 +132,23 @@ send only 2,000 tokens of matching parts:
   <ul>
     <li><b>Cost estimates.</b> Tokens per request × requests per day × price. See <a href="#lesson-production">Shipping to production</a>.</li>
     <li><b>Chunking documents.</b> RAG cuts documents into chunks of a few hundred tokens. See <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Setting <code>max_tokens</code>.</b> Every call caps the answer's length. See <a href="#lesson-first-call">Your first API call</a>.</li>
-    <li><b>Reading the bill.</b> Each response reports <code>usage.prompt_tokens</code> (input) and <code>usage.completion_tokens</code> (output).</li>
+    <li><b>Reading the bill.</b> Each reply reports <code>usage.prompt_tokens</code> and <code>usage.completion_tokens</code>. See <a href="#lesson-first-call">Your first API call</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Counting words.</b> Limits and prices are in tokens. Plan with the rule of thumb; check with <code>count_tokens</code>.</li>
-    <li><b>One tokenizer for all.</b> Model families split text differently. A count from one model is a guess for another.</li>
+    <li><b>Counting words.</b> Limits and prices are in tokens.</li>
+    <li><b>One count for every model.</b> Model families split text differently.</li>
     <li><b>Forgetting the output.</b> The answer uses the context window too, and costs more per token.</li>
-    <li><b>English numbers for Hindi or code.</b> They often take more tokens. Measure a sample.</li>
-    <li><b>Merges out of order.</b> In your own BPE, replay merges in the order learned.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Count the pairs, glue the most common, repeat. Words become pieces, pieces become numbers, and numbers are what you pay for."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://www.youtube.com/watch?v=zduSFxRajkE">Let&#x27;s build the GPT Tokenizer</a> (Andrej Karpathy, YouTube) - build byte-pair encoding from scratch and see why tokens cause odd bugs</li>
-    <li><a href="https://tiktokenizer.vercel.app/">Tiktokenizer</a> (web tool) - paste any text and see it split into coloured tokens with their ids</li>
-    <li><a href="https://huggingface.co/learn/llm-course/chapter6/5">Byte-Pair Encoding tokenization</a> (Hugging Face LLM Course) - the merge steps worked through on a small example, with code</li>
-    <li><a href="https://huggingface.co/docs/transformers/tokenizer_summary">Tokenization algorithms</a> (Hugging Face docs) - BPE, WordPiece and SentencePiece compared side by side</li>
-    <li><a href="https://arxiv.org/abs/1508.07909">Neural Machine Translation of Rare Words with Subword Units</a> (arXiv paper) - section 3.2, &quot;Byte Pair Encoding (BPE)&quot;, and its short Algorithm 1</li>
-    <li><a href="https://github.com/openai/tiktoken">tiktoken</a> (GitHub) - OpenAI's fast BPE tokenizer; the README shows how to count tokens in a few lines</li>
+    <li><a href="https://www.youtube.com/watch?v=zduSFxRajkE">Let&#x27;s build the GPT Tokenizer</a> (Andrej Karpathy, YouTube) - build BPE from scratch</li>
+    <li><a href="https://tiktokenizer.vercel.app/">Tiktokenizer</a> (web tool) - paste any text and see its tokens and ids</li>
   </ul>
 </section>

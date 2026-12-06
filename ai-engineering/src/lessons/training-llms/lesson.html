@@ -1,16 +1,10 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede">An LLM is trained in three stages. First it learns to predict the next token over a huge amount of text. Then it learns to follow instructions from example conversations. Then it is tuned towards answers people prefer.</p>
-  <div class="desi"><b>Hinglish mein</b> Teen stage hain. Pehle model bahut saara text padh ke agla token guess karna seekhta hai. Phir example conversations se instructions follow karna seekhta hai. Aakhir mein use un jawabon ki taraf mod dete hain jo log pasand karte hain.</div>
-</section>
-
-<section class="part">
-  <h3>Real-life picture</h3>
-  <p>Think of a student:</p>
+  <h3>Real-life scenario</h3>
+  <p>Think of a student preparing for board exams. An LLM is trained the same way, in three stages.</p>
   <ol>
-    <li>They read a whole library alone, and get very good at guessing what comes next on a page.</li>
+    <li>The student reads the whole school library alone, and gets very good at guessing what comes next on a page.</li>
     <li>A teacher shows worked examples of good answers.</li>
-    <li>The teacher compares two of their answers and says which is better, again and again.</li>
+    <li>The teacher compares two of the student's answers and says which is better, again and again.</li>
   </ol>
   <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Three stages from left to right. Stage 1, pretraining: predict the next token on trillions of tokens, giving a base model that continues text. Stage 2, instruction tuning: learn from example conversations, giving a model that follows instructions. Stage 3, preference tuning: pick the better answer using people or principles, giving a helpful assistant.">
     <rect class="d-box" x="10" y="30" width="180" height="90" rx="6"/>
@@ -36,12 +30,11 @@
     <text class="d-muted" x="540" y="150" text-anchor="middle">a helpful assistant</text>
     <text class="d-muted" x="540" y="166" text-anchor="middle">you can talk to</text>
   </svg>
-  <p>Each stage uses tools you know: a loss, and <a href="#lesson-gradient-descent">gradient descent</a> to shrink it.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p><b>One sentence is many examples.</b> Take "chai is my favourite drink", one token per word. Each position is a small test: given everything so far, predict the next token.</p>
+  <p><b>Step 1: one sentence is many examples.</b> Take "chai is my favourite drink", one token per word. At each position, the model must predict the next token.</p>
   <table class="mini">
     <tr><th>The model sees</th><th>It must predict</th></tr>
     <tr><td>chai</td><td>is</td></tr>
@@ -49,102 +42,47 @@
     <tr><td>chai is my</td><td>favourite</td></tr>
     <tr><td>chai is my favourite</td><td>drink</td></tr>
   </table>
-  <p>So 5 tokens give 4 training examples. Nobody labels anything: the text holds the answers. So this stage can use huge amounts of text.</p>
-  <p><b>The loss for one example.</b> The model gives every token a probability. The <b>cross-entropy loss</b> (<a href="#lesson-softmax">Scores to probabilities</a>) is −ln of the right token's probability.</p>
+  <p>5 tokens give 4 training examples. Nobody labels anything: the text holds the answers. So this stage can use huge amounts of text, over 15 trillion tokens for Meta's Llama 3.</p>
+  <p><b>Step 2: score the guess.</b> The model gives every token a probability. The <b>loss</b> (how wrong it was) is −ln of the right token's probability (<a href="#lesson-softmax">Scores to probabilities</a>).</p>
   <div class="formula">before training : P("drink") = 0.2   ->  loss = −ln(0.2) = 1.609
 after training  : P("drink") = 0.7   ->  loss = −ln(0.7) = 0.357</div>
-  <p>Gradient descent nudges every weight so the right token's probability goes up. Repeat for every position in every document.</p>
+  <p><b>Step 3: nudge the weights.</b> <a href="#lesson-gradient-descent">Gradient descent</a> changes every weight a little so the right token's probability goes up. Repeat for every position in every document.</p>
   <div class="desi"><b>Hinglish mein</b> Ek sentence mein hi kai sawaal chhupe hain: "chai" ke baad kya, "chai is" ke baad kya. Answer text mein hi hai, kisi ko label nahi karna padta. Sahi token ki probability badhao, loss ghatao, bas yahi training hai.</div>
-  <p><b>The scale.</b> Meta reported training Llama 3 on over 15 trillion tokens. At ¾ of a word per token (<a href="#lesson-tokens">Tokens</a>), that is about 11 trillion words.</p>
-  <p>Reading 250 words a minute, 8 hours a day, a person would need over 250,000 years. Most companies do not publish such numbers, so trust only figures from the builders.</p>
-  <div class="formula">15,000,000,000,000 × 0.75      ≈ 11,250,000,000,000 words
-250 words × 60 minutes × 8 hours = 120,000 words a day
-11,250,000,000,000 ÷ 120,000     ≈ 93,750,000 days ≈ 257,000 years</div>
 </section>
 
 <section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you build a help bot for a college. A student asks: "What is the hostel fee for 2026-27?"</p>
-  <ol class="steps">
-    <li>The bare model answers "₹45,000" confidently. It never read this year's notice, so the number is made up.</li>
-    <li>You fetch the fee notice (about 800 tokens) and put it in the prompt.</li>
-    <li>You add: "Answer only from the notice. If it is not there, say so."</li>
-    <li>The bot now gives the notice's figure, ₹52,000, and quotes the line it used.</li>
-    <li>You keep 50 fee questions with known answers and rerun them after every change.</li>
-  </ol>
-  <p><b>The lesson.</b> A model writes likely text, not checked text. Put the facts in the prompt.</p>
-</section>
-
-<section class="part">
-  <h3>Stage 2: instruction tuning</h3>
-  <p>Pretraining gives a <b>base model</b>. It continues text well, but it is not an assistant. Ask "What is the capital of France?" and it may answer, or add three more quiz questions. Both are likely text.</p>
-  <p><b>Instruction tuning</b>, or <b>supervised fine-tuning</b> (SFT), fixes this:</p>
-  <ol class="steps">
-    <li>People write many example conversations: an instruction and a good answer.</li>
-    <li>The model trains on them with the same next-token loss.</li>
-    <li>It learns "a question gets a helpful answer, in this style".</li>
-  </ol>
-  <p>This set is far smaller than the pretraining text, but it changes behaviour a lot. Doing it on your own examples is <a href="#lesson-fine-tuning">Fine-tuning</a>.</p>
-</section>
-
-<section class="part">
-  <h3>Stage 3: preference tuning</h3>
-  <p>Writing a perfect answer is hard. Saying which of two answers is better is easy. Preference tuning uses that.</p>
-  <ol class="steps">
-    <li><b>RLHF</b> (reinforcement learning from human feedback): the model writes two answers to one prompt. People pick the better one, many thousands of times.</li>
-    <li>A separate <b>reward model</b> learns from those choices to score which answer people would prefer.</li>
-    <li>The LLM is tuned to get higher reward scores: it moves towards people's taste.</li>
-  </ol>
-  <p><b>Constitutional AI</b> is Anthropic's method, used in training Claude:</p>
-  <ul>
-    <li>The model gets a written list of principles, the "constitution".</li>
-    <li>It critiques and revises its own answers against them.</li>
-    <li>Judgements based on the principles tune the model, not only people's choices.</li>
-    <li>The rules are written down, so people can read them.</li>
-  </ul>
-  <p class="why">Preference tuning shapes behaviour: helpful, honest, careful, clear. It adds little new knowledge; that comes mostly from pretraining.</p>
+  <h3>Stages 2 and 3</h3>
+  <p>Pretraining gives a <b>base model</b>. Ask it "What is the capital of France?" and it may answer, or add three more quiz questions. Both are likely text.</p>
+  <table class="mini">
+    <tr><th>Stage</th><th>How</th><th>What it changes</th></tr>
+    <tr><td><b>Instruction tuning</b> (supervised fine-tuning, SFT)</td><td>Train on example conversations: an instruction and a good answer, with the same next-token loss</td><td>The model answers questions instead of just continuing text</td></tr>
+    <tr><td><b>RLHF</b> (reinforcement learning from human feedback)</td><td>People pick the better of two answers. A <b>reward model</b> learns those choices; the LLM is tuned to score high on it</td><td>Moves towards answers people prefer</td></tr>
+    <tr><td><b>Constitutional AI</b> (Anthropic, used for Claude)</td><td>The model critiques and revises answers against a written list of principles</td><td>Same goal, with rules people can read</td></tr>
+  </table>
+  <p>Stages 2 and 3 shape behaviour: helpful, honest, clear. New knowledge comes mostly from pretraining.</p>
 </section>
 
 <section class="part">
   <h3>Why models make things up</h3>
   <p>A model is trained to write text that is <b>likely</b>, not text that is <b>checked</b>. It does not look facts up while it writes.</p>
-  <ul>
-    <li>Knows a fact well: the likely text is also true.</li>
-    <li>Half-knows it: the likely-looking text can be wrong, such as a real-sounding citation, a missing function, a date off by a year.</li>
-  </ul>
-  <p>This is <b>hallucination</b>. The wrong answer often sounds just as confident as a right one.</p>
-  <p>A model also has a <b>knowledge cutoff</b>, the date its training text stops. Last week's news, a new library version or your company's documents: it never read them.</p>
+  <p>When it half-knows a fact, likely-looking text can be wrong: a real-sounding citation, a missing function. This is <b>hallucination</b>, and it sounds just as confident.</p>
+  <p>A model also has a <b>knowledge cutoff</b>, the date its training text stops. Last week's news and your company's documents: it never read them.</p>
   <div class="desi"><b>Hinglish mein</b> Model fact check nahi karta, bas likely text likhta hai. Aadha yaad ho to bhi poore confidence se galat bol sakta hai, isse hallucination kehte hain. Isliye zaroori facts prompt mein daalo: open-book exam, closed-book se behtar.</div>
-  <div class="callout tip"><b>The prompt beats memory</b> Text in the context window is read directly, through attention. Training knowledge is a blurry memory spread over billions of weights. When it matters, put the facts in the prompt.</div>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
   <p><b>Example 1: count the examples.</b> How many next-token examples are in "UPI payment failed again today" (one token per word)? And in a 1,000-token document?</p>
-  <p>Answer: 5 tokens give <b>4</b> examples. 1,000 tokens give <b>999</b>: every token except the first is a target.</p>
-  <p><b>Example 2: watch the loss fall.</b> The right next token gets a higher probability as training goes on.</p>
-  <table class="mini">
-    <tr><th>P(right token)</th><th>0.1</th><th>0.5</th><th>0.9</th></tr>
-    <tr><td>loss = −ln(P)</td><td>2.303</td><td>0.693</td><td>0.105</td></tr>
-  </table>
-  <p>Answer: the loss shrinks towards 0 as the probability grows towards 1.</p>
-  <p><b>Example 3: which fix?</b> Interview-style. Pick prompt context (RAG), a tool, or fine-tuning.</p>
-  <table class="mini">
-    <tr><th>Need</th><th>Fix</th><th>Why</th></tr>
-    <tr><td>Answers from a fee notice that changes every year</td><td>RAG</td><td>facts change; prompts are easy to update</td></tr>
-    <tr><td>Live train running status</td><td>a tool</td><td>fresh data the model never read</td></tr>
-    <tr><td>Always a fixed, polite reply style</td><td>fine-tuning (after trying the prompt)</td><td>it shapes behaviour, not facts</td></tr>
-  </table>
-  <p>Answer: knowledge goes in the prompt or comes from tools; fine-tuning is for behaviour.</p>
+  <p>Answer: 5 tokens give <b>4</b>. 1,000 tokens give <b>999</b>: every token except the first is a target.</p>
+  <p><b>Example 2: the hostel fee bot.</b> A college bot says the 2026-27 hostel fee is ₹45,000. This year's notice was never in its training text, so the number is made up.</p>
+  <p>Answer: put the fee notice in the prompt and say "Answer only from the notice." The bot now quotes ₹52,000 from the notice.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
     <li><b>Give context.</b> Put the relevant documents in the prompt: <a href="#lesson-rag">RAG</a>.</li>
-    <li><b>Ask for sources.</b> Ask for the quoted passage, or "not in the documents". Quotes can be checked in code.</li>
-    <li><b>Tools for fresh facts.</b> Search or a database beats memory for recent or private facts. See <a href="#lesson-tool-use">Tool use</a>.</li>
-    <li><b>Check with evals.</b> Questions with known answers, rerun often. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Tools for fresh facts.</b> Search or a database beats memory. See <a href="#lesson-tool-use">Tool use</a>.</li>
     <li><b>Fine-tune for behaviour only.</b> Style and format, not facts. See <a href="#lesson-fine-tuning">Fine-tuning</a>.</li>
   </ul>
 </section>
@@ -153,21 +91,15 @@ after training  : P("drink") = 0.7   ->  loss = −ln(0.7) = 0.357</div>
   <h3>Common mistakes</h3>
   <ul class="traps">
     <li><b>Model as a database.</b> It writes plausible text. For facts that matter, give the source and check.</li>
-    <li><b>Forgetting the cutoff.</b> Recent events or new library versions without context get confident, outdated answers.</li>
-    <li><b>Trusting a confident tone.</b> Tone says nothing about accuracy. Ask for quotes and verify.</li>
-    <li><b>Made-up training numbers.</b> Repeat only figures the builders reported, such as Meta's 15 trillion tokens.</li>
+    <li><b>Trusting a confident tone.</b> Tone says nothing about accuracy.</li>
     <li><b>Fine-tuning to add facts.</b> Facts change; prompts are easy to update, weights are not.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Read the library, copy the good examples, learn what people prefer. It still guesses, so hand it the book."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (Andrej Karpathy, YouTube) - pre-training, fine-tuning and RLHF explained end to end for a general audience</li>
-    <li><a href="https://huggingface.co/blog/rlhf">Illustrating RLHF</a> (Hugging Face blog) - see the three diagrams: pre-training, the reward model, and tuning with it</li>
-    <li><a href="https://arxiv.org/abs/2203.02155">Training language models to follow instructions with human feedback</a> (arXiv paper (InstructGPT)) - Figure 2 shows the three training steps; section 3 explains them</li>
-    <li><a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a> (arXiv paper (GPT-3)) - section 2, &quot;Approach&quot;; Figure 2.1 compares zero-shot, one-shot and few-shot prompts</li>
-    <li><a href="https://arxiv.org/abs/2212.08073">Constitutional AI</a> (arXiv paper (Anthropic)) - Figure 1 shows how a model is trained with written principles instead of only human labels</li>
+    <li><a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">Deep Dive into LLMs like ChatGPT</a> (Andrej Karpathy, YouTube) - all three stages explained end to end</li>
+    <li><a href="https://huggingface.co/blog/rlhf">Illustrating RLHF</a> (Hugging Face blog) - the reward model drawn step by step</li>
   </ul>
 </section>

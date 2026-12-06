@@ -1,56 +1,31 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede">A model learns in a loop. Measure how wrong it is (the <b>loss</b>). Find which way each knob should turn (the <b>gradient</b>). Turn every knob a small step that way. Repeat. This is <b>gradient descent</b>.</p>
-  <div class="desi"><b>Hinglish mein</b> Model pehle dekhta hai ki woh kitna galat hai, yeh loss hai. Phir slope se pata karta hai ki knob kis taraf ghumana hai. Thoda sa ghumao, phir se check karo, baar baar. Isi ko gradient descent kehte hain.</div>
-</section>
-
-<section class="part">
-  <h3>Real-life picture</h3>
-  <p>You stand on a hill in thick fog and want to reach the valley floor. You cannot see it, but you can feel the ground slope under your feet. So you step downhill, feel again, step again.</p>
+  <h3>Real-life scenario</h3>
+  <p>You are walking down a hill near Lonavala in thick monsoon fog. You cannot see the valley, but you can feel the ground slope under your feet. So you step downhill, feel again, step again.</p>
   <ul>
     <li>The <b>slope</b> says which way is down, and how steep.</li>
     <li>The <b>step size</b> says how far you move. Tiny steps are slow. Giant leaps jump over the valley.</li>
   </ul>
-  <p>A model is a formula with knobs, called <b>parameters</b>. The height of the hill is the loss. Training is the walk downhill.</p>
+  <p>A model is a formula with knobs, called <b>parameters</b>. The <b>loss</b> (how wrong the model is) is the height of the hill. Training is the walk downhill, called <b>gradient descent</b>.</p>
+  <div class="desi"><b>Hinglish mein</b> Model pehle dekhta hai ki woh kitna galat hai, yeh loss hai. Phir slope se pata karta hai ki knob kis taraf ghumana hai. Thoda sa ghumao, phir se check karo, baar baar. Isi ko gradient descent kehte hain.</div>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>Three students took a small quiz (out of 10). We want to predict marks from hours studied.</p>
-  <table class="mini">
-    <tr><th>Student</th><th>Hours studied (x)</th><th>Marks (y)</th></tr>
-    <tr><td>A</td><td>1</td><td>2</td></tr>
-    <tr><td>B</td><td>2</td><td>4</td></tr>
-    <tr><td>C</td><td>3</td><td>6</td></tr>
-  </table>
-  <p>The model is <code>marks = w × hours</code>, with one knob <b>w</b> (a <b>weight</b>). You can see w should be 2. The model cannot. Watch it find 2 from a bad start, w = 0.5.</p>
-  <p><b>Step 1: how wrong is w = 0.5?</b> Predict, subtract the real marks, square, average. This is the <b>mean squared error</b> (MSE). Squaring makes errors positive and punishes big ones more.</p>
-  <div class="formula">predictions  = 0.5×1, 0.5×2, 0.5×3  = 0.5, 1, 1.5
-errors       = 0.5−2, 1−4, 1.5−6     = −1.5, −3, −4.5
-squares      = 2.25, 9, 20.25
-loss         = (2.25 + 9 + 20.25) ÷ 3 = 31.5 ÷ 3 = 10.5</div>
-  <p><b>Step 2: which way is downhill?</b> The <b>gradient</b> is the slope of the loss: how much it changes when w grows a tiny bit.</p>
-  <ul>
-    <li>By nudging: at w = 0.501 the loss falls, about −13.995 per unit of w.</li>
-    <li>By school calculus: the average of 2 × error × hours.</li>
-  </ul>
-  <div class="formula">gradient = (2×(−1.5)×1 + 2×(−3)×2 + 2×(−4.5)×3) ÷ 3
-         = (−3 − 12 − 27) ÷ 3
-         = −42 ÷ 3 = −14</div>
-  <p>The slope is negative, so the loss goes <b>down</b> when w goes <b>up</b>. (Calculus rule: the slope of (error)² is 2 × error × slope of the error, and the error's slope is hours.)</p>
-  <div class="desi"><b>Hinglish mein</b> Gradient matlab slope: w thoda badhaane pe loss kitna badalta hai. Yahan −14 aaya, yaani w badhao to loss ghatega. Isliye hum hamesha slope ki ulti direction mein chalte hain.</div>
-  <p><b>Step 3: take a step.</b> Move w against the slope, times a small number called the <b>learning rate</b>. We use 0.05.</p>
-  <div class="formula">w ← w − learning_rate × gradient
-  = 0.5 − 0.05 × (−14)
-  = 0.5 + 0.7 = 1.2</div>
-  <p>Now repeat. Each row is one full step:</p>
+  <p>Three students studied 1, 2 and 3 hours and got 2, 4 and 6 marks. The model is <code>marks = w × hours</code>, with one knob <b>w</b> (a <b>weight</b>). We start from a bad guess, w = 0.5.</p>
+  <ol class="steps">
+    <li><b>How wrong?</b> Predictions 0.5, 1, 1.5. Errors −1.5, −3, −4.5. Squares 2.25, 9, 20.25. Average: 31.5 ÷ 3 = <b>10.5</b>. This is the <b>mean squared error</b> (MSE).</li>
+    <li><b>Which way is downhill?</b> The <b>gradient</b> is the slope: how the loss changes when w grows a little. Its formula is the average of 2 × error × hours: (−3 − 12 − 27) ÷ 3 = <b>−14</b>.</li>
+    <li><b>Take a step.</b> Negative slope means the loss falls as w grows, so w goes up. Step = <b>learning rate</b> (0.05 here) × gradient: w = 0.5 − 0.05 × (−14) = <b>1.2</b>.</li>
+  </ol>
+  <div class="formula">w ← w − learning rate × gradient</div>
+  <p>Repeat. Each row is one full step:</p>
   <table class="mini">
     <tr><th>Step</th><th>w</th><th>Loss</th><th>Gradient</th><th>New w</th></tr>
     <tr><td>1</td><td>0.5</td><td>10.5</td><td>−14</td><td>1.2</td></tr>
     <tr><td>2</td><td>1.2</td><td>2.987</td><td>−7.467</td><td>1.573</td></tr>
     <tr><td>3</td><td>1.573</td><td>0.850</td><td>−3.982</td><td>1.772</td></tr>
   </table>
-  <p>After 3 steps w = 1.772 and the loss is 0.242. After 20 steps w = 2.000 and the loss is 0. The model found "2 marks per hour" on its own.</p>
+  <p>After 3 steps the loss is 0.242. After 20 steps w = 2.000: "2 marks per hour", found on its own.</p>
   <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="A U-shaped loss curve with its lowest point at w equals 2. Four dots step down the left side: start at w 0.5, then 1.2, 1.573 and 1.772, each step shorter than the last.">
     <line class="d-line" x1="50" y1="250" x2="610" y2="250"/>
     <line class="d-line" x1="50" y1="250" x2="50" y2="30"/>
@@ -86,95 +61,54 @@ loss         = (2.25 + 9 + 20.25) ÷ 3 = 31.5 ÷ 3 = 10.5</div>
     <text class="d-muted" x="420" y="172">flattens near the bottom (w = 2).</text>
     <text class="d-muted" x="50" y="292">The loss for every possible w makes a valley. Each blue line is one update.</text>
   </svg>
-  <p>The steps get shorter by themselves. Near the bottom the slope is gentle, so learning rate × gradient is small.</p>
-</section>
-
-<section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you work at a quick-commerce startup. The app shows "arrives in N minutes". A teammate trains <code>minutes = w × km</code>, starting at w = 1.</p>
-  <ol class="steps">
-    <li>Past orders: 1, 2 and 3 km took 5, 10 and 15 minutes.</li>
-    <li>With learning rate 0.25 the loss goes 74.667 → 132.741 → 235.984. It grows every step.</li>
-    <li>w jumps 1 → 10.333 → −2.111: over the valley each time. This is diverging.</li>
-    <li>You try 0.025, ten times smaller. Loss: 74.667 → 43.887 → 25.796 → 15.162.</li>
-    <li>After 30 steps w ≈ 5.0: about 5 minutes per km.</li>
-  </ol>
-  <p><b>The lesson.</b> A loss that grows usually means steps that are too big. Try a learning rate 10 times smaller.</p>
+  <p>The steps shrink by themselves: near the bottom the slope is gentle, so learning rate × gradient is small.</p>
 </section>
 
 <section class="part">
   <h3>See it move</h3>
-  <p>The player shows each step's predictions, errors and update. Try learning rate <code>0.005</code>, then <code>0.25</code>, or marks <code>3 5 7</code>.</p>
+  <p>Try learning rate <code>0.005</code>, then <code>0.25</code>, or marks <code>3 5 7</code>.</p>
   <div data-tracer="gradient-descent"></div>
 </section>
 
 <section class="part">
   <h3>The learning rate: too small, too big</h3>
-  <p>The <b>learning rate</b> is the step size. People choose it; the model does not learn it. Such a setting is a <b>hyperparameter</b>. Three steps from w = 0.5:</p>
+  <p>The learning rate is the step size. You choose it; the model does not learn it. Three steps from w = 0.5:</p>
   <table class="mini">
-    <tr><th>Learning rate</th><th>w after steps 0, 1, 2, 3</th><th>Loss after steps 0, 1, 2, 3</th></tr>
-    <tr><td>0.005 (too small)</td><td>0.5, 0.570, 0.637, 0.700</td><td>10.5, 9.543, 8.673, 7.882</td></tr>
-    <tr><td>0.05 (about right)</td><td>0.5, 1.2, 1.573, 1.772</td><td>10.5, 2.987, 0.850, 0.242</td></tr>
-    <tr><td>0.25 (too big)</td><td>0.5, 4.0, −0.667, 5.556</td><td>10.5, 18.667, 33.185, 58.996</td></tr>
+    <tr><th>Learning rate</th><th>Loss after steps 0, 1, 2, 3</th><th>What happens</th></tr>
+    <tr><td>0.005</td><td>10.5, 9.543, 8.673, 7.882</td><td>too slow</td></tr>
+    <tr><td>0.05</td><td>10.5, 2.987, 0.850, 0.242</td><td>about right</td></tr>
+    <tr><td>0.25</td><td>10.5, 18.667, 33.185, 58.996</td><td>jumps over the valley; loss grows</td></tr>
   </table>
-  <ul>
-    <li><b>0.005:</b> the loss falls, but very slowly.</li>
-    <li><b>0.25:</b> w jumps from 0.5 to 4.0, past the bottom at 2. Each jump is bigger, so the loss grows. This is <b>diverging</b>.</li>
-    <li>In real training, diverging shows as a loss that shoots up or becomes <code>nan</code> ("not a number").</li>
-  </ul>
-  <div class="desi"><b>Hinglish mein</b> Learning rate kadam ka size hai. Bahut chhota to loss dheere dheere girta hai. Bahut bada to model valley ke paar kood jaata hai aur loss badhta jaata hai. Loss badh raha ho to pehle learning rate 10 guna chhota karke dekho.</div>
+  <p>A growing loss is called <b>diverging</b>. In real training it shoots up or becomes <code>nan</code> ("not a number").</p>
+  <div class="desi"><b>Hinglish mein</b> Learning rate kadam ka size hai. Bahut chhota to loss dheere dheere girta hai. Bahut bada to model valley ke paar kood jaata hai aur loss badhta jaata hai. Loss badh raha ho to learning rate 10 guna chhota karke dekho.</div>
 </section>
 
 <section class="part">
   <h3>A second knob: the bias</h3>
-  <p>Real data rarely goes through zero. Say each student also gets 1 mark for turning up: marks 3, 5, 7. Now <code>marks = w × hours</code> cannot fit. Its best is w = 2.429, with the loss stuck at 0.143.</p>
-  <p>So add a second knob, a <b>bias</b> b: <code>marks = w × hours + b</code>. Its gradient is the average of 2 × error (b is multiplied by 1, not hours). From w = 0.5, b = 0:</p>
-  <div class="formula">predictions = 0.5×1 + 0, 0.5×2 + 0, 0.5×3 + 0  = 0.5, 1, 1.5
-errors      = 0.5−3, 1−5, 1.5−7                = −2.5, −4, −5.5
-gradient w  = (2×(−2.5)×1 + 2×(−4)×2 + 2×(−5.5)×3) ÷ 3 = −54 ÷ 3 = −18
-gradient b  = (2×(−2.5) + 2×(−4) + 2×(−5.5)) ÷ 3       = −24 ÷ 3 = −8
-new w = 0.5 − 0.05 × (−18) = 1.4
-new b = 0   − 0.05 × (−8)  = 0.4</div>
-  <p>After 1,000 steps: w = 2.000, b = 1.000, loss 0. "2 marks per hour, plus 1 for turning up." Both knobs move together each step, each with its own gradient.</p>
-  <p>A large language model does the same, with billions of knobs:</p>
-  <ul>
-    <li>Its loss is the cross-entropy from <a href="#lesson-softmax">the softmax lesson</a>.</li>
-    <li><b>Backpropagation</b> finds every weight's gradient in one backward pass (<a href="#lesson-neural-networks">Neural networks</a>).</li>
-    <li>Each step uses a small random <b>batch</b> of examples, and smarter update rules such as Adam.</li>
-  </ul>
+  <p>Say each student also gets 1 mark for turning up: marks 3, 5, 7. Now <code>marks = w × hours</code> cannot fit. Its best is w = 2.429, with the loss stuck at 0.143.</p>
+  <p>So add a <b>bias</b> b: <code>marks = w × hours + b</code>. Each step, both knobs move together, each with its own gradient. After 1,000 steps: w = 2.000, b = 1.000, loss 0.</p>
+  <p>An LLM does the same with billions of knobs. <b>Backpropagation</b> finds every gradient quickly (<a href="#lesson-neural-networks">Neural networks</a>).</p>
 </section>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: one loss.</b> A model predicts 3 and 5. The real values are 4 and 7. What is the MSE?</p>
-  <div class="formula">errors  = 3−4, 5−7 = −1, −2
-squares = 1, 4
-MSE     = (1 + 4) ÷ 2 = 2.5</div>
-  <p>Answer: 2.5.</p>
-  <p><b>Example 2: one update.</b> w = 3, learning rate 0.1. Where does w go if the gradient is +4? And if it is −4?</p>
-  <div class="formula">gradient +4:  w = 3 − 0.1 × 4    = 2.6   (slope up, so go left)
-gradient −4:  w = 3 − 0.1 × (−4) = 3.4   (slope down, so go right)</div>
-  <p>Answer: 2.6 and 3.4. The minus sign always walks downhill.</p>
-  <p><b>Example 3: start on the other side.</b> Interview-style. Same quiz data, hours [1, 2, 3], marks [2, 4, 6], but start at w = 2.5.</p>
-  <div class="formula">errors   = 2.5−2, 5−4, 7.5−6 = 0.5, 1, 1.5
-gradient = (2×0.5×1 + 2×1×2 + 2×1.5×3) ÷ 3 = 14 ÷ 3 = 4.667
-new w    = 2.5 − 0.05 × 4.667 = 2.267</div>
-  <p>Answer: the gradient is positive, so w goes down, towards 2. Same rule from either side.</p>
+  <p><b>Example 1: one update.</b> w = 3, learning rate 0.1. Gradient +4 gives w = 3 − 0.4 = <b>2.6</b>. Gradient −4 gives w = 3 + 0.4 = <b>3.4</b>. The minus sign always walks downhill.</p>
+  <p><b>Example 2: a delivery-time model.</b> A quick-commerce app learns <code>minutes = w × km</code>. With learning rate 0.25 the loss goes 74.667 → 132.741 → 235.984.</p>
+  <p>Ten times smaller, 0.025, the loss falls: 74.667 → 43.887 → 25.796. After 30 steps w ≈ 5: about 5 minutes per km.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>The lab runs every number on this page: the loss, the gradient by formula and by nudging, the three steps, the three learning rates and the bias.</p>
+  <p>The lab runs every number on this page: the loss, the gradient, the three steps, the three learning rates and the bias.</p>
   <div data-lab="03_gradient_descent"></div>
-  <p>Real projects never write gradients by hand. In PyTorch, <code>loss.backward()</code> finds every gradient, and an optimiser such as <code>torch.optim.SGD</code> or <code>torch.optim.Adam</code> does the update.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Training and fine-tuning.</b> Every model was trained this way. Fine-tuning on your own examples runs the same loop, smaller. See <a href="#lesson-training-llms">How LLMs are trained</a> and <a href="#lesson-fine-tuning">Fine-tuning</a>.</li>
+    <li><b>Fine-tuning.</b> Training on your own examples runs this same loop. See <a href="#lesson-fine-tuning">Fine-tuning</a>.</li>
     <li><b>Reading a loss curve.</b> Falling then flattening is healthy. Jumping up or <code>nan</code> usually means the learning rate is too big.</li>
-    <li><b>Choosing settings.</b> Fine-tuning tools ask for a learning rate and a number of <b>epochs</b> (full passes over the training data).</li>
+    <li><b>Choosing settings.</b> Fine-tuning tools ask for a learning rate and a number of <b>epochs</b> (full passes over the data).</li>
   </ul>
 </section>
 
@@ -182,20 +116,14 @@ new w    = 2.5 − 0.05 × 4.667 = 2.267</div>
   <h3>Common mistakes</h3>
   <ul class="traps">
     <li><b>Wrong sign.</b> The update is w <b>minus</b> learning rate × gradient. Adding walks uphill.</li>
-    <li><b>Learning rate too big.</b> The loss bounces or explodes, as with 0.25 above. Try 10 times smaller.</li>
-    <li><b>Learning rate too small.</b> The loss falls so slowly it looks stuck. Check if it still falls a little.</li>
-    <li><b>Updating knobs one by one.</b> Find all gradients from the old values first, then update every knob together.</li>
+    <li><b>Learning rate too big.</b> The loss bounces or explodes. Try 10 times smaller.</li>
+    <li><b>Learning rate too small.</b> The loss falls so slowly it looks stuck.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Feel the slope, step downhill, small steps, repeat."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://www.3blue1brown.com/lessons/gradient-descent">Gradient descent, how neural networks learn</a> (3Blue1Brown) - the &quot;ball rolling downhill&quot; picture, drawn and animated</li>
-    <li><a href="https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent">Linear regression: Gradient descent</a> (Google Machine Learning Crash Course) - a short lesson with a loss curve and the effect of the learning rate</li>
-    <li><a href="https://d2l.ai/chapter_optimization/gd.html">Landscapes and Gradient Descent</a> (Dive into Deep Learning, section 9.1) - the same idea with code and plots of steps that are too big or too small</li>
-    <li><a href="https://www.ruder.io/optimizing-gradient-descent/">An overview of gradient descent optimization algorithms</a> (Sebastian Ruder) - plain notes on momentum, Adam and friends, with animated comparisons</li>
-    <li><a href="https://arxiv.org/abs/1412.6980">Adam: A Method for Stochastic Optimization</a> (arXiv paper) - read Algorithm 1 in section 2: the optimizer most LLMs are trained with</li>
+    <li><a href="https://www.3blue1brown.com/lessons/gradient-descent">Gradient descent, how neural networks learn</a> (3Blue1Brown) - the "ball rolling downhill" picture, animated</li>
   </ul>
 </section>

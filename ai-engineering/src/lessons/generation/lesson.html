@@ -1,12 +1,7 @@
 <section class="part">
-  <h3>In one line</h3>
-  <p class="lede">An LLM writes by repeating one small step. Give every possible next token a probability, pick one, add it to the text, and go again. It stops at the end token or a length limit.</p>
-  <div class="desi"><b>Hinglish mein</b> LLM ek baar mein ek hi token likhta hai. Har agle token ki probability nikalo, ek chuno, text mein jodo, phir wahi dobara. End token aaye ya length limit poori ho, tab rukta hai.</div>
-</section>
-
-<section class="part">
-  <h3>Real-life picture</h3>
-  <p>Your phone keyboard suggests next words as you type. Keep tapping a suggestion and it writes a whole sentence, one word at a time. An LLM does the same, with far better guesses.</p>
+  <h3>Real-life scenario</h3>
+  <p>You type "A cup of hot" on WhatsApp, and the keyboard suggests "chai". Keep tapping suggestions and it writes a whole sentence, one word at a time.</p>
+  <p>An LLM writes the same way, with far better guesses. It gives every possible next token a probability, picks one, adds it to the text and repeats.</p>
   <svg viewBox="0 0 600 230" width="100%" role="img" aria-label="The generation loop: the text so far goes into the model, the model gives probabilities for the next token, one token is picked, it is appended to the text, and the loop repeats until the end token or max_tokens.">
     <rect class="d-box" x="20" y="20" width="230" height="54" rx="6"/>
     <text class="d-text" x="135" y="42" text-anchor="middle">text so far</text>
@@ -31,87 +26,66 @@
     <text class="d-muted" x="300" y="108" text-anchor="middle">repeat until the end token</text>
     <text class="d-muted" x="300" y="124" text-anchor="middle">or max_tokens is reached</text>
   </svg>
-  <p>The model only does the top-right box. The picking and looping are ordinary code around it.</p>
+  <p>The model only gives the probabilities. Picking and looping are ordinary code around it.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
-  <p>The text so far is "A cup of hot". Suppose the model scores five candidate next words (a real model scores every token it knows):</p>
+  <p>The text so far is "A cup of hot". Suppose the model scores five candidate words (a real model scores every token it knows):</p>
   <table class="mini">
     <tr><th>word</th><th>tea</th><th>coffee</th><th>milk</th><th>water</th><th>soup</th></tr>
     <tr><td>score</td><td>4.0</td><td>3.0</td><td>2.5</td><td>1.0</td><td>0.0</td></tr>
   </table>
-  <p><b>Step 1: softmax</b> (from <a href="#lesson-softmax">Scores to probabilities</a>) turns scores into probabilities.</p>
+  <p><b>Step 1: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns scores into probabilities.</p>
   <div class="formula">e^4 = 54.598   e^3 = 20.086   e^2.5 = 12.182   e^1 = 2.718   e^0 = 1
 sum = 90.584
 
 tea 0.603   coffee 0.222   milk 0.134   water 0.030   soup 0.011</div>
   <p><b>Greedy</b> picking always takes the top token: tea, every time.</p>
-  <p><b>Step 2: temperature.</b> Divide every score by the <b>temperature</b> T before softmax. At T = 0.5 the scores double to 8, 6, 5, 2, 0, so the gaps grow:</p>
+  <p><b>Step 2: temperature.</b> Divide every score by the <b>temperature</b> before softmax. At 0.5 the scores double to 8, 6, 5, 2, 0, so the gaps grow:</p>
   <div class="formula">e^8 = 2980.958   e^6 = 403.429   e^5 = 148.413   e^2 = 7.389   e^0 = 1
 sum = 3541.189
 
 tea 0.842   coffee 0.114   milk 0.042   water 0.002   soup 0.000</div>
-  <p>Low temperature: more sure of the top choice. Above 1: smaller gaps, more chance for unlikely words.</p>
-  <p><b>Step 3: cut off the unlikely tail.</b> Two common filters, both at T = 1:</p>
+  <p>Low temperature: surer of the top word. Above 1: smaller gaps, more surprises.</p>
+  <p><b>Step 3: cut off the unlikely tail</b> (back at temperature 1).</p>
   <ul>
-    <li><b>Top-k = 3</b> keeps the 3 most likely words: tea, coffee, milk, total 0.959. Divide each by 0.959 (<b>renormalising</b>): tea 0.629, coffee 0.231, milk 0.140.</li>
-    <li><b>Top-p = 0.9</b> (<b>nucleus sampling</b>) keeps the fewest top words that add up to at least 0.9. Tea 0.603, plus coffee ≈ 0.82, plus milk = 0.959. So 3 words again.</li>
+    <li><b>Top-k = 3</b> keeps the 3 most likely words: tea, coffee, milk, total 0.959. Dividing each by 0.959 gives tea 0.629, coffee 0.231, milk 0.140.</li>
+    <li><b>Top-p = 0.9</b> keeps the fewest top words that reach 0.9 together: tea + coffee ≈ 0.82, plus milk = 0.959. Also 3 words.</li>
   </ul>
-  <p>They differ when the model is confident. At T = 0.5, tea and coffee already add to 0.956, so top-p keeps only <b>2</b> words; top-k = 3 still keeps 3.</p>
-  <p><b>Step 4: pick.</b> Lay the final probabilities end to end from 0 to 1 and drop a random number r on the line. Here r = 0.7:</p>
+  <p>At temperature 0.5, tea and coffee already reach 0.956, so top-p keeps only <b>2</b> words.</p>
+  <p><b>Step 4: pick.</b> Lay the probabilities end to end from 0 to 1 and drop a random number r = 0.7:</p>
   <div class="formula">tea     0     to 0.629
 coffee  0.629 to 0.860    &lt;- r = 0.7 lands here
 milk    0.860 to 1</div>
-  <p>The model writes <b>coffee</b>, though tea was more likely. Another r could give tea or milk.</p>
+  <p>The model writes <b>coffee</b>, though tea was more likely.</p>
   <div class="desi"><b>Hinglish mein</b> Sampling matlab lucky draw jaisa. Jiski probability zyada, uska hissa bada, par jeet kisi ki bhi ho sakti hai. Yahan r = 0.7 coffee ke hisse mein gira, isliye tea zyada likely hote hue bhi coffee likha gaya.</div>
 </section>
 
 <section class="part">
-  <h3>Real-life scenario</h3>
-  <p><b>The situation.</b> Suppose you build a bot that drafts replies to customer emails for an online shop.</p>
-  <ol class="steps">
-    <li>10,000 emails a day, about 1,000 tokens in and 400 out each.</li>
-    <li>At $4 in and $20 out per million: input 10 million × $4 = $40, output 4 million × $20 = $80. <b>$120 a day</b>.</li>
-    <li>Output is under a third of the tokens but two thirds of the bill.</li>
-    <li>You ask for replies "under 150 words" (about 200 tokens). Output falls to $40.</li>
-    <li>The day costs $80. <code>max_tokens</code> stays at 1,000 as a ceiling, and you check <code>finish_reason</code> for cut-offs.</li>
-  </ol>
-  <p><b>The lesson.</b> Shorter answers save the most money and time, because output tokens are the slow, costly ones.</p>
-</section>
-
-<section class="part">
   <h3>See it move</h3>
-  <p>The player runs one sampling step. Try temperature <code>0.5</code> or <code>2</code>, top-k <code>2</code>, or a different random number such as <code>0.3</code>.</p>
+  <p>Run one sampling step; try temperature <code>2</code> or random number <code>0.3</code>.</p>
   <div data-tracer="generation"></div>
 </section>
 
 <section class="part">
-  <h3>Why the same prompt gives different answers</h3>
-  <p>With sampling, each step is a small random choice. Pick "coffee" instead of "tea" once, and everything after follows "coffee". So two runs often differ, especially long ones.</p>
+  <h3>Which setting when</h3>
+  <p>Each step is a small random choice, and every later word follows it. So the same prompt can give different answers.</p>
   <table class="mini">
-    <tr><th>Setting</th><th>Effect</th><th>Often used for</th></tr>
-    <tr><td>greedy, or low temperature</td><td>safe, repeatable, can get repetitive</td><td>extraction, classification, code</td></tr>
+    <tr><th>Setting</th><th>Effect</th><th>Used for</th></tr>
+    <tr><td>greedy, or low temperature</td><td>safe, repeatable</td><td>extraction, code</td></tr>
     <tr><td>temperature around 1</td><td>the model's own odds</td><td>general chat</td></tr>
     <tr><td>high temperature</td><td>more surprising, more mistakes</td><td>brainstorming</td></tr>
-    <tr><td>top-k, top-p</td><td>removes the long tail of very unlikely tokens</td><td>used together with temperature</td></tr>
   </table>
-  <div class="callout warn"><b>Not every model takes these settings</b> The chat API in the labs accepts <code>temperature</code> and <code>top_p</code> (it has no <code>top_k</code>). Current Claude models reject all three and choose their own sampling. Either way, steer with the prompt (<a href="#lesson-prompting">Prompt engineering</a>) and get fixed formats with <a href="#lesson-structured-output">structured output</a>. Open models you run yourself, such as through Hugging Face <code>transformers</code>, still take these settings.</div>
+  <p>Current Claude models reject these settings and choose their own; steer them with the prompt (<a href="#lesson-prompting">Prompt engineering</a>).</p>
 </section>
 
 <section class="part">
-  <h3>Why output tokens are slower and cost more</h3>
+  <h3>Why output tokens cost more</h3>
+  <p>All prompt tokens are read together, in one pass. Each new token needs its own pass, because it depends on the one before. 500 tokens = 500 passes.</p>
+  <p>So output is priced higher. At $4 per million in and $20 out, 2,000 in and 500 out costs $0.008 + $0.010 = <b>$0.018</b>. The answer is a fifth of the tokens but over half the cost.</p>
   <ul>
-    <li><b>Reading is fast.</b> All prompt tokens go through the model together, in parallel (<a href="#lesson-attention">Attention</a>).</li>
-    <li><b>Writing is slow.</b> Each new token needs its own pass, because it depends on the one before. 500 tokens = 500 passes.</li>
-  </ul>
-  <p>So output tokens usually cost more. Say $4 per million in, $20 per million out. 2,000 in and 500 out costs:</p>
-  <div class="formula">input  : 2,000 × $4  ÷ 1,000,000 = $0.008
-output :   500 × $20 ÷ 1,000,000 = $0.010
-total                            = $0.018</div>
-  <p>The answer is a fifth of the tokens but more than half the cost. Two API settings follow:</p>
-  <ul>
-    <li><code>max_tokens</code> is the length limit. The answer stops there, with <code>finish_reason</code> <code>"length"</code> instead of <code>"stop"</code>.</li>
+    <li><code>max_tokens</code> is the length limit. A cut-off reply has <code>finish_reason</code> <code>"length"</code> instead of <code>"stop"</code>.</li>
     <li><b>Streaming</b> shows each token as soon as it is written.</li>
   </ul>
   <div class="desi"><b>Hinglish mein</b> Prompt padhna fast hai, saare tokens ek saath jaate hain. Likhna slow hai, har naya token alag pass maangta hai. Isliye output tokens mehenge hote hain. Chhota jawab maango, bill aur time dono bachenge.</div>
@@ -119,61 +93,39 @@ total                            = $0.018</div>
 
 <section class="part">
   <h3>More examples</h3>
-  <p><b>Example 1: drop the random number.</b> After top-p 0.9 the line is tea 0 to 0.629, coffee 0.629 to 0.860, milk 0.860 to 1. Which word for r = 0.3 and r = 0.95?</p>
+  <p><b>Example 1: drop the random number.</b> The line is tea 0 to 0.629, coffee to 0.860, milk to 1. Which word for r = 0.3 and r = 0.95?</p>
   <p>Answer: r = 0.3 lands in tea; r = 0.95 lands in milk.</p>
-  <p><b>Example 2: a hot temperature.</b> Same scores 4, 3, 2.5, 1, 0 at T = 2.</p>
-  <div class="formula">scores ÷ 2 = 2, 1.5, 1.25, 0.5, 0
-e^x        = 7.389, 4.482, 3.490, 1.649, 1     sum = 18.010
-tea 0.410   coffee 0.249   milk 0.194   water 0.092   soup 0.056</div>
-  <p>Answer: tea drops from 0.603 to 0.410. Soup rises from 0.011 to 0.056, about five times more likely.</p>
-  <p><b>Example 3: top-k or top-p?</b> Interview-style. How many words does each keep?</p>
-  <table class="mini">
-    <tr><th>Probabilities</th><th>Top-k = 3</th><th>Top-p = 0.9</th></tr>
-    <tr><td>0.90, 0.05, 0.03, 0.02 (sure)</td><td>3</td><td>1 (0.90 reaches 0.9)</td></tr>
-    <tr><td>0.30, 0.25, 0.25, 0.20 (unsure)</td><td>3</td><td>4 (three add to only 0.80)</td></tr>
-  </table>
-  <p>Answer: top-k is fixed; top-p keeps few words when the model is sure and many when it is not.</p>
+  <p><b>Example 2: top-k or top-p?</b> The model is sure: 0.90, 0.05, 0.03, 0.02. Top-k = 3 keeps 3 words; top-p = 0.9 keeps just 1.</p>
+  <p>Answer: top-k keeps a fixed count; top-p keeps few words when the model is sure, many when it is not.</p>
 </section>
 
 <section class="part">
   <h3>In code</h3>
-  <p>Part A of the lab prints every number from the worked example.</p>
-  <p>Part B trains a tiny language model on 35 Indian city names. It counts which letter follows which: after "p" comes "u" 7 times out of 9, so 0.778.</p>
-  <p>It then writes new names greedily and by sampling at temperatures 0.5 and 1.5. <code>random.seed</code> makes your names match the test.</p>
+  <p>The lab prints every number above, then trains a tiny model on 35 Indian city names (after "p" comes "u" 7 times out of 9, so 0.778) and writes new names.</p>
   <div data-lab="09_tiny_language_model"></div>
-  <p>The tiny model sees only the last letter, so its names are odd. A real LLM runs the same loop with a transformer reading the whole context.</p>
-  <p>For open models, Hugging Face's <code>model.generate(...)</code> runs the loop, with options such as <code>do_sample</code>, <code>temperature</code> and <code>top_p</code>.</p>
 </section>
 
 <section class="part">
   <h3>Where AI engineers use this</h3>
   <ul>
-    <li><b>Run evals more than once.</b> Answers vary, so test each case several times. See <a href="#lesson-evals">Evals</a>.</li>
-    <li><b>Control length and cost.</b> Output tokens are the expensive ones. See <a href="#lesson-production">Shipping to production</a>.</li>
-    <li><b>Handle cut-offs.</b> <code>end_turn</code> means finished; <code>max_tokens</code> means cut off. See <a href="#lesson-first-call">Your first API call</a>.</li>
-    <li><b>Stream in chat apps.</b> Users see text appear token by token.</li>
+    <li><b>Run evals more than once.</b> Answers vary. See <a href="#lesson-evals">Evals</a>.</li>
+    <li><b>Control length and cost.</b> Ask for short answers. See <a href="#lesson-production">Shipping to production</a>.</li>
+    <li><b>Handle cut-offs.</b> Check <code>finish_reason</code>. See <a href="#lesson-first-call">Your first API call</a>.</li>
   </ul>
 </section>
 
 <section class="part">
   <h3>Common mistakes</h3>
   <ul class="traps">
-    <li><b>Assuming every model takes temperature.</b> Current Claude models reject <code>temperature</code>, <code>top_p</code> and <code>top_k</code>. Check the model's docs.</li>
-    <li><b>Expecting identical answers.</b> Sampling varies answers. Need a fixed format? Use structured output and check it.</li>
+    <li><b>Expecting identical answers.</b> Need a fixed format? Use <a href="#lesson-structured-output">structured output</a>.</li>
     <li><b><code>max_tokens</code> too low.</b> Answers stop mid-sentence. It is a ceiling; you pay only for tokens written.</li>
-    <li><b>Testing once.</b> One good run does not promise the next. Repeat each case.</li>
-    <li><b>Mixing up top-k and top-p.</b> Top-k keeps a fixed count; top-p keeps enough to reach a total.</li>
+    <li><b>Testing once.</b> One good run does not promise the next.</li>
   </ul>
-  <div class="callout note"><b>Memory hook</b> "Score, soften, trim, pick, append, repeat. One token at a time, and the last ones cost the most."</div>
 </section>
 
 <section class="part">
   <h3>Go deeper</h3>
   <ul>
-    <li><a href="https://huggingface.co/blog/how-to-generate">How to generate text</a> (Hugging Face blog) - greedy search, beam search, top-k and top-p compared with tree diagrams and examples</li>
-    <li><a href="https://jalammar.github.io/illustrated-gpt2/">The Illustrated GPT-2</a> (Jay Alammar) - see the figures of a model producing one token at a time and feeding it back</li>
-    <li><a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> (Georgia Tech Polo Club) - move the temperature slider and watch the next-token chances change</li>
-    <li><a href="https://huggingface.co/docs/transformers/generation_strategies">Generation strategies</a> (Hugging Face docs) - the settings for sampling, temperature and stopping, with code</li>
-    <li><a href="https://arxiv.org/abs/1904.09751">The Curious Case of Neural Text Degeneration</a> (arXiv paper) - the section on Nucleus Sampling: why top-p avoids dull, repeating text</li>
+    <li><a href="https://huggingface.co/blog/how-to-generate">How to generate text</a> (Hugging Face blog) - greedy, top-k and top-p compared with diagrams</li>
   </ul>
 </section>
