@@ -1,13 +1,14 @@
 <section class="part">
   <h3>Real-life scenario</h3>
-  <p>Your friend wants a movie like Chase on a streaming app. The app scores each movie from 0 to 10 for <b>action</b>, <b>romance</b> and <b>comedy</b>. That list of scores is a <b>vector</b>.</p>
+  <p>Your friend wants a movie like Chase on a streaming app. The app gives each movie three marks from 0 to 10: how much <b>action</b>, <b>romance</b> and <b>comedy</b> it has.</p>
+  <p>Where do the marks come from? Here, someone at the app watched each movie and scored it. A short list of numbers that describes one thing, always in the same order, is called a <b>vector</b>.</p>
   <table class="mini">
     <tr><th>Movie</th><th>Action</th><th>Romance</th><th>Comedy</th><th>As a vector</th></tr>
     <tr><td>Chase</td><td>9</td><td>1</td><td>2</td><td><code>[9, 1, 2]</code></td></tr>
     <tr><td>Heist</td><td>8</td><td>2</td><td>3</td><td><code>[8, 2, 3]</code></td></tr>
     <tr><td>Love in Goa</td><td>1</td><td>9</td><td>4</td><td><code>[1, 9, 4]</code></td></tr>
   </table>
-  <p>Draw each vector as an arrow. Chase and Heist point almost the same way, so they are similar. Love in Goa points somewhere else.</p>
+  <p>Draw each vector as an arrow from the corner of a graph (only action and romance fit on paper). Chase and Heist point almost the same way. Love in Goa points somewhere else.</p>
   <svg viewBox="0 0 520 270" width="100%" role="img" aria-label="Arrows for Chase and Heist point to the lower right, close together. The arrow for Love in Goa points up. The small angle between Chase and Heist means they are similar.">
     <line class="d-line" x1="40" y1="235" x2="270" y2="235"/>
     <line class="d-line" x1="40" y1="235" x2="40" y2="20"/>
@@ -28,28 +29,47 @@
     <text class="d-muted" x="300" y="166">big angle to Love in Goa</text>
     <text class="d-muted" x="300" y="184">= not similar</text>
   </svg>
-  <p><b>Cosine similarity</b> is a number that says how closely two arrows point the same way. AI search uses it to find similar text, images and songs.</p>
   <div class="desi"><b>Hinglish mein</b> Kisi cheez ko numbers ki list se describe karo, yahi vector hai. Do lists ek hi direction mein point karein to dono cheezein milti-julti hain. Cosine batata hai direction kitni match karti hai.</div>
+</section>
+
+<section class="part">
+  <h3>The idea in plain words</h3>
+  <p>Two things are alike when their numbers go up and down together: both high on action, both low on romance. Size does not matter, only the <b>pattern</b>.</p>
+  <p>We want one score for "how alike": 1 for the same pattern, 0 for no link at all. That score is <b>cosine similarity</b>. On our movies the answer is:</p>
+  <table class="mini">
+    <tr><th>Pair</th><th>Cosine</th><th>In words</th></tr>
+    <tr><td>Chase and Heist</td><td><b>0.983</b></td><td>almost the same taste: recommend it</td></tr>
+    <tr><td>Chase and Love in Goa</td><td>0.283</td><td>weak link: do not recommend</td></tr>
+  </table>
+  <p>On the graph, cosine reads the <b>angle</b> between two arrows. Chase and Heist are about 11° apart, so cosine is near 1. Chase and Love in Goa are about 74° apart.</p>
 </section>
 
 <section class="part">
   <h3>With real numbers</h3>
   <p>Compare Chase <code>[9, 1, 2]</code> with Heist <code>[8, 2, 3]</code> in three steps.</p>
-  <ol class="steps">
-    <li><b>Dot product.</b> Multiply numbers in the same position, then add: 9×8 + 1×2 + 2×3 = 72 + 2 + 6 = <b>80</b>.</li>
-    <li><b>Length of each arrow.</b> Square each number, add, take the square root. Chase: √(81 + 1 + 4) = √86 ≈ <b>9.274</b>. Heist: √(64 + 4 + 9) = √77 ≈ <b>8.775</b>.</li>
-    <li><b>Divide.</b> Long arrows give big dot products, so divide by both lengths: 80 ÷ (9.274 × 8.775) = 80 ÷ 81.376 ≈ <b>0.983</b>.</li>
-  </ol>
-  <p>As one rule:</p>
-  <div class="formula">cosine = dot product ÷ (length 1 × length 2)</div>
-  <p>Chase with Love in Goa: dot = 9 + 9 + 8 = 26, length √98 ≈ 9.899, cosine ≈ <b>0.283</b>. Not similar.</p>
+  <p><b>Step 1: the dot product.</b> Multiply the numbers in the same position, then add them up.</p>
+  <div class="formula">action  9 × 8 = 72
+romance 1 × 2 =  2
+comedy  2 × 3 =  6
+dot product   = 80</div>
+  <p>Why multiply? A position adds a lot only when <b>both</b> movies are high there. Both are full of action, so action gives 72. Romance is low in both, so it adds just 2.</p>
+  <p><b>Step 2: the length of each arrow.</b> Square each number, add, take the square root (Pythagoras, as for the long side of a triangle).</p>
+  <div class="formula">Chase: √(81 + 1 + 4) = √86 ≈ 9.274
+Heist: √(64 + 4 + 9) = √77 ≈ 8.775</div>
+  <p>Why the length? The dot product also grows with size. A movie marked <code>[18, 2, 4]</code>, just Chase doubled, gives a dot product of 172 with Chase. Same taste, bigger number.</p>
+  <p><b>Step 3: divide by both lengths.</b> This removes the size and keeps only the direction.</p>
+  <div class="formula">cosine = dot product ÷ (length 1 × length 2)
+       = 80 ÷ (9.274 × 8.775)
+       = 80 ÷ 81.376 ≈ 0.983</div>
+  <p>The same three steps for Chase and Love in Goa: dot = 9 + 9 + 8 = 26, Love in Goa's length √98 ≈ 9.899, cosine ≈ <b>0.283</b>. Not similar.</p>
   <table class="mini">
     <tr><th>Cosine</th><th>Meaning</th></tr>
     <tr><td>close to 1</td><td>same direction, very similar (Chase and Heist: 0.983)</td></tr>
     <tr><td>around 0</td><td>unrelated (a right angle)</td></tr>
-    <tr><td>close to −1</td><td>opposite (needs negative numbers)</td></tr>
+    <tr><td>close to −1</td><td>opposite; only possible with negative numbers, like a "dislike" mark</td></tr>
   </table>
   <div class="desi"><b>Hinglish mein</b> Teen kadam: same position ke numbers multiply karke jodo (dot product), dono arrows ki length nikalo, phir dot ko dono lengths se divide karo. 1 ke paas matlab bahut similar, 0 ke paas matlab koi rishta nahi.</div>
+  <p><b>What happens next?</b> Real AI does not use 3 hand-given marks. A model writes hundreds of numbers for each sentence or picture, called an <b>embedding</b>. The same cosine then finds similar meanings (see <a href="#lesson-embeddings">Embeddings</a>).</p>
 </section>
 
 <section class="part">
@@ -60,7 +80,7 @@
 
 <section class="part">
   <h3>Why direction, not distance</h3>
-  <p>You could measure the straight-line <b>distance</b> between arrow tips instead. But distance is fooled by size.</p>
+  <p>You could measure the straight-line <b>distance</b> between arrow tips instead, like a ruler on a map. But distance is fooled by size.</p>
   <p><code>[2, 0]</code> and <code>[8, 0]</code> both mean "only action". Their distance is 6, which looks far. Their cosine is 1.0: the same direction.</p>
   <p>A long and a short document on one topic behave like this pair. So AI search usually uses cosine.</p>
   <div class="callout note"><b>Shortcut</b> Divide each vector by its own length first, so every length is 1. This is called <b>normalising</b>. Then cosine is just the dot product. Many embedding models give normalised vectors already.</div>

@@ -1,24 +1,37 @@
 <section class="part">
   <h3>Real-life scenario</h3>
   <p>On results day, 2 lakh (200,000) students ask a state exam help bot how to download their marksheet. The AI company bills the bot per <b>token</b>, not per word.</p>
-  <p>A token is a small piece of text. You read "unbreakable" as "un", "break", "able". A <b>tokenizer</b> cuts text the same way and swaps each piece for a number, its <b>token id</b>.</p>
+  <p>A <b>token</b> is a small piece of text: a short word, or part of a long one. You read "unbreakable" as "un", "break", "able". The model reads text in pieces like these.</p>
   <ol class="steps">
-    <li>Each question sends a 3,000-token prompt: 2 lakh × 3,000 = 600 million tokens.</li>
-    <li>At $4 per million input tokens, that is $2,400 for the day.</li>
-    <li>Trim the prompt to the 600 tokens that matter: $480.</li>
+    <li>Each question sends a 3,000-token prompt (the bot's instructions plus the question): 2 lakh × 3,000 = 600 million tokens.</li>
+    <li>At an example price of $4 per million input tokens, that is 600 × $4 = $2,400 for the day.</li>
+    <li>Trim the prompt to the 600 tokens that matter: 2 lakh × 600 = 120 million tokens, $480.</li>
   </ol>
   <p>Tokens sent with every request get multiplied by your traffic. Trim the prompt first.</p>
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>A model can only do maths, so text must become numbers. A <b>tokenizer</b> does this in two moves: cut the text into known pieces, then swap each piece for its number in a fixed list.</p>
+  <p>That fixed list of pieces is the <b>vocabulary</b>, like a dictionary where every entry has a serial number. A piece's serial number is its <b>token id</b>. For our small example below:</p>
+  <table class="mini">
+    <tr><th>Text</th><th>Pieces (tokens)</th><th>Token ids</th></tr>
+    <tr><td>slower</td><td>s | lower</td><td>7, 13</td></tr>
+    <tr><td>newest</td><td>new | e | s | t</td><td>15, 1, 7, 8</td></tr>
+  </table>
+  <p>Common words become one piece. Rare words become a few pieces. The rest of this lesson shows how the list of pieces is learned.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>The fixed list of pieces is the <b>vocabulary</b>. The usual way to build it is <b>byte-pair encoding</b> (<b>BPE</b>):</p>
+  <p>The usual way to build the vocabulary is <b>byte-pair encoding</b> (<b>BPE</b>). It works like a cook who notices that onion and tomato always go in together, and starts keeping a ready-made onion-tomato masala.</p>
   <ol class="steps">
     <li>Start from single characters.</li>
     <li>Find the pair of neighbouring pieces that appears most often.</li>
     <li>Glue it into one new piece. Repeat.</li>
   </ol>
-  <p>We train it on a tiny <b>corpus</b> (the text it learns from) of 10 words, 43 characters in all.</p>
+  <p>Why the most common pair? Gluing it shortens the most text, so common words end up as one token and the model reads fewer tokens.</p>
+  <p>We train it on a tiny <b>corpus</b> (the practice text it learns from): 10 words, 43 characters in all (4×3 + 2×5 + 1×6 + 2×5 + 1×5).</p>
   <table class="mini">
     <tr><th>Word</th><th>Times it appears</th><th>Split into characters</th></tr>
     <tr><td>low</td><td>4</td><td><code>l o w</code></td></tr>
@@ -32,8 +45,10 @@
 o + w : low 4 + lower 2 + lowest 1           = 7
 w + e : lower 2 + lowest 1 + newer 2         = 5
 e + r : lower 2 + newer 2 + wider 1          = 5</div>
-  <p><b>Step 2: merge the winner.</b> Two pairs tie at 7; our rule takes the one seen first, <b>l + o</b>. Every "l o" becomes "lo", and the corpus drops from 43 to 36 tokens.</p>
-  <p><b>Step 3: repeat.</b> Six rounds give:</p>
+  <p>Other pairs, such as w + i, appear only once. We show the four biggest.</p>
+  <p><b>Step 2: merge the winner.</b> Two pairs tie at 7; our rule takes the one seen first, <b>l + o</b>. Every "l o" becomes "lo".</p>
+  <p>Where does 36 come from? The pair sat in 7 places, and each merge turns 2 tokens into 1. So the corpus drops from 43 to 43 − 7 = 36 tokens.</p>
+  <p><b>Step 3: repeat.</b> Count the pairs again, because the new piece makes new pairs (like lo + w). Six rounds give:</p>
   <table class="mini">
     <tr><th>Merge</th><th>Pair</th><th>Count</th><th>New token</th><th>Corpus after it</th></tr>
     <tr><td>1</td><td>l + o</td><td>7</td><td>lo</td><td>36 tokens</td></tr>
@@ -43,17 +58,19 @@ e + r : lower 2 + newer 2 + wider 1          = 5</div>
     <tr><td>5</td><td>n + e</td><td>2</td><td>ne</td><td>20 tokens</td></tr>
     <tr><td>6</td><td>ne + w</td><td>2</td><td>new</td><td>18 tokens</td></tr>
   </table>
-  <p><b>Step 4: number the pieces.</b> The 10 single characters, sorted, then the 6 new tokens:</p>
+  <p>Each row saves as many tokens as its count: 36 − 7 = 29, 29 − 5 = 24, and so on. We stop after 6 merges here; real tokenizers stop when the vocabulary reaches the size they chose.</p>
+  <p><b>Step 4: number the pieces.</b> The 10 single characters, sorted, then the 6 new tokens in the order they were made:</p>
   <div class="formula">0:d  1:e  2:i  3:l  4:n  5:o  6:r  7:s  8:t  9:w
 10:lo  11:low  12:er  13:lower  14:ne  15:new</div>
-  <p><b>Step 5: tokenize a new word.</b> "slower" was never in the corpus. Split it into characters and replay the merges in the order learned:</p>
+  <p><b>Step 5: tokenize a new word.</b> "slower" was never in the corpus. Split it into characters and replay the merges in the order learned.</p>
+  <p>Why in order? Merge 4 (low + er) needs "low" and "er" to exist first, and the model was trained on text split exactly this way.</p>
   <div class="formula">s l o w e r
 s lo w e r        merge 1  (l + o)
 s low e r         merge 2  (lo + w)
 s low er          merge 3  (e + r)
 s lower           merge 4  (low + er)
 -> tokens [s, lower] -> ids [7, 13]</div>
-  <p>Likewise "newest" becomes <code>new | e | s | t</code>, ids [15, 1, 7, 8]. Unseen words still work.</p>
+  <p>Likewise "newest" becomes <code>new | e | s | t</code>, ids [15, 1, 7, 8]. No merge joins e + s, so they stay single. Unseen words still work.</p>
   <svg viewBox="0 0 600 120" width="100%" role="img" aria-label="The text 'lower newer' is cut into three tokens, lower, new and er, which become the token ids 13, 15 and 12.">
     <text class="d-muted" x="20" y="28">1. text</text>
     <text class="d-muted" x="205" y="28">2. tokens</text>
@@ -94,15 +111,16 @@ s lower           merge 4  (low + er)
     <tr><td>whole words</td><td>3</td><td>needs every word in the language; unknown words fail</td></tr>
     <tr><td>BPE pieces</td><td>7 (lower, new, er, w, i, d, er)</td><td>the middle path, with a fixed-size vocabulary</td></tr>
   </table>
-  <p>Real vocabularies hold tens of thousands of tokens. Most start from the 256 possible bytes, so Hindi, emoji and code all work.</p>
+  <p>Real vocabularies hold about 50,000 to 200,000 tokens. Most start from <b>bytes</b> instead of letters. A computer stores every character, in any script, as 1 to 4 bytes, and a byte has only 256 possible values.</p>
+  <p>Why start from bytes? With all 256 in the vocabulary, any text can be written, even Hindi, emoji or code. Nothing is ever "unknown".</p>
   <div class="callout tip"><b>Rule of thumb for English</b> 1 token ≈ 4 characters ≈ three quarters of a word. A 1,500-word essay ≈ 2,000 tokens.</div>
-  <p>Hindi often needs more tokens than the same English sentence. Tokenizers learn mostly from English, so Hindi words get split into smaller pieces.</p>
+  <p>Hindi often needs more tokens than the same English sentence. Tokenizers learn their merges mostly from English text, so Hindi pairs were rarely merged and Hindi words stay in smaller pieces.</p>
 </section>
 
 <section class="part">
   <h3>Why engineers count tokens</h3>
   <ul>
-    <li><b>Context window</b>: the most tokens one request can hold, including the answer.</li>
+    <li><b>Context window</b>: the most tokens one request can hold, including the answer. Like the pages of an answer sheet: question and answer must both fit.</li>
     <li><b>Price</b>: per million tokens, input and output priced apart. A 4,000-token prompt at $4 per million costs $0.016.</li>
     <li><b>Speed</b>: the answer is written one token at a time (<a href="#lesson-generation">How an LLM writes</a>).</li>
   </ul>
@@ -110,6 +128,8 @@ s lower           merge 4  (low + er)
   <pre data-snip="python">import tiktoken
 encoding = tiktoken.get_encoding("o200k_base")
 print(len(encoding.encode("How many tokens is this sentence?")))</pre>
+  <p><b>Special tokens.</b> The vocabulary also has a few tokens that are not text, such as "end of text". When the model writes that token, the reply stops.</p>
+  <p><b>What happens next?</b> Each token id picks a list of numbers that stands for its meaning. See <a href="#lesson-embeddings">Embeddings</a>.</p>
   <div class="desi"><b>Hinglish mein</b> LLM mein sab kuch tokens mein naapa jaata hai: kitna text ek request mein aayega, bill kitna banega, aur jawab kitni der mein aayega. Words ginne se kaam nahi chalega, tokens gino.</div>
 </section>
 

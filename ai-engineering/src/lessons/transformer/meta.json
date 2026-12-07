@@ -4,11 +4,11 @@
   "part": "llms",
   "order": 105,
   "minutes": 35,
-  "short": "Follow one token through a transformer: embedding and position, multi-head attention, feed-forward, residuals and layer norm, stacked blocks, and the three shapes (decoder-only, encoder-only, encoder-decoder).",
+  "short": "Follow one token through the machine inside every LLM, and see why each part exists: position, attention, feed-forward, the add-back step and normalising, stacked blocks, and the three shapes of model.",
   "labs": [],
   "revise": {
-    "idea": "Embed each token and add its position. Each block: multi-head attention, add the input back, normalise; feed-forward on each token alone, add, normalise. Stack many blocks; the last vector is scored against the vocabulary and softmax gives next-token probabilities.",
-    "remember": "Residual: [2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]; layer norm: mean 2, spread 1.414 → [1.414, -1.414, 0, 0]. Decoder-only = chat (GPT, Llama), encoder-only = BERT, encoder-decoder = original Transformer, T5."
+    "idea": "Each token's numbers pass through many identical blocks. In every block the token first reads the other tokens (attention), then thinks on its own (feed-forward); each part only adds a change on top, and the numbers are rescaled to a steady size. At the end the numbers become a guess for the next token.",
+    "remember": "For \"the bank\", our tiny model gives loan about 69%, account 30%, river 1%. The add-back step keeps the original: [2, 2, 0, 0] plus the change [2, -2, 2, 2] gives [4, 0, 2, 2], which rescales to [1.414, -1.414, 0, 0]. Chat models like GPT and Llama are decoder-only; BERT is encoder-only."
   },
   "quiz": [
     {"q": "Normalise [4, 0, 2, 2] with layer norm (skip the learned scale and shift).", "a": "Mean = 8 ÷ 4 = 2. Minus mean: [2, -2, 0, 0]. Variance = 8 ÷ 4 = 2, spread √2 = 1.414. Result <b>[1.414, -1.414, 0, 0]</b>."},

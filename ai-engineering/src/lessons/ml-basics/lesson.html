@@ -6,9 +6,19 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>A new fruit arrives. The simplest smart rule: <b>find the known fruits most like it, and copy their answer.</b> If most look-alikes are oranges, call it an orange.</p>
+  <p>Words first. A <b>feature</b> is something you measure, like size or sweetness. The <b>label</b> is the right answer: lemon or orange. Learning from examples that carry labels is <b>supervised learning</b>.</p>
+  <p>For our new fruit (size 6, sweetness 5) the answer will be:</p>
+  <table class="mini">
+    <tr><th>Its 3 closest known fruits</th><th>Vote</th><th>Answer</th></tr>
+    <tr><td>orange, orange, lemon</td><td>orange 2, lemon 1</td><td><b>orange</b></td></tr>
+  </table>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>Words first. A <b>feature</b> is something you measure (size, sweetness). The <b>label</b> is the right answer (lemon or orange). Learning from labelled examples is <b>supervised learning</b>.</p>
-  <p>Here are 8 fruits we know: size (cm across) and sweetness (1 to 10).</p>
+  <p><b>Where the numbers come from.</b> Someone at the mandi measured 8 fruits: size in cm across, and sweetness from 1 to 10 by taste. Then wrote the right name next to each.</p>
   <table class="mini">
     <tr><th>Fruit</th><th>Size</th><th>Sweetness</th><th>Label</th></tr>
     <tr><td>1</td><td>4</td><td>1</td><td>lemon</td></tr>
@@ -20,16 +30,15 @@
     <tr><td>7</td><td>8</td><td>7</td><td>orange</td></tr>
     <tr><td>8</td><td>9</td><td>7</td><td>orange</td></tr>
   </table>
-  <p>A new fruit arrives: size 6, sweetness 5. We use <b>k-nearest neighbours</b> (k-NN): find the k closest known fruits and let them vote. We take k = 3.</p>
-  <ol class="steps">
-    <li><b>Measure the distance to every known fruit.</b> Subtract, square, add, square root (as in <a href="#lesson-vectors">the vectors lesson</a>).</li>
-    <li><b>Take the 3 nearest and count the votes.</b></li>
-  </ol>
+  <p>The rule "find the k closest and let them vote" is called <b>k-nearest neighbours</b> (k-NN). We take k = 3. Why not 1? One odd or wrongly labelled fruit would decide alone.</p>
+  <p><b>Step 1: measure the distance to every known fruit.</b> Plot each fruit as a dot; distance is how far apart two dots are, as a ruler would measure it.</p>
+  <p>To get it: subtract the sizes, subtract the sweetness, square both, add, take the square root (Pythagoras, as in <a href="#lesson-vectors">the vectors lesson</a>). Why square? So a minus gap still counts as a gap.</p>
   <div class="formula">fruit 5 (7, 5) orange:  (6−7)² + (5−5)² = 1 + 0 = 1   √1 = 1.000
 fruit 6 (7, 6) orange:  (6−7)² + (5−6)² = 1 + 1 = 2   √2 = 1.414
 fruit 4 (6, 3) lemon:   (6−6)² + (5−3)² = 0 + 4 = 4   √4 = 2.000
 the other five are farther (2.236 and up)</div>
-  <p>The vote is orange 2, lemon 1, so the new fruit is <b>orange</b>. With two labels, pick an odd k so the vote cannot tie.</p>
+  <p><b>Step 2: the 3 nearest vote.</b> Orange 2, lemon 1, so the new fruit is <b>orange</b>. Why an odd k? With two labels, an odd number of votes cannot tie.</p>
+  <p><b>What happens next?</b> k-NN keeps every example and compares. Most models instead learn knobs from the examples, as in <a href="#lesson-gradient-descent">How a model learns</a>. Either way, you must test them fairly, next.</p>
   <svg viewBox="0 0 640 370" width="100%" role="img" aria-label="A scatter plot of size against sweetness. Four lemons sit at the lower left, four oranges at the upper right. The new fruit at size 6, sweetness 5 has lines to its three nearest neighbours: two oranges at distances 1.0 and 1.414 and one lemon at distance 2.0.">
     <line class="d-line" x1="60" y1="330" x2="340" y2="330"/>
     <line class="d-line" x1="60" y1="330" x2="60" y2="20"/>
@@ -83,11 +92,14 @@ the other five are farther (2.236 and up)</div>
   <p>Before training, split your labelled data. The <b>training set</b> (about 80%) is for learning. The <b>test set</b> (about 20%) stays locked away and is used once, at the end.</p>
   <p>A student who memorises last year's paper scores 100% on it, then struggles with new questions. A model that does this is <b>overfitting</b>: great on training data, poor on new data.</p>
   <p>So a score on training data means little. Only the test score counts.</p>
+  <p>The opposite is <b>underfitting</b>: the model is too simple and does badly even on training data, like a student who studied nothing.</p>
+  <p>While you tune settings such as k, use a third slice, the <b>validation set</b>, like a mock test. The real test set stays unseen until the very end.</p>
 </section>
 
 <section class="part">
   <h3>Measuring a classifier</h3>
-  <p>A <b>classifier</b> predicts a category. A spam filter is tested on 100 new emails; 12 really are spam. Each prediction falls into one of four boxes:</p>
+  <p>A <b>classifier</b> predicts a category. A spam filter is tested on 100 new emails; 12 really are spam. Each prediction falls into one of four boxes.</p>
+  <p>How to read the names: <b>Positive/Negative</b> is what the filter said (spam or not). <b>True/False</b> is whether it was right. So a false positive is a wrong "spam" alarm.</p>
   <table class="mini">
     <tr><th></th><th>Predicted spam</th><th>Predicted normal</th></tr>
     <tr><th>Really spam (12)</th><td><b>TP = 8</b> caught</td><td><b>FN = 4</b> missed</td></tr>
@@ -98,8 +110,15 @@ the other five are farther (2.236 and up)</div>
     <li><b>Precision</b>: when it says spam, how often is it right? 8 ÷ (8 + 2) = <b>80%</b>.</li>
     <li><b>Recall</b>: of all the spam, how much did it catch? 8 ÷ (8 + 4) = <b>66.7%</b>.</li>
   </ul>
+  <p>One number that balances both is <b>F1</b>: 2 × precision × recall ÷ (precision + recall) = 2 × 0.8 × 0.667 ÷ 1.467 ≈ <b>0.727</b>. It is low if either one is low.</p>
   <p><b>The trap.</b> A lazy filter says "normal" for every email. Accuracy = 88 ÷ 100 = 88%, which sounds fine. But recall = 0%: it never catches spam. When one class is rare, check precision and recall.</p>
   <div class="desi"><b>Hinglish mein</b> Precision: model ne jab "spam" bola, kitni baar sahi tha? Recall: saare spam mein se kitne pakde? Asli email kho jaana bura ho to precision zaroori. Bimaari ya fraud chhoot jaana bura ho to recall zaroori.</div>
+</section>
+
+<section class="part">
+  <h3>Supervised and unsupervised</h3>
+  <p>Everything above is <b>supervised</b>: every example came with its right answer. In <b>unsupervised</b> learning there are no labels; the program only groups similar items.</p>
+  <p>For example, a shop groups customers by what they buy, without anyone naming the groups. This is called <b>clustering</b>.</p>
 </section>
 
 <section class="part">

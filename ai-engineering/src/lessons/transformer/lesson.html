@@ -10,46 +10,90 @@
 </section>
 
 <section class="part">
-  <h3>With real numbers</h3>
-  <p>We follow the token "bank", in the text "the bank", through one block. Real vectors have thousands of numbers; ours have 4.</p>
-  <p><b>Step 1: look up the token's vector.</b> The model keeps one learned vector per token, its <b>embedding</b> (<a href="#lesson-embeddings">Embeddings</a>).</p>
-  <div class="formula">embedding of "bank" = [2, 1, 0, 1]</div>
-  <p><b>Step 2: add its position.</b> "bank" is token 2, so we add the position-2 vector.</p>
-  <div class="formula">x = [2, 1, 0, 1] + [0, 1, 0, -1] = [2, 2, 0, 0]</div>
-  <p><b>Step 3: attention.</b> "bank" mixes in information from the other tokens (<a href="#lesson-attention">Attention</a>). Suppose it returns the change [2, -2, 2, 2].</p>
-  <p><b>Step 4: add the input back.</b> This is the residual connection: the block adds a change instead of replacing x.</p>
-  <div class="formula">[2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]</div>
-  <p><b>Step 5: layer norm.</b> <b>Layer normalisation</b> shifts the numbers so their average is 0 and their spread is 1.</p>
-  <div class="formula">mean     = (4 + 0 + 2 + 2) ÷ 4 = 2
-minus mean:  [2, -2, 0, 0]
-variance = (4 + 4 + 0 + 0) ÷ 4 = 2      spread = √2 = 1.414
-divide:      [1.414, -1.414, 0, 0]</div>
-  <p><b>Step 6: feed-forward, add, normalise again.</b> Suppose the feed-forward layer returns [0.586, 0.414, 0, -1].</p>
-  <div class="formula">add:        [2, -1, 0, -1]
-normalise:  [1.633, -0.816, 0, -0.816]   this leaves the block</div>
-  <p><b>Step 7: next-token probabilities.</b> After the last block, the vector is scored (dot product) against an output vector for each vocabulary token. Softmax turns scores into probabilities.</p>
+  <h3>The idea in plain words</h3>
+  <p>A transformer is the machine inside every LLM. Each token's vector goes through a stack of identical blocks. In each block, the token first reads the other tokens, then thinks about what it read on its own.</p>
+  <p>After the last block, the vector is turned into a guess for the next token. For the text "the bank", our tiny model with made-up weights ends with:</p>
   <table class="mini">
-    <tr><th>Next token</th><th>Output vector</th><th>Score</th><th>Probability</th></tr>
-    <tr><td>loan</td><td>[1, 0, 0, -1]</td><td>2.449</td><td><b>0.685</b></td></tr>
-    <tr><td>account</td><td>[1, 0, 1, 0]</td><td>1.633</td><td>0.303</td></tr>
-    <tr><td>river</td><td>[0, 1, 0, 1]</td><td>-1.633</td><td>0.012</td></tr>
+    <tr><th>Next token</th><th>Chance</th></tr>
+    <tr><td>loan</td><td><b>about 69%</b></td></tr>
+    <tr><td>account</td><td>about 30%</td></tr>
+    <tr><td>river</td><td>about 1%</td></tr>
   </table>
-  <p>After "the bank", "loan" gets 0.685. <a href="#lesson-generation">How an LLM writes</a> shows how one token is picked.</p>
-  <div class="desi"><b>Hinglish mein</b> Token ka vector lo, position jodo, attention se change nikaalo aur original mein add karo. Phir normalise karo, feed-forward lagao, phir add aur normalise. Aakhir mein har word se score nikaalo aur softmax se probability.</div>
+  <p>The rest of this lesson follows "bank" through one block to get these numbers.</p>
 </section>
 
 <section class="part">
-  <h3>The parts, one line each</h3>
+  <h3>The parts, and why each one exists</h3>
   <table class="mini">
-    <tr><th>Part</th><th>What it does</th><th>Remember</th></tr>
-    <tr><td><b>Tokens + positions</b></td><td>Each token id picks a vector; a position is added</td><td>Without positions, "dog bites man" = "man bites dog". Many models use <b>RoPE</b> (rotating by position).</td></tr>
-    <tr><td><b>Self-attention</b></td><td>Each token gathers information from the other tokens</td><td>The only part where tokens mix</td></tr>
-    <tr><td><b>Multi-head</b></td><td>Several attentions side by side, each looking for a different link</td><td>512 numbers, 8 heads → 64 numbers per head</td></tr>
-    <tr><td><b>Feed-forward</b></td><td>A small network on each token alone: expand, ReLU, shrink</td><td>512 → 2,048 → 512; holds most of the weights</td></tr>
-    <tr><td><b>Residual</b></td><td>Output = input + change</td><td>Keeps the original information in a deep stack</td></tr>
-    <tr><td><b>Layer norm</b></td><td>Rescale to average 0, spread 1</td><td>Stops numbers drifting; keeps training stable</td></tr>
+    <tr><th>Part</th><th>Everyday picture</th><th>Why it is there</th></tr>
+    <tr><td><b>Embedding</b></td><td>a student's profile card</td><td>The model can only do maths, so each token id picks a learned list of numbers (<a href="#lesson-embeddings">Embeddings</a>)</td></tr>
+    <tr><td><b>Position</b></td><td>roll number on the card</td><td>Attention ignores order; without it, "dog bites man" = "man bites dog"</td></tr>
+    <tr><td><b>Attention</b></td><td>group discussion</td><td>The only part where tokens share information (<a href="#lesson-attention">Attention</a>)</td></tr>
+    <tr><td><b>Feed-forward</b></td><td>self-study after the discussion</td><td>Works on what the token gathered; stores much of what the model knows</td></tr>
+    <tr><td><b>Residual</b></td><td>sticky note on the file</td><td>Each part adds a change, so nothing earlier is lost</td></tr>
+    <tr><td><b>Layer norm</b></td><td>converting marks to one scale</td><td>Keeps numbers in a steady range, block after block</td></tr>
   </table>
-  <div class="desi"><b>Hinglish mein</b> Residual matlab purana vector mita ke naya mat likho, sirf change add karo. Isse deep stack mein bhi original information bachi rehti hai. Layer norm numbers ko ek steady range mein rakhta hai, taaki training na bigde.</div>
+  <p><b>Why residual connections?</b> Real models stack 30 or more blocks. If each block rewrote the vector, early information would fade, and a badly trained block could ruin it.</p>
+  <p>Adding a change instead means a block with nothing useful to say adds almost 0, and the vector passes through safely. Training signals also flow back through the addition, so deep stacks still learn.</p>
+  <p><b>Why layer norm?</b> Every addition can make the numbers bigger. After 30 blocks they could be huge or tiny, softmax breaks, and training goes unstable.</p>
+  <p>Layer norm shifts a vector so its average is 0 and its <b>spread</b> (standard deviation: the typical distance from the average) is 1. Like turning marks out of 80 and out of 100 into one scale.</p>
+  <p><b>Why feed-forward after attention?</b> Attention only takes a weighted average of other tokens' values. It gathers, but cannot do much new thinking. The feed-forward layer then works on each token's gathered vector alone.</p>
+  <div class="desi"><b>Hinglish mein</b> Attention group discussion hai: sab tokens ek doosre se info lete hain. Feed-forward self-study hai: har token akele sochta hai. Residual matlab purana mat mitao, bas change jodo. Layer norm numbers ko ek steady range mein rakhta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Where the numbers come from</h3>
+  <p>Real vectors have thousands of numbers; ours have 4, so the sums stay small. All these numbers are learned in training; the learned numbers of a model are its <b>parameters</b> (or weights).</p>
+  <ul>
+    <li><b>Embedding table</b>: one learned vector per token. "bank" has [2, 1, 0, 1].</li>
+    <li><b>Position table</b>: one learned vector per position. Position 2 has [0, 1, 0, -1].</li>
+    <li><b>Attention and feed-forward outputs</b>: we take them as given. <a href="#lesson-attention">Attention</a> shows how such a change is computed.</li>
+    <li><b>Output table</b>: one learned vector per vocabulary token, for the final guess.</li>
+  </ul>
+  <p>"An 8B model" means 8 billion parameters: 8 billion learned numbers.</p>
+</section>
+
+<section class="part">
+  <h3>With real numbers</h3>
+  <p>We follow the token "bank", in the text "the bank", through one block.</p>
+  <p><b>Step 1: look up the token's vector</b> in the embedding table.</p>
+  <div class="formula">embedding of "bank" = [2, 1, 0, 1]</div>
+  <p><b>Step 2: add its position.</b> "bank" is token 2, so we add the position-2 vector. Why add? The same word at another position now gets a slightly different vector.</p>
+  <div class="formula">x = [2, 1, 0, 1] + [0, 1, 0, -1] = [2, 2, 0, 0]</div>
+  <p><b>Step 3: attention.</b> "bank" mixes in information from "the". Suppose it returns the change [2, -2, 2, 2].</p>
+  <p><b>Step 4: add the input back.</b> This is the residual connection. Why? The block adds a change, so the original x is kept.</p>
+  <div class="formula">[2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]</div>
+  <p><b>Step 5: layer norm.</b> Subtract the average, then divide by the spread. Why? So the next part always gets numbers of a similar size.</p>
+  <div class="formula">mean     = (4 + 0 + 2 + 2) ÷ 4 = 2
+minus mean:  [2, -2, 0, 0]
+variance = (4 + 4 + 0 + 0) ÷ 4 = 2      (average of the squares)
+spread   = √2 = 1.414
+divide:      [1.414, -1.414, 0, 0]</div>
+  <p>Real layer norm then applies a learned scale and shift; we skip them here.</p>
+  <p><b>Step 6: feed-forward, add, normalise again.</b> Suppose the feed-forward layer returns [0.586, 0.414, 0, -1]. We add it to its input and normalise, for the same two reasons.</p>
+  <div class="formula">add:        [1.414, -1.414, 0, 0] + [0.586, 0.414, 0, -1] = [2, -1, 0, -1]
+normalise:  mean 0, variance (4 + 1 + 0 + 1) ÷ 4 = 1.5, spread 1.225
+            [1.633, -0.816, 0, -0.816]   this leaves the block</div>
+  <p><b>Step 7: next-token probabilities.</b> After the last block, take a dot product of the vector with each token's output vector. The raw scores are called <b>logits</b>. Softmax turns them into probabilities.</p>
+  <table class="mini">
+    <tr><th>Next token</th><th>Output vector</th><th>Score (logit)</th><th>Probability</th></tr>
+    <tr><td>loan</td><td>[1, 0, 0, -1]</td><td>1.633 + 0.816 = 2.449</td><td><b>0.685</b></td></tr>
+    <tr><td>account</td><td>[1, 0, 1, 0]</td><td>1.633</td><td>0.303</td></tr>
+    <tr><td>river</td><td>[0, 1, 0, 1]</td><td>-1.633</td><td>0.012</td></tr>
+  </table>
+  <p>Why a dot product? It is big when two vectors point the same way, so the token whose output vector best matches the final vector wins.</p>
+  <p><b>What happens next?</b> One token must be picked from these probabilities. <a href="#lesson-generation">How an LLM writes</a> shows how.</p>
+  <div class="desi"><b>Hinglish mein</b> Token ka vector lo, position jodo. Attention se change nikaalo aur original mein add karo, phir normalise. Feed-forward lagao, phir add aur normalise. Aakhir mein har word ke output vector se score nikaalo, softmax se probability.</div>
+</section>
+
+<section class="part">
+  <h3>Inside the parts</h3>
+  <p><b>RoPE.</b> Many current models do not add a position vector. They turn the query and key by an angle that grows with position, so attention can tell how far apart two tokens are.</p>
+  <p><b>Multi-head.</b> Several attentions run side by side, each learning its own kind of link. With 512 numbers and 8 heads, each head works on 512 ÷ 8 = 64 numbers.</p>
+  <p><b>Feed-forward.</b> Expand 512 → 2,048 numbers, apply <b>ReLU</b> (keep positives, turn negatives into 0), shrink back to 512. The wider middle gives room to detect many patterns.</p>
+  <p>Why ReLU? Two multiplications in a row equal one multiplication. The bend in between lets the layer learn yes-or-no style rules.</p>
+  <p>Where are most weights? Feed-forward: 512 × 2,048 × 2 ≈ 2.1 million. Attention's four 512 × 512 grids (query, key, value, output): ≈ 1.05 million. So feed-forward holds about two thirds.</p>
+  <p><b>Pre-norm.</b> Many current models normalise before attention and feed-forward instead of after. The reason is the same: steady numbers.</p>
 </section>
 
 <section class="part">

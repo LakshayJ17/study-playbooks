@@ -1,6 +1,6 @@
 <section class="part">
   <h3>Real-life scenario</h3>
-  <p>Asha, Ravi and Meera share one pizza. Their hunger scores are 2, 1 and 0.1. You want a fair rule:</p>
+  <p>Asha, Ravi and Meera share one pizza. You ask each one "how hungry are you?" and note a score: Asha 2, Ravi 1, Meera 0.1. You want a fair rule:</p>
   <ul>
     <li>everyone gets some pizza,</li>
     <li>the hungriest gets the biggest slice,</li>
@@ -23,18 +23,30 @@
     <text class="d-muted" x="590" y="138" text-anchor="middle">score 0.1</text>
     <text class="d-muted" x="20" y="172">The slices always make one whole: 0.659 + 0.242 + 0.099 = 1.</text>
   </svg>
-  <p>A language model does the same with words: one score per word, then "how likely is each word to come next".</p>
   <div class="desi"><b>Hinglish mein</b> Model har option ko ek score deta hai. Softmax un scores ko probability bana deta hai: har score ka e-power lo, sab jodo, phir har ek ko total se divide karo. Sab milke hamesha 1 banta hai.</div>
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>A language model does the same with words. It has read <i>"The cat sat on the"</i> and must pick the next word. It first gives every word a score: higher means "fits better".</p>
+  <p>Scores are hard to use: they can be any number, even negative. Softmax turns them into chances that add up to 100%. For three words the answer is:</p>
+  <table class="mini">
+    <tr><th>Next word</th><th>Score</th><th>Chance after softmax</th></tr>
+    <tr><td>mat</td><td>2.0</td><td><b>about 66%</b></td></tr>
+    <tr><td>sofa</td><td>1.0</td><td>about 24%</td></tr>
+    <tr><td>moon</td><td>0.1</td><td>about 10%</td></tr>
+  </table>
+  <p>The order stays the same, every word keeps some chance, and the total is 100%. The rest of the lesson shows how.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>A model has read <i>"The cat sat on the"</i>. It gives three next words a raw score, called a <b>logit</b>: mat 2.0, sofa 1.0, moon 0.1.</p>
-  <ol class="steps">
-    <li><b>Raise e to each score.</b> e is about 2.718 (the <code>e<sup>x</sup></code> calculator key). e^2.0 = 7.389, e^1.0 = 2.718, e^0.1 = 1.105.</li>
-    <li><b>Add them up.</b> 7.389 + 2.718 + 1.105 ≈ 11.213.</li>
-    <li><b>Divide each by the sum.</b></li>
-  </ol>
+  <p><b>Where the scores come from.</b> The model's last layer writes one raw score per word it knows. A raw score is called a <b>logit</b>. Here: mat 2.0, sofa 1.0, moon 0.1.</p>
+  <p><b>Step 1: raise e to each score.</b> e is a fixed number, about 2.718, like π is 3.14. It is the <code>e<sup>x</sup></code> key on a calculator.</p>
+  <div class="formula">e^2.0 = 7.389     e^1.0 = 2.718     e^0.1 = 1.105</div>
+  <p>Why? e to any power is above 0, so even a negative score gets a small positive share. And a bigger score always gives a bigger result.</p>
+  <p><b>Step 2: add them up.</b> 7.389 + 2.718 + 1.105 ≈ 11.213. Why? This total is the whole pizza.</p>
+  <p><b>Step 3: divide each by the total.</b> Why? Each word's share of the whole, so the shares add up to 1.</p>
   <table class="mini">
     <tr><th>Word</th><th>Score</th><th>e^score</th><th>÷ 11.213</th></tr>
     <tr><td>mat</td><td>2.0</td><td>7.389</td><td><b>0.659</b></td></tr>
@@ -42,6 +54,7 @@
     <tr><td>moon</td><td>0.1</td><td>1.105</td><td>0.099</td></tr>
   </table>
   <p>So "mat" comes next with probability 0.659 (about 66%). The three add to 1.</p>
+  <p><b>What happens next?</b> The model picks a word using these chances, adds it to the text and scores again. How it picks is in <a href="#lesson-generation">How an LLM writes</a>.</p>
 </section>
 
 <section class="part">
@@ -52,8 +65,7 @@
 
 <section class="part">
   <h3>Why e to the power</h3>
-  <p>Why not divide each score by the total? Try <code>[2, -1]</code>: the total is 1, so you get 200% and minus 100%. Nonsense.</p>
-  <p>e to any power is above 0, so every choice gets a valid share. A bigger score always gives a bigger share, so the order stays.</p>
+  <p>Why not just divide each score by the total? Try <code>[2, -1]</code>: the total is 1, so you get 200% and minus 100%. Nonsense. With e first, both shares are positive.</p>
   <p>Only the <b>gaps</b> between scores matter. <code>[12, 11, 10.1]</code> gives the same probabilities as <code>[2, 1, 0.1]</code>.</p>
   <p><b>Safe softmax.</b> e^1000 is too big for a computer. So code first subtracts the largest score: <code>[1000, 999, 998.1]</code> becomes <code>[0, -1, -1.9]</code>.</p>
   <p>Now e^x = 1.000, 0.368, 0.150, sum 1.517, giving 0.659, 0.242, 0.099 again. Libraries do this for you.</p>
@@ -61,7 +73,8 @@
 
 <section class="part">
   <h3>Temperature</h3>
-  <p><b>Temperature</b> (T) is a number you divide every score by before softmax. It controls how sure the model sounds.</p>
+  <p>Think of a waiter suggesting a dish. A cautious waiter always names the bestseller. An adventurous one often suggests something new. <b>Temperature</b> (T) is that dial for a model.</p>
+  <p>It is a setting you pass when you call a model API, usually between 0 and 2. Every score is divided by T before softmax:</p>
   <table class="mini">
     <tr><th>T</th><th>Scores ÷ T</th><th>e^x</th><th>Sum</th><th>mat</th><th>sofa</th><th>moon</th></tr>
     <tr><td>0.5</td><td>4, 2, 0.2</td><td>54.598, 7.389, 1.221</td><td>63.209</td><td>0.864</td><td>0.117</td><td>0.019</td></tr>
@@ -77,7 +90,8 @@
 
 <section class="part">
   <h3>Measuring a wrong guess: cross-entropy</h3>
-  <p>Training needs one number for how bad a guess was. <b>Cross-entropy loss</b> takes the probability given to the right answer, then minus its natural log.</p>
+  <p>Training needs one number for how bad a guess was, called the <b>loss</b>. Look only at the chance the model gave to the right answer, p. High p is good, low p is bad.</p>
+  <p><b>Cross-entropy loss</b> is −ln(p). ln is the "natural log" calculator key. You only need its shape: −ln(1) is 0, and −ln(p) grows fast as p gets near 0.</p>
   <table class="mini">
     <tr><th>Situation</th><th>Probability of the right answer</th><th>Loss = −ln(p)</th></tr>
     <tr><td>certain and right</td><td>1.0</td><td>0</td></tr>
@@ -86,6 +100,12 @@
   </table>
   <p>Confidently wrong costs the most. Training makes this loss smaller; see <a href="#lesson-gradient-descent">How a model learns</a>.</p>
   <div class="desi"><b>Hinglish mein</b> Loss sirf sahi answer ki probability dekhta hai. Model ne sahi answer ko zyada probability di to loss chhota, kam di to loss bada. Confident hoke galat hona sabse mehenga padta hai.</div>
+</section>
+
+<section class="part">
+  <h3>Softmax or sigmoid?</h3>
+  <p>Interviewers often ask this. <b>Sigmoid</b> squashes one score into 0 to 1, for one yes-or-no question: "is this email spam?"</p>
+  <p><b>Softmax</b> shares 100% across many choices, when exactly one is right: "which word comes next?" With two choices they agree: softmax of [1, 0] gives 0.731, and so does sigmoid(1).</p>
 </section>
 
 <section class="part">

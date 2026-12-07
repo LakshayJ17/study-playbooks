@@ -33,6 +33,18 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>A model is a huge set of adjustable numbers, its <b>parameters</b>, like the knobs on a sound mixer. "An 8B model" has 8 billion knobs. Training means turning the knobs until the model's guesses get better.</p>
+  <p>Stage 1 is the biggest. The model is shown "chai is my favourite ___" and must guess the next word:</p>
+  <table class="mini">
+    <tr><th>When</th><th>Chance it gives "drink"</th></tr>
+    <tr><td>before training</td><td>20%</td></tr>
+    <tr><td>after training</td><td><b>70%</b></td></tr>
+  </table>
+  <p>The knobs were turned so the right word got more likely. Stages 2 and 3 are kinds of <b>fine-tuning</b>: training an already trained model a bit more, on a smaller, focused set of examples.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
   <p><b>Step 1: one sentence is many examples.</b> Take "chai is my favourite drink", one token per word. At each position, the model must predict the next token.</p>
   <table class="mini">
@@ -42,24 +54,37 @@
     <tr><td>chai is my</td><td>favourite</td></tr>
     <tr><td>chai is my favourite</td><td>drink</td></tr>
   </table>
-  <p>5 tokens give 4 training examples. Nobody labels anything: the text holds the answers. So this stage can use huge amounts of text, over 15 trillion tokens for Meta's Llama 3.</p>
-  <p><b>Step 2: score the guess.</b> The model gives every token a probability. The <b>loss</b> (how wrong it was) is −ln of the right token's probability (<a href="#lesson-softmax">Scores to probabilities</a>).</p>
+  <p>5 tokens give 4 training examples: every token except the first is something to predict. Nobody labels anything: the text holds the answers. This is called <b>self-supervised</b> learning.</p>
+  <p>Why does that matter? No human labelling means any text can be used: books, websites, code. Meta trained Llama 3 on over 15 trillion tokens.</p>
+  <p><b>Step 2: score the guess.</b> After "chai is my favourite", the model gives every token a probability. The <b>loss</b> is one number for how wrong it was: −ln of the right token's probability.</p>
   <div class="formula">before training : P("drink") = 0.2   ->  loss = −ln(0.2) = 1.609
 after training  : P("drink") = 0.7   ->  loss = −ln(0.7) = 0.357</div>
-  <p><b>Step 3: nudge the weights.</b> <a href="#lesson-gradient-descent">Gradient descent</a> changes every weight a little so the right token's probability goes up. Repeat for every position in every document.</p>
+  <p>Why −ln? For a probability of 1 it gives 0: no mistake. As the probability falls towards 0 the loss shoots up, so a confident wrong guess is punished hard. See <a href="#lesson-softmax">Scores to probabilities</a>.</p>
+  <table class="mini">
+    <tr><th>P(right token)</th><th>0.2</th><th>0.5</th><th>0.7</th><th>0.9</th><th>0.99</th></tr>
+    <tr><td>loss −ln(P)</td><td>1.609</td><td>0.693</td><td>0.357</td><td>0.105</td><td>0.010</td></tr>
+  </table>
+  <p><b>Step 3: nudge the knobs.</b> <a href="#lesson-gradient-descent">Gradient descent</a> works out, for every parameter, which way to turn it to lower the loss, and turns it a tiny bit.</p>
+  <p>Why only a tiny bit? One sentence should not undo what billions of others taught. Repeat for every position in every document, and P("drink") climbs from 0.2 towards 0.7.</p>
   <div class="desi"><b>Hinglish mein</b> Ek sentence mein hi kai sawaal chhupe hain: "chai" ke baad kya, "chai is" ke baad kya. Answer text mein hi hai, kisi ko label nahi karna padta. Sahi token ki probability badhao, loss ghatao, bas yahi training hai.</div>
 </section>
 
 <section class="part">
   <h3>Stages 2 and 3</h3>
-  <p>Pretraining gives a <b>base model</b>. Ask it "What is the capital of France?" and it may answer, or add three more quiz questions. Both are likely text.</p>
+  <p>Pretraining gives a <b>base model</b>: it can only continue text. Ask it "What is the capital of France?" and it may answer, or add three more quiz questions. Both are likely text: quiz pages are full of question lists.</p>
+  <p>Instruction tuning fixes this with examples like: <i>User: What is the capital of France? Assistant: Paris.</i> Tens of thousands of such pairs teach it the answering habit.</p>
   <table class="mini">
     <tr><th>Stage</th><th>How</th><th>What it changes</th></tr>
     <tr><td><b>Instruction tuning</b> (supervised fine-tuning, SFT)</td><td>Train on example conversations: an instruction and a good answer, with the same next-token loss</td><td>The model answers questions instead of just continuing text</td></tr>
     <tr><td><b>RLHF</b> (reinforcement learning from human feedback)</td><td>People pick the better of two answers. A <b>reward model</b> learns those choices; the LLM is tuned to score high on it</td><td>Moves towards answers people prefer</td></tr>
+    <tr><td><b>DPO</b> (direct preference optimisation)</td><td>No reward model: train directly on the pairs, raising the chance of the better answer and lowering the worse one</td><td>Same goal, simpler and cheaper than RLHF</td></tr>
     <tr><td><b>Constitutional AI</b> (Anthropic, used for Claude)</td><td>The model critiques and revises answers against a written list of principles</td><td>Same goal, with rules people can read</td></tr>
   </table>
+  <p><b>Why compare two answers?</b> People find it hard to write a perfect answer or score one out of 10, but easy to say which of two is better. Like a judge at a cooking contest.</p>
+  <p><b>Why a reward model in RLHF?</b> People cannot rate millions of answers. The reward model copies their taste, so it can score answers all day.</p>
+  <p>The LLM is also kept close to its stage-2 version. Otherwise it finds odd tricks that fool the reward model, such as very long answers, without really getting better.</p>
   <p>Stages 2 and 3 shape behaviour: helpful, honest, clear. New knowledge comes mostly from pretraining.</p>
+  <p><b>What happens next?</b> A trained model still writes what is likely, not what is checked. The next section shows why that matters.</p>
 </section>
 
 <section class="part">

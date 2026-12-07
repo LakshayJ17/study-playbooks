@@ -10,14 +10,42 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>A tuition teacher noted three students: 1 hour of study gave 2 marks, 2 hours gave 4, 3 hours gave 6. The model must learn "marks per hour" from these, without being told.</p>
+  <p>It starts with a bad guess, 0.5 marks per hour. Its predictions come out too low, so it raises the guess. Each round the guess gets closer:</p>
+  <table class="mini">
+    <tr><th>Round</th><th>Guess (marks per hour)</th><th>How wrong (loss)</th></tr>
+    <tr><td>start</td><td>0.5</td><td>10.5</td></tr>
+    <tr><td>1</td><td>1.2</td><td>2.987</td></tr>
+    <tr><td>2</td><td>1.573</td><td>0.850</td></tr>
+    <tr><td>3</td><td>1.772</td><td>0.242</td></tr>
+    <tr><td>20</td><td><b>2.000</b></td><td>0</td></tr>
+  </table>
+  <p>Nobody typed "2". The model found it by guess, check, adjust. Now let us see how each round works.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>Three students studied 1, 2 and 3 hours and got 2, 4 and 6 marks. The model is <code>marks = w × hours</code>, with one knob <b>w</b> (a <b>weight</b>). We start from a bad guess, w = 0.5.</p>
-  <ol class="steps">
-    <li><b>How wrong?</b> Predictions 0.5, 1, 1.5. Errors −1.5, −3, −4.5. Squares 2.25, 9, 20.25. Average: 31.5 ÷ 3 = <b>10.5</b>. This is the <b>mean squared error</b> (MSE).</li>
-    <li><b>Which way is downhill?</b> The <b>gradient</b> is the slope: how the loss changes when w grows a little. Its formula is the average of 2 × error × hours: (−3 − 12 − 27) ÷ 3 = <b>−14</b>.</li>
-    <li><b>Take a step.</b> Negative slope means the loss falls as w grows, so w goes up. Step = <b>learning rate</b> (0.05 here) × gradient: w = 0.5 − 0.05 × (−14) = <b>1.2</b>.</li>
-  </ol>
-  <div class="formula">w ← w − learning rate × gradient</div>
+  <p>The model is <code>marks = w × hours</code>. Its one knob is <b>w</b>, the marks per hour; a knob that multiplies an input is called a <b>weight</b>. We start at w = 0.5, a deliberately bad guess.</p>
+  <p><b>Step 1: how wrong?</b> Predict, subtract the real marks, square, then average.</p>
+  <table class="mini">
+    <tr><th>Hours</th><th>Predicted 0.5 × hours</th><th>Real</th><th>Error</th><th>Error²</th></tr>
+    <tr><td>1</td><td>0.5</td><td>2</td><td>−1.5</td><td>2.25</td></tr>
+    <tr><td>2</td><td>1</td><td>4</td><td>−3</td><td>9</td></tr>
+    <tr><td>3</td><td>1.5</td><td>6</td><td>−4.5</td><td>20.25</td></tr>
+  </table>
+  <p>Average: 31.5 ÷ 3 = <b>10.5</b>. This loss is the <b>mean squared error</b> (MSE). Why square? Otherwise +3 and −3 would cancel to 0, and big misses would hide.</p>
+  <p><b>Step 2: which way is downhill?</b> The <b>gradient</b> is the slope: how much the loss changes when w grows a tiny bit.</p>
+  <p>You can feel it like the walker: move w from 0.5 to 0.501. The loss falls from 10.5 to about 10.486, a change of −0.014 for a 0.001 nudge. That is −14 per unit.</p>
+  <p>The exact formula gives the same: the average of 2 × error × hours. The 2 comes from squaring; hours, because a long-study student moves more when w changes.</p>
+  <div class="formula">2 × (−1.5) × 1 = −3
+2 × (−3)   × 2 = −12
+2 × (−4.5) × 3 = −27
+gradient = (−3 − 12 − 27) ÷ 3 = −14</div>
+  <p><b>Step 3: take a small step.</b> A negative slope means the loss falls as w grows, so w should go up. The <b>learning rate</b>, 0.05 here, decides how big a step to take.</p>
+  <div class="formula">w ← w − learning rate × gradient
+w = 0.5 − 0.05 × (−14) = 0.5 + 0.7 = 1.2</div>
+  <p>Why the minus? It always walks against the slope, which is downhill. Why only 0.05 of it? The slope is true only near where you stand, so big leaps can overshoot.</p>
   <p>Repeat. Each row is one full step:</p>
   <table class="mini">
     <tr><th>Step</th><th>w</th><th>Loss</th><th>Gradient</th><th>New w</th></tr>
@@ -62,6 +90,7 @@
     <text class="d-muted" x="50" y="292">The loss for every possible w makes a valley. Each blue line is one update.</text>
   </svg>
   <p>The steps shrink by themselves: near the bottom the slope is gentle, so learning rate × gradient is small.</p>
+  <p><b>What happens next?</b> A neural network does exactly this loop, but for millions of knobs at once (see <a href="#lesson-neural-networks">Neural networks</a>).</p>
 </section>
 
 <section class="part">
@@ -86,8 +115,21 @@
 <section class="part">
   <h3>A second knob: the bias</h3>
   <p>Say each student also gets 1 mark for turning up: marks 3, 5, 7. Now <code>marks = w × hours</code> cannot fit. Its best is w = 2.429, with the loss stuck at 0.143.</p>
-  <p>So add a <b>bias</b> b: <code>marks = w × hours + b</code>. Each step, both knobs move together, each with its own gradient. After 1,000 steps: w = 2.000, b = 1.000, loss 0.</p>
+  <p>Why? The line must give 0 marks at 0 hours. So add a <b>bias</b> b, a fixed amount added to every answer, like an auto's base fare before any km: <code>marks = w × hours + b</code>.</p>
+  <p>Each step, both knobs move together, each with its own gradient. After 1,000 steps: w = 2.000, b = 1.000, loss 0.</p>
   <p>An LLM does the same with billions of knobs. <b>Backpropagation</b> finds every gradient quickly (<a href="#lesson-neural-networks">Neural networks</a>).</p>
+</section>
+
+<section class="part">
+  <h3>All data, one row, or small batches?</h3>
+  <p>Interviewers often ask this. Our loss used all 3 students per step. Real data may have crores of rows, so there are three ways:</p>
+  <table class="mini">
+    <tr><th>Name</th><th>Rows per step</th><th>Trade-off</th></tr>
+    <tr><td>Batch gradient descent</td><td>all of them</td><td>steady, but each step is slow</td></tr>
+    <tr><td>Stochastic (SGD)</td><td>1 random row</td><td>fast but jumpy</td></tr>
+    <tr><td>Mini-batch</td><td>a small group, like 32</td><td>the usual middle way</td></tr>
+  </table>
+  <p>One full pass over all the data is an <b>epoch</b>. Real loss surfaces also have dips that are not the lowest point, called <b>local minima</b>; the jumpiness of mini-batches helps roll past small ones.</p>
 </section>
 
 <section class="part">

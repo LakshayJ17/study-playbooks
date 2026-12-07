@@ -1,25 +1,57 @@
 {
   "id": "attention",
-  "title": "Attention and the Transformer",
+  "title": "Attention: how words read each other",
   "part": "llms",
   "order": 100,
   "minutes": 45,
-  "short": "How each token looks at the other tokens and mixes in what matters, worked with 2-number vectors, and how attention builds the transformer.",
-  "labs": ["08_attention"],
+  "short": "How each word decides which other words to listen to, and mixes in their meaning, worked step by step with tiny numbers.",
+  "labs": [
+    "08_attention"
+  ],
   "revise": {
-    "idea": "Attention: score = query · key for each earlier token, divide by √d, softmax into weights, then blend the values. A transformer block is attention plus a small feed-forward network; models stack many blocks.",
-    "remember": "\"bank\" in \"the river bank\": scores 1, 5, 3 → weights 0.045, 0.768, 0.187 → output [0.955, 0.187], leaning to water. Work grows with n²: 1,000 tokens = 10 lakh pairs."
+    "idea": "Each word asks: \"which other words explain me, and how much?\" It compares what it looks for (query) with what each word offers (key), turns those match scores into percentages (softmax), and takes that mix of the words' information (values).",
+    "remember": "In \"the river bank\", \"bank\" listens 77% to \"river\", 19% to itself and 5% to \"the\", so it ends up meaning water. Longer prompts cost more: twice the words, four times the attention work."
   },
   "quiz": [
-    {"q": "The query is [2, 1] and a key is [3, 0]. What is the score before scaling? And after dividing by √2?", "a": "2×3 + 1×0 = <b>6</b>. 6 ÷ 1.414 ≈ <b>4.243</b>."},
-    {"q": "Why divide the scores by √d?", "a": "With vectors of many numbers, dot products get large. Softmax of large numbers puts almost all the weight on one token, and the model learns badly. Dividing by √d keeps the scores in a gentle range."},
-    {"q": "In \"the river bank\" with a causal mask, which tokens may \"river\" look at?", "a": "Only <b>the</b> and <b>river</b> itself. \"bank\" comes later, so its score is set to minus infinity and its weight is 0."},
-    {"q": "A prompt grows from 2,000 to 4,000 tokens. How do the attention pairs change?", "a": "2,000² = 4 million; 4,000² = 16 million. Doubling the length makes the pairs <b>4 times</b> as many."},
-    {"q": "Why did transformers replace RNNs for language?", "a": "An RNN must read token 5 after token 4, one step at a time. A transformer handles all tokens of a text at once, which suits GPUs and lets models train on far more text."},
-    {"q": "A support chat resends the whole conversation. The prompt grows from 2,000 to 8,000 tokens. How much more attention work is that?", "a": "2,000² = 4 million pairs; 8,000² = 64 million. The text grew 4 times, the attention work <b>16 times</b>."},
-    {"q": "Explain attention in simple words.", "a": "Each token compares its query with every earlier token's key, turns the scores into weights with softmax, and blends those tokens' values. So 'bank' in 'the river bank' mixes in mostly 'river' (weight 0.768) and leans towards water."},
-    {"q": "What are the query, key and value?", "a": "Three vectors made from each token with learned weights. The query is what this token is looking for, the key is what a token offers to be matched on, and the value is the information it passes on when it gets weight."},
-    {"q": "What is a transformer block made of?", "a": "Attention followed by a small feed-forward network. A model stacks many such blocks, and each one refines every token's vector a little more."},
-    {"q": "Why does an LLM use a causal mask?", "a": "It predicts the next token, so each token may only look at earlier ones. Without the mask it could peek at the very word it is supposed to predict."}
+    {
+      "q": "The query is [2, 1] and a key is [3, 0]. What is the score before scaling? And after dividing by √2?",
+      "a": "2×3 + 1×0 = <b>6</b>. 6 ÷ 1.414 ≈ <b>4.243</b>."
+    },
+    {
+      "q": "Why divide the scores by √d?",
+      "a": "With vectors of many numbers, dot products get large. Softmax of large numbers puts almost all the weight on one token, and the model learns badly. Dividing by √d keeps the scores in a gentle range."
+    },
+    {
+      "q": "In \"the river bank\" with a causal mask, which tokens may \"river\" look at?",
+      "a": "Only <b>the</b> and <b>river</b> itself. \"bank\" comes later, so its score is set to minus infinity and its weight is 0."
+    },
+    {
+      "q": "A prompt grows from 2,000 to 4,000 tokens. How do the attention pairs change?",
+      "a": "2,000² = 4 million; 4,000² = 16 million. Doubling the length makes the pairs <b>4 times</b> as many."
+    },
+    {
+      "q": "Why did transformers replace RNNs for language?",
+      "a": "An RNN must read token 5 after token 4, one step at a time. A transformer handles all tokens of a text at once, which suits GPUs and lets models train on far more text."
+    },
+    {
+      "q": "A support chat resends the whole conversation. The prompt grows from 2,000 to 8,000 tokens. How much more attention work is that?",
+      "a": "2,000² = 4 million pairs; 8,000² = 64 million. The text grew 4 times, the attention work <b>16 times</b>."
+    },
+    {
+      "q": "Explain attention in simple words.",
+      "a": "Each token compares its query with every earlier token's key, turns the scores into weights with softmax, and blends those tokens' values. So 'bank' in 'the river bank' mixes in mostly 'river' (weight 0.768) and leans towards water."
+    },
+    {
+      "q": "What are the query, key and value?",
+      "a": "Three vectors made from each token with learned weights. The query is what this token is looking for, the key is what a token offers to be matched on, and the value is the information it passes on when it gets weight."
+    },
+    {
+      "q": "What is a transformer block made of?",
+      "a": "Attention followed by a small feed-forward network. A model stacks many such blocks, and each one refines every token's vector a little more."
+    },
+    {
+      "q": "Why does an LLM use a causal mask?",
+      "a": "It predicts the next token, so each token may only look at earlier ones. Without the mask it could peek at the very word it is supposed to predict."
+    }
   ]
 }

@@ -30,35 +30,53 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>After "A cup of hot", the model thinks these words could come next, with these chances:</p>
+  <table class="mini">
+    <tr><th>Next word</th><th>Chance</th></tr>
+    <tr><td>tea</td><td>about 60%</td></tr>
+    <tr><td>coffee</td><td>about 22%</td></tr>
+    <tr><td>milk</td><td>about 13%</td></tr>
+    <tr><td>water</td><td>about 3%</td></tr>
+    <tr><td>soup</td><td>about 1%</td></tr>
+  </table>
+  <p>Now code must choose one word. Always take tea? Or sometimes take coffee, for variety? A few settings decide this. This lesson works through each one with these five words.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>The text so far is "A cup of hot". Suppose the model scores five candidate words (a real model scores every token it knows):</p>
+  <p><b>Where the scores come from.</b> The last step of the <a href="#lesson-transformer">transformer</a> gives one raw score, a <b>logit</b>, per vocabulary token. A real model scores every token it knows; we use five made-up scores:</p>
   <table class="mini">
     <tr><th>word</th><th>tea</th><th>coffee</th><th>milk</th><th>water</th><th>soup</th></tr>
     <tr><td>score</td><td>4.0</td><td>3.0</td><td>2.5</td><td>1.0</td><td>0.0</td></tr>
   </table>
-  <p><b>Step 1: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns scores into probabilities.</p>
+  <p><b>Step 1: softmax</b> (<a href="#lesson-softmax">Scores to probabilities</a>) turns scores into probabilities. Raise e (about 2.718) to each score, then divide each by the total.</p>
+  <p>Why e to the power? It makes every number positive, and a higher score gets a much bigger share. Dividing by the total makes the shares add up to 1.</p>
   <div class="formula">e^4 = 54.598   e^3 = 20.086   e^2.5 = 12.182   e^1 = 2.718   e^0 = 1
 sum = 90.584
 
 tea 0.603   coffee 0.222   milk 0.134   water 0.030   soup 0.011</div>
-  <p><b>Greedy</b> picking always takes the top token: tea, every time.</p>
-  <p><b>Step 2: temperature.</b> Divide every score by the <b>temperature</b> before softmax. At 0.5 the scores double to 8, 6, 5, 2, 0, so the gaps grow:</p>
+  <p><b>Greedy</b> picking always takes the top token: tea, every time. Safe and repeatable, but over a long reply it gets dull and can loop on the same phrase.</p>
+  <p><b>Sampling</b> instead picks at random, in proportion to the chances: tea 60% of the time, coffee 22%, and so on. The next three steps shape those chances first.</p>
+  <p><b>Step 2: temperature.</b> Think of a friend ordering at a dhaba. Low temperature: always the usual dal makhani. High temperature: tries something new.</p>
+  <p>In numbers, divide every score by the <b>temperature</b> before softmax. At 0.5 the scores double to 8, 6, 5, 2, 0, so the gaps grow:</p>
   <div class="formula">e^8 = 2980.958   e^6 = 403.429   e^5 = 148.413   e^2 = 7.389   e^0 = 1
 sum = 3541.189
 
 tea 0.842   coffee 0.114   milk 0.042   water 0.002   soup 0.000</div>
-  <p>Low temperature: surer of the top word. Above 1: smaller gaps, more surprises.</p>
-  <p><b>Step 3: cut off the unlikely tail</b> (back at temperature 1).</p>
+  <p>Low temperature: surer of the top word (tea 0.603 → 0.842). At 2 the scores halve, the gaps shrink, and tea drops to 0.410: more surprises.</p>
+  <p><b>Step 3: cut off the unlikely tail</b> (back at temperature 1). Why? Soup after "A cup of hot" is odd. Across thousands of tokens, rare bad picks add up, so we remove them.</p>
   <ul>
     <li><b>Top-k = 3</b> keeps the 3 most likely words: tea, coffee, milk, total 0.959. Dividing each by 0.959 gives tea 0.629, coffee 0.231, milk 0.140.</li>
     <li><b>Top-p = 0.9</b> keeps the fewest top words that reach 0.9 together: tea + coffee ≈ 0.82, plus milk = 0.959. Also 3 words.</li>
   </ul>
-  <p>At temperature 0.5, tea and coffee already reach 0.956, so top-p keeps only <b>2</b> words.</p>
-  <p><b>Step 4: pick.</b> Lay the probabilities end to end from 0 to 1 and drop a random number r = 0.7:</p>
+  <p>The kept words are divided by their total so they add up to 1 again. At temperature 0.5, tea and coffee already reach 0.956, so top-p keeps only <b>2</b> words.</p>
+  <p><b>Step 4: pick.</b> Lay the probabilities end to end from 0 to 1. The computer draws a random number r between 0 and 1; here r = 0.7:</p>
   <div class="formula">tea     0     to 0.629
 coffee  0.629 to 0.860    &lt;- r = 0.7 lands here
 milk    0.860 to 1</div>
-  <p>The model writes <b>coffee</b>, though tea was more likely.</p>
+  <p>The model writes <b>coffee</b>, though tea was more likely. Each word owns a stretch as long as its chance, so tea still wins about 63% of draws.</p>
+  <p><b>What happens next?</b> "coffee" is appended, and the whole text "A cup of hot coffee" goes back in for the next token.</p>
   <div class="desi"><b>Hinglish mein</b> Sampling matlab lucky draw jaisa. Jiski probability zyada, uska hissa bada, par jeet kisi ki bhi ho sakti hai. Yahan r = 0.7 coffee ke hisse mein gira, isliye tea zyada likely hote hue bhi coffee likha gaya.</div>
 </section>
 
@@ -83,7 +101,9 @@ milk    0.860 to 1</div>
 <section class="part">
   <h3>Why output tokens cost more</h3>
   <p>All prompt tokens are read together, in one pass. Each new token needs its own pass, because it depends on the one before. 500 tokens = 500 passes.</p>
-  <p>So output is priced higher. At $4 per million in and $20 out, 2,000 in and 500 out costs $0.008 + $0.010 = <b>$0.018</b>. The answer is a fifth of the tokens but over half the cost.</p>
+  <p>Output is priced higher. At example prices of $4 per million in and $20 out, 2,000 in and 500 out costs $0.008 + $0.010 = <b>$0.018</b>. The answer is a fifth of the tokens but over half the cost.</p>
+  <p><b>KV cache.</b> Earlier tokens do not change, so their keys and values from <a href="#lesson-attention">attention</a> are saved and reused. Each new pass works only on the newest token.</p>
+  <p><b>Stopping.</b> The vocabulary has a special end token. When the model picks it, the reply is finished.</p>
   <ul>
     <li><code>max_tokens</code> is the length limit. A cut-off reply has <code>finish_reason</code> <code>"length"</code> instead of <code>"stop"</code>.</li>
     <li><b>Streaming</b> shows each token as soon as it is written.</li>

@@ -2,8 +2,8 @@
   <h3>Real-life scenario</h3>
   <p>Think of one interviewer on a campus placement panel. That person works like one <b>neuron</b>:</p>
   <ul>
-    <li>CGPA, projects, interview: the <b>inputs</b>;</li>
-    <li>how much they care about each: the <b>weights</b>;</li>
+    <li>what they look at, such as CGPA and backlogs: the <b>inputs</b>;</li>
+    <li>how much each one counts, and whether it helps or hurts: the <b>weights</b>;</li>
     <li>generous or strict by nature: the <b>bias</b>;</li>
     <li>"say yes only if the total is high enough": the <b>activation</b>.</li>
   </ul>
@@ -12,13 +12,30 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>One neuron turns a few facts into one decision. It gives each fact a weight, adds them up, and turns the total into an answer such as "67% yes".</p>
+  <table class="mini">
+    <tr><th>Fact about the candidate</th><th>Value</th><th>Counts as</th></tr>
+    <tr><td>CGPA (1 = top of the class)</td><td>1</td><td>+0.8: helps a lot</td></tr>
+    <tr><td>backlogs (0.5 = a few)</td><td>0.5</td><td>−0.2: hurts a little</td></tr>
+    <tr><td>interviewer's own leaning</td><td></td><td>+0.1: slightly generous</td></tr>
+    <tr><td><b>total</b></td><td></td><td><b>0.7, about 67% yes</b></td></tr>
+  </table>
+  <p>Nobody types these weights. Training finds them from past examples. A network is many such neurons, in rows.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p>One neuron with inputs <code>[1, 0.5]</code>, weights <code>[0.8, −0.4]</code> and bias <code>0.1</code>.</p>
-  <ol class="steps">
-    <li><b>Weighted sum.</b> Multiply each input by its weight, add, then add the bias. Call it z: 1 × 0.8 + 0.5 × (−0.4) + 0.1 = 0.8 − 0.2 + 0.1 = <b>0.7</b>.</li>
-    <li><b>Activation (the bend).</b> <b>ReLU</b> keeps positive numbers and turns negative ones into 0: ReLU(0.7) = <b>0.7</b>.</li>
-    <li>Or <b>sigmoid</b>, which squashes any number into 0 to 1, handy for "how likely is yes": 1 ÷ (1 + e^(−0.7)) = 1 ÷ 1.497 ≈ <b>0.668</b>.</li>
-  </ol>
+  <p><b>Where the numbers come from.</b> Inputs are scaled to small numbers so none drowns the rest: CGPA 1, backlogs 0.5. Here the weights <code>[0.8, −0.4]</code> and bias <code>0.1</code> are made-up examples of trained values.</p>
+  <p><b>Step 1: the weighted sum.</b> Multiply each input by its weight, add, then add the bias. Call this total z.</p>
+  <div class="formula">z = 1 × 0.8 + 0.5 × (−0.4) + 0.1
+  = 0.8 − 0.2 + 0.1 = 0.7</div>
+  <p>Why multiply? A weight says how much each input counts. A negative weight, like −0.4 on backlogs, pulls the total down. The bias shifts it, like a generous or strict interviewer.</p>
+  <p><b>Step 2: the activation (the bend).</b> A small fixed rule applied to z. Two common ones:</p>
+  <ul>
+    <li><b>ReLU</b> keeps positive numbers and turns negative ones into 0: ReLU(0.7) = <b>0.7</b>. Like "ignore weak signals".</li>
+    <li><b>sigmoid</b> squashes any number into 0 to 1, handy for "how likely is yes": 1 ÷ (1 + e^(−0.7)) = 1 ÷ 1.497 ≈ <b>0.668</b>.</li>
+  </ul>
   <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Inputs 1 and 0.5 are multiplied by weights 0.8 and minus 0.4, added with bias 0.1 to give z equals 0.7, which goes through a sigmoid to give 0.668.">
     <text class="d-muted" x="70" y="22" text-anchor="middle">input 1</text>
     <circle class="d-box" cx="70" cy="55" r="24"/>
@@ -54,7 +71,8 @@
 
 <section class="part">
   <h3>Why one neuron is not enough: XOR</h3>
-  <p><b>XOR</b> is 1 when exactly one of two inputs is 1. One neuron splits the four inputs with one straight line, and no line separates the 1s from the 0s.</p>
+  <p><b>XOR</b> means "exactly one, not both". Think of a staircase light with two switches: it is on when exactly one switch is up. Switch up = 1, light on = 1.</p>
+  <p>One neuron can only split the four cases with one straight line, and no line separates the 1s from the 0s:</p>
   <svg viewBox="0 0 640 285" width="100%" role="img" aria-label="Left: the four XOR points with one straight line; the point (1, 1) ends up on the wrong side. Right: two parallel lines make a band; the two points with output 1 sit inside the band and the two with output 0 sit outside.">
     <line class="d-arrow" x1="40" y1="90" x2="200" y2="250"/>
     <circle class="d-box" cx="80" cy="210" r="16"/>
@@ -86,7 +104,8 @@
     <text class="d-muted" x="570" y="24" text-anchor="middle">(1, 1)</text>
     <text class="d-muted" x="490" y="276" text-anchor="middle">two lines: the 1s sit in the band between them</text>
   </svg>
-  <p>Two layers can. Hidden neuron h1 counts the inputs that are on; h2 fires only when both are on. The output is h1 − 2 × h2:</p>
+  <p>Two layers can. The middle row is called the <b>hidden layer</b>. Its neuron h1 counts how many inputs are on; h2 fires only when both are on.</p>
+  <p>The output is h1 − 2 × h2. Why? Take the count, but cancel it when both are on (2 − 2 = 0):</p>
   <table class="mini">
     <tr><th>Input</th><th>h1 = ReLU(x1 + x2)</th><th>h2 = ReLU(x1 + x2 − 1)</th><th>Output</th></tr>
     <tr><td>0, 0</td><td>0</td><td>0</td><td>0</td></tr>
@@ -99,11 +118,16 @@
 
 <section class="part">
   <h3>Training: pass the blame backwards</h3>
-  <p>Normally nobody picks weights by hand. Training starts from small random weights and runs <a href="#lesson-gradient-descent">gradient descent</a> on every weight.</p>
-  <p><b>Backpropagation</b> finds each weight's gradient. It starts from the error at the output and passes the blame backwards. A neuron with a bigger weight to the output gets more blame.</p>
-  <p>The maths is the <b>chain rule</b>: slopes along a path multiply. One backward pass gives every weight its gradient.</p>
+  <p>Normally nobody picks weights by hand. Training starts from small random weights and runs <a href="#lesson-gradient-descent">gradient descent</a> on every weight. Each round has two halves:</p>
+  <ol class="steps">
+    <li><b>Forward pass.</b> Feed an example in, layer by layer, and get the answer. Compare it with the right answer to get the loss.</li>
+    <li><b>Backward pass (backpropagation).</b> Work out how much each weight caused the error, from the output back to the first layer.</li>
+  </ol>
+  <p>Think of a team that lost a match. The captain looks at the result and passes the blame back: a player who mattered more to the result gets more of it.</p>
+  <p>The maths is the <b>chain rule</b>: slopes along a path multiply.</p>
+  <p>Say a weight moves z by 2 per unit, and z moves the output by 0.5 per unit. Then the weight moves the output by 2 × 0.5 = 1.</p>
   <div class="desi"><b>Hinglish mein</b> Output galat aaya to galti ka hissa peeche ki taraf baanto. Jis neuron ka weight zyada tha, usko zyada blame. Slopes ek path pe multiply hote hain, isse chain rule kehte hain. Ek backward pass mein har weight ka gradient mil jaata hai.</div>
-  <p>The lab trains a small network on XOR this way. The loss falls from 0.6923 to 0.0028 in 2,000 passes, and it answers [0, 1] → 0.997 and [1, 1] → 0.006.</p>
+  <p>The lab trains a small network on XOR this way. The loss falls from 0.6923 to 0.0028 in 2,000 rounds over the four cases (2,000 <b>epochs</b>), and it answers [0, 1] → 0.997 and [1, 1] → 0.006.</p>
 </section>
 
 <section class="part">
@@ -112,7 +136,7 @@
   <div class="formula">weights: 784 × 128 = 100,352
 biases:        128
 total:     100,480 parameters</div>
-  <p>LLMs have billions. "7B" means 7 billion parameters; at 2 bytes each, that is 14 GB just to load.</p>
+  <p>LLMs have billions. "7B" means 7 billion parameters. Each is usually stored in 2 bytes (a 16-bit number), so 7 billion × 2 bytes = 14 GB just to load.</p>
 </section>
 
 <section class="part">

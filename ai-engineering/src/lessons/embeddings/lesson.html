@@ -10,11 +10,32 @@
 </section>
 
 <section class="part">
+  <h3>The idea in plain words</h3>
+  <p>Describe each word by the company it keeps: how often it appears next to words like "drink", "hot", "play" and "team". Words with similar company get similar lists of numbers.</p>
+  <p>Then a closeness score from 0 (nothing in common) to 1 (same pattern) finds similar words. From 10 short sentences, this lesson gets:</p>
+  <table class="mini">
+    <tr><th>Pair</th><th>Closeness (0 to 1)</th><th>Why</th></tr>
+    <tr><td>tea, coffee</td><td><b>0.905</b></td><td>both sit next to drink, hot, cup, milk</td></tr>
+    <tr><td>cricket, football</td><td><b>0.783</b></td><td>both sit next to play, ball, team</td></tr>
+    <tr><td>tea, football</td><td>0.095</td><td>almost no shared company</td></tr>
+  </table>
+  <p>That list of numbers is the <b>embedding</b>. The closeness score is <b>cosine similarity</b>. The next two sections explain both.</p>
+</section>
+
+<section class="part">
+  <h3>Vectors and cosine: like marks cards</h3>
+  <p>A <b>vector</b> is just a list of numbers. Think of a marks card: [maths, science, English]. Each slot is one <b>dimension</b>, so a 3-subject card has 3 dimensions.</p>
+  <p>Riya scores [40, 40, 10] and Aman scores [80, 80, 20]. Aman scores double, but both are strong in maths and science, weak in English. Same pattern.</p>
+  <p><b>Cosine similarity</b> compares the pattern, not the size. Riya and Aman get cosine 1. A student scoring [0, 0, 90] is strong only in English, so cosine is just 0.17.</p>
+  <p>It uses the <b>dot product</b>: multiply slot by slot, then add. Dividing by both lengths (|v| = √ of the sum of squares) removes size, so only the pattern counts. See <a href="#lesson-vectors">Vectors</a>.</p>
+</section>
+
+<section class="part">
   <h3>With real numbers</h3>
-  <p><b>Step 1: one-hot vectors fail.</b> Give each word its own slot:</p>
+  <p><b>Step 1: one-hot vectors fail.</b> The simplest idea is a <b>one-hot</b> vector: one slot per word, with a 1 in its own slot and 0 everywhere else.</p>
   <div class="formula">tea = [1, 0, 0, 0]    coffee   = [0, 1, 0, 0]
 cricket = [0, 0, 1, 0]    football = [0, 0, 0, 1]</div>
-  <p>Any two different words have dot product 0, so every cosine is <b>0</b>. Tea is as far from coffee as from football.</p>
+  <p>Two different words never have a 1 in the same slot, so their dot product is 0 and every cosine is <b>0</b>. Tea is as far from coffee as from football.</p>
   <p><b>Step 2: count the company.</b> Take 10 short sentences:</p>
   <ol>
     <li>i drink hot tea in the morning</li>
@@ -28,7 +49,8 @@ cricket = [0, 0, 1, 0]    football = [0, 0, 0, 1]</div>
     <li>the football team lost the match</li>
     <li>our team will play football today</li>
   </ol>
-  <p>Pick 8 <b>context words</b>. For each word, count the sentences it shares with each one. "Tea" shares sentences 1 and 3 with "drink", so its drink count is 2.</p>
+  <p>We pick 8 <b>context words</b> that often appear near our 4 words; a real system would use thousands. For each word, count the sentences it shares with each context word.</p>
+  <p>"Tea" shares sentences 1 and 3 with "drink", so its drink count is 2. It shares only sentence 2 with "cup", so that count is 1.</p>
   <table class="mini">
     <tr><th>word</th><th>drink</th><th>hot</th><th>cup</th><th>milk</th><th>play</th><th>ball</th><th>team</th><th>match</th></tr>
     <tr><td>tea</td><td>2</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
@@ -36,7 +58,7 @@ cricket = [0, 0, 1, 0]    football = [0, 0, 0, 1]</div>
     <tr><td>cricket</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
     <tr><td>football</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td><td>2</td><td>1</td></tr>
   </table>
-  <p><b>Step 3: compare rows by cosine</b> (<a href="#lesson-vectors">Vectors</a>):</p>
+  <p>Each row is now that word's vector, with 8 dimensions. <b>Step 3: compare rows by cosine</b>, which checks if two words have the same pattern of company:</p>
   <div class="formula">tea    = [2, 2, 1, 1, 0, 0, 0, 1]
 coffee = [1, 1, 1, 1, 0, 0, 0, 0]
 
@@ -44,7 +66,7 @@ dot      = 2×1 + 2×1 + 1×1 + 1×1 + 0 + 0 + 0 + 1×0 = 6
 |tea|    = √(4 + 4 + 1 + 1 + 0 + 0 + 0 + 1) = √11 ≈ 3.317
 |coffee| = √4 = 2
 cosine   = 6 ÷ (3.317 × 2) ≈ 0.905</div>
-  <p><b>Step 4: rank the neighbours.</b></p>
+  <p><b>Step 4: rank the neighbours.</b> Do the same sum for every pair, then sort from closest to farthest.</p>
   <table class="mini">
     <tr><th>word</th><th>nearest</th><th>second</th><th>third</th></tr>
     <tr><td>tea</td><td>coffee 0.905</td><td>cricket 0.426</td><td>football 0.095</td></tr>
@@ -62,11 +84,16 @@ cosine   = 6 ÷ (3.317 × 2) ≈ 0.905</div>
 
 <section class="part">
   <h3>Real embeddings</h3>
-  <p>Counted vectors are long and mostly zeros. Real embeddings are <b>dense</b>: a few hundred numbers, nearly all non-zero, learned by a neural network from billions of words.</p>
+  <p>Counted vectors need one slot per context word, so they get very long and mostly zeros. Real embeddings are <b>dense</b>: a few hundred numbers, nearly all non-zero.</p>
+  <p>They are learned, not counted. A neural network is trained to guess a word from its neighbours over billions of words. The numbers it settles on become the vectors. A slot no longer has a name like "drink".</p>
   <p>Directions can carry meaning. The step from "man" to "woman" is roughly the step from "king" to "queen", so <b>king − man + woman</b> lands near <b>queen</b>.</p>
-  <p><b>Sentence embeddings.</b> For search you need one vector per sentence or paragraph. An <b>embedding model</b> reads the text and returns one vector, often 384, 768 or 1,024 numbers.</p>
+  <p><b>Sentence embeddings.</b> For search you need one vector per sentence or paragraph. An <b>embedding model</b> reads the text and returns one vector, often 384, 768 or 1,024 numbers: that is its dimension.</p>
+  <p>Why not always more numbers? More dimensions can hold finer shades of meaning, but every stored vector takes more memory and every comparison takes longer.</p>
   <p>It is trained on pairs that belong together, such as a question and its answer. Matching pairs are pushed to a high cosine, others to a low one.</p>
   <div class="desi"><b>Hinglish mein</b> Search ke liye poore sentence ka ek vector chahiye. Embedding model yahi deta hai. "Password reset kaise karein" aur "login bhool gaya" mein ek bhi word common nahi, phir bhi cosine high aata hai, kyunki matlab same hai.</div>
+  <p><b>Why the same model on both sides?</b> Each model invents its own meaning for each slot. Slot 1 may mean "about money" in model A and something else in model B, so their numbers cannot be compared.</p>
+  <p>Many embedding models return vectors of length 1. Then the dot product already equals the cosine, and vector databases use it to save work.</p>
+  <p><b>What happens next?</b> An LLM also starts from one learned vector per token. <a href="#lesson-attention">Attention</a> then changes each vector using the words around it.</p>
   <div class="callout warn"><b>Claude does not return embeddings</b> Claude writes text. For vectors, use a separate embedding model, such as one from <code>sentence-transformers</code>.</div>
 </section>
 
