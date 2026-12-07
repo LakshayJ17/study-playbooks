@@ -19,7 +19,7 @@
     <tr><td>account</td><td>about 30%</td></tr>
     <tr><td>river</td><td>about 1%</td></tr>
   </table>
-  <p>The rest of this lesson follows "bank" through one block to get these numbers.</p>
+  <p>The optional numbers section near the end follows "bank" through one block to get these numbers.</p>
 </section>
 
 <section class="part">
@@ -42,58 +42,100 @@
 </section>
 
 <section class="part">
-  <h3>Where the numbers come from</h3>
-  <p>Real vectors have thousands of numbers; ours have 4, so the sums stay small. All these numbers are learned in training; the learned numbers of a model are its <b>parameters</b> (or weights).</p>
-  <ul>
-    <li><b>Embedding table</b>: one learned vector per token. "bank" has [2, 1, 0, 1].</li>
-    <li><b>Position table</b>: one learned vector per position. Position 2 has [0, 1, 0, -1].</li>
-    <li><b>Attention and feed-forward outputs</b>: we take them as given. <a href="#lesson-attention">Attention</a> shows how such a change is computed.</li>
-    <li><b>Output table</b>: one learned vector per vocabulary token, for the final guess.</li>
-  </ul>
-  <p>"An 8B model" means 8 billion parameters: 8 billion learned numbers.</p>
-</section>
-
-<section class="part">
-  <h3>With real numbers</h3>
-  <p>We follow the token "bank", in the text "the bank", through one block.</p>
-  <p><b>Step 1: look up the token's vector</b> in the embedding table.</p>
-  <div class="formula">embedding of "bank" = [2, 1, 0, 1]</div>
-  <p><b>Step 2: add its position.</b> "bank" is token 2, so we add the position-2 vector. Why add? The same word at another position now gets a slightly different vector.</p>
-  <div class="formula">x = [2, 1, 0, 1] + [0, 1, 0, -1] = [2, 2, 0, 0]</div>
-  <p><b>Step 3: attention.</b> "bank" mixes in information from "the". Suppose it returns the change [2, -2, 2, 2].</p>
-  <p><b>Step 4: add the input back.</b> This is the residual connection. Why? The block adds a change, so the original x is kept.</p>
-  <div class="formula">[2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]</div>
-  <p><b>Step 5: layer norm.</b> Subtract the average, then divide by the spread. Why? So the next part always gets numbers of a similar size.</p>
-  <div class="formula">mean     = (4 + 0 + 2 + 2) ÷ 4 = 2
-minus mean:  [2, -2, 0, 0]
-variance = (4 + 4 + 0 + 0) ÷ 4 = 2      (average of the squares)
-spread   = √2 = 1.414
-divide:      [1.414, -1.414, 0, 0]</div>
-  <p>Real layer norm then applies a learned scale and shift; we skip them here.</p>
-  <p><b>Step 6: feed-forward, add, normalise again.</b> Suppose the feed-forward layer returns [0.586, 0.414, 0, -1]. We add it to its input and normalise, for the same two reasons.</p>
-  <div class="formula">add:        [1.414, -1.414, 0, 0] + [0.586, 0.414, 0, -1] = [2, -1, 0, -1]
-normalise:  mean 0, variance (4 + 1 + 0 + 1) ÷ 4 = 1.5, spread 1.225
-            [1.633, -0.816, 0, -0.816]   this leaves the block</div>
-  <p><b>Step 7: next-token probabilities.</b> After the last block, take a dot product of the vector with each token's output vector. The raw scores are called <b>logits</b>. Softmax turns them into probabilities.</p>
-  <table class="mini">
-    <tr><th>Next token</th><th>Output vector</th><th>Score (logit)</th><th>Probability</th></tr>
-    <tr><td>loan</td><td>[1, 0, 0, -1]</td><td>1.633 + 0.816 = 2.449</td><td><b>0.685</b></td></tr>
-    <tr><td>account</td><td>[1, 0, 1, 0]</td><td>1.633</td><td>0.303</td></tr>
-    <tr><td>river</td><td>[0, 1, 0, 1]</td><td>-1.633</td><td>0.012</td></tr>
-  </table>
-  <p>Why a dot product? It is big when two vectors point the same way, so the token whose output vector best matches the final vector wins.</p>
-  <p><b>What happens next?</b> One token must be picked from these probabilities. <a href="#lesson-generation">How an LLM writes</a> shows how.</p>
-  <div class="desi"><b>Hinglish mein</b> Token ka vector lo, position jodo. Attention se change nikaalo aur original mein add karo, phir normalise. Feed-forward lagao, phir add aur normalise. Aakhir mein har word ke output vector se score nikaalo, softmax se probability.</div>
-</section>
-
-<section class="part">
-  <h3>Inside the parts</h3>
-  <p><b>RoPE.</b> Many current models do not add a position vector. They turn the query and key by an angle that grows with position, so attention can tell how far apart two tokens are.</p>
-  <p><b>Multi-head.</b> Several attentions run side by side, each learning its own kind of link. With 512 numbers and 8 heads, each head works on 512 ÷ 8 = 64 numbers.</p>
-  <p><b>Feed-forward.</b> Expand 512 → 2,048 numbers, apply <b>ReLU</b> (keep positives, turn negatives into 0), shrink back to 512. The wider middle gives room to detect many patterns.</p>
-  <p>Why ReLU? Two multiplications in a row equal one multiplication. The bend in between lets the layer learn yes-or-no style rules.</p>
-  <p>Where are most weights? Feed-forward: 512 × 2,048 × 2 ≈ 2.1 million. Attention's four 512 × 512 grids (query, key, value, output): ≈ 1.05 million. So feed-forward holds about two thirds.</p>
-  <p><b>Pre-norm.</b> Many current models normalise before attention and feed-forward instead of after. The reason is the same: steady numbers.</p>
+  <h3>The original Transformer diagram</h3>
+  <p>This is the famous figure from the 2017 paper "Attention Is All You Need". It was built to translate, here English to Hindi. Read each side from the bottom up.</p>
+  <div class="fig">
+  <svg viewBox="0 0 400 728" width="100%" role="img" aria-label="The original Transformer from the paper Attention Is All You Need, read from bottom to top. Left, the encoder: the input "I love tea" is embedded with positions, then N blocks of self-attention and feed-forward, each with Add and Norm. Right, the decoder: the words written so far, "mujhe chai", are embedded, then N blocks of masked attention, cross-attention that reads the encoder output as keys and values, and feed-forward. Linear and SoftMax give the next word, pasand.">
+    <text class="d-text" x="305" y="18" text-anchor="middle">next word: pasand</text>
+    <line class="d-arrow" x1="305" y1="66" x2="305" y2="28"/>
+    <path class="d-arrow" d="M 299 34 L 305 26 L 311 34"/>
+    <rect class="d-hl" x="226" y="66" width="158" height="40" rx="6"/>
+    <text class="d-text" x="305" y="91" text-anchor="middle">Linear + SoftMax</text>
+    <line class="d-arrow" x1="305" y1="132" x2="305" y2="108"/>
+    <path class="d-arrow" d="M 299 114 L 305 106 L 311 114"/>
+    <rect class="d-box" x="204" y="132" width="188" height="472" rx="10" stroke-dasharray="6 4" fill="none"/>
+    <text class="d-muted" x="298" y="150" text-anchor="middle">Decoder × N</text>
+    <rect class="d-box" x="226" y="160" width="158" height="32" rx="6"/>
+    <text class="d-text" x="305" y="181" text-anchor="middle">Add &amp; Norm</text>
+    <line class="d-arrow" x1="305" y1="214" x2="305" y2="194"/>
+    <path class="d-arrow" d="M 299 200 L 305 192 L 311 200"/>
+    <rect class="d-amber" x="226" y="214" width="158" height="44" rx="6"/>
+    <text class="d-text" x="305" y="233" text-anchor="middle">Feed-forward</text>
+    <text class="d-muted" x="305" y="250" text-anchor="middle">each word alone</text>
+    <line class="d-arrow" x1="305" y1="280" x2="305" y2="260"/>
+    <path class="d-arrow" d="M 299 266 L 305 258 L 311 266"/>
+    <rect class="d-box" x="226" y="280" width="158" height="32" rx="6"/>
+    <text class="d-text" x="305" y="301" text-anchor="middle">Add &amp; Norm</text>
+    <line class="d-arrow" x1="305" y1="334" x2="305" y2="314"/>
+    <path class="d-arrow" d="M 299 320 L 305 312 L 311 320"/>
+    <rect class="d-hl" x="226" y="334" width="158" height="44" rx="6"/>
+    <text class="d-text" x="305" y="353" text-anchor="middle">Cross-attention</text>
+    <text class="d-muted" x="305" y="370" text-anchor="middle">reads the encoder</text>
+    <line class="d-arrow" x1="305" y1="400" x2="305" y2="380"/>
+    <path class="d-arrow" d="M 299 386 L 305 378 L 311 386"/>
+    <rect class="d-box" x="226" y="400" width="158" height="32" rx="6"/>
+    <text class="d-text" x="305" y="421" text-anchor="middle">Add &amp; Norm</text>
+    <line class="d-arrow" x1="305" y1="454" x2="305" y2="434"/>
+    <path class="d-arrow" d="M 299 440 L 305 432 L 311 440"/>
+    <rect class="d-hl" x="226" y="454" width="158" height="44" rx="6"/>
+    <text class="d-text" x="305" y="473" text-anchor="middle">Masked attention</text>
+    <text class="d-muted" x="305" y="490" text-anchor="middle">earlier words only</text>
+    <line class="d-arrow" x1="305" y1="520" x2="305" y2="500"/>
+    <path class="d-arrow" d="M 299 506 L 305 498 L 311 506"/>
+    <path class="d-line" d="M 305 510 H 214 V 416 H 224"/>
+    <path class="d-line" d="M 305 390 H 214 V 296 H 224"/>
+    <path class="d-line" d="M 305 270 H 214 V 176 H 224"/>
+    <rect class="d-box" x="8" y="290" width="188" height="314" rx="10" stroke-dasharray="6 4" fill="none"/>
+    <text class="d-muted" x="120" y="596" text-anchor="start">Encoder × N</text>
+    <rect class="d-box" x="30" y="334" width="158" height="32" rx="6"/>
+    <text class="d-text" x="109" y="355" text-anchor="middle">Add &amp; Norm</text>
+    <line class="d-arrow" x1="109" y1="388" x2="109" y2="368"/>
+    <path class="d-arrow" d="M 103 374 L 109 366 L 115 374"/>
+    <rect class="d-amber" x="30" y="388" width="158" height="44" rx="6"/>
+    <text class="d-text" x="109" y="407" text-anchor="middle">Feed-forward</text>
+    <text class="d-muted" x="109" y="424" text-anchor="middle">each word alone</text>
+    <line class="d-arrow" x1="109" y1="454" x2="109" y2="434"/>
+    <path class="d-arrow" d="M 103 440 L 109 432 L 115 440"/>
+    <rect class="d-box" x="30" y="454" width="158" height="32" rx="6"/>
+    <text class="d-text" x="109" y="475" text-anchor="middle">Add &amp; Norm</text>
+    <line class="d-arrow" x1="109" y1="508" x2="109" y2="488"/>
+    <path class="d-arrow" d="M 103 494 L 109 486 L 115 494"/>
+    <rect class="d-hl" x="30" y="508" width="158" height="44" rx="6"/>
+    <text class="d-text" x="109" y="527" text-anchor="middle">Self-attention</text>
+    <text class="d-muted" x="109" y="544" text-anchor="middle">all input words</text>
+    <line class="d-arrow" x1="109" y1="620" x2="109" y2="554"/>
+    <path class="d-arrow" d="M 103 560 L 109 552 L 115 560"/>
+    <path class="d-line" d="M 109 574 H 18 V 470 H 28"/>
+    <path class="d-line" d="M 109 442 H 18 V 350 H 28"/>
+    <line class="d-arrow" x1="109" y1="334" x2="109" y2="270"/>
+    <path class="d-arrow" d="M 109 270 H 200 V 356 H 224"/>
+    <path class="d-arrow" d="M 216 350 L 224 356 L 216 362"/>
+    <text class="d-muted" x="117" y="262" text-anchor="start">K, V: encoder output</text>
+    <line class="d-arrow" x1="305" y1="620" x2="305" y2="606"/>
+    <path class="d-arrow" d="M 299 612 L 305 604 L 311 612"/>
+    <rect class="d-box" x="30" y="620" width="158" height="44" rx="6"/>
+    <text class="d-text" x="109" y="639" text-anchor="middle">Embedding</text>
+    <text class="d-muted" x="109" y="656" text-anchor="middle">+ position</text>
+    <rect class="d-box" x="226" y="620" width="158" height="44" rx="6"/>
+    <text class="d-text" x="305" y="639" text-anchor="middle">Embedding</text>
+    <text class="d-muted" x="305" y="656" text-anchor="middle">+ position</text>
+    <line class="d-arrow" x1="109" y1="700" x2="109" y2="666"/>
+    <path class="d-arrow" d="M 103 672 L 109 664 L 115 672"/>
+    <line class="d-arrow" x1="305" y1="700" x2="305" y2="666"/>
+    <path class="d-arrow" d="M 299 672 L 305 664 L 311 672"/>
+    <text class="d-text" x="109" y="716" text-anchor="middle">input: I love tea</text>
+    <text class="d-text" x="305" y="716" text-anchor="middle">so far: mujhe chai</text>
+  </svg>
+  </div>
+  <p><b>Follow the information:</b></p>
+  <ol class="steps">
+    <li><b>Encoder, left:</b> "I love tea" becomes vectors with positions. In each block, self-attention lets every word read every other word, then feed-forward works on each word alone.</li>
+    <li><b>Encoder output:</b> one vector per English word, full of context. It is handed to the decoder as keys and values (the K, V arrow).</li>
+    <li><b>Decoder, right, masked attention:</b> the Hindi written so far, "mujhe chai", reads itself, earlier words only.</li>
+    <li><b>Cross-attention:</b> the Hindi words ask questions (queries) of the English words (keys, values). "pasand" needs "love", so it attends there.</li>
+    <li><b>Feed-forward, then Linear + SoftMax:</b> a probability for every word; the top pick is "pasand". It is added to the output and the decoder runs again.</li>
+  </ol>
+  <p><b>Add &amp; Norm</b> after every part and the thin lines on the left are the residual connections from the table above. <b>× N</b> means the block is stacked; the paper used 6 on each side.</p>
 </section>
 
 <section class="part">
@@ -125,12 +167,92 @@ normalise:  mean 0, variance (4 + 1 + 0 + 1) ÷ 4 = 1.5, spread 1.225
 <section class="part">
   <h3>Three shapes of transformer</h3>
   <p>The <b>encoder</b> reads the whole input, seeing both sides of each token. The <b>decoder</b> writes, seeing only earlier tokens.</p>
+  <svg viewBox="0 0 360 240" width="100%" role="img" aria-label="Who sees whom. In an encoder, river reads both the word before it and the word after it. In a decoder, river reads only the word before it; the later word bank is hidden.">
+    <text class="d-text" x="180" y="20" text-anchor="middle">Encoder: every word sees both sides</text>
+    <rect class="d-box" x="25" y="70" width="90" height="34" rx="6"/>
+    <text class="d-text" x="70" y="92" text-anchor="middle">the</text>
+    <rect class="d-hl" x="135" y="70" width="90" height="34" rx="6"/>
+    <text class="d-text" x="180" y="92" text-anchor="middle">river</text>
+    <rect class="d-box" x="245" y="70" width="90" height="34" rx="6"/>
+    <text class="d-text" x="290" y="92" text-anchor="middle">bank</text>
+    <path class="d-arrow" d="M 70 68 Q 125 34 172 66"/>
+    <path class="d-arrow" d="M 165 60 L 173 67 L 163 70"/>
+    <path class="d-arrow" d="M 290 68 Q 235 34 188 66"/>
+    <path class="d-arrow" d="M 197 70 L 187 67 L 195 60"/>
+    <text class="d-text" x="180" y="140" text-anchor="middle">Decoder: every word sees only the left</text>
+    <rect class="d-box" x="25" y="190" width="90" height="34" rx="6"/>
+    <text class="d-text" x="70" y="212" text-anchor="middle">the</text>
+    <rect class="d-hl" x="135" y="190" width="90" height="34" rx="6"/>
+    <text class="d-text" x="180" y="212" text-anchor="middle">river</text>
+    <rect class="d-box" x="245" y="190" width="90" height="34" rx="6"/>
+    <text class="d-text" x="290" y="212" text-anchor="middle">bank</text>
+    <path class="d-arrow" d="M 70 188 Q 125 154 172 186"/>
+    <path class="d-arrow" d="M 165 180 L 173 187 L 163 190"/>
+    <path class="d-line" stroke-dasharray="4 4" d="M 290 188 Q 235 154 188 186"/>
+    <text class="d-muted" x="250" y="164" text-anchor="start">hidden</text>
+  </svg>
   <table class="mini">
     <tr><th>Shape</th><th>Sees</th><th>Good for</th><th>Examples</th></tr>
     <tr><td><b>Decoder-only</b></td><td>Earlier tokens only</td><td>Chat, writing, code</td><td>GPT, Llama</td></tr>
     <tr><td><b>Encoder-only</b></td><td>Both sides</td><td>Labels, embeddings for search</td><td>BERT</td></tr>
     <tr><td><b>Encoder-decoder</b></td><td>Encoder both sides; decoder earlier tokens</td><td>Translation, summaries</td><td>The original Transformer, T5</td></tr>
   </table>
+  <p>Today's chat LLMs keep only the right half of the paper's figure, without cross-attention. Its diagram is in <a href="#lesson-attention">Attention</a>, under "Where attention sits".</p>
+</section>
+
+<section class="part">
+  <h3>Inside the parts</h3>
+  <p><b>RoPE.</b> Many current models do not add a position vector. They turn the query and key by an angle that grows with position, so attention can tell how far apart two tokens are.</p>
+  <p><b>Multi-head.</b> Several attentions run side by side, each learning its own kind of link. With 512 numbers and 8 heads, each head works on 512 ÷ 8 = 64 numbers.</p>
+  <p><b>Feed-forward.</b> Expand 512 → 2,048 numbers, apply <b>ReLU</b> (keep positives, turn negatives into 0), shrink back to 512. The wider middle gives room to detect many patterns.</p>
+  <p>Why ReLU? Two multiplications in a row equal one multiplication. The bend in between lets the layer learn yes-or-no style rules.</p>
+  <p>Where are most weights? Feed-forward: 512 × 2,048 × 2 ≈ 2.1 million. Attention's four 512 × 512 grids (query, key, value, output): ≈ 1.05 million. So feed-forward holds about two thirds.</p>
+  <p><b>Pre-norm.</b> Many current models normalise before attention and feed-forward instead of after. The reason is the same: steady numbers.</p>
+</section>
+
+<section class="part folded">
+  <details class="fold">
+  <summary><span class="fold-t">Optional: one block with numbers</span><span class="fold-hint">skip this if you only want the idea</span></summary>
+  <h4>Where the numbers come from</h4>
+  <p>Real vectors have thousands of numbers; ours have 4, so the sums stay small. All these numbers are learned in training; the learned numbers of a model are its <b>parameters</b> (or weights).</p>
+  <ul>
+    <li><b>Embedding table</b>: one learned vector per token. "bank" has [2, 1, 0, 1].</li>
+    <li><b>Position table</b>: one learned vector per position. Position 2 has [0, 1, 0, -1].</li>
+    <li><b>Attention and feed-forward outputs</b>: we take them as given. <a href="#lesson-attention">Attention</a> shows how such a change is computed.</li>
+    <li><b>Output table</b>: one learned vector per vocabulary token, for the final guess.</li>
+  </ul>
+  <p>"An 8B model" means 8 billion parameters: 8 billion learned numbers.</p>
+  <h4>With real numbers</h4>
+  <p>We follow the token "bank", in the text "the bank", through one block.</p>
+  <p><b>Step 1: look up the token's vector</b> in the embedding table.</p>
+  <div class="formula">embedding of "bank" = [2, 1, 0, 1]</div>
+  <p><b>Step 2: add its position.</b> "bank" is token 2, so we add the position-2 vector. Why add? The same word at another position now gets a slightly different vector.</p>
+  <div class="formula">x = [2, 1, 0, 1] + [0, 1, 0, -1] = [2, 2, 0, 0]</div>
+  <p><b>Step 3: attention.</b> "bank" mixes in information from "the". Suppose it returns the change [2, -2, 2, 2].</p>
+  <p><b>Step 4: add the input back.</b> This is the residual connection. Why? The block adds a change, so the original x is kept.</p>
+  <div class="formula">[2, 2, 0, 0] + [2, -2, 2, 2] = [4, 0, 2, 2]</div>
+  <p><b>Step 5: layer norm.</b> Subtract the average, then divide by the spread. Why? So the next part always gets numbers of a similar size.</p>
+  <div class="formula">mean     = (4 + 0 + 2 + 2) ÷ 4 = 2
+minus mean:  [2, -2, 0, 0]
+variance = (4 + 4 + 0 + 0) ÷ 4 = 2      (average of the squares)
+spread   = √2 = 1.414
+divide:      [1.414, -1.414, 0, 0]</div>
+  <p>Real layer norm then applies a learned scale and shift; we skip them here.</p>
+  <p><b>Step 6: feed-forward, add, normalise again.</b> Suppose the feed-forward layer returns [0.586, 0.414, 0, -1]. We add it to its input and normalise, for the same two reasons.</p>
+  <div class="formula">add:        [1.414, -1.414, 0, 0] + [0.586, 0.414, 0, -1] = [2, -1, 0, -1]
+normalise:  mean 0, variance (4 + 1 + 0 + 1) ÷ 4 = 1.5, spread 1.225
+            [1.633, -0.816, 0, -0.816]   this leaves the block</div>
+  <p><b>Step 7: next-token probabilities.</b> After the last block, take a dot product of the vector with each token's output vector. The raw scores are called <b>logits</b>. Softmax turns them into probabilities.</p>
+  <table class="mini">
+    <tr><th>Next token</th><th>Output vector</th><th>Score (logit)</th><th>Probability</th></tr>
+    <tr><td>loan</td><td>[1, 0, 0, -1]</td><td>1.633 + 0.816 = 2.449</td><td><b>0.685</b></td></tr>
+    <tr><td>account</td><td>[1, 0, 1, 0]</td><td>1.633</td><td>0.303</td></tr>
+    <tr><td>river</td><td>[0, 1, 0, 1]</td><td>-1.633</td><td>0.012</td></tr>
+  </table>
+  <p>Why a dot product? It is big when two vectors point the same way, so the token whose output vector best matches the final vector wins.</p>
+  <p><b>What happens next?</b> One token must be picked from these probabilities. <a href="#lesson-generation">How an LLM writes</a> shows how.</p>
+  <div class="desi"><b>Hinglish mein</b> Token ka vector lo, position jodo. Attention se change nikaalo aur original mein add karo, phir normalise. Feed-forward lagao, phir add aur normalise. Aakhir mein har word ke output vector se score nikaalo, softmax se probability.</div>
+  </details>
 </section>
 
 <section class="part">
