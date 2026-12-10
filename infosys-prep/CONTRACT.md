@@ -40,7 +40,7 @@ stack, recursion, dp, graphs, bits, math, linked-list`
   HackWithInfy sample paper), `classic` (standard problem commonly asked in Infosys-style rounds).
   If you had to reconstruct the statement because only the name was reported, say so in `sourceNote`.
 - `order`: sort key inside the bank (lower first). Use the range you were given.
-- `practice`: 0–3 links to similar problems. Only use LeetCode/GeeksforGeeks URLs you are sure exist.
+- `practice`: Up to three LeetCode or GeeksforGeeks links and one optional Take U Forward practice problem or walkthrough. Link directly to a verified match and label any important variation in the question.
 - `complexity` (required): the build turns it into the "Time and space" section after the code. Plain text,
   no HTML; Unicode is fine (`× · ² ³ √ ≤ ≥ ⁵ ⁹`).
   ```json
