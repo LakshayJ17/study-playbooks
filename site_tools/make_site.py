@@ -13,6 +13,11 @@ Layout of the site:
 """
 import os, shutil, subprocess, sys, zipfile
 
+try:
+    import pymupdf
+except ImportError:
+    sys.exit("Building the PDF downloads requires PyMuPDF. See the build instructions in README.md.")
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(BASE, 'site')
 
@@ -89,6 +94,15 @@ __DOWNLOADS__
 """
 
 
+def write_pdf_download(source, destination):
+    # Chrome emits each accessibility tag as a separate, uncompressed PDF object.
+    # Object streams pack these records together without rasterizing the pages.
+    with pymupdf.open(source) as document:
+        document.save(destination, deflate=True, use_objstms=1, no_new_id=True)
+    if os.path.getsize(destination) >= os.path.getsize(source):
+        shutil.copyfile(source, destination)
+
+
 def main():
     if os.path.isdir(SITE):
         for name in os.listdir(SITE):
@@ -111,8 +125,9 @@ def main():
             p = os.path.join(BASE, rel)
             if os.path.exists(p):
                 fn = label.replace(' ', '-').replace('(', '').replace(')', '')
-                shutil.copyfile(p, os.path.join(SITE, 'downloads', fn))
-                downloads.append(f'      <li><a href="/downloads/{fn}">{label}</a> <span class="muted">({os.path.getsize(p) / 1048576:.0f} MB)</span></li>')
+                destination = os.path.join(SITE, 'downloads', fn)
+                write_pdf_download(p, destination)
+                downloads.append(f'      <li><a href="/downloads/{fn}">{label}</a> <span class="muted">({os.path.getsize(destination) / 1048576:.1f} MiB)</span></li>')
         if b['labs'] and os.path.isdir(os.path.join(BASE, b['labs'])):
             zname = f'{b["slug"]}-labs.zip'
             zpath = os.path.join(SITE, 'downloads', zname)

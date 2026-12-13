@@ -14,10 +14,15 @@ Each playbook builds into a single self-contained HTML file (it works offline) a
 ## Build
 
 You need Python 3, Node.js, a Java JDK and Google Chrome (for the PDFs).
+From the repository root, install PyMuPDF for lossless compression of the website's PDF downloads.
 
-    cd infosys-prep && python3 tools/build.py --deliver
-    cd ai-engineering && python3 tools/build.py --deliver
-    cd fullstack && python3 tools/build.py --deliver
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install 'PyMuPDF>=1.24.1,<2'
+
+    (cd infosys-prep && python3 tools/build.py --deliver)
+    (cd ai-engineering && python3 tools/build.py --deliver)
+    (cd fullstack && python3 tools/build.py --deliver)
     python3 site_tools/make_site.py            # add --deploy to publish with the Vercel CLI
 
 Each project's `CONTRACT.md` describes its content format.
